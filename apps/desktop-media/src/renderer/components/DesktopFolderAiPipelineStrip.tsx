@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type ReactElement, type SetStateAction } from "react";
 import { BarChart3, Check, CircleDashed, ImageIcon, Loader2, RefreshCw, Video } from "lucide-react";
+import type { ThumbnailMediaKindQuickFilter, ThumbnailQuickFilterState } from "@emk/media-metadata-core";
 import type { FolderAiCoverageReport } from "../../shared/ipc";
 import {
   photoPipelineMiniCardBorderClass,
@@ -7,6 +8,7 @@ import {
 } from "../lib/pipeline-mini-card-border";
 import { UI_TEXT } from "../lib/ui-text";
 import { useDesktopStore } from "../stores/desktop-store";
+import { FolderMediaKindCountChip } from "./FolderMediaKindCountChip";
 
 function formatPartialPercent(doneCount: number, totalImages: number): string {
   const raw = (doneCount / totalImages) * 100;
@@ -62,6 +64,8 @@ interface DesktopFolderAiPipelineStripProps {
   /** Bumps when jobs complete so the strip refetches coverage. */
   refreshKey: string;
   onOpenFolderAiSummary: (folderPath: string) => void;
+  quickFilters: ThumbnailQuickFilterState;
+  setQuickFilters: Dispatch<SetStateAction<ThumbnailQuickFilterState>>;
 }
 
 export function DesktopFolderAiPipelineStrip({
@@ -70,6 +74,8 @@ export function DesktopFolderAiPipelineStrip({
   videosCount,
   refreshKey,
   onOpenFolderAiSummary,
+  quickFilters,
+  setQuickFilters,
 }: DesktopFolderAiPipelineStripProps): ReactElement | null {
   const [coverage, setCoverage] = useState<FolderAiCoverageReport | null>(null);
   const [loading, setLoading] = useState(false);
@@ -112,6 +118,23 @@ export function DesktopFolderAiPipelineStrip({
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+
+  useEffect(() => {
+    if (quickFilters.mediaKind == null || (imagesCount > 0 && videosCount > 0)) {
+      return;
+    }
+    setQuickFilters((prev) => (prev.mediaKind == null ? prev : { ...prev, mediaKind: null }));
+  }, [imagesCount, quickFilters.mediaKind, setQuickFilters, videosCount]);
+
+  const toggleMediaKind = (kind: ThumbnailMediaKindQuickFilter): void => {
+    if (imagesCount <= 0 || videosCount <= 0) {
+      return;
+    }
+    setQuickFilters((prev) => ({
+      ...prev,
+      mediaKind: prev.mediaKind === kind ? null : kind,
+    }));
+  };
 
   if (!folderPath) {
     return null;
@@ -162,14 +185,22 @@ export function DesktopFolderAiPipelineStrip({
       aria-busy={loading}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="inline-flex h-12 items-center gap-1.5 rounded-md border border-[#2a3550] bg-[#151d2e] px-2.5 py-1.5 text-xs text-[#e8eefc]">
-          <Video size={28} aria-hidden="true" className="opacity-85" />
-          <span className="text-base font-semibold leading-none">{videosCount}</span>
-        </span>
-        <span className="inline-flex h-12 items-center gap-1.5 rounded-md border border-[#2a3550] bg-[#151d2e] px-2.5 py-1.5 text-xs text-[#e8eefc]">
-          <ImageIcon size={28} aria-hidden="true" className="opacity-85" />
-          <span className="text-base font-semibold leading-none">{imagesCount}</span>
-        </span>
+        <FolderMediaKindCountChip
+          kind="video"
+          count={videosCount}
+          otherKindCount={imagesCount}
+          selected={quickFilters.mediaKind === "video"}
+          icon={<Video size={28} aria-hidden="true" className="opacity-85" />}
+          onToggle={toggleMediaKind}
+        />
+        <FolderMediaKindCountChip
+          kind="image"
+          count={imagesCount}
+          otherKindCount={videosCount}
+          selected={quickFilters.mediaKind === "image"}
+          icon={<ImageIcon size={28} aria-hidden="true" className="opacity-85" />}
+          onToggle={toggleMediaKind}
+        />
         {hasDirectMedia ? (
           <button
             type="button"

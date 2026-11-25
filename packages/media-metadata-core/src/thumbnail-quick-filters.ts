@@ -55,6 +55,9 @@ export type ThumbnailDocumentsQuickFilter =
 
 export type ThumbnailMultiChoiceMode = "or" | "and";
 
+/** Folder toolbar chip: show only photos, only videos, or both when null. */
+export type ThumbnailMediaKindQuickFilter = "image" | "video";
+
 export interface ThumbnailQuickFilterState {
   peopleEnabled: boolean;
   people: ThumbnailPeopleQuickFilter;
@@ -72,6 +75,8 @@ export interface ThumbnailQuickFilterState {
   dateRangeEndYear: number | null;
   locationEnabled: boolean;
   locationQuery: string;
+  /** Null shows photos and videos. Only one kind can be selected. */
+  mediaKind: ThumbnailMediaKindQuickFilter | null;
 }
 
 export interface ThumbnailQuickFilterInput {
@@ -92,6 +97,8 @@ export interface ThumbnailQuickFilterInput {
   catalogLocationArea?: string | null;
   catalogLocationPlace?: string | null;
   catalogLocationName?: string | null;
+  /** Item kind used by the folder photo/video chip filter. */
+  mediaKind?: ThumbnailMediaKindQuickFilter | null;
 }
 
 export const DEFAULT_THUMBNAIL_QUICK_FILTERS: ThumbnailQuickFilterState = {
@@ -111,6 +118,7 @@ export const DEFAULT_THUMBNAIL_QUICK_FILTERS: ThumbnailQuickFilterState = {
   dateRangeEndYear: null,
   locationEnabled: false,
   locationQuery: "",
+  mediaKind: null,
 };
 
 interface CategoryOption {
@@ -217,6 +225,7 @@ export function countActiveQuickFilters(filters: ThumbnailQuickFilterState): num
   if (filters.categoriesEnabled) count += 1;
   if (filters.dateRangeEnabled) count += 1;
   if (filters.locationEnabled) count += 1;
+  if (filters.mediaKind != null) count += 1;
   return count;
 }
 
@@ -248,6 +257,10 @@ export function matchesThumbnailQuickFilters(
 ): boolean {
   if (!hasActiveQuickFilters(filters)) {
     return true;
+  }
+
+  if (filters.mediaKind != null && input.mediaKind !== filters.mediaKind) {
+    return false;
   }
 
   const category = getAiCategory(input.metadata);

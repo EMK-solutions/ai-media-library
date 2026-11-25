@@ -96,6 +96,8 @@ export function DesktopMainToolbar({
           imagesCount={mediaImagesCount}
           videosCount={mediaVideosCount}
           onOpenFolderAiSummary={onOpenFolderAiSummary}
+          quickFilters={quickFilters}
+          setQuickFilters={setQuickFilters}
         />
       </div>
       <div className="relative flex gap-2">

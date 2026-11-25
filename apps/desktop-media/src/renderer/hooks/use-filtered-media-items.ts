@@ -37,6 +37,8 @@ function thumbnailQuickFilterInputForPath(
     catalogLocationArea: metadata?.locationArea ?? null,
     catalogLocationPlace: metadata?.locationPlace ?? null,
     catalogLocationName: metadata?.locationName ?? null,
+    mediaKind:
+      metadata?.mediaKind === "video" ? "video" : metadata?.mediaKind === "image" ? "image" : null,
   };
 }
 
@@ -158,7 +160,10 @@ export function useFilteredMediaItems(quickFilters: ThumbnailQuickFilterState): 
 
     return mediaItemsWithListFields.filter((item) =>
       matchesThumbnailQuickFilters(
-        thumbnailQuickFilterInputForPath(item.id, mediaMetadataByItemId),
+        {
+          ...thumbnailQuickFilterInputForPath(item.id, mediaMetadataByItemId),
+          mediaKind: item.mediaType === "video" ? "video" : "image",
+        },
         quickFilters,
       ),
     );
@@ -168,15 +173,19 @@ export function useFilteredMediaItems(quickFilters: ThumbnailQuickFilterState): 
     if (quickFiltersActiveCount === 0) {
       return displaySemanticResults;
     }
-    return displaySemanticResults.filter((r) =>
-      matchesThumbnailQuickFilters(
+    return displaySemanticResults.filter((r) => {
+      const base = thumbnailQuickFilterInputForPath(r.id, mediaMetadataByItemId);
+      const mediaKind =
+        r.mediaType === "video" || r.mediaType === "image" ? r.mediaType : base.mediaKind;
+      return matchesThumbnailQuickFilters(
         {
-          ...thumbnailQuickFilterInputForPath(r.id, mediaMetadataByItemId),
+          ...base,
           semanticPeopleDetected: r.peopleDetected ?? null,
+          mediaKind,
         },
         quickFilters,
-      ),
-    );
+      );
+    });
   }, [displaySemanticResults, mediaMetadataByItemId, quickFilters, quickFiltersActiveCount]);
 
   const filteredSemanticListItems = useMemo((): DesktopSemanticListItem[] => {
