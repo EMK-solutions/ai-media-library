@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
+import type { DatabaseStartupStageListener } from "../../src/shared/database-startup";
 
 type SQLiteDatabase = Database.Database;
 export type VectorBackendMode = "classic" | "sqlite-vec";
@@ -828,11 +829,7 @@ function backfillFts5FromAiMetadata(database: SQLiteDatabase): void {
   }
 }
 
-export function initDesktopDatabase(userDataPath: string): void {
-  if (db) {
-    return;
-  }
-
+function openDesktopDatabase(userDataPath: string): SQLiteDatabase {
   fs.mkdirSync(userDataPath, { recursive: true });
   const dbPath = path.join(userDataPath, "desktop-media.db");
   // Never wipe desktop DB by default during dev startup.
@@ -844,16 +841,89 @@ export function initDesktopDatabase(userDataPath: string): void {
   nextDb.pragma("journal_mode = WAL");
   nextDb.pragma("synchronous = NORMAL");
   nextDb.pragma("foreign_keys = ON");
+  return nextDb;
+}
 
-  nextDb.exec(DESKTOP_SCHEMA_SQL);
-  runPendingMigrations(nextDb);
-  reconcileCriticalSchema(nextDb);
-  reconcileFolderAnalysisSemanticColumns(nextDb);
-  reconcileFolderAnalysisMetadataScanColumn(nextDb);
-  reconcileMediaEmbeddingsSchema(nextDb);
-  backfillFts5FromAiMetadata(nextDb);
-  initializeVectorBackend(nextDb);
+interface DatabaseStartupStep {
+  stage: "schema" | "migrations" | "reconcile" | "search-index";
+  run: (database: SQLiteDatabase) => void;
+}
+
+function databaseStartupSteps(): DatabaseStartupStep[] {
+  return [
+    {
+      stage: "schema",
+      run: (database) => {
+        database.exec(DESKTOP_SCHEMA_SQL);
+      },
+    },
+    {
+      stage: "migrations",
+      run: (database) => {
+        runPendingMigrations(database);
+      },
+    },
+    {
+      stage: "reconcile",
+      run: (database) => {
+        reconcileCriticalSchema(database);
+        reconcileFolderAnalysisSemanticColumns(database);
+        reconcileFolderAnalysisMetadataScanColumn(database);
+        reconcileMediaEmbeddingsSchema(database);
+      },
+    },
+    {
+      stage: "search-index",
+      run: (database) => {
+        backfillFts5FromAiMetadata(database);
+        initializeVectorBackend(database);
+      },
+    },
+  ];
+}
+
+export function initDesktopDatabase(userDataPath: string): void {
+  if (db) {
+    return;
+  }
+  const nextDb = openDesktopDatabase(userDataPath);
+  for (const step of databaseStartupSteps()) {
+    step.run(nextDb);
+  }
   db = nextDb;
+}
+
+/**
+ * Same steps as `initDesktopDatabase`, but awaits `onStage` before each step
+ * so the UI can paint a label before the next blocking SQLite call.
+ * Does not emit `ready`; the caller publishes that after the handle is usable.
+ */
+export async function initDesktopDatabaseWithProgress(
+  userDataPath: string,
+  onStage: DatabaseStartupStageListener,
+): Promise<void> {
+  if (db) {
+    return;
+  }
+  await onStage("opening");
+  let nextDb: SQLiteDatabase | null = null;
+  try {
+    nextDb = openDesktopDatabase(userDataPath);
+    for (const step of databaseStartupSteps()) {
+      await onStage(step.stage);
+      step.run(nextDb);
+    }
+    db = nextDb;
+  } catch (error) {
+    if (nextDb && db !== nextDb) {
+      try {
+        nextDb.close();
+      } catch {
+        // The failed connection must not stay locked.
+      }
+    }
+    throw error;
+  }
 }
 
 export function getDesktopDatabase(): SQLiteDatabase {

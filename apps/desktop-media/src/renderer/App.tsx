@@ -9,6 +9,8 @@ import type { DesktopMediaItemMetadata, FolderDuplicateScanResultPayload, TvBroa
 import type { BundleView } from "../shared/pipeline-types";
 import { supportsThinkingMode } from "../shared/photo-analysis-prompt";
 import { DesktopAppMain } from "./components/DesktopAppMain";
+import { DatabaseStartupOverlay } from "./startup/DatabaseStartupOverlay";
+import { useDatabaseStartupStatus } from "./startup/database-startup-gate";
 import { DesktopProductWelcomeLayer } from "./components/onboarding/desktop-product-welcome-layer";
 import { TvBroadcastDialogs } from "./components/tv-broadcast/TvBroadcastDialogs";
 import type { SimilarImagesSession } from "./components/similar-images/desktop-similar-images-workspace";
@@ -80,6 +82,7 @@ export function App(): ReactElement {
   useDesktopFaceServicePolling();
   useDesktopSettingsPersistence();
   usePipelineQueueBinding();
+  const databaseStartupStatus = useDatabaseStartupStatus();
 
   const libraryRoots = useDesktopStore((s) => s.libraryRoots);
   const sidebarCollapsed = useDesktopStore((s) => s.sidebarCollapsed);
@@ -992,6 +995,7 @@ export function App(): ReactElement {
       />
 
       <DesktopProductWelcomeLayer />
+      <DatabaseStartupOverlay status={databaseStartupStatus} />
     </div>
   );
 }

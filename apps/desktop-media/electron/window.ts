@@ -50,6 +50,8 @@ export function createMainWindow(): BrowserWindow {
     height: 900,
     minWidth: 1024,
     minHeight: 720,
+    show: false,
+    backgroundColor: "#0a0a0a",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -96,6 +98,12 @@ export function createMainWindow(): BrowserWindow {
 
   window.on("responsive", () => {
     console.log("[window] renderer is responsive again");
+  });
+
+  window.once("ready-to-show", () => {
+    if (!window.isDestroyed()) {
+      window.show();
+    }
   });
 
   loadRenderer(window);

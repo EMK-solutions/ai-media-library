@@ -1,4 +1,5 @@
 import type { DesktopStore } from "../stores/desktop-store";
+import { whenDatabaseReady } from "../startup/database-startup-gate";
 
 const pendingRefreshPaths = new Set<string>();
 let refreshTimer: number | null = null;
@@ -11,8 +12,8 @@ export function queueMetadataRefresh(store: DesktopStore, filePath: string): voi
     pendingRefreshPaths.clear();
     refreshTimer = null;
     if (paths.length === 0) return;
-    void window.desktopApi
-      .getMediaItemsByPaths(paths)
+    void whenDatabaseReady()
+      .then(() => window.desktopApi.getMediaItemsByPaths(paths))
       .then((metadataByPath) => {
         store.setState((s) => {
           s.mediaMetadataByItemId = { ...s.mediaMetadataByItemId, ...metadataByPath };
@@ -31,6 +32,7 @@ export function clearPendingRefreshTimers(): void {
 }
 
 export async function refreshFolderAiRollups(store: DesktopStore): Promise<void> {
+  await whenDatabaseReady();
   const s = store.getState();
   const paths = new Set<string>(s.libraryRoots);
   for (const expandedPath of s.expandedFolders) {
@@ -56,6 +58,7 @@ export async function refreshFolderAiRollups(store: DesktopStore): Promise<void>
 }
 
 export async function refreshFolderAnalysisStatuses(store: DesktopStore): Promise<void> {
+  await whenDatabaseReady();
   await Promise.all([
     window.desktopApi
       .getFolderAnalysisStatuses()

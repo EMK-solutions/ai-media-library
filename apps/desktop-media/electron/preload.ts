@@ -55,6 +55,19 @@ const api: DesktopApi = {
     };
   },
   getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.getSettings),
+  getDatabaseStartupStatus: () => ipcRenderer.invoke(IPC_CHANNELS.getDatabaseStartupStatus),
+  onDatabaseStartupProgress: (listener) => {
+    const wrapped = (
+      _event: Electron.IpcRendererEvent,
+      payload: Parameters<typeof listener>[0],
+    ) => {
+      listener(payload);
+    };
+    ipcRenderer.on(IPC_CHANNELS.databaseStartupProgress, wrapped);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.databaseStartupProgress, wrapped);
+    };
+  },
   getDatabaseLocation: () => ipcRenderer.invoke(IPC_CHANNELS.getDatabaseLocation),
   getDesktopRuntimeFlags: () => ipcRenderer.invoke(IPC_CHANNELS.getDesktopRuntimeFlags),
   getAiInferenceGpuOptions: () => ipcRenderer.invoke(IPC_CHANNELS.getAiInferenceGpuOptions),
