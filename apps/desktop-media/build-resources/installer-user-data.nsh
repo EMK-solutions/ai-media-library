@@ -15,7 +15,7 @@ try_legacy:
 use_config:
   StrCpy $0 "$4"
 open_done:
-  MessageBox MB_YESNO|MB_ICONQUESTION "Application data folder (database, settings)$\r$\n$\r$\n$0$\r$\n$\r$\nSelect 'No' to change this folder." IDYES +4
+  MessageBox MB_YESNO|MB_ICONQUESTION "Application data folder (database, settings)$\r$\n$\r$\n$0$\r$\n$\r$\nYes - confirm, No - change" IDYES +4
   nsDialogs::SelectFolderDialog "Application data folder (database, settings)" "$0"
   Pop $1
   StrCmp $1 error 0 +2
