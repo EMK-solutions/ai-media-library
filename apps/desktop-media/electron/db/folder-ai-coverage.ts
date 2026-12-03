@@ -53,7 +53,10 @@ function toPipelineCounts(
   issueCount?: number,
   extras?: Pick<
     FolderAiPipelineCounts,
-    "imagesWithFacesCount" | "imagesWithTaggedFacesCount" | "imagesWithSuggestedFacesCount"
+    | "imagesWithFacesCount"
+    | "imagesWithTaggedFacesCount"
+    | "imagesWithSuggestedFacesCount"
+    | "videosWithoutVoiceCount"
   >,
 ): FolderAiPipelineCounts {
   const attempted = Math.min(done + failed, total);
@@ -312,7 +315,14 @@ function querySpeechCoverage(
     SELECT
       COUNT(*) AS total,
       SUM(CASE WHEN mi.speech_analysis_processed_at IS NOT NULL AND (mi.speech_analysis_failed_at IS NULL OR mi.speech_analysis_processed_at > mi.speech_analysis_failed_at) THEN 1 ELSE 0 END) AS speech_done,
-      SUM(CASE WHEN mi.speech_analysis_failed_at IS NOT NULL AND (mi.speech_analysis_processed_at IS NULL OR mi.speech_analysis_failed_at >= mi.speech_analysis_processed_at) THEN 1 ELSE 0 END) AS speech_failed
+      SUM(CASE WHEN mi.speech_analysis_failed_at IS NOT NULL AND (mi.speech_analysis_processed_at IS NULL OR mi.speech_analysis_failed_at >= mi.speech_analysis_processed_at) THEN 1 ELSE 0 END) AS speech_failed,
+      SUM(CASE WHEN mi.speech_analysis_processed_at IS NOT NULL
+        AND (mi.speech_analysis_failed_at IS NULL OR mi.speech_analysis_processed_at > mi.speech_analysis_failed_at)
+        AND (
+          json_extract(mi.ai_metadata, '$.speech_analysis.has_speech') = 0
+          OR TRIM(COALESCE(json_extract(mi.ai_metadata, '$.speech_analysis.text'), '')) = ''
+        )
+        THEN 1 ELSE 0 END) AS speech_without_voice
     FROM media_items mi
     WHERE mi.library_id = ?
       AND mi.deleted_at IS NULL
@@ -328,8 +338,15 @@ function querySpeechCoverage(
     total: number | null;
     speech_done: number | null;
     speech_failed: number | null;
+    speech_without_voice: number | null;
   };
-  return toPipelineCounts(Number(row?.speech_done ?? 0), Number(row?.speech_failed ?? 0), Number(row?.total ?? 0));
+  return toPipelineCounts(
+    Number(row?.speech_done ?? 0),
+    Number(row?.speech_failed ?? 0),
+    Number(row?.total ?? 0),
+    undefined,
+    { videosWithoutVoiceCount: Number(row?.speech_without_voice ?? 0) },
+  );
 }
 
 function emptyReport(folderPath: string, recursive: boolean): FolderAiCoverageReport {

@@ -12,6 +12,7 @@ import type { SummaryPipelineKind } from "../../types/folder-ai-summary-types";
 import { LastDataScanCard, SummaryMediaCountCard } from "./SummaryMediaCountCard";
 import { SummaryGeoLocationCard } from "./SummaryGeoLocationCard";
 import { FaceDetectionKindLines } from "./FaceDetectionKindLines";
+import { speechWithoutVoiceItems } from "./speech-coverage-items";
 import { SummaryPipelineCard } from "./SummaryPipelineCard";
 import { SummarySettingsCheckbox } from "./SummarySettingsCheckbox";
 import { useSpeechModelReady } from "../../hooks/use-speech-model-ready";
@@ -274,6 +275,7 @@ export function DesktopFolderAiSummaryDashboard({
               playDisabled={!speechModelReady}
               playDisabledTitle="Turn on Video speech to text in Settings and wait until the model download finishes"
               completedLabel="Transcribed"
+              extraItems={speechWithoutVoiceItems(speechCoverage)}
             />
           </SummaryCardGroup>
         </section>

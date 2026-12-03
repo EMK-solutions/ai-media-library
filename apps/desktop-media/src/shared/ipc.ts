@@ -1126,6 +1126,8 @@ export interface FolderAiPipelineCounts {
   imagesWithTaggedFacesCount?: number;
   /** Images with at least one untagged face that has a stored similarity proposal. */
   imagesWithSuggestedFacesCount?: number;
+  /** Videos transcribed successfully with no speech text. */
+  videosWithoutVoiceCount?: number;
 }
 
 /** Face detection split by media kind. `videos` is empty when video face detection is off. */

@@ -127,6 +127,18 @@ export const videoSpeechToTextDefinition: PipelineDefinition<VideoSpeechToTextPa
           fillerLexicon: settings.fillerWords,
           language: settings.language,
           signal: ctx.signal,
+          onProgress: (percent: number): void => {
+            ctx.report({
+              type: "item-updated",
+              message: `Transcribing: ${video.name}`,
+              details: {
+                ...counts(),
+                currentFile: video.path,
+                currentFileProgressPercent: percent,
+                ...(firstFile ? { loadingModel: SPEECH_MODEL_ID } : {}),
+              },
+            });
+          },
         });
         upsertSpeechAnalysisResult(video.path, analysis);
         completed += 1;

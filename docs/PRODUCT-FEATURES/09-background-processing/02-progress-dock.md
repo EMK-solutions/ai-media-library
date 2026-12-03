@@ -133,7 +133,8 @@ treat `packages/media-store` `BottomPanel` as the shipped UI.
   The dock does not show a raw detected-face total.
   Time left resets when the job moves from the image phase to the video phase.
 - A running queue card never fills its primary bar to 100%. While the job is still running and the count is already `total / total`, the bar shows 99%. The bar reaches 100% only on the **Completed** card.
-- The file line is `Processing: <file name>`. For a video, once sampled frames are known, it adds the finished-frame share, for example `Processing: holiday.mp4 (20%)`. The line disappears when that file is finished, including when file progress is already complete, so the last name does not linger.
+- The file line is `Processing: <file name>`. For a face-detection video, once sampled frames are known, it adds the finished-frame share, for example `Processing: holiday.mp4 (20%)`. The line disappears when that file is finished, including when file progress is already complete, so the last name does not linger.
+- Video speech to text uses that same file line, but the percent is Whisper's chunk progress, not a frame counter. See BR-6. A short clip with no **(N%)** while it runs is expected.
 - After face-detection files are done, a second bar can show post-processing that is not part of the current file. **Embedding remaining faces** counts source images that still need an embedding (`3 / 40`, one tick per image). **Refreshing people suggestions** then reuses that bar and counts person tags (`2 / 15`). The primary bar stays at 99% until the job finishes. Time left follows the second bar. If neither step has work, the second bar never appears.
 
 ## 7. Business rules
@@ -144,7 +145,8 @@ treat `packages/media-store` `BottomPanel` as the shipped UI.
 | BR-2 | Collapse state is React local state on the app shell, not `BottomPanelSlice`. | Desktop owns this panel. | `App.tsx` `progressPanelCollapsed` |
 | BR-3 | Starting user-owned jobs expands the dock. | The user just asked for work and should see it. | Various `setProgressPanelCollapsed(false)` handlers |
 | BR-4 | Queue UI shows at most three recent bundles even though the scheduler keeps 20. | Keep the completed list short. | `PipelineQueueCards.tsx` |
-| BR-5 | A running card shows **Processing: &lt;file name&gt;** when the pipeline reports `details.currentFile` (AI image analysis, face detection, AI search index, video speech to text). The line is hidden once that file's progress is already complete. Face-detection videos append **(N%)** from sampled frames. Video speech to text also shows **Loading speech model …** until the first video finishes. A running primary bar never shows 100%. | Per-file work can take minutes; the user needs to see it is not stuck, and a full bar means the job is finished. | `PipelineBundleCard.tsx`, `pipeline-queue-progress-stats.ts`, `running-queue-progress-percent.ts` |
+| BR-5 | A running card shows **Processing: &lt;file name&gt;** when the pipeline reports `details.currentFile` (AI image analysis, face detection, AI search index, video speech to text). The line is hidden once that file's progress is already complete. Face-detection videos append **(N%)** from sampled frames. Video speech to text shows **Loading speech model …** until the first video finishes. Its file percent is BR-6. A running primary bar never shows 100%. | Per-file work can take minutes; the user needs to see it is not stuck, and a full bar means the job is finished. | `PipelineBundleCard.tsx`, `pipeline-queue-progress-stats.ts`, `running-queue-progress-percent.ts` |
+| BR-6 | Video speech to text appends **(N%)** on the file line only when `whisper-cli` prints a progress line. Whisper reports that percent when a chunk of audio finishes, not continuously and not once per frame. A clip of about 30 seconds or less usually produces only **100%** at the instant the file finishes, so the percent is gone as the card switches to the next file. A longer clip can show an intermediate value after the first chunk, for example `Processing: clip.mp4 (68%)`, and **100%** when that file finishes. No percent on a short clip is expected. The job bar stays a count of videos. | Whisper has no finer progress inside one chunk. A missing percent on a short clip is not a stuck job or a dropped UI update. | `run-whisper-cli.ts`, `parse-whisper-progress.ts`, `face-detection-progress-stats.ts` |
 
 ## 8. Settings & defaults
 
@@ -189,6 +191,7 @@ module.
   migration.
 - **Limitation:** queued bundles cannot be removed from the dock (IPC exists, no **X**).
 - **Limitation:** **Run pipelines** is not a supported product entry point.
+- **Limitation:** Speech-to-text file percent follows Whisper chunks (BR-6). Do not treat a short clip that never shows **(N%)** as a progress bug.
 
 ## 14. References
 

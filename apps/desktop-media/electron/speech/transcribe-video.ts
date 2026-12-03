@@ -30,10 +30,18 @@ export async function transcribeVideoFile(input: {
   fillerLexicon: string;
   language: string;
   signal?: AbortSignal;
+  onProgress?: (percent: number) => void;
 }): Promise<SpeechAnalysisMetadata> {
   const transcript = isSpeechModelStubbed()
     ? await stubTranscript(input.videoPath, input.signal)
-    : await transcribeWithWhisper(input.videoPath, input.files, input.options, input.language, input.signal);
+    : await transcribeWithWhisper(
+        input.videoPath,
+        input.files,
+        input.options,
+        input.language,
+        input.signal,
+        input.onProgress,
+      );
   return buildSpeechAnalysis({
     transcript: transcript.parsed,
     durationMs: transcript.durationMs,
@@ -79,6 +87,7 @@ async function transcribeWithWhisper(
   options: SpeechAnalysisOptions,
   language: string,
   signal: AbortSignal | undefined,
+  onProgress: ((percent: number) => void) | undefined,
 ): Promise<TranscriptResult> {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "emk-speech-"));
   const wavPath = path.join(workDir, "audio.wav");
@@ -97,6 +106,7 @@ async function transcribeWithWhisper(
       silenceMinMs: options.silence_min_ms,
       language: whisperLanguageArg(language),
       signal,
+      onProgress,
     });
     return { parsed: parseWhisperCliJson(raw), durationMs, hasAudio: true };
   } finally {

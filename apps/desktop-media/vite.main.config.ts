@@ -1,6 +1,7 @@
+import fs from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 const external = [
   "electron",
@@ -22,7 +23,21 @@ const external = [
   ...builtinModules.map((moduleName) => `node:${moduleName}`),
 ];
 
+function copyConptyHost(): Plugin {
+  return {
+    name: "copy-conpty-host",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "conpty-host.cs",
+        source: fs.readFileSync(path.resolve(__dirname, "electron/speech/conpty-host.cs")),
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
+  plugins: [copyConptyHost()],
   resolve: {
     // Force Node.js package entry points so libraries like Jimp use their
     // Node build (file I/O, native buffers) instead of the browser build.
