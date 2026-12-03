@@ -84,6 +84,7 @@ export const UI_TEXT = {
   folderAiSummaryTreeTitle: "Folder tree analysis summary",
   folderAiSummaryTabSummary: "Summary",
   folderAiSummaryTabFaceDetection: "Face detection",
+  folderAiSummaryTabSpeechToText: "Speech to text",
   folderAiSummaryTabAiPipelines: "Subfolders",
   folderAiSummaryTabGeoLocation: "Geo-location",
   folderAiSummarySubfoldersNestedTabAiPipelines: "AI analysis pipelines",
@@ -116,6 +117,12 @@ export const UI_TEXT = {
   /** Subfolders table header only (dashboard card still uses folderAiSummaryColumnRotation) */
   folderAiSummaryColumnRotationAnalysis: "Rotation analysis",
   folderAiSummarySpeechWithoutVoice: "Without voice",
+  folderAiSummarySpeechLanguages: "Languages",
+  folderAiSummarySpeechTopLanguages: "Top languages",
+  folderSpeechTableComputing: "Computing speech statistics…",
+  folderSpeechTableColumnVideos: "Videos",
+  folderSpeechTableColumnTranscribed: "Transcribed",
+  folderSpeechTableColumnLanguages: "Languages",
   /** Subfolder table rotation column detail line: shown as "{prefix}: N" when N > 0 */
   folderAiSummaryWronglyRotatedCountPrefix: "Wrongly rotated",
   folderAiSummaryRotationReviewOpen: "View wrongly rotated images",
@@ -254,6 +261,8 @@ export const UI_TEXT = {
 
 First-time setup downloads ~2 GB of GeoNames geographic data (cached locally for future use).`,
   speechToTextSectionTitle: "Video speech to text",
+  speechToTextModelNotReady:
+    "Turn on Video speech to text in Settings and wait until the model download finishes",
   speechToTextEnableTitle: "Enable video speech to text",
   speechToTextEnableDescription:
     "Turns on local speech transcription for videos. The first time you enable this, the app downloads Whisper large-v3-turbo (about 600 MB) and shows progress in Background operations.",

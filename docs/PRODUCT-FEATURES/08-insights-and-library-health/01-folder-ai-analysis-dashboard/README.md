@@ -59,7 +59,7 @@ This is not a photo browser. Thumbnails stay on the grid; this view replaces tha
 
 - Dashboard cards, progressive loading, Refresh and Close
 - Play on scan, geo-location, search index, faces, image analysis and rotation
-- Tabs: Summary, Subfolders, Face detection, Geo-location
+- Tabs: Summary, Subfolders, Face detection, Speech to text, Geo-location
 - Auto-open on empty folder selection
 - Insights library pick hub for **Folder analysis status**
 
@@ -89,6 +89,7 @@ This is not a photo browser. Thumbnails stay on the grid; this view replaces tha
 | F-08-01.6 | Geo-location tab | GPS coverage, extracted place names, path-LLM location | shipped |
 | F-08-01.7 | Empty-folder auto-open | Optional jump to the tree summary | shipped |
 | F-08-01.8 | Insights hub | Pick a library root when more than one exists | shipped |
+| F-08-01.9 | Speech to text tab | Per-folder transcription status, videos without voice, and the top detected languages | shipped |
 
 ## 5. User journeys
 

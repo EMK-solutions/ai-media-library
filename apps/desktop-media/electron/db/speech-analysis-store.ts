@@ -25,9 +25,10 @@ export function upsertSpeechAnalysisResult(
          speech_analysis_processed_at = ?,
          speech_analysis_failed_at = NULL,
          speech_analysis_error = NULL,
+         speech_detected_language = ?,
          updated_at = ?
      WHERE id = ?`,
-  ).run(JSON.stringify(merged), now, now, existing.id);
+  ).run(JSON.stringify(merged), now, speechDetectedLanguageColumn(analysis.language), now, existing.id);
   try {
     syncFtsForMediaItem(existing.id, libraryId);
   } catch {
@@ -47,6 +48,7 @@ export function markSpeechAnalysisFailed(
     `UPDATE media_items
      SET speech_analysis_failed_at = ?,
          speech_analysis_error = ?,
+         speech_detected_language = NULL,
          updated_at = ?
      WHERE library_id = ? AND source_path = ?`,
   ).run(now, errorMessage.slice(0, MAX_ERROR_LENGTH), now, libraryId, videoPath);
@@ -75,6 +77,12 @@ export function getSpeechAnalyzedPaths(videoPaths: string[], libraryId = DEFAULT
     for (const row of rows) analyzed.add(row.source_path);
   }
   return analyzed;
+}
+
+/** Whisper's file-level code, or null when the run did not report one. */
+export function speechDetectedLanguageColumn(language: string | null): string | null {
+  const normalized = language?.trim().toLowerCase() ?? "";
+  return normalized.length > 0 ? normalized : null;
 }
 
 function parseJson(value: string | null): unknown {

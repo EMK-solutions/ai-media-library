@@ -25,14 +25,17 @@ import { DesktopFolderQuickScanSummaryTable } from "./DesktopFolderQuickScanSumm
 import { DesktopFolderAiSummaryTable } from "./DesktopFolderAiSummaryTable";
 import { DesktopFolderGeoSummaryTable } from "./DesktopFolderGeoSummaryTable";
 import { DesktopFolderFaceSummaryTable } from "./DesktopFolderFaceSummaryTable";
+import { DesktopFolderSpeechSummaryTable } from "./DesktopFolderSpeechSummaryTable";
 import { PendingSpinner } from "./folder-ai-summary/SummaryStatusPrimitives";
 import { useDesktopStore } from "../stores/desktop-store";
 import { useFolderAiSummaryTableStream } from "../hooks/use-folder-ai-summary-table-stream";
 import { useFolderFaceSummaryStream } from "../hooks/use-folder-face-summary-stream";
+import { useFolderSpeechSummaryStream } from "../hooks/use-folder-speech-summary-stream";
+import { useSpeechModelReady } from "../hooks/use-speech-model-ready";
 import { ConfirmActionDialog } from "./ConfirmActionDialog";
 import { PipelineOnboardingModal, type PipelineOnboardingSlideId } from "./folder-ai-summary/PipelineOnboardingModal";
 
-type SummaryTab = "summary" | "face" | "ai" | "geo";
+type SummaryTab = "summary" | "face" | "speech" | "ai" | "geo";
 
 /** Set to `true` to log `[debug][folder-ai-summary]` lines in the renderer console. */
 const DEBUG_FOLDER_AI_SUMMARY = false;
@@ -64,6 +67,7 @@ function SummaryTabs({
     { id: "summary", label: UI_TEXT.folderAiSummaryTabSummary },
     { id: "ai", label: UI_TEXT.folderAiSummaryTabAiPipelines },
     { id: "face", label: UI_TEXT.folderAiSummaryTabFaceDetection },
+    { id: "speech", label: UI_TEXT.folderAiSummaryTabSpeechToText },
     { id: "geo", label: UI_TEXT.folderAiSummaryTabGeoLocation },
   ];
   return (
@@ -417,7 +421,9 @@ export function DesktopFolderAiSummaryView({
       ? UI_TEXT.folderAiSummaryColumnPhoto
       : failedListContext?.pipeline === "face"
         ? UI_TEXT.folderAiSummaryColumnFace
-        : UI_TEXT.folderAiSummaryColumnSemantic;
+        : failedListContext?.pipeline === "speech"
+          ? UI_TEXT.folderAiSummaryTabSpeechToText
+          : UI_TEXT.folderAiSummaryColumnSemantic;
 
   const faceStreamEnabled =
     activeTab === "face" &&
@@ -427,6 +433,16 @@ export function DesktopFolderAiSummaryView({
     Boolean(selectedWithSubfolders && selectedDirectOnly && dashboardCoverage);
 
   const faceStream = useFolderFaceSummaryStream(folderPath, faceStreamEnabled);
+
+  const speechStreamEnabled =
+    activeTab === "speech" &&
+    !loading &&
+    !error &&
+    !isFailedListView &&
+    Boolean(selectedWithSubfolders && selectedDirectOnly && dashboardCoverage);
+
+  const speechStream = useFolderSpeechSummaryStream(folderPath, speechStreamEnabled);
+  const speechModelReady = useSpeechModelReady();
 
   const aiGeoStreamEnabled =
     (activeTab === "ai" || activeTab === "geo") &&
@@ -487,6 +503,7 @@ export function DesktopFolderAiSummaryView({
                   else {
                     void load();
                     if (activeTab === "face") faceStream.refresh();
+                    if (activeTab === "speech") speechStream.refresh();
                     if (activeTab === "ai" || activeTab === "geo") aiGeoStream.refresh();
                   }
                 }}
@@ -596,6 +613,28 @@ export function DesktopFolderAiSummaryView({
                 streamError={faceStream.streamError}
                 subfoldersLoading={faceStream.subfoldersLoading}
                 onRequestSubfolders={faceStream.requestSubfolders}
+                onOpenFolderSummary={onOpenFolderSummary}
+                onOpenFailedList={openFailedList}
+                onRunPipeline={(pipeline) => void runPipelineForFolderWithSubfolders(pipeline)}
+                actionPendingPipeline={actionPendingPipeline}
+              />
+            )
+          ) : null}
+          {activeTab === "speech" ? (
+            speechStream.streamError && speechStream.rowSpecs.length === 0 ? (
+              <p className="m-0 text-sm text-red-400">{speechStream.streamError}</p>
+            ) : speechStream.rowSpecs.length === 0 ? (
+              <DetailsLoadingSpinner />
+            ) : (
+              <DesktopFolderSpeechSummaryTable
+                rootFolderPath={folderPath}
+                rowSpecs={speechStream.rowSpecs}
+                speechByRowId={speechStream.speechByRowId}
+                allDone={speechStream.allDone}
+                streamError={speechStream.streamError}
+                speechModelReady={speechModelReady}
+                subfoldersLoading={speechStream.subfoldersLoading}
+                onRequestSubfolders={speechStream.requestSubfolders}
                 onOpenFolderSummary={onOpenFolderSummary}
                 onOpenFailedList={openFailedList}
                 onRunPipeline={(pipeline) => void runPipelineForFolderWithSubfolders(pipeline)}

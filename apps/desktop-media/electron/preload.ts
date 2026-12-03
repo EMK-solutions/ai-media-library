@@ -122,6 +122,22 @@ const api: DesktopApi = {
       ipcRenderer.removeListener(IPC_CHANNELS.folderFaceSummaryProgress, wrapped);
     };
   },
+  startFolderSpeechSummaryStream: (folderPath, jobId, scope) =>
+    ipcRenderer.invoke(IPC_CHANNELS.startFolderSpeechSummaryStream, folderPath, jobId, scope),
+  cancelFolderSpeechSummaryStream: (jobId) =>
+    ipcRenderer.invoke(IPC_CHANNELS.cancelFolderSpeechSummaryStream, jobId),
+  onFolderSpeechSummaryProgress: (listener) => {
+    const wrapped = (
+      _event: Electron.IpcRendererEvent,
+      payload: Parameters<typeof listener>[0],
+    ) => {
+      listener(payload);
+    };
+    ipcRenderer.on(IPC_CHANNELS.folderSpeechSummaryProgress, wrapped);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.folderSpeechSummaryProgress, wrapped);
+    };
+  },
   startFolderAiSummaryStream: (folderPath, jobId) =>
     ipcRenderer.invoke(IPC_CHANNELS.startFolderAiSummaryStream, folderPath, jobId),
   cancelFolderAiSummaryStream: (jobId) =>

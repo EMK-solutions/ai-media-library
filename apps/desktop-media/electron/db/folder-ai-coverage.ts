@@ -4,6 +4,7 @@ import type {
   FolderAiPipelineCounts,
   FolderAiPipelineLabel,
   FolderAiSidebarRollup,
+  SpeechDetectedLanguageCount,
 } from "../../src/shared/ipc";
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "../../src/shared/ipc";
 import { getDesktopDatabase } from "./client";
@@ -57,6 +58,8 @@ function toPipelineCounts(
     | "imagesWithTaggedFacesCount"
     | "imagesWithSuggestedFacesCount"
     | "videosWithoutVoiceCount"
+    | "languageCount"
+    | "topLanguages"
   >,
 ): FolderAiPipelineCounts {
   const attempted = Math.min(done + failed, total);
@@ -82,6 +85,8 @@ export function getFolderAiCoverage(params: {
   semanticModelVersion?: string;
   minRotationConfidenceThreshold?: number;
   includeVideosInFaceCoverage?: boolean;
+  /** Dashboard speech card only. The face tab must not wait on this extra video scan. */
+  includeSpeechLanguages?: boolean;
 }): FolderAiCoverageReport {
   const libraryId = params.libraryId ?? DEFAULT_LIBRARY_ID;
   const modelVersion = params.semanticModelVersion ?? MULTIMODAL_EMBED_MODEL;
@@ -257,7 +262,7 @@ export function getFolderAiCoverage(params: {
     videoFaceFailed = Number(videoRow?.face_failed ?? 0);
   }
 
-  const speech = querySpeechCoverage(db, {
+  const speechScope: SpeechCoverageScope = {
     libraryId,
     videoPred: buildVideoFilePredicate(),
     likePattern,
@@ -265,7 +270,9 @@ export function getFolderAiCoverage(params: {
     folderPrefix,
     sep,
     recursive: params.recursive,
-  });
+  };
+  const speechBase = querySpeechCoverage(db, speechScope);
+  const speech = params.includeSpeechLanguages ? attachSpeechLanguages(db, speechScope, speechBase) : speechBase;
 
   const faceImageExtras = {
     imagesWithFacesCount: faceImagesWithFaces,
@@ -299,25 +306,64 @@ export function getFolderAiCoverage(params: {
   };
 }
 
+interface SpeechCoverageScope {
+  libraryId: string;
+  videoPred: string;
+  likePattern: string;
+  depthClause: string;
+  folderPrefix: string;
+  sep: string;
+  recursive: boolean;
+}
+
+const SPEECH_SUCCESS_SQL = `mi.speech_analysis_processed_at IS NOT NULL AND (mi.speech_analysis_failed_at IS NULL OR mi.speech_analysis_processed_at > mi.speech_analysis_failed_at)`;
+
+function emptySpeechCounts(): FolderAiPipelineCounts {
+  return toPipelineCounts(0, 0, 0, undefined, {
+    videosWithoutVoiceCount: 0,
+    languageCount: 0,
+    topLanguages: [],
+  });
+}
+
+/** Speech pipeline counts for one folder or tree. Does not scan image pipelines. */
+export function getFolderSpeechCoverage(params: {
+  folderPath: string;
+  recursive: boolean;
+  libraryId?: string;
+}): FolderAiPipelineCounts {
+  const scope = speechCoverageScope(params.folderPath, params.recursive, params.libraryId ?? DEFAULT_LIBRARY_ID);
+  if (!scope) return emptySpeechCounts();
+  const db = getDesktopDatabase();
+  return attachSpeechLanguages(db, scope, querySpeechCoverage(db, scope));
+}
+
+function speechCoverageScope(folderPath: string, recursive: boolean, libraryId: string): SpeechCoverageScope | null {
+  const trimmed = folderPath.trim();
+  if (!trimmed) return null;
+  const sep = separatorForFolderPath(trimmed);
+  const folderPrefix = trimmed.endsWith(sep) ? trimmed : `${trimmed}${sep}`;
+  return {
+    libraryId,
+    videoPred: buildVideoFilePredicate(),
+    likePattern: `${escapeLikePattern(folderPrefix)}%`,
+    depthClause: recursive ? "" : `AND instr(substr(mi.source_path, length(?) + 1), ?) = 0`,
+    folderPrefix,
+    sep,
+    recursive,
+  };
+}
+
 function querySpeechCoverage(
   db: ReturnType<typeof getDesktopDatabase>,
-  scope: {
-    libraryId: string;
-    videoPred: string;
-    likePattern: string;
-    depthClause: string;
-    folderPrefix: string;
-    sep: string;
-    recursive: boolean;
-  },
+  scope: SpeechCoverageScope,
 ): FolderAiPipelineCounts {
   const sql = `
     SELECT
       COUNT(*) AS total,
-      SUM(CASE WHEN mi.speech_analysis_processed_at IS NOT NULL AND (mi.speech_analysis_failed_at IS NULL OR mi.speech_analysis_processed_at > mi.speech_analysis_failed_at) THEN 1 ELSE 0 END) AS speech_done,
+      SUM(CASE WHEN ${SPEECH_SUCCESS_SQL} THEN 1 ELSE 0 END) AS speech_done,
       SUM(CASE WHEN mi.speech_analysis_failed_at IS NOT NULL AND (mi.speech_analysis_processed_at IS NULL OR mi.speech_analysis_failed_at >= mi.speech_analysis_processed_at) THEN 1 ELSE 0 END) AS speech_failed,
-      SUM(CASE WHEN mi.speech_analysis_processed_at IS NOT NULL
-        AND (mi.speech_analysis_failed_at IS NULL OR mi.speech_analysis_processed_at > mi.speech_analysis_failed_at)
+      SUM(CASE WHEN ${SPEECH_SUCCESS_SQL}
         AND (
           json_extract(mi.ai_metadata, '$.speech_analysis.has_speech') = 0
           OR TRIM(COALESCE(json_extract(mi.ai_metadata, '$.speech_analysis.text'), '')) = ''
@@ -330,11 +376,7 @@ function querySpeechCoverage(
       AND mi.source_path LIKE ? ESCAPE '~'
       ${scope.depthClause}
   `;
-  const args: unknown[] = [scope.libraryId, scope.likePattern];
-  if (!scope.recursive) {
-    args.push(scope.folderPrefix, scope.sep);
-  }
-  const row = db.prepare(sql).get(...args) as {
+  const row = db.prepare(sql).get(...speechScopeArgs(scope)) as {
     total: number | null;
     speech_done: number | null;
     speech_failed: number | null;
@@ -345,8 +387,64 @@ function querySpeechCoverage(
     Number(row?.speech_failed ?? 0),
     Number(row?.total ?? 0),
     undefined,
-    { videosWithoutVoiceCount: Number(row?.speech_without_voice ?? 0) },
+    {
+      videosWithoutVoiceCount: Number(row?.speech_without_voice ?? 0),
+      languageCount: 0,
+      topLanguages: [],
+    },
   );
+}
+
+function attachSpeechLanguages(
+  db: ReturnType<typeof getDesktopDatabase>,
+  scope: SpeechCoverageScope,
+  speech: FolderAiPipelineCounts,
+): FolderAiPipelineCounts {
+  const languages = querySpeechLanguages(db, scope);
+  return {
+    ...speech,
+    languageCount: languages.languageCount,
+    topLanguages: languages.topLanguages,
+  };
+}
+
+function querySpeechLanguages(
+  db: ReturnType<typeof getDesktopDatabase>,
+  scope: SpeechCoverageScope,
+): { languageCount: number; topLanguages: SpeechDetectedLanguageCount[] } {
+  const sql = `
+    SELECT mi.speech_detected_language AS lang, COUNT(*) AS cnt
+    FROM media_items mi
+    WHERE mi.library_id = ?
+      AND mi.deleted_at IS NULL
+      AND ${scope.videoPred}
+      AND mi.source_path LIKE ? ESCAPE '~'
+      ${scope.depthClause}
+      AND ${SPEECH_SUCCESS_SQL}
+      AND mi.speech_detected_language IS NOT NULL
+      AND mi.speech_detected_language != ''
+    GROUP BY mi.speech_detected_language
+    ORDER BY cnt DESC, lang ASC
+  `;
+  let rows: Array<{ lang: string | null; cnt: number | null }> = [];
+  try {
+    rows = db.prepare(sql).all(...speechScopeArgs(scope)) as Array<{ lang: string | null; cnt: number | null }>;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (!message.includes("no such column")) throw error;
+  }
+  const topLanguages = rows.flatMap((row) => {
+    const code = row.lang?.trim().toLowerCase() ?? "";
+    if (!code) return [];
+    return [{ code, count: Number(row.cnt ?? 0) }];
+  });
+  return { languageCount: topLanguages.length, topLanguages };
+}
+
+function speechScopeArgs(scope: SpeechCoverageScope): unknown[] {
+  const args: unknown[] = [scope.libraryId, scope.likePattern];
+  if (!scope.recursive) args.push(scope.folderPrefix, scope.sep);
+  return args;
 }
 
 function emptyReport(folderPath: string, recursive: boolean): FolderAiCoverageReport {
@@ -363,7 +461,7 @@ function emptyReport(folderPath: string, recursive: boolean): FolderAiCoverageRe
     },
     semantic: toPipelineCounts(0, 0, 0),
     rotation: toPipelineCounts(0, 0, 0),
-    speech: toPipelineCounts(0, 0, 0),
+    speech: emptySpeechCounts(),
     geo: {
       images: { total: 0, withGpsCount: 0, withoutGpsCount: 0, locationDetailsDoneCount: 0 },
       videos: { total: 0, withGpsCount: 0, withoutGpsCount: 0, locationDetailsDoneCount: 0 },
@@ -511,7 +609,7 @@ export function getFolderAiRollupsForPaths(
       face: toPipelineCounts(faceDoneTotal, 0, faceTotal),
       semantic: toPipelineCounts(semanticDone, 0, total),
       rotation: toPipelineCounts(0, 0, total),
-      speech: toPipelineCounts(0, 0, 0),
+      speech: emptySpeechCounts(),
       geo: {
         images: { total, withGpsCount: 0, withoutGpsCount: total, locationDetailsDoneCount: 0 },
         videos: { total: 0, withGpsCount: 0, withoutGpsCount: 0, locationDetailsDoneCount: 0 },
