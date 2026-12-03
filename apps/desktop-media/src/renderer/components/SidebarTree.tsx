@@ -181,10 +181,10 @@ function sidebarIconTitle(
     return "Loading folder AI status…";
   }
   if (sidebarRollup === "all_done") {
-    return "Subtree: face, photo AI, and search index complete for all images";
+    return "Subtree: faces, analysis and data extraction, and search index complete for all images";
   }
   if (sidebarRollup === "photo_analysis_waiting") {
-    return "Subtree: face and search index complete; image analysis still pending";
+    return "Subtree: faces and search index complete; analysis and data extraction still pending";
   }
   if (sidebarRollup === "partial") {
     return "Subtree: some images still need one or more AI steps";

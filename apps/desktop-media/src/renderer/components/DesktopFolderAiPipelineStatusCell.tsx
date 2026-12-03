@@ -1,6 +1,7 @@
 import { Check, CircleDashed, Loader2, Play } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import type { FolderAiPipelineCounts } from "../../shared/ipc";
+import { pipelineHasPendingWork } from "../lib/face-kind-coverage";
 import {
   formatGroupedInt,
   formatPartialPercent,
@@ -13,6 +14,18 @@ interface FailedLineProps {
   failedCount: number;
   totalImages: number;
   onOpenFailedList?: () => void;
+}
+
+export function PipelineStatusFailedLine({
+  pipeline,
+  onOpenFailedList,
+}: {
+  pipeline: FolderAiPipelineCounts;
+  onOpenFailedList?: () => void;
+}): ReactElement | null {
+  return (
+    <FailedLine failedCount={pipeline.failedCount} totalImages={pipeline.totalImages} onOpenFailedList={onOpenFailedList} />
+  );
 }
 
 function FailedLine({ failedCount, totalImages, onOpenFailedList }: FailedLineProps): ReactElement | null {
@@ -45,6 +58,12 @@ interface PipelineStatusCellProps {
   onOpenFailedList?: () => void;
   /** Shown after the status row (check / partial / not done) and before the failed line, if any */
   betweenStatusAndFailed?: ReactNode;
+  /** Face detection renders one shared Play control beside both media kinds. */
+  suppressRunAction?: boolean;
+  /** Face detection places the failed count on the count row, not under the icon. */
+  suppressFailedLine?: boolean;
+  /** Title for the em dash shown when this pipeline has no files. */
+  emptyTitle?: string;
 }
 
 export function PipelineStatusCell({
@@ -54,24 +73,23 @@ export function PipelineStatusCell({
   actionPending = false,
   onOpenFailedList,
   betweenStatusAndFailed,
+  suppressRunAction = false,
+  suppressFailedLine = false,
+  emptyTitle,
 }: PipelineStatusCellProps): ReactElement {
-  const failedLine = (
+  const failedLine = suppressFailedLine ? null : (
     <FailedLine failedCount={pipeline.failedCount} totalImages={pipeline.totalImages} onOpenFailedList={onOpenFailedList} />
   );
   const total = pipeline.totalImages;
   const noPendingWork = pipelineIsComplete(pipeline);
-  const canRunPipelineAction =
-    Boolean(actionPipeline && onRunPipeline) &&
-    total > 0 &&
-    (pipeline.label === "partial" || pipeline.label === "not_done") &&
-    !noPendingWork;
+  const canRunPipelineAction = !suppressRunAction && Boolean(actionPipeline && onRunPipeline) && pipelineHasPendingWork(pipeline);
   const pipelineActionLabel =
     actionPipeline === "semantic"
       ? "Run AI search index for this folder and sub-folders"
       : actionPipeline === "face"
         ? "Run face detection for this folder and sub-folders"
         : actionPipeline === "photo"
-          ? "Run AI image analysis for this folder and sub-folders"
+          ? "Run Analysis and data extraction for this folder and sub-folders"
           : actionPipeline === "rotation"
             ? "Analyze image rotation for this folder and sub-folders"
             : "Run pipeline for this folder and sub-folders";
@@ -130,7 +148,10 @@ export function PipelineStatusCell({
   }
 
   return (
-    <span className="text-[15px] tracking-wide text-muted-foreground" title={UI_TEXT.folderAiSummaryStatusNotDone}>
+    <span
+      className="text-[15px] tracking-wide text-muted-foreground"
+      title={emptyTitle === undefined ? UI_TEXT.folderAiSummaryStatusNotDone : emptyTitle || undefined}
+    >
       —
     </span>
   );

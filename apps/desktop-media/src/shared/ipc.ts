@@ -1124,6 +1124,16 @@ export interface FolderAiPipelineCounts {
   issueCount?: number;
   imagesWithFacesCount?: number;
   imagesWithTaggedFacesCount?: number;
+  /** Images with at least one untagged face that has a stored similarity proposal. */
+  imagesWithSuggestedFacesCount?: number;
+}
+
+/** Face detection split by media kind. `videos` is empty when video face detection is off. */
+export interface FolderFaceKindCoverage {
+  images: FolderAiPipelineCounts;
+  videos: FolderAiPipelineCounts;
+  /** False when Detect faces in video files is off. Those videos must not count as waiting. */
+  videosInScope: boolean;
 }
 
 export interface FolderGeoMediaCoverage {
@@ -1164,6 +1174,11 @@ export interface FolderAiCoverageReport {
   totalImages: number;
   photo: FolderAiPipelineCounts;
   face: FolderAiPipelineCounts;
+  /**
+   * Image and video face totals. Absent on older payloads; the UI then treats
+   * `face` as the image pipeline and videos as out of scope.
+   */
+  faceKinds?: FolderFaceKindCoverage;
   semantic: FolderAiPipelineCounts;
   rotation: FolderAiPipelineCounts;
   /** Video speech-to-text. `totalImages` is the video count. */
@@ -1253,6 +1268,9 @@ export interface FolderFaceSummaryStreamStart {
   jobId: string;
   rows: FolderFaceSummaryStreamRowSpec[];
 }
+
+/** Which face-summary rows to query. `selected` skips subfolder totals until the section is opened. */
+export type FolderFaceSummaryStreamScope = "selected" | "subfolders" | "all";
 
 export type FolderFaceSummaryStreamEvent =
   | {
@@ -2366,6 +2384,7 @@ export interface DesktopApi {
   startFolderFaceSummaryStream: (
     folderPath: string,
     jobId: string,
+    scope?: FolderFaceSummaryStreamScope,
   ) => Promise<FolderFaceSummaryStreamStart>;
   cancelFolderFaceSummaryStream: (jobId: string) => Promise<boolean>;
   onFolderFaceSummaryProgress: (

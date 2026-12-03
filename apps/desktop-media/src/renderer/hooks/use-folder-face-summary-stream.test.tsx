@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   FolderAiCoverageReport,
@@ -145,6 +145,27 @@ describe("useFolderFaceSummaryStream", () => {
     ).toBe(3);
     expect(result.current.coverageByRowId[FOLDER_FACE_SUMMARY_STREAM_ROW_IDS.singleFolder]?.totalImages).toBe(5);
     expect(result.current.streamError).toBeNull();
+    expect(startMock).toHaveBeenCalledWith("C:\\photos", expect.any(String), "selected");
+  });
+
+  it("queries subfolder rows only after they are requested", async () => {
+    const startMock = vi.mocked(
+      window.desktopApi as unknown as { startFolderFaceSummaryStream: ReturnType<typeof vi.fn> },
+    ).startFolderFaceSummaryStream;
+    const { result } = renderHook(() => useFolderFaceSummaryStream("C:\\photos", true));
+
+    await waitFor(() => {
+      expect(startMock).toHaveBeenCalledTimes(1);
+    });
+
+    act(() => {
+      result.current.requestSubfolders();
+    });
+
+    await waitFor(() => {
+      expect(startMock).toHaveBeenCalledTimes(2);
+    });
+    expect(startMock).toHaveBeenLastCalledWith("C:\\photos", expect.any(String), "subfolders");
   });
 
   it("clears state when disabled", async () => {

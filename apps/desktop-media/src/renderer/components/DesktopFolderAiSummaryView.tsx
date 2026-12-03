@@ -594,6 +594,8 @@ export function DesktopFolderAiSummaryView({
                 coverageByRowId={faceStream.coverageByRowId}
                 allDone={faceStream.allDone}
                 streamError={faceStream.streamError}
+                subfoldersLoading={faceStream.subfoldersLoading}
+                onRequestSubfolders={faceStream.requestSubfolders}
                 onOpenFolderSummary={onOpenFolderSummary}
                 onOpenFailedList={openFailedList}
                 onRunPipeline={(pipeline) => void runPipelineForFolderWithSubfolders(pipeline)}

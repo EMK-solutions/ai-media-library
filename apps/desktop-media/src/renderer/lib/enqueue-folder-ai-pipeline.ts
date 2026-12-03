@@ -16,7 +16,7 @@ interface EnqueueFolderAiPipelineOptions {
 }
 
 function displayNameForPipeline(pipeline: FolderAiPipelineKind, folderPath: string): string {
-  if (pipeline === "photo") return `Photo analysis — ${folderPath}`;
+  if (pipeline === "photo") return `Analysis and data extraction — ${folderPath}`;
   if (pipeline === "face") return `Face detection — ${folderPath}`;
   if (pipeline === "semantic") return `Semantic index — ${folderPath}`;
   if (pipeline === "speech") return `Video speech to text — ${folderPath}`;

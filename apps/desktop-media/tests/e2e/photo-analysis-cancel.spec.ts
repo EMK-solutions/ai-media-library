@@ -16,7 +16,7 @@ test.afterAll(() => {
   removeTestImageFolder(tempFolder);
 });
 
-test.describe("Image AI analysis cancel", () => {
+test.describe("Analysis and data extraction cancel", () => {
   test("cancelling immediately does not break folder browsing or leave analysis in-progress", async ({ electronApp, mainWindow }) => {
     // Add two libraries so we can switch after cancel.
     await mockFolderDialog(electronApp, tempFolder);
@@ -39,7 +39,7 @@ test.describe("Image AI analysis cancel", () => {
 
     const menu = mainWindow.locator(".desktop-actions-menu");
     const row = menu.locator(".photo-ai-row");
-    await expect(row.getByText("Image AI analysis")).toBeVisible();
+    await expect(row.getByText("Analysis and data extraction")).toBeVisible();
 
     // Start analysis (toolbar menu closes after start), then reopen and cancel immediately.
     const playPause = row.locator("button.face-detect-play-btn");
@@ -47,7 +47,7 @@ test.describe("Image AI analysis cancel", () => {
     await actionsButton.click();
     const menuAfterStart = mainWindow.locator(".desktop-actions-menu");
     const rowAfterStart = menuAfterStart.locator(".photo-ai-row");
-    await expect(rowAfterStart.getByText("Image AI analysis")).toBeVisible();
+    await expect(rowAfterStart.getByText("Analysis and data extraction")).toBeVisible();
     await rowAfterStart.locator("button.face-detect-play-btn").click();
 
     // Ensure the app stays responsive by switching folders and loading thumbnails.

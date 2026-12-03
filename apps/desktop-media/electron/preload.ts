@@ -106,8 +106,8 @@ const api: DesktopApi = {
     ipcRenderer.invoke(IPC_CHANNELS.getFolderAiSummaryReport, folderPath),
   getFolderFaceSummaryReport: (folderPath) =>
     ipcRenderer.invoke(IPC_CHANNELS.getFolderFaceSummaryReport, folderPath),
-  startFolderFaceSummaryStream: (folderPath, jobId) =>
-    ipcRenderer.invoke(IPC_CHANNELS.startFolderFaceSummaryStream, folderPath, jobId),
+  startFolderFaceSummaryStream: (folderPath, jobId, scope) =>
+    ipcRenderer.invoke(IPC_CHANNELS.startFolderFaceSummaryStream, folderPath, jobId, scope),
   cancelFolderFaceSummaryStream: (jobId) =>
     ipcRenderer.invoke(IPC_CHANNELS.cancelFolderFaceSummaryStream, jobId),
   onFolderFaceSummaryProgress: (listener) => {

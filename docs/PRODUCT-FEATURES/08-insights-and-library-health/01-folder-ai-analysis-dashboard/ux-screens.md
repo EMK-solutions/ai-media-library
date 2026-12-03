@@ -6,11 +6,11 @@ Screens for [F-08-01](README.md).
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Summary dashboard | Folder ⋮ **Folder AI analysis summary**; Insights hub; empty-folder auto-open; Analysis strip **Analysis** | Title, path, Refresh, Close; Images/Videos; File scan and metadata; Images: pipeline cards; auto-open checkbox | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
+| Summary dashboard | Folder ⋮ **Folder AI analysis summary**; Insights hub; empty-folder auto-open; Analysis strip **Analysis** | Title, path, Refresh, Close; Images/Videos; File scan and metadata; Images and videos: Face detection and recognition; Images: pipeline cards; Videos; auto-open checkbox | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
 | Summary shell | Same | Tabs, sticky header, geo download dialog | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryView.tsx` |
 | Subfolders → AI analysis pipelines | **Subfolders** tab | Rows: Total with sub-folders, This folder without sub-folders, one recursive row per immediate child | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryTable.tsx` |
 | Subfolders → Quick folder scan | Nested tab under Subfolders | New / Modified / Removed / Moved / Folders with media / Scan status | `apps/desktop-media/src/renderer/components/DesktopFolderQuickScanSummaryTable.tsx` |
-| Face detection tab | **Face detection** | Faces found/tagged, suggested matches, people-per-image buckets | `apps/desktop-media/src/renderer/components/DesktopFolderFaceSummaryTable.tsx` |
+| Face detection tab | **Face detection** | Media counts and face status split into Images and Videos; faces found/tagged, suggested matches, and people-per-image stay image-only | `apps/desktop-media/src/renderer/components/DesktopFolderFaceSummaryTable.tsx` |
 | Geo-location tab | **Geo-location** | GPS Location extracted, Files with GPS, Location from file path by LLM | `apps/desktop-media/src/renderer/components/DesktopFolderGeoSummaryTable.tsx` |
 | Insights library pick hub | Insights child rows when >1 root, or after Back from a single-root open | Title, root cards (short name + full path) | `apps/desktop-media/src/renderer/components/insights/desktop-insight-library-pick-hub.tsx` |
 | Pipeline explainer | Info control on a card | Short slides (face, rotation, folder scan, geo) | `apps/desktop-media/src/renderer/components/folder-ai-summary/PipelineOnboardingModal.tsx` |
@@ -28,7 +28,9 @@ Screens for [F-08-01](README.md).
 | Scan card red | Folders missing a full scan, or files to add/update |
 | Scan card amber | Tree is fully scanned but the oldest scan is older than the outdated-after setting (default 30 days) |
 | Scan card green | Quick scan agrees the tree is current |
-| No images | Pipeline cards show **No images** |
+| No images | Image pipeline cards show **No images**. The Face detection card shows `—` on the Images line |
+| Face kind missing or videos off | That Face detection line is `—`, with no face-count details. If video detection is off and the folder still has videos, the video dash says so on hover. The card icon ignores that line |
+| Images done, videos not started | Face card icon is not done. The Images line still shows analyzed (and face counts when detection has run). The Videos line shows how many are left |
 | Load error | **Could not load folder summary.** |
 
 ## UX notes
@@ -36,6 +38,13 @@ Screens for [F-08-01](README.md).
 - Green check = complete; amber percent = partial; dash = not done or not applicable. Failed
   counts are a separate red/amber line, not a substitute for coverage. When every file was
   attempted and none succeeded, the pipeline is shown as not done (red), never green.
+- **Images and videos** comes before **Images:**. Its card is **Face detection and recognition**.
+  Images and Videos are flex sections that sit side by side while the card is wide and wrap when the
+  side panel narrows it. The Face detection tab uses the same split for every row
+  (with subfolders, without subfolders, and each child). Sub-folders stay collapsed until opened, and
+  their counts are calculated only then. Face-detail columns stay image-only:
+  `—` when the folder has no images, blank while images are not processed. The Subfolders face
+  column stays one blended status.
 - Dashboard Play is tree-wide. The media-header Analysis strip remains **direct images only**
   (`DesktopFolderAiPipelineStrip.tsx`) and is hidden while the summary is open.
 - Child folder names in the Subfolders table open this same view for that child.

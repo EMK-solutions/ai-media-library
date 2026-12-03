@@ -1,6 +1,6 @@
 import { Hourglass, Loader2, Play } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { FolderAiPipelineCounts } from "../../../shared/ipc";
 import { cn } from "../../lib/cn";
 import { formatGroupedInt } from "../../lib/folder-ai-summary-formatters";
@@ -82,6 +82,7 @@ export function SummaryPipelineCard({
   completedLabel,
   issueLabel,
   extraItems,
+  statusBody,
   onInfoClick,
   onViewClick,
   viewTitle,
@@ -99,6 +100,8 @@ export function SummaryPipelineCard({
   completedLabel?: string;
   issueLabel?: string;
   extraItems?: SummaryMetricGridItem[];
+  /** Replaces the default analyzed / to-analyze lines. The glyph still follows `pipeline`. */
+  statusBody?: ReactNode;
   onInfoClick?: () => void;
   onViewClick?: () => void;
   viewTitle?: string;
@@ -137,7 +140,7 @@ export function SummaryPipelineCard({
       onViewClick={onViewClick}
       viewTitle={viewTitle}
     >
-      {loading ? null : (
+      {loading ? null : statusBody ?? (
         <SummaryStatusLines
           pipeline={pipeline}
           completedLabel={completedLabel}

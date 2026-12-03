@@ -77,7 +77,7 @@ test.describe("Quick filters (e2e-photos)", () => {
     await mainWindow.waitForTimeout(2_000);
 
     await mainWindow.getByRole("button", { name: "More actions" }).click();
-    await mainWindow.getByTitle("Start image AI analysis").click();
+    await mainWindow.getByTitle("Start Analysis and data extraction").click();
     await waitForPhotoAnalysisIdle(mainWindow, e2ePhotosDir);
 
     await openQuickFiltersMenu(mainWindow);
@@ -116,7 +116,7 @@ test.describe("Quick filters (e2e-photos)", () => {
     await mainWindow.waitForTimeout(2_000);
 
     await mainWindow.getByRole("button", { name: "More actions" }).click();
-    await mainWindow.getByTitle("Start image AI analysis").click();
+    await mainWindow.getByTitle("Start Analysis and data extraction").click();
     await waitForPhotoAnalysisIdle(mainWindow, e2ePhotosDir);
 
     await openQuickFiltersMenu(mainWindow);
@@ -142,7 +142,7 @@ test.describe("Quick filters (e2e-photos)", () => {
     await mainWindow.waitForTimeout(2_000);
 
     await mainWindow.getByRole("button", { name: "More actions" }).click();
-    await mainWindow.getByTitle("Start image AI analysis").click();
+    await mainWindow.getByTitle("Start Analysis and data extraction").click();
     await waitForPhotoAnalysisIdle(mainWindow, e2ePhotosDir);
 
     await openQuickFiltersMenu(mainWindow);
@@ -177,7 +177,7 @@ test.describe("Quick filters (e2e-photos)", () => {
     await mainWindow.waitForTimeout(2_000);
 
     await mainWindow.getByRole("button", { name: "More actions" }).click();
-    await mainWindow.getByTitle("Start image AI analysis").click();
+    await mainWindow.getByTitle("Start Analysis and data extraction").click();
     await waitForPhotoAnalysisIdle(mainWindow, e2ePhotosDir);
 
     await mainWindow.evaluate(async (folderPath) => {

@@ -24,7 +24,7 @@ test("cancel during warmup resets running menu state", async ({ electronApp, mai
   await actionsButton.click();
   const menu = mainWindow.locator(".desktop-actions-menu");
   const aiRow = menu.locator(".photo-ai-row").first();
-  await aiRow.locator('button.face-detect-play-btn[title="Start image AI analysis"]').click();
+  await aiRow.locator('button.face-detect-play-btn[title="Start Analysis and data extraction"]').click();
 
   // Warmup should be visible in background operations (model name is included in copy).
   await expect(mainWindow.getByText(/Loading AI model .+ - it may take 1-2min/)).toBeVisible({
@@ -33,16 +33,16 @@ test("cancel during warmup resets running menu state", async ({ electronApp, mai
 
   const pipelineQueue = mainWindow.getByLabel("Pipeline queue");
   await expect(pipelineQueue).toBeVisible({ timeout: 10_000 });
-  await pipelineQueue.getByRole("button", { name: /Cancel Photo analysis/ }).click();
+  await pipelineQueue.getByRole("button", { name: /Cancel Analysis and data extraction/ }).click();
 
   // Reopen menu and ensure action is no longer stuck in running mode.
   await actionsButton.click();
   await expect(mainWindow.locator(".desktop-actions-menu")).toBeVisible({ timeout: 10_000 });
   await expect(
-    mainWindow.locator('.desktop-actions-menu .photo-ai-row button.face-detect-play-btn[title="Cancel image AI analysis"]'),
+    mainWindow.locator('.desktop-actions-menu .photo-ai-row button.face-detect-play-btn[title="Cancel Analysis and data extraction"]'),
   ).toBeHidden({ timeout: 20_000 });
   await expect(
-    mainWindow.locator('.desktop-actions-menu .photo-ai-row button.face-detect-play-btn[title="Start image AI analysis"]'),
+    mainWindow.locator('.desktop-actions-menu .photo-ai-row button.face-detect-play-btn[title="Start Analysis and data extraction"]'),
   ).toBeVisible({ timeout: 20_000 });
 });
 

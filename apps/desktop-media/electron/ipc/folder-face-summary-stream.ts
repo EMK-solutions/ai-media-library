@@ -5,8 +5,9 @@ import {
   FOLDER_FACE_SUMMARY_SUBFOLDER_ROW_PREFIX,
   folderFaceSummarySubfolderRowId,
   IPC_CHANNELS,
-  type FolderFaceSummaryStreamRowSpec,
   type FolderFaceSummaryStreamEvent,
+  type FolderFaceSummaryStreamRowSpec,
+  type FolderFaceSummaryStreamScope,
 } from "../../src/shared/ipc";
 import { getFolderAiCoverage } from "../db/folder-ai-coverage";
 import { getFolderFaceSummary } from "../db/folder-face-summary";
@@ -48,6 +49,25 @@ export function buildFolderFaceSummaryStreamSpecs(
       name: node.name,
       recursive: true,
     });
+  }
+  return rows;
+}
+
+export function parseFolderFaceSummaryStreamScope(value: unknown): FolderFaceSummaryStreamScope {
+  if (value === "selected" || value === "subfolders" || value === "all") return value;
+  return "all";
+}
+
+/** Rows whose statistics should be queried for this scope. Specs for the other scope stay listed but uncomputed. */
+export function faceSummaryRowsToCompute(
+  rows: FolderFaceSummaryStreamRowSpec[],
+  scope: FolderFaceSummaryStreamScope,
+): FolderFaceSummaryStreamRowSpec[] {
+  if (scope === "subfolders") {
+    return rows.filter((row) => row.rowId.startsWith(FOLDER_FACE_SUMMARY_SUBFOLDER_ROW_PREFIX));
+  }
+  if (scope === "selected") {
+    return rows.filter((row) => !row.rowId.startsWith(FOLDER_FACE_SUMMARY_SUBFOLDER_ROW_PREFIX));
   }
   return rows;
 }
@@ -127,7 +147,7 @@ function runFaceSummaryStream(
 export function registerFolderFaceSummaryStreamHandlers(): void {
   ipcMain.handle(
     IPC_CHANNELS.startFolderFaceSummaryStream,
-    async (event, folderPath: unknown, jobId: unknown) => {
+    async (event, folderPath: unknown, jobId: unknown, scope: unknown) => {
       const wid = typeof jobId === "string" && jobId.trim().length > 0 ? jobId.trim() : "";
       const normalized = typeof folderPath === "string" ? folderPath.trim() : "";
 
@@ -143,11 +163,12 @@ export function registerFolderFaceSummaryStreamHandlers(): void {
       activeJobs.set(wid, { cancelled: false });
       const coverageOptions = await readFaceCoverageQueryOptions();
       const children = await readFolderChildren(normalized);
+      const streamScope = parseFolderFaceSummaryStreamScope(scope);
       const rows = buildFolderFaceSummaryStreamSpecs(normalized, children);
       runFaceSummaryStream(
         event.sender,
         wid,
-        rows,
+        faceSummaryRowsToCompute(rows, streamScope),
         coverageOptions.minRotationConfidenceThreshold,
         coverageOptions.includeVideosInFaceCoverage,
       );

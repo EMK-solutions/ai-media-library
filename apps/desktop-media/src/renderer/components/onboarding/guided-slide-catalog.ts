@@ -78,7 +78,7 @@ export function getGuidedSlideConfig(slideId: string, _flow: GuidedSlideFlowKind
         featureHighlights: [
           { icon: Search, label: "Contextual image search" },
           { icon: Users, label: "Face detection and recognition" },
-          { icon: Wand2, label: "AI image analysis" },
+          { icon: Wand2, label: "Analysis and data extraction" },
           {
             icon: Shapes,
             label: "Categorization",
@@ -309,7 +309,7 @@ export function getGuidedSlideConfig(slideId: string, _flow: GuidedSlideFlowKind
           },
           {
             title: "How this app uses Ollama",
-            body: "Some features like AI image analysis, search prompt translation, and invoice data extraction use AI models hosted by Ollama (Qwen3.5 and Qwen2.5 by default).",
+            body: "Some features like Analysis and data extraction, search prompt translation, and invoice data extraction use AI models hosted by Ollama (Qwen3.5 and Qwen2.5 by default).",
             externalUrl: OLLAMA_OFFICIAL_DOWNLOAD_URL,
           },
         ],
@@ -335,7 +335,7 @@ export function getGuidedSlideConfig(slideId: string, _flow: GuidedSlideFlowKind
     case GUIDED_SLIDE_IDS.aiImageAnalysis:
       return {
         id: slideId,
-        slideHeadline: "AI image analysis",
+        slideHeadline: "Analysis and data extraction",
         icon: Wand2,
         blocks: [
           {
