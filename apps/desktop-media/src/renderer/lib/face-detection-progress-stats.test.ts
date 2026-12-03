@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import {
+  currentFileFramePercent,
+  currentFileLineText,
+  faceDetectionFollowUpProgress,
+  faceDetectionStatGroups,
+  formatFaceDetectionStatsText,
+} from "./face-detection-progress-stats";
+
+const mixedDetails = {
+  imageProcessed: 3,
+  imageTotal: 8,
+  videoProcessed: 1,
+  videoTotal: 4,
+  imagesWithFaces: 2,
+  videosWithFaces: 0,
+};
+
+describe("faceDetectionStatGroups", () => {
+  it("keeps image counts together and video counts together", () => {
+    expect(faceDetectionStatGroups(mixedDetails)).toEqual({
+      images: { processed: 3, total: 8, withFaces: 2 },
+      videos: { processed: 1, total: 4, withFaces: 0 },
+    });
+    expect(formatFaceDetectionStatsText(mixedDetails, 4, 12)).toBe(
+      "Processed: 3 / 8, with faces: 2 | 1 / 4, with faces: 0",
+    );
+  });
+
+  it("omits an empty group and the pipe", () => {
+    expect(
+      faceDetectionStatGroups({
+        imageProcessed: 3,
+        imageTotal: 8,
+        videoProcessed: 0,
+        videoTotal: 0,
+        imagesWithFaces: 2,
+        videosWithFaces: 0,
+      }),
+    ).toEqual({
+      images: { processed: 3, total: 8, withFaces: 2 },
+      videos: null,
+    });
+    expect(
+      formatFaceDetectionStatsText(
+        { videoProcessed: 1, videoTotal: 4, videosWithFaces: 1, imageTotal: 0 },
+        1,
+        4,
+      ),
+    ).toBe("Processed: 1 / 4, with faces: 1");
+  });
+});
+
+describe("currentFileFramePercent", () => {
+  it("formats a video line from finished frames", () => {
+    expect(currentFileFramePercent({ currentFileFrameProcessed: 0, currentFileFrameTotal: 5 })).toBe(0);
+    expect(currentFileLineText("holiday.mp4", { currentFileFrameProcessed: 1, currentFileFrameTotal: 5 })).toBe(
+      "holiday.mp4 (20%)",
+    );
+    expect(currentFileLineText("holiday.mp4", { currentFileFrameProcessed: 1, currentFileFrameTotal: 3 })).toBe(
+      "holiday.mp4 (33%)",
+    );
+  });
+
+  it("omits a percent when there is no frame total and clamps past the end", () => {
+    expect(currentFileFramePercent({ currentFileFrameProcessed: 1, currentFileFrameTotal: 0 })).toBeNull();
+    expect(currentFileFramePercent(null)).toBeNull();
+    expect(currentFileLineText("photo.jpg", null)).toBe("photo.jpg");
+    expect(currentFileLineText("holiday.mp4", { currentFileFrameProcessed: 9, currentFileFrameTotal: 4 })).toBe(
+      "holiday.mp4 (100%)",
+    );
+  });
+});
+
+describe("faceDetectionFollowUpProgress", () => {
+  it("stays hidden until a titled follow-up has work", () => {
+    expect(faceDetectionFollowUpProgress(null)).toBeNull();
+    expect(faceDetectionFollowUpProgress({ followUpTitle: "Embedding remaining faces", followUpTotal: 0 })).toBeNull();
+    expect(faceDetectionFollowUpProgress({ followUpProcessed: 1, followUpTotal: 4 })).toBeNull();
+  });
+
+  it("shows 0% immediately and clamps a count past the end", () => {
+    expect(
+      faceDetectionFollowUpProgress({
+        followUpTitle: "Embedding remaining faces",
+        followUpProcessed: 0,
+        followUpTotal: 40,
+      }),
+    ).toEqual({ title: "Embedding remaining faces", percent: 0, processed: 0, total: 40 });
+    expect(
+      faceDetectionFollowUpProgress({
+        followUpTitle: "Refreshing people suggestions",
+        followUpProcessed: 2,
+        followUpTotal: 15,
+      }),
+    ).toEqual({ title: "Refreshing people suggestions", percent: 13, processed: 2, total: 15 });
+    expect(
+      faceDetectionFollowUpProgress({
+        followUpTitle: "Refreshing people suggestions",
+        followUpProcessed: 20,
+        followUpTotal: 15,
+      })?.percent,
+    ).toBe(100);
+  });
+});

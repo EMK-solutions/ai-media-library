@@ -95,8 +95,14 @@ function faceProgressDetails(input: {
   mediaId?: string | null;
   failed?: number;
   currentFile?: string;
+  currentFileFrameProcessed?: number;
+  currentFileFrameTotal?: number;
+  followUpTitle?: string;
+  followUpProcessed?: number;
+  followUpTotal?: number;
+  filesComplete?: boolean;
 }): Record<string, unknown> {
-  return { ...input };
+  return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
 }
 
 export const faceDetectionDefinition: PipelineDefinition<
@@ -158,7 +164,15 @@ export const faceDetectionDefinition: PipelineDefinition<
       processed: number,
       imageProcessed: number,
       videoProcessed: number,
-      extra: { path?: string; error?: string; mediaId?: string | null; message: string; currentFile?: string },
+      extra: {
+        path?: string;
+        error?: string;
+        mediaId?: string | null;
+        message: string;
+        currentFile?: string;
+        currentFileFrameProcessed?: number;
+        currentFileFrameTotal?: number;
+      },
     ): void => {
       ctx.report({
         type: "item-updated",
@@ -178,7 +192,9 @@ export const faceDetectionDefinition: PipelineDefinition<
           error: extra.error,
           mediaId: extra.mediaId,
           failed,
-          currentFile: extra.currentFile ?? extra.path,
+          currentFile: extra.currentFile,
+          currentFileFrameProcessed: extra.currentFileFrameProcessed,
+          currentFileFrameTotal: extra.currentFileFrameTotal,
         }),
       });
     };
@@ -318,6 +334,14 @@ export const faceDetectionDefinition: PipelineDefinition<
             settings: faceSettings,
             durationSec: getVideoDurationSecForPath(video.path),
             signal: ctx.signal,
+            onFrameProgress: ({ processedFrames, totalFrames }) => {
+              reportProgress(processed - 1, selectedImages.length, i, {
+                currentFile: video.path,
+                currentFileFrameProcessed: processedFrames,
+                currentFileFrameTotal: totalFrames,
+                message: `Detecting faces: ${video.name}`,
+              });
+            },
           });
           totalFacesDetected += videoResult.representativeFaceCount;
           embeddedFaces += videoResult.representativeFaceCount;
@@ -346,11 +370,61 @@ export const faceDetectionDefinition: PipelineDefinition<
       }
     }
 
+    const filesCompleteDetails = (followUp?: {
+      title: string;
+      processed: number;
+      total: number;
+    }): Record<string, unknown> =>
+      faceProgressDetails({
+        skipped: work.skippedExisting,
+        imageProcessed: selectedImages.length,
+        imageTotal: selectedImages.length,
+        videoProcessed: selectedVideos.length,
+        videoTotal: selectedVideos.length,
+        imagesWithFaces,
+        videosWithFaces,
+        totalFacesDetected,
+        failed,
+        filesComplete: true,
+        followUpTitle: followUp?.title,
+        followUpProcessed: followUp?.processed,
+        followUpTotal: followUp?.total,
+      });
+
+    if (!ctx.signal.aborted) {
+      ctx.report({
+        type: "phase-changed",
+        phase: "files-complete",
+        message: "Finished scanning files for faces",
+        details: filesCompleteDetails(),
+      });
+    }
+
     if (!ctx.signal.aborted) {
       const catchUpFaces = getFacesNeedingEmbeddings(DEFAULT_LIBRARY_ID);
-      if (catchUpFaces.length > 0) {
+      const catchUpImageTotal = new Set(catchUpFaces.map((face) => face.sourcePath)).size;
+      if (catchUpFaces.length > 0 && catchUpImageTotal > 0) {
+        const reportEmbedding = (processedImages: number): void => {
+          ctx.report({
+            type: "phase-changed",
+            phase: "embedding-catchup",
+            message: "Embedding remaining faces",
+            details: filesCompleteDetails({
+              title: "Embedding remaining faces",
+              processed: processedImages,
+              total: catchUpImageTotal,
+            }),
+          });
+        };
+        reportEmbedding(0);
         await ensureFaceEmbeddingModelLoaded();
-        const catchUpResult = await embedFaceEmbeddingJobsByImage(catchUpFaces, ctx.signal);
+        const catchUpResult = await embedFaceEmbeddingJobsByImage(
+          catchUpFaces,
+          ctx.signal,
+          ({ processedImages }) => {
+            reportEmbedding(processedImages);
+          },
+        );
         catchUpEmbeddedFaces = catchUpResult.embedded;
         catchUpFailedFaceEmbeddings = catchUpResult.failed;
         cancelledFaceEmbeddings += catchUpResult.cancelled;
@@ -360,7 +434,19 @@ export const faceDetectionDefinition: PipelineDefinition<
     const totalEmbedded = embeddedFaces + catchUpEmbeddedFaces;
     if (!ctx.signal.aborted && totalEmbedded > 0) {
       try {
-        await refreshPersonSuggestionsAfterEmbeddings();
+        await refreshPersonSuggestionsAfterEmbeddings(({ processedTags, totalTags }) => {
+          if (totalTags <= 0) return;
+          ctx.report({
+            type: "phase-changed",
+            phase: "refreshing-suggestions",
+            message: "Refreshing people suggestions",
+            details: filesCompleteDetails({
+              title: "Refreshing people suggestions",
+              processed: processedTags,
+              total: totalTags,
+            }),
+          });
+        });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.warn(`[face-detection] person suggestion refresh failed: ${message}`);

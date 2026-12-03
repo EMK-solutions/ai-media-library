@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  faceFilesCompleteRefreshJobId,
   shouldRefreshFolderAiSummaryAfterPipeline,
   shouldRefreshFolderAiSummaryAfterScan,
+  shouldRefreshFolderAiSummaryForFaceFilesComplete,
 } from "./folder-ai-summary-scan-refresh";
 
 describe("shouldRefreshFolderAiSummaryAfterScan", () => {
@@ -78,6 +80,71 @@ describe("shouldRefreshFolderAiSummaryAfterPipeline", () => {
         completedAt: "2026-05-01T12:00:00.000Z",
       }),
     ).toBe(true);
+  });
+
+  it("ignores a face job until its files are complete for this folder", () => {
+    const running = {
+      pipelineId: "face-detection",
+      state: "running",
+      params: { folderPath: "C:\\photos\\trip" },
+      details: { filesComplete: false },
+    };
+    expect(shouldRefreshFolderAiSummaryForFaceFilesComplete("C:\\photos", running)).toBe(false);
+    expect(
+      shouldRefreshFolderAiSummaryForFaceFilesComplete("C:\\photos", {
+        ...running,
+        details: { filesComplete: true },
+      }),
+    ).toBe(true);
+    expect(
+      shouldRefreshFolderAiSummaryForFaceFilesComplete("C:\\photos\\trip\\day", {
+        ...running,
+        details: { filesComplete: true },
+        params: { folderPath: "C:\\photos" },
+      }),
+    ).toBe(true);
+    expect(
+      shouldRefreshFolderAiSummaryForFaceFilesComplete("C:\\photos", {
+        ...running,
+        pipelineId: "photo-analysis",
+        details: { filesComplete: true },
+      }),
+    ).toBe(false);
+    expect(
+      shouldRefreshFolderAiSummaryForFaceFilesComplete("D:\\archive", {
+        ...running,
+        details: { filesComplete: true },
+      }),
+    ).toBe(false);
+  });
+
+  it("returns the running face job id once, and ignores other bundles", () => {
+    expect(
+      faceFilesCompleteRefreshJobId("C:\\photos", [
+        {
+          jobs: [
+            {
+              jobId: "photo-1",
+              pipelineId: "photo-analysis",
+              state: "running",
+              params: { folderPath: "C:\\photos" },
+              details: { filesComplete: true },
+            },
+          ],
+        },
+        {
+          jobs: [
+            {
+              jobId: "face-1",
+              pipelineId: "face-detection",
+              state: "running",
+              params: { folderPath: "C:\\photos" },
+              progress: { details: { filesComplete: true } },
+            },
+          ],
+        },
+      ]),
+    ).toBe("face-1");
   });
 
   it("ignores pipeline completions outside the visible folder tree", () => {

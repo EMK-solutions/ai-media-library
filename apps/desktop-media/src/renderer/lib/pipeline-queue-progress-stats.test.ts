@@ -91,7 +91,7 @@ describe("buildPipelineQueueStatsText", () => {
           },
         }),
       ),
-    ).toBe("Processed: 3 / 8 images | Images with faces: 2");
+    ).toBe("Processed: 3 / 8, with faces: 2");
   });
 
   it("shows mixed image and video face progress", () => {
@@ -111,7 +111,7 @@ describe("buildPipelineQueueStatsText", () => {
           },
         }),
       ),
-    ).toBe("Processed: 3 / 8 images and 2 / 4 videos | Images with faces: 2, Videos with faces: 1");
+    ).toBe("Processed: 3 / 8, with faces: 2 | 2 / 4, with faces: 1");
   });
 
   it("shows rotation-specific counts without adding skipped to processed", () => {
@@ -237,5 +237,28 @@ describe("currentFileNameForJob", () => {
       ),
     ).toBeNull();
     expect(currentFileNameForJob(jobView({ pipelineId: "photo-analysis", processed: 0, total: 1 }))).toBeNull();
+  });
+
+  it("hides a stale file name once file progress is already complete", () => {
+    expect(
+      currentFileNameForJob(
+        jobView({
+          pipelineId: "face-detection",
+          processed: 4,
+          total: 4,
+          details: { currentFile: "C:\\clips\\holiday.mp4" },
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      currentFileNameForJob(
+        jobView({
+          pipelineId: "face-detection",
+          processed: 3,
+          total: 4,
+          details: { currentFile: "C:\\clips\\holiday.mp4" },
+        }),
+      ),
+    ).toBe("holiday.mp4");
   });
 });

@@ -1,4 +1,5 @@
 import type { BundleState, BundleView, JobView, PipelineId } from "../../shared/pipeline-types";
+import { formatFaceDetectionStatsText } from "./face-detection-progress-stats";
 import { formatCount, formatCountRatio } from "./progress-stats-format";
 
 /** Human-readable terminal bundle label for the pipeline queue dock. */
@@ -34,9 +35,7 @@ export function buildPipelineQueueStatsText(job: JobView): string {
       job.progress.processed,
       job.progress.total,
     );
-    const skipped = numberDetail(job.progress.details, "skipped");
-    const failed = failedCountForJob(job);
-    return `${faceText}${skipped > 0 ? ` | Skipped: ${formatCount(skipped)}` : ""}${failed > 0 ? ` | Failed: ${formatCount(failed)}` : ""}`;
+    return `${faceText}${faceDetectionStatsSuffix(job)}`;
   }
   const processed = job.progress.total != null
     ? formatCountRatio(job.progress.processed, job.progress.total)
@@ -52,26 +51,22 @@ export function buildFaceDetectionStatsText(
   processed: number,
   total: number | null,
 ): string {
-  const fallbackProcessed =
-    total != null ? formatCountRatio(processed, total) : `${formatCount(processed)} / ?`;
-  if (!hasDetailKey(details, "imageTotal") && !hasDetailKey(details, "videoTotal")) {
-    return `Processed: ${fallbackProcessed} images`;
-  }
-  const imageTotal = numberDetail(details, "imageTotal");
-  const videoTotal = numberDetail(details, "videoTotal");
-  const imageProcessed = numberDetail(details, "imageProcessed");
-  const videoProcessed = numberDetail(details, "videoProcessed");
-  const imagesWithFaces = numberDetail(details, "imagesWithFaces");
-  const videosWithFaces = numberDetail(details, "videosWithFaces");
-  const processedClause =
-    videoTotal > 0
-      ? `Processed: ${formatCountRatio(imageProcessed, imageTotal)} images and ${formatCountRatio(videoProcessed, videoTotal)} videos`
-      : `Processed: ${formatCountRatio(imageProcessed, imageTotal)} images`;
-  const facesClause =
-    videoTotal > 0
-      ? `Images with faces: ${formatCount(imagesWithFaces)}, Videos with faces: ${formatCount(videosWithFaces)}`
-      : `Images with faces: ${formatCount(imagesWithFaces)}`;
-  return `${processedClause} | ${facesClause}`;
+  return formatFaceDetectionStatsText(details, processed, total);
+}
+
+/** Skipped and failed clauses, without the separator, so the dock can pad the pipe. */
+export function faceDetectionExtraClauses(job: JobView): string[] {
+  const skipped = numberDetail(job.progress.details, "skipped");
+  const failed = failedCountForJob(job);
+  const clauses: string[] = [];
+  if (skipped > 0) clauses.push(`Skipped: ${formatCount(skipped)}`);
+  if (failed > 0) clauses.push(`Failed: ${formatCount(failed)}`);
+  return clauses;
+}
+
+/** Skipped and failed clauses shared by the face-detection string line. */
+export function faceDetectionStatsSuffix(job: JobView): string {
+  return faceDetectionExtraClauses(job).map((clause) => ` | ${clause}`).join("");
 }
 
 export function buildPipelineQueueRightText(job: JobView): string | null {
@@ -91,6 +86,8 @@ export function buildPipelineQueueRightText(job: JobView): string | null {
 /** File name of the item a running job is working on, from `details.currentFile`. */
 export function currentFileNameForJob(job: JobView): string | null {
   if (job.state !== "running") return null;
+  const { processed, total } = job.progress;
+  if (total != null && total > 0 && processed >= total) return null;
   const filePath = stringDetail(job.progress.details, "currentFile");
   if (!filePath) return null;
   return filePath.split(/[/\\]/).pop() || filePath;
@@ -114,10 +111,6 @@ function failedCountForJob(job: JobView): number {
   const detailedFailed = numberDetail(job.progress.details, "failed");
   if (detailedFailed > 0) return detailedFailed;
   return job.state === "failed" ? 1 : 0;
-}
-
-function hasDetailKey(details: unknown, key: string): boolean {
-  return typeof details === "object" && details !== null && key in details;
 }
 
 function numberDetail(details: unknown, key: string): number {
