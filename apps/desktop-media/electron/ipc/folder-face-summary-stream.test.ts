@@ -95,9 +95,36 @@ describe("buildFolderFaceSummaryStreamSpecs", () => {
 
 type IpcHandler = (event: { sender: { send: ReturnType<typeof vi.fn> } }, ...args: unknown[]) => unknown;
 
+interface StartedWorker {
+  workerData: {
+    cancelFlag: SharedArrayBuffer;
+    specs: Array<{ rowId: string }>;
+    includeVideosInFaceCoverage: boolean;
+  };
+  emit: (event: string, payload?: unknown) => void;
+}
+
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, IpcHandler>(),
+  workers: [] as StartedWorker[],
 }));
+
+vi.mock("node:worker_threads", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { EventEmitter } = require("node:events") as typeof import("node:events");
+  class FakeWorker extends EventEmitter {
+    constructor(_filename: string, options: { workerData: StartedWorker["workerData"] }) {
+      super();
+      mocks.workers.push({
+        workerData: options.workerData,
+        emit: (event: string, payload?: unknown) => {
+          this.emit(event, payload);
+        },
+      });
+    }
+  }
+  return { Worker: FakeWorker };
+});
 
 vi.mock("electron", () => ({
   ipcMain: {
@@ -111,72 +138,20 @@ vi.mock("../fs-media", () => ({
   readFolderChildren: vi.fn(async () => []),
 }));
 
-vi.mock("../db/folder-ai-coverage", () => ({
-  getFolderAiCoverage: vi.fn(() => ({
-    folderPath: "C:\\photos",
-    recursive: false,
-    totalImages: 12,
-    photo: { doneCount: 0, failedCount: 0, totalImages: 0, label: "empty" },
-    face: { doneCount: 0, failedCount: 0, totalImages: 0, label: "empty" },
-    semantic: { doneCount: 0, failedCount: 0, totalImages: 0, label: "empty" },
-    rotation: { doneCount: 0, failedCount: 0, totalImages: 0, label: "empty" },
-    speech: { doneCount: 0, failedCount: 0, totalImages: 0, label: "empty" },
-    geo: {
-      images: { total: 0, withGpsCount: 0, withoutGpsCount: 0, locationDetailsDoneCount: 0 },
-      videos: { total: 0, withGpsCount: 0, withoutGpsCount: 0, locationDetailsDoneCount: 0 },
-      locationDetails: { doneCount: 0, totalWithGps: 0, label: "empty" },
-    },
-  })),
-}));
-
-vi.mock("../db/folder-face-summary", () => ({
-  getFolderFaceSummary: vi.fn(() => ({
-    folderPath: "C:\\photos",
-    recursive: false,
-    totalImages: 0,
-    faceAnalyzedImages: 0,
-    faceFailedImages: 0,
-    imagesWithFaces: 0,
-    detectedFaces: 0,
-    confirmedTaggedFaces: 0,
-    suggestedUntaggedFaces: 0,
-    taggedFaces: 0,
-    untaggedFaces: 0,
-    imagesWithDirectPersonTag: 0,
-    facesWithAgeGender: 0,
-    facesMissingAgeGender: 0,
-    childFaces: 0,
-    adultFaces: 0,
-    oneMainSubjectWithBackgroundFaces: 0,
-    faceCountHistogram: {
-      oneFace: 0,
-      twoFaces: 0,
-      threeFaces: 0,
-      fourFaces: 0,
-      fiveOrMoreFaces: 0,
-    },
-    mainSubjectHistogram: {
-      oneMainSubject: 0,
-      twoMainSubjects: 0,
-      threeMainSubjects: 0,
-      fourMainSubjects: 0,
-      fiveOrMoreMainSubjects: 0,
-    },
-    topPersonTags: [],
-  })),
+vi.mock("../db/client", () => ({
+  getDesktopDatabase: () => ({ name: "C:\\library\\desktop-media.db" }),
 }));
 
 describe("registerFolderFaceSummaryStreamHandlers", () => {
   beforeEach(() => {
     mocks.handlers.clear();
+    mocks.workers.length = 0;
     registerFolderFaceSummaryStreamHandlers();
   });
 
-  it("invokes start handler and emits row then done on sender", async () => {
+  it("emits coverage before the face summary, then done", async () => {
     const send = vi.fn();
     const start = mocks.handlers.get(IPC_CHANNELS.startFolderFaceSummaryStream);
-    expect(start).toBeDefined();
-
     const ret = (await start?.({ sender: { send } }, "C:\\photos", "job-a")) as {
       rows: Array<{ rowId: string }>;
       jobId: string;
@@ -184,19 +159,27 @@ describe("registerFolderFaceSummaryStreamHandlers", () => {
 
     expect(ret.jobId).toBe("job-a");
     expect(ret.rows).toHaveLength(1);
+    expect(mocks.workers).toHaveLength(1);
+    const rowId = ret.rows[0]?.rowId ?? "";
+    const worker = mocks.workers[0];
+    expect(worker).toBeDefined();
+    worker?.emit("message", { kind: "coverage", rowId, coverage: { totalImages: 12 } });
+    worker?.emit("message", { kind: "summary", rowId, summary: { detectedFaces: 3 } });
+    worker?.emit("message", { kind: "done" });
 
-    await vi.waitFor(() => {
-      expect(send.mock.calls.length).toBeGreaterThanOrEqual(2);
-    });
+    const payloads = send.mock.calls.map((call) => call[1]) as Array<{ kind: string; jobId: string }>;
+    expect(payloads.map((payload) => payload.kind)).toEqual(["coverage", "summary", "done"]);
+    expect(payloads.every((payload) => payload.jobId === "job-a")).toBe(true);
+  });
 
-    const payloads = send.mock.calls.map((c) => c[1]) as Array<{
-      kind: string;
-      jobId: string;
-      coverage?: { totalImages: number };
-    }>;
-    const rowPayload = payloads.find((p) => p.kind === "row" && p.jobId === "job-a");
-    expect(rowPayload?.coverage?.totalImages).toBe(12);
-    expect(payloads.some((p) => p.kind === "done" && p.jobId === "job-a")).toBe(true);
+  it("sets the worker cancel flag when the dashboard is closed", async () => {
+    const start = mocks.handlers.get(IPC_CHANNELS.startFolderFaceSummaryStream);
+    const cancel = mocks.handlers.get(IPC_CHANNELS.cancelFolderFaceSummaryStream);
+    await start?.({ sender: { send: vi.fn() } }, "C:\\photos", "job-a");
+    const flag = new Int32Array(mocks.workers[0]?.workerData.cancelFlag ?? new SharedArrayBuffer(4));
+    const cancelled = await cancel?.({ sender: { send: vi.fn() } }, "job-a");
+    expect(cancelled).toBe(true);
+    expect(Atomics.load(flag, 0)).toBe(1);
   });
 
   it("cancel returns false for unknown job id", async () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { flushSync } from "react-dom";
 import type {
   FolderAiCoverageReport,
@@ -7,6 +7,38 @@ import type {
   FolderFaceSummaryStreamRowSpec,
   FolderFaceSummaryStreamScope,
 } from "../../shared/ipc";
+
+function applyFaceStreamEvent(
+  payload: FolderFaceSummaryStreamEvent,
+  setSummariesByRowId: Dispatch<SetStateAction<Record<string, FolderFaceSummary>>>,
+  setCoverageByRowId: Dispatch<SetStateAction<Record<string, FolderAiCoverageReport>>>,
+  onFinished: (errorMessage: string | null) => void,
+): void {
+  if (payload.kind === "coverage") {
+    flushSync(() => {
+      setCoverageByRowId((prev) => ({ ...prev, [payload.rowId]: payload.coverage }));
+    });
+    return;
+  }
+  if (payload.kind === "summary") {
+    flushSync(() => {
+      setSummariesByRowId((prev) => ({ ...prev, [payload.rowId]: payload.summary }));
+    });
+    return;
+  }
+  if (payload.kind === "row") {
+    flushSync(() => {
+      setSummariesByRowId((prev) => ({ ...prev, [payload.rowId]: payload.summary }));
+      setCoverageByRowId((prev) => ({ ...prev, [payload.rowId]: payload.coverage }));
+    });
+    return;
+  }
+  if (payload.kind === "done") {
+    onFinished(null);
+    return;
+  }
+  onFinished(payload.message === "cancelled" ? null : payload.message);
+}
 
 export interface UseFolderFaceSummaryStreamResult {
   rowSpecs: FolderFaceSummaryStreamRowSpec[];
@@ -71,17 +103,10 @@ export function useFolderFaceSummaryStream(
 
     const unsubscribe = window.desktopApi.onFolderFaceSummaryProgress((payload: FolderFaceSummaryStreamEvent) => {
       if (payload.jobId !== myJobId || activeJobIdRef.current !== myJobId) return;
-      if (payload.kind === "row") {
-        flushSync(() => {
-          setSummariesByRowId((prev) => ({ ...prev, [payload.rowId]: payload.summary }));
-          setCoverageByRowId((prev) => ({ ...prev, [payload.rowId]: payload.coverage }));
-        });
-      } else if (payload.kind === "done") {
+      applyFaceStreamEvent(payload, setSummariesByRowId, setCoverageByRowId, (errorMessage) => {
         setAllDone(true);
-      } else if (payload.kind === "error") {
-        setAllDone(true);
-        setStreamError(payload.message === "cancelled" ? null : payload.message);
-      }
+        if (errorMessage) setStreamError(errorMessage);
+      });
     });
 
     void (async (): Promise<void> => {
@@ -123,17 +148,10 @@ export function useFolderFaceSummaryStream(
 
     const unsubscribe = window.desktopApi.onFolderFaceSummaryProgress((payload: FolderFaceSummaryStreamEvent) => {
       if (payload.jobId !== myJobId || subfolderJobIdRef.current !== myJobId) return;
-      if (payload.kind === "row") {
-        flushSync(() => {
-          setSummariesByRowId((prev) => ({ ...prev, [payload.rowId]: payload.summary }));
-          setCoverageByRowId((prev) => ({ ...prev, [payload.rowId]: payload.coverage }));
-        });
-      } else if (payload.kind === "done") {
+      applyFaceStreamEvent(payload, setSummariesByRowId, setCoverageByRowId, (errorMessage) => {
         setSubfoldersLoading(false);
-      } else if (payload.kind === "error") {
-        setSubfoldersLoading(false);
-        if (payload.message !== "cancelled") setStreamError(payload.message);
-      }
+        if (errorMessage) setStreamError(errorMessage);
+      });
     });
 
     void (async (): Promise<void> => {

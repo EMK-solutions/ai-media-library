@@ -44,6 +44,9 @@ extraResources:
     to: app-icon.ico
 asarUnpack:
   - "**/*.node"
+  # Face-tab stats run off the main thread. Worker threads open a real file, not an asar path.
+  - "dist-electron/folder-face-stats-worker.js"
+  - "dist-electron/chunks/**"
   - "**/node_modules/exiftool-vendored/**/*"
   # ExifTool's platform binary lives in a sibling optional package; videos hang
   # in packaged builds if this package is omitted or left inside app.asar.
