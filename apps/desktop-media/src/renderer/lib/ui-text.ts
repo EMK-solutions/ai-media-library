@@ -115,6 +115,7 @@ export const UI_TEXT = {
   folderAiSummaryColumnRotation: "Wrongly rotated images",
   /** Subfolders table header only (dashboard card still uses folderAiSummaryColumnRotation) */
   folderAiSummaryColumnRotationAnalysis: "Rotation analysis",
+  folderAiSummarySpeechWithoutVoice: "Without voice",
   /** Subfolder table rotation column detail line: shown as "{prefix}: N" when N > 0 */
   folderAiSummaryWronglyRotatedCountPrefix: "Wrongly rotated",
   folderAiSummaryRotationReviewOpen: "View wrongly rotated images",

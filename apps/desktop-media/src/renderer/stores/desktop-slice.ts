@@ -50,7 +50,7 @@ export interface MetadataScanCompletionSignal {
 export interface AiPipelineCompletionSignal {
   jobId: string;
   folderPath: string;
-  kind: "photo" | "face" | "semantic" | "rotation" | "path-llm" | "geo";
+  kind: "photo" | "face" | "semantic" | "rotation" | "path-llm" | "geo" | "speech";
   completedAt: string;
 }
 

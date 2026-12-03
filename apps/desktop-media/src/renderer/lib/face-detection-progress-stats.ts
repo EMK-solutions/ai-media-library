@@ -57,8 +57,16 @@ export function currentFileFramePercent(details: unknown): number | null {
 }
 
 export function currentFileLineText(fileName: string, details: unknown): string {
-  const percent = currentFileFramePercent(details);
+  const percent = currentFileFramePercent(details) ?? currentFileProgressPercent(details);
   return percent == null ? fileName : `${fileName} (${percent}%)`;
+}
+
+/** Percent reported for the file in progress, such as whisper-cli audio progress. */
+export function currentFileProgressPercent(details: unknown): number | null {
+  if (typeof details !== "object" || details === null) return null;
+  const value = (details as Record<string, unknown>).currentFileProgressPercent;
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.min(100, Math.max(0, Math.round(value)));
 }
 
 /** Second-bar progress after the file loop. A missing title or a zero total hides the bar. */

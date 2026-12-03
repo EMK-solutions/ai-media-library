@@ -12,6 +12,7 @@ const summaryPipelineKindByPipelineId: Partial<Record<PipelineId, AiPipelineComp
   "image-rotation-precheck": "rotation",
   "path-llm-analysis": "path-llm",
   "gps-geocode": "geo",
+  "video-speech-to-text": "speech",
 };
 
 function folderPathFromJobParams(params: unknown): string | null {

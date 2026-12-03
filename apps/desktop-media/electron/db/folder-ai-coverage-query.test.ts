@@ -14,7 +14,7 @@ let nextRow = {
   semantic_failed: 0,
 };
 
-const speechRow = { total: 2, speech_done: 1, speech_failed: 1 };
+const speechRow = { total: 2, speech_done: 1, speech_failed: 1, speech_without_voice: 1 };
 let videoFaceRow = { total: 5, face_done: 3, face_failed: 0 };
 
 const mockDb = {
@@ -299,12 +299,14 @@ describe("getFolderAiCoverage", () => {
     const coverage = getFolderAiCoverage({ folderPath: "C:\\photos", recursive: true });
     const speechCall = getCalls.find((call) => call.sql.includes("speech_analysis_processed_at"));
     expect(speechCall?.sql).toContain("mi.media_kind = 'video'");
+    expect(speechCall?.sql).toContain("$.speech_analysis.has_speech");
     expect(speechCall?.sql).not.toContain("mi.mime_type LIKE 'image/%'");
     expect(coverage.speech).toEqual({
       doneCount: 1,
       failedCount: 1,
       totalImages: 2,
       label: "done",
+      videosWithoutVoiceCount: 1,
     });
   });
 

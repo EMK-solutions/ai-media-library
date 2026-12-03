@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   currentFileFramePercent,
   currentFileLineText,
+  currentFileProgressPercent,
   faceDetectionFollowUpProgress,
   faceDetectionStatGroups,
   formatFaceDetectionStatsText,
@@ -69,6 +70,20 @@ describe("currentFileFramePercent", () => {
     expect(currentFileLineText("holiday.mp4", { currentFileFrameProcessed: 9, currentFileFrameTotal: 4 })).toBe(
       "holiday.mp4 (100%)",
     );
+  });
+
+  it("appends a reported file percent and prefers sampled frames when both are present", () => {
+    expect(currentFileProgressPercent({ currentFileProgressPercent: 40.2 })).toBe(40);
+    expect(currentFileLineText("clip.mp4", { currentFileProgressPercent: 40 })).toBe("clip.mp4 (40%)");
+    expect(currentFileLineText("clip.mp4", { currentFileProgressPercent: 0 })).toBe("clip.mp4 (0%)");
+    expect(
+      currentFileLineText("holiday.mp4", {
+        currentFileFrameProcessed: 1,
+        currentFileFrameTotal: 2,
+        currentFileProgressPercent: 90,
+      }),
+    ).toBe("holiday.mp4 (50%)");
+    expect(currentFileProgressPercent({ currentFileProgressPercent: Number.NaN })).toBeNull();
   });
 });
 

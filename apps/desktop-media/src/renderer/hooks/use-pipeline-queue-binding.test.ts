@@ -195,4 +195,86 @@ describe("syncSummaryPipelineCompletionsFromQueueSnapshot", () => {
 
     expect(store.getState().lastAiPipelineCompletion).toBeNull();
   });
+
+  it("publishes a completion signal when video speech to text finishes", () => {
+    const store = createDesktopStore();
+    const seenJobIds = new Set<string>();
+
+    syncSummaryPipelineCompletionsFromQueueSnapshot(
+      store,
+      snapshotWithRecentJob(
+        job({
+          jobId: "speech-job",
+          pipelineId: "video-speech-to-text",
+          state: "succeeded",
+          params: { folderPath: "C:\\videos\\trip", recursive: true },
+        }),
+      ),
+      seenJobIds,
+    );
+
+    expect(store.getState().lastAiPipelineCompletion).toEqual({
+      jobId: "speech-job",
+      folderPath: "C:\\videos\\trip",
+      kind: "speech",
+      completedAt: "2026-05-01T12:01:00.000Z",
+    });
+  });
+
+  it("publishes a speech signal when cancel happens after a video was transcribed", () => {
+    const store = createDesktopStore();
+    const seenJobIds = new Set<string>();
+
+    syncSummaryPipelineCompletionsFromQueueSnapshot(
+      store,
+      snapshotWithRecentJob(
+        job({
+          jobId: "speech-cancelled-job",
+          pipelineId: "video-speech-to-text",
+          state: "cancelled",
+          params: { folderPath: "C:\\videos\\trip", recursive: true },
+          progress: {
+            phase: "transcribing",
+            processed: 2,
+            total: 5,
+            message: "Cancelled by user",
+            details: null,
+            lastUpdatedAt: Date.parse("2026-05-01T12:00:00.000Z"),
+          },
+        }),
+      ),
+      seenJobIds,
+    );
+
+    expect(store.getState().lastAiPipelineCompletion?.kind).toBe("speech");
+    expect(store.getState().lastAiPipelineCompletion?.jobId).toBe("speech-cancelled-job");
+  });
+
+  it("ignores a cancelled speech job that saved no videos", () => {
+    const store = createDesktopStore();
+    const seenJobIds = new Set<string>();
+
+    syncSummaryPipelineCompletionsFromQueueSnapshot(
+      store,
+      snapshotWithRecentJob(
+        job({
+          jobId: "speech-cancelled-empty",
+          pipelineId: "video-speech-to-text",
+          state: "cancelled",
+          params: { folderPath: "C:\\videos\\trip", recursive: true },
+          progress: {
+            phase: "transcribing",
+            processed: 0,
+            total: 5,
+            message: "Cancelled before the first video finished",
+            details: null,
+            lastUpdatedAt: Date.parse("2026-05-01T12:00:00.000Z"),
+          },
+        }),
+      ),
+      seenJobIds,
+    );
+
+    expect(store.getState().lastAiPipelineCompletion).toBeNull();
+  });
 });
