@@ -17,6 +17,7 @@ import type {
 } from "@emk/shared-contracts";
 import { DEFAULT_SMART_ALBUM_EXCLUDED_IMAGE_CATEGORIES } from "@emk/shared-contracts";
 import type { SemanticSearchSignalMode } from "@emk/media-store";
+import type { DatabaseStartupProgressEvent } from "./database-startup";
 import type { PipelineDesktopApi } from "./pipeline-ipc";
 import type { PipelineConcurrencyConfig } from "./pipeline-types";
 import { DEFAULT_PIPELINE_CONCURRENCY } from "./pipeline-types";
@@ -214,6 +215,8 @@ export const IPC_CHANNELS = {
   cancelImageRotationDetection: "media:cancel-image-rotation-detection",
   imageRotationProgress: "media:image-rotation-progress",
   faceModelDownloadProgress: "media:face-model-download-progress",
+  databaseStartupProgress: "app:database-startup-progress",
+  getDatabaseStartupStatus: "app:get-database-startup-status",
   ensureDetectorModel: "media:ensure-detector-model",
   /**
    * Ensure an auxiliary face-pipeline ONNX model (orientation classifier,
@@ -2337,6 +2340,11 @@ export interface DesktopApi {
   startFolderMediaStream: (request: string | FolderStreamRequest) => Promise<{ requestId: string }>;
   onFolderMediaProgress: (listener: FolderMediaProgressListener) => () => void;
   getSettings: () => Promise<AppSettings>;
+  /** Latest database-open stage. `ready` once SQLite can be queried. */
+  getDatabaseStartupStatus: () => Promise<DatabaseStartupProgressEvent>;
+  onDatabaseStartupProgress: (
+    listener: (event: DatabaseStartupProgressEvent) => void,
+  ) => () => void;
   getDatabaseLocation: () => Promise<DatabaseLocationInfo>;
   getDesktopRuntimeFlags: () => Promise<DesktopRuntimeFlags>;
   getAiInferenceGpuOptions: () => Promise<AiInferenceGpuOption[]>;

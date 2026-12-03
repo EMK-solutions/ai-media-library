@@ -16,9 +16,9 @@ import {
 } from "./ipc-progress-binders";
 import {
   clearPendingRefreshTimers,
-  refreshFolderAiRollups,
   refreshFolderAnalysisStatuses,
 } from "./ipc-binding-helpers";
+import { loadSemanticCapability } from "../startup/load-semantic-capability";
 
 const settingsEchoGuard = createSettingsEchoGuard();
 
@@ -166,37 +166,7 @@ export function useDesktopInitialization(): void {
       })
       .catch(() => undefined);
 
-    void window.desktopApi
-      .getSemanticEmbeddingStatus()
-      .then((status) => {
-        let label: string;
-        const textReady = status.textEmbeddingReady || status.onnxTextEmbeddingReady;
-        if (!textReady) {
-          label = `Embedding model unavailable: ${status.lastProbeError ?? "text embedding failed"}`;
-        } else {
-          let vision: string;
-          if (status.visionOnnxReady) {
-            vision = "Direct vision embedding ready (nomic-embed-vision ONNX).";
-          } else if (status.visionModelReady) {
-            vision = "Text embedding ready; using VLM caption fallback (slower).";
-          } else {
-            vision = "Text embedding ready; vision model unavailable (images without AI metadata will be skipped).";
-          }
-          const backend = ` Vector backend: ${status.vectorBackend}.`;
-          const backendError = status.vectorBackendError
-            ? ` sqlite-vec fallback reason: ${status.vectorBackendError}`
-            : "";
-          label = `${vision}${backend}${backendError}`;
-        }
-        store.setState((s) => {
-          s.semanticCapabilityLabel = label;
-        });
-      })
-      .catch(() => {
-        store.setState((s) => {
-          s.semanticCapabilityLabel = "Embedding capability status unavailable.";
-        });
-      });
+    void loadSemanticCapability(store);
 
     return () => {
       window.clearTimeout(hydrationTimer);
