@@ -26,6 +26,7 @@ import { getFolderFaceSummaryReport } from "../db/folder-face-summary";
 import { getFolderSummaryOverview } from "../db/folder-summary-overview";
 import { readDirectFolderChildren, readFolderChildren } from "../fs-media";
 import { registerFolderFaceSummaryStreamHandlers } from "./folder-face-summary-stream";
+import { registerFolderSpeechSummaryStreamHandlers } from "./folder-speech-summary-stream";
 import { registerFolderAiSummaryStreamHandlers } from "./folder-ai-summary-table-stream";
 import { MULTIMODAL_EMBED_MODEL } from "../semantic-embeddings";
 
@@ -234,6 +235,7 @@ export function registerFolderAiSummaryHandlers(): void {
         recursive: recursive === true,
         minRotationConfidenceThreshold: coverageOptions.minRotationConfidenceThreshold,
         includeVideosInFaceCoverage: coverageOptions.includeVideosInFaceCoverage,
+        includeSpeechLanguages: true,
       });
     },
   );
@@ -307,6 +309,25 @@ export function registerFolderAiSummaryHandlers(): void {
              ORDER BY mi.face_detection_failed_at DESC, mi.source_path COLLATE NOCASE ASC`,
           )
           .all(...whereArgs) as typeof rows;
+      } else if (pipeline === "speech") {
+        rows = db
+          .prepare(
+            `SELECT
+               mi.source_path,
+               mi.filename,
+               mi.mime_type,
+               mi.speech_analysis_failed_at AS failed_at,
+               mi.speech_analysis_error AS error_text
+             FROM media_items mi
+             WHERE mi.speech_analysis_failed_at IS NOT NULL
+               AND (
+                 mi.speech_analysis_processed_at IS NULL
+                 OR mi.speech_analysis_failed_at >= mi.speech_analysis_processed_at
+               )
+               ${whereSql}
+             ORDER BY mi.speech_analysis_failed_at DESC, mi.source_path COLLATE NOCASE ASC`,
+          )
+          .all(...whereArgs) as typeof rows;
       } else {
         rows = db
           .prepare(
@@ -354,6 +375,7 @@ export function registerFolderAiSummaryHandlers(): void {
   );
 
   registerFolderFaceSummaryStreamHandlers();
+  registerFolderSpeechSummaryStreamHandlers();
   registerFolderAiSummaryStreamHandlers();
 }
 

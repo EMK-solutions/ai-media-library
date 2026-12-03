@@ -202,6 +202,9 @@ export const IPC_CHANNELS = {
   startFolderFaceSummaryStream: "media:start-folder-face-summary-stream",
   cancelFolderFaceSummaryStream: "media:cancel-folder-face-summary-stream",
   folderFaceSummaryProgress: "media:folder-face-summary-progress",
+  startFolderSpeechSummaryStream: "media:start-folder-speech-summary-stream",
+  cancelFolderSpeechSummaryStream: "media:cancel-folder-speech-summary-stream",
+  folderSpeechSummaryProgress: "media:folder-speech-summary-progress",
   startFolderAiSummaryStream: "media:start-folder-ai-summary-stream",
   cancelFolderAiSummaryStream: "media:cancel-folder-ai-summary-stream",
   folderAiSummaryStreamProgress: "media:folder-ai-summary-stream-progress",
@@ -1128,6 +1131,16 @@ export interface FolderAiPipelineCounts {
   imagesWithSuggestedFacesCount?: number;
   /** Videos transcribed successfully with no speech text. */
   videosWithoutVoiceCount?: number;
+  /** Distinct whisper language codes on successful transcriptions. */
+  languageCount?: number;
+  /** Languages ordered by video count, then code. The UI shows the first three. */
+  topLanguages?: SpeechDetectedLanguageCount[];
+}
+
+/** One whisper language code and how many successful videos used it. */
+export interface SpeechDetectedLanguageCount {
+  code: string;
+  count: number;
 }
 
 /** Face detection split by media kind. `videos` is empty when video face detection is off. */
@@ -1290,6 +1303,16 @@ export type FolderAiSummaryStreamEvent =
   | { kind: "done"; jobId: string }
   | { kind: "error"; jobId: string; message: string };
 
+/** Speech tab reuses the face table's row ids and scopes. */
+export type FolderSpeechSummaryStreamRowSpec = FolderFaceSummaryStreamRowSpec;
+export type FolderSpeechSummaryStreamScope = FolderFaceSummaryStreamScope;
+export type FolderSpeechSummaryStreamStart = FolderFaceSummaryStreamStart;
+
+export type FolderSpeechSummaryStreamEvent =
+  | { kind: "row"; jobId: string; rowId: string; speech: FolderAiPipelineCounts }
+  | { kind: "done"; jobId: string }
+  | { kind: "error"; jobId: string; message: string };
+
 /** Row ids for `startFolderFaceSummaryStream` / face summary table (main + renderer). */
 export const FOLDER_FACE_SUMMARY_STREAM_ROW_IDS = {
   selectedRecursive: "selectedRecursive",
@@ -1298,6 +1321,9 @@ export const FOLDER_FACE_SUMMARY_STREAM_ROW_IDS = {
 } as const;
 
 export const FOLDER_FACE_SUMMARY_SUBFOLDER_ROW_PREFIX = "subfolder:";
+
+export const FOLDER_SPEECH_SUMMARY_STREAM_ROW_IDS = FOLDER_FACE_SUMMARY_STREAM_ROW_IDS;
+export const FOLDER_SPEECH_SUMMARY_SUBFOLDER_ROW_PREFIX = FOLDER_FACE_SUMMARY_SUBFOLDER_ROW_PREFIX;
 
 export function folderFaceSummarySubfolderRowId(folderPath: string): string {
   return `${FOLDER_FACE_SUMMARY_SUBFOLDER_ROW_PREFIX}${folderPath}`;
@@ -1414,7 +1440,7 @@ export type ImageRotationProgressEvent =
 
 export type ImageRotationProgressListener = (event: ImageRotationProgressEvent) => void;
 
-export type FolderAiPipelineKind = "photo" | "face" | "semantic";
+export type FolderAiPipelineKind = "photo" | "face" | "semantic" | "speech";
 
 export interface FolderAiFailedFileItem {
   path: string;
@@ -2391,6 +2417,15 @@ export interface DesktopApi {
   cancelFolderFaceSummaryStream: (jobId: string) => Promise<boolean>;
   onFolderFaceSummaryProgress: (
     listener: (payload: FolderFaceSummaryStreamEvent) => void,
+  ) => () => void;
+  startFolderSpeechSummaryStream: (
+    folderPath: string,
+    jobId: string,
+    scope?: FolderSpeechSummaryStreamScope,
+  ) => Promise<FolderSpeechSummaryStreamStart>;
+  cancelFolderSpeechSummaryStream: (jobId: string) => Promise<boolean>;
+  onFolderSpeechSummaryProgress: (
+    listener: (payload: FolderSpeechSummaryStreamEvent) => void,
   ) => () => void;
   startFolderAiSummaryStream: (
     folderPath: string,

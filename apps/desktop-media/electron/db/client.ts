@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import type { DatabaseStartupStageListener } from "../../src/shared/database-startup";
+import { SPEECH_DETECTED_LANGUAGE_BACKFILL_SQL } from "./speech-detected-language-sql";
 
 type SQLiteDatabase = Database.Database;
 export type VectorBackendMode = "classic" | "sqlite-vec";
@@ -732,6 +733,13 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
       ALTER TABLE media_items ADD COLUMN speech_analysis_error TEXT;
       CREATE INDEX IF NOT EXISTS idx_media_items_speech_analysis_processed
         ON media_items (library_id, speech_analysis_processed_at);
+    `,
+  },
+  {
+    id: "029_speech_detected_language",
+    sql: `
+      ALTER TABLE media_items ADD COLUMN speech_detected_language TEXT;
+      ${SPEECH_DETECTED_LANGUAGE_BACKFILL_SQL}
     `,
   },
 ];

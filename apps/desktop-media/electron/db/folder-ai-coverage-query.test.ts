@@ -15,6 +15,7 @@ let nextRow = {
 };
 
 const speechRow = { total: 2, speech_done: 1, speech_failed: 1, speech_without_voice: 1 };
+let speechLanguageRows: Array<{ lang: string; cnt: number }> = [];
 let videoFaceRow = { total: 5, face_done: 3, face_failed: 0 };
 
 const mockDb = {
@@ -24,6 +25,11 @@ const mockDb = {
       if (sql.includes("speech_analysis_processed_at")) return speechRow;
       if (sql.includes("mi.media_kind = 'video'") && sql.includes("face_detection_processed_at")) return videoFaceRow;
       return nextRow;
+    },
+    all: (...args: unknown[]) => {
+      getCalls.push({ sql, args });
+      if (sql.includes("speech_detected_language")) return speechLanguageRows;
+      return [];
     },
   }),
 };
@@ -52,7 +58,7 @@ vi.mock("./folder-geo-coverage", () => ({
   }),
 }));
 
-import { getFolderAiCoverage } from "./folder-ai-coverage";
+import { getFolderAiCoverage, getFolderSpeechCoverage } from "./folder-ai-coverage";
 
 describe("getFolderAiCoverage", () => {
   beforeEach(() => {
@@ -70,6 +76,7 @@ describe("getFolderAiCoverage", () => {
       semantic_failed: 0,
     };
     videoFaceRow = { total: 5, face_done: 3, face_failed: 0 };
+    speechLanguageRows = [];
   });
 
   it("aggregates image rotation detection from ai_metadata", () => {
@@ -297,9 +304,8 @@ describe("getFolderAiCoverage", () => {
 
   it("counts speech coverage from videos only", () => {
     const coverage = getFolderAiCoverage({ folderPath: "C:\\photos", recursive: true });
-    const speechCall = getCalls.find((call) => call.sql.includes("speech_analysis_processed_at"));
+    const speechCall = getCalls.find((call) => call.sql.includes("$.speech_analysis.has_speech"));
     expect(speechCall?.sql).toContain("mi.media_kind = 'video'");
-    expect(speechCall?.sql).toContain("$.speech_analysis.has_speech");
     expect(speechCall?.sql).not.toContain("mi.mime_type LIKE 'image/%'");
     expect(coverage.speech).toEqual({
       doneCount: 1,
@@ -307,7 +313,33 @@ describe("getFolderAiCoverage", () => {
       totalImages: 2,
       label: "done",
       videosWithoutVoiceCount: 1,
+      languageCount: 0,
+      topLanguages: [],
     });
+  });
+
+  it("leaves language stats off the shared coverage query the face tab uses", () => {
+    speechLanguageRows = [
+      { lang: "en", cnt: 2 },
+      { lang: "fr", cnt: 1 },
+    ];
+    const coverage = getFolderAiCoverage({ folderPath: "C:\\photos", recursive: true });
+    expect(coverage.speech.languageCount).toBe(0);
+    expect(coverage.speech.topLanguages).toEqual([]);
+    expect(getCalls.some((call) => call.sql.includes("speech_detected_language"))).toBe(false);
+  });
+
+  it("attaches detected languages ordered by video count for the speech tab", () => {
+    speechLanguageRows = [
+      { lang: "en", cnt: 2 },
+      { lang: "fr", cnt: 1 },
+    ];
+    const speech = getFolderSpeechCoverage({ folderPath: "C:\\photos", recursive: true });
+    expect(speech.languageCount).toBe(2);
+    expect(speech.topLanguages).toEqual([
+      { code: "en", count: 2 },
+      { code: "fr", count: 1 },
+    ]);
   });
 
   it("labels a pipeline not_done when every attempted file failed", () => {

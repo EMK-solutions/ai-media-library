@@ -64,6 +64,9 @@ interface PipelineStatusCellProps {
   suppressFailedLine?: boolean;
   /** Title for the em dash shown when this pipeline has no files. */
   emptyTitle?: string;
+  /** Keeps Play visible but inactive, for example before the speech model is downloaded. */
+  playDisabled?: boolean;
+  playDisabledTitle?: string;
 }
 
 export function PipelineStatusCell({
@@ -76,6 +79,8 @@ export function PipelineStatusCell({
   suppressRunAction = false,
   suppressFailedLine = false,
   emptyTitle,
+  playDisabled = false,
+  playDisabledTitle,
 }: PipelineStatusCellProps): ReactElement {
   const failedLine = suppressFailedLine ? null : (
     <FailedLine failedCount={pipeline.failedCount} totalImages={pipeline.totalImages} onOpenFailedList={onOpenFailedList} />
@@ -92,15 +97,18 @@ export function PipelineStatusCell({
           ? "Run Analysis and data extraction for this folder and sub-folders"
           : actionPipeline === "rotation"
             ? "Analyze image rotation for this folder and sub-folders"
-            : "Run pipeline for this folder and sub-folders";
+            : actionPipeline === "speech"
+              ? "Run video speech to text for this folder and sub-folders"
+              : "Run pipeline for this folder and sub-folders";
+  const actionTitle = playDisabled && playDisabledTitle ? playDisabledTitle : pipelineActionLabel;
   const actionButton = canRunPipelineAction ? (
     <button
       type="button"
       className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-transparent p-0 text-muted-foreground shadow-none transition-colors duration-150 hover:border-indigo-500 hover:bg-[#1e2a40] disabled:cursor-not-allowed disabled:opacity-50"
       onClick={() => onRunPipeline?.(actionPipeline as SummaryPipelineKind)}
-      disabled={actionPending}
-      title={pipelineActionLabel}
-      aria-label={pipelineActionLabel}
+      disabled={actionPending || playDisabled}
+      title={actionTitle}
+      aria-label={actionTitle}
     >
       {actionPending ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
     </button>
