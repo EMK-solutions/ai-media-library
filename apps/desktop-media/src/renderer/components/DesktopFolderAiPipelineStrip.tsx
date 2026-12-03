@@ -242,7 +242,7 @@ export function DesktopFolderAiPipelineStrip({
               title={UI_TEXT.folderAiSummaryColumnPhoto}
             >
               <span className="text-[10px] uppercase tracking-wide opacity-75">
-                {UI_TEXT.folderAiSummaryColumnPhoto}
+                {UI_TEXT.folderAiPipelineStripPhoto}
               </span>
               <span className="flex min-h-[1.25rem] items-center justify-center text-xs text-[#e8eefc]">
                 {photoInner}
