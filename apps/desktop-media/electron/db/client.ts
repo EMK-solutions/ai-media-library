@@ -742,6 +742,15 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
       ${SPEECH_DETECTED_LANGUAGE_BACKFILL_SQL}
     `,
   },
+  {
+    id: "030_face_dashboard_lookup_indexes",
+    sql: `
+      CREATE INDEX IF NOT EXISTS idx_media_items_library_kind_source_path
+        ON media_items (library_id, media_kind, source_path);
+      CREATE INDEX IF NOT EXISTS idx_media_face_instances_library_item
+        ON media_face_instances (library_id, media_item_id);
+    `,
+  },
 ];
 
 let db: SQLiteDatabase | null = null;

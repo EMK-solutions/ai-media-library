@@ -148,6 +148,36 @@ describe("useFolderFaceSummaryStream", () => {
     expect(startMock).toHaveBeenCalledWith("C:\\photos", expect.any(String), "selected");
   });
 
+  it("fills media coverage before face details", async () => {
+    const { result } = renderHook(() => useFolderFaceSummaryStream("C:\\photos", true));
+    await waitFor(() => {
+      expect(result.current.rowSpecs.length).toBeGreaterThan(0);
+    });
+    const startMock = vi.mocked(
+      window.desktopApi as unknown as { startFolderFaceSummaryStream: ReturnType<typeof vi.fn> },
+    ).startFolderFaceSummaryStream;
+    const jobId = startMock.mock.calls[0]?.[1] as string;
+    const rowId = FOLDER_FACE_SUMMARY_STREAM_ROW_IDS.singleFolder;
+
+    act(() => {
+      for (const listener of progressListeners) {
+        listener({ kind: "coverage", jobId, rowId, coverage: minimalCoverage({ totalImages: 17 }) });
+      }
+    });
+
+    expect(result.current.coverageByRowId[rowId]?.totalImages).toBe(17);
+    expect(result.current.summariesByRowId[rowId]).toBeUndefined();
+
+    act(() => {
+      for (const listener of progressListeners) {
+        listener({ kind: "summary", jobId, rowId, summary: minimalSummary() });
+      }
+    });
+
+    expect(result.current.summariesByRowId[rowId]?.detectedFaces).toBe(3);
+    expect(result.current.allDone).toBe(false);
+  });
+
   it("queries subfolder rows only after they are requested", async () => {
     const startMock = vi.mocked(
       window.desktopApi as unknown as { startFolderFaceSummaryStream: ReturnType<typeof vi.fn> },

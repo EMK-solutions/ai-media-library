@@ -1288,6 +1288,9 @@ export interface FolderFaceSummaryStreamStart {
 export type FolderFaceSummaryStreamScope = "selected" | "subfolders" | "all";
 
 export type FolderFaceSummaryStreamEvent =
+  | { kind: "coverage"; jobId: string; rowId: string; coverage: FolderAiCoverageReport }
+  | { kind: "summary"; jobId: string; rowId: string; summary: FolderFaceSummary }
+  /** Both payloads at once. The face tab now sends coverage and summary separately. */
   | {
       kind: "row";
       jobId: string;

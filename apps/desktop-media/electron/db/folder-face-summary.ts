@@ -4,8 +4,8 @@ import type {
   FolderFaceSummaryReport,
   FolderFaceTopPersonTag,
 } from "../../src/shared/ipc";
-import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "../../src/shared/ipc";
 import { getDesktopDatabase } from "./client";
+import { faceStreamCancelSql, type FaceStatsSql } from "./face-stream-cancel-sql";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 
 function escapeLikePattern(value: string): string {
@@ -18,20 +18,9 @@ function separatorForFolderPath(folderPath: string): string {
   return path.sep;
 }
 
-function buildImageFilePredicate(): string {
-  const extClauses = [...IMAGE_EXTENSIONS].map((ext) => {
-    const pat = `%${ext}`.replace(/'/g, "''");
-    return `lower(mi.filename) LIKE '${pat}'`;
-  });
-  return `(mi.mime_type LIKE 'image/%' OR ${extClauses.join(" OR ")})`;
-}
-
-function buildVideoFilePredicate(): string {
-  const extClauses = [...VIDEO_EXTENSIONS].map((ext) => {
-    const pat = `%${ext}`.replace(/'/g, "''");
-    return `lower(mi.filename) LIKE '${pat}'`;
-  });
-  return `(mi.media_kind = 'video' OR mi.mime_type LIKE 'video/%' OR ${extClauses.join(" OR ")})`;
+function statsDb(database: FaceStatsSql | undefined): FaceStatsSql {
+  if (database) return database;
+  return getDesktopDatabase() as unknown as FaceStatsSql;
 }
 
 function emptySummary(folderPath: string, recursive: boolean): FolderFaceSummary {
@@ -80,6 +69,9 @@ export function getFolderFaceSummary(params: {
   libraryId?: string;
   topTagsLimit?: number;
   includeVideosInFaceSummary?: boolean;
+  /** When set, SQL calls `face_stream_cancelled()` so the worker can abort mid-scan. */
+  watchCancellation?: boolean;
+  database?: FaceStatsSql;
 }): FolderFaceSummary {
   const libraryId = params.libraryId ?? DEFAULT_LIBRARY_ID;
   const topTagsLimit = Math.max(1, Math.min(20, params.topTagsLimit ?? 10));
@@ -89,7 +81,7 @@ export function getFolderFaceSummary(params: {
   const sep = separatorForFolderPath(folderPath);
   const folderPrefix = folderPath.endsWith(sep) ? folderPath : `${folderPath}${sep}`;
   const likePattern = `${escapeLikePattern(folderPrefix)}%`;
-  const imagePred = buildImageFilePredicate();
+  const cancelSql = faceStreamCancelSql(params.watchCancellation);
   const depthClause = params.recursive
     ? ""
     : `AND instr(substr(mi.source_path, length(?) + 1), ?) = 0`;
@@ -97,16 +89,17 @@ export function getFolderFaceSummary(params: {
     ? ""
     : `AND instr(substr(mi.source_path, length(?) + 1), ?) = 0`;
 
-  const db = getDesktopDatabase();
+  const db = statsDb(params.database);
   const coreSql = `
     WITH scoped_images AS (
       SELECT mi.id, mi.source_path, mi.face_detection_processed_at, mi.face_detection_failed_at
       FROM media_items mi
       WHERE mi.library_id = ?
         AND mi.deleted_at IS NULL
-        AND ${imagePred}
+        AND mi.media_kind = 'image'
         AND mi.source_path LIKE ? ESCAPE '~'
         ${depthClause}
+        ${cancelSql}
     ),
     face_per_image AS (
       SELECT
@@ -121,6 +114,7 @@ export function getFolderFaceSummary(params: {
       FROM media_face_instances fi
       INNER JOIN scoped_images si ON si.id = fi.media_item_id
       WHERE fi.library_id = ?
+        ${cancelSql}
       GROUP BY fi.media_item_id
     ),
     direct_person_tags AS (
@@ -225,9 +219,10 @@ export function getFolderFaceSummary(params: {
     WHERE fi.library_id = ?
       AND mi.deleted_at IS NULL
       AND fi.tag_id IS NOT NULL
-      AND ${imagePred}
+      AND mi.media_kind = 'image'
       AND mi.source_path LIKE ? ESCAPE '~'
       ${depthFaceClause}
+      ${cancelSql}
     GROUP BY mt.id, mt.name, pc.similar_untagged_face_count
     ORDER BY tagged_face_count DESC, mt.name COLLATE NOCASE ASC
     LIMIT ?
@@ -291,26 +286,34 @@ export function getFolderFaceSummary(params: {
   };
 
   if (params.includeVideosInFaceSummary) {
-    const videoPred = buildVideoFilePredicate();
     const videoSql = `
+      WITH scoped_videos AS (
+        SELECT mi.id, mi.face_detection_processed_at, mi.face_detection_failed_at
+        FROM media_items mi
+        WHERE mi.library_id = ?
+          AND mi.deleted_at IS NULL
+          AND mi.media_kind = 'video'
+          AND mi.source_path LIKE ? ESCAPE '~'
+          ${depthClause}
+          ${cancelSql}
+      )
       SELECT
-        COUNT(*) AS total_videos,
-        SUM(CASE WHEN mi.face_detection_processed_at IS NOT NULL
-          AND (mi.face_detection_failed_at IS NULL OR mi.face_detection_processed_at > mi.face_detection_failed_at)
-          THEN 1 ELSE 0 END) AS face_analyzed_videos,
-        SUM(CASE WHEN EXISTS (
-          SELECT 1 FROM media_face_instances fi
-          WHERE fi.media_item_id = mi.id AND fi.library_id = mi.library_id
-        ) THEN 1 ELSE 0 END) AS videos_with_faces
-      FROM media_items mi
-      WHERE mi.library_id = ?
-        AND mi.deleted_at IS NULL
-        AND ${videoPred}
-        AND mi.source_path LIKE ? ESCAPE '~'
-        ${depthClause}
+        (SELECT COUNT(*) FROM scoped_videos) AS total_videos,
+        (SELECT COUNT(*) FROM scoped_videos sv
+          WHERE sv.face_detection_processed_at IS NOT NULL
+            AND (sv.face_detection_failed_at IS NULL OR sv.face_detection_processed_at > sv.face_detection_failed_at)
+        ) AS face_analyzed_videos,
+        (
+          SELECT COUNT(DISTINCT fi.media_item_id)
+          FROM media_face_instances fi
+          INNER JOIN scoped_videos sv ON sv.id = fi.media_item_id
+          WHERE fi.library_id = ?
+            ${cancelSql}
+        ) AS videos_with_faces
     `;
     const videoArgs: unknown[] = [libraryId, likePattern];
     if (!params.recursive) videoArgs.push(folderPrefix, sep);
+    videoArgs.push(libraryId);
     const videoRow = db.prepare(videoSql).get(...videoArgs) as {
       total_videos: number | null;
       face_analyzed_videos: number | null;

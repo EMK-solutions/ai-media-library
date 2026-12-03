@@ -5,14 +5,12 @@ import {
   FOLDER_FACE_SUMMARY_SUBFOLDER_ROW_PREFIX,
   folderFaceSummarySubfolderRowId,
   IPC_CHANNELS,
-  type FolderFaceSummaryStreamEvent,
   type FolderFaceSummaryStreamRowSpec,
   type FolderFaceSummaryStreamScope,
 } from "../../src/shared/ipc";
-import { getFolderAiCoverage } from "../db/folder-ai-coverage";
-import { getFolderFaceSummary } from "../db/folder-face-summary";
 import { readFolderChildren } from "../fs-media";
 import { readFaceCoverageQueryOptions } from "../lib/face-coverage-settings";
+import { cancelFolderFaceStatsJob, startFolderFaceStatsJob } from "./folder-face-stats-worker-host";
 
 export function buildFolderFaceSummaryStreamSpecs(
   normalizedFolderPath: string,
@@ -92,56 +90,18 @@ export function streamFaceSummaryProcessingOrder(
   return ordered.length === specs.length ? ordered : specs;
 }
 
-function yieldToEventLoop(): Promise<void> {
-  return new Promise((resolve) => {
-    setImmediate(resolve);
-  });
-}
-
-const activeJobs = new Map<string, { cancelled: boolean }>();
-
-function sendProgress(sender: WebContents, payload: FolderFaceSummaryStreamEvent): void {
-  sender.send(IPC_CHANNELS.folderFaceSummaryProgress, payload);
-}
-
 function runFaceSummaryStream(
   sender: WebContents,
   jobId: string,
   specs: FolderFaceSummaryStreamRowSpec[],
-  minRotationConfidenceThreshold: number,
   includeVideosInFaceCoverage: boolean,
 ): void {
-  void (async () => {
-    try {
-      const orderedSpecs = streamFaceSummaryProcessingOrder(specs);
-      for (const spec of orderedSpecs) {
-        const job = activeJobs.get(jobId);
-        if (!job || job.cancelled) {
-          sendProgress(sender, { kind: "error", jobId, message: "cancelled" });
-          return;
-        }
-        const summary = getFolderFaceSummary({
-          folderPath: spec.folderPath,
-          recursive: spec.recursive,
-          includeVideosInFaceSummary: includeVideosInFaceCoverage,
-        });
-        const coverage = getFolderAiCoverage({
-          folderPath: spec.folderPath,
-          recursive: spec.recursive,
-          minRotationConfidenceThreshold,
-          includeVideosInFaceCoverage,
-        });
-        sendProgress(sender, { kind: "row", jobId, rowId: spec.rowId, summary, coverage });
-        await yieldToEventLoop();
-      }
-      sendProgress(sender, { kind: "done", jobId });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Face summary stream failed";
-      sendProgress(sender, { kind: "error", jobId, message });
-    } finally {
-      activeJobs.delete(jobId);
-    }
-  })();
+  startFolderFaceStatsJob({
+    sender,
+    jobId,
+    specs: streamFaceSummaryProcessingOrder(specs),
+    includeVideosInFaceCoverage,
+  });
 }
 
 export function registerFolderFaceSummaryStreamHandlers(): void {
@@ -156,11 +116,10 @@ export function registerFolderFaceSummaryStreamHandlers(): void {
       }
 
       if (!normalized) {
-        sendProgress(event.sender, { kind: "done", jobId: wid });
+        event.sender.send(IPC_CHANNELS.folderFaceSummaryProgress, { kind: "done", jobId: wid });
         return { folderPath: "", jobId: wid, rows: [] };
       }
 
-      activeJobs.set(wid, { cancelled: false });
       const coverageOptions = await readFaceCoverageQueryOptions();
       const children = await readFolderChildren(normalized);
       const streamScope = parseFolderFaceSummaryStreamScope(scope);
@@ -169,7 +128,6 @@ export function registerFolderFaceSummaryStreamHandlers(): void {
         event.sender,
         wid,
         faceSummaryRowsToCompute(rows, streamScope),
-        coverageOptions.minRotationConfidenceThreshold,
         coverageOptions.includeVideosInFaceCoverage,
       );
 
@@ -180,9 +138,6 @@ export function registerFolderFaceSummaryStreamHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.cancelFolderFaceSummaryStream, (_event, jobId: unknown) => {
     const wid = typeof jobId === "string" ? jobId.trim() : "";
     if (!wid) return false;
-    const job = activeJobs.get(wid);
-    if (!job) return false;
-    job.cancelled = true;
-    return true;
+    return cancelFolderFaceStatsJob(wid);
   });
 }

@@ -91,12 +91,13 @@ export function FaceSummaryRow({
   onRunPipeline,
   actionPendingPipeline,
 }: FaceSummaryRowProps): ReactElement {
-  const loading = summary === undefined || coverage === undefined;
+  const detailsReady = summary !== undefined && coverage !== undefined;
   const imagePipeline = coverage ? resolveFaceKinds(coverage).images : undefined;
-  const zeroImages = !loading && (imagePipeline?.totalImages ?? 0) === 0;
-  const zeroFaces = !loading && !zeroImages && summary.detectedFaces === 0;
+  const zeroImages = detailsReady && (imagePipeline?.totalImages ?? 0) === 0;
+  const zeroFaces = summary !== undefined && detailsReady && !zeroImages && summary.detectedFaces === 0;
   /** Image detection has not produced a success yet — hide face-detail columns (not dashes). */
-  const hideFaceDetailColumns = !loading && imagePipeline !== undefined && hideImageFaceDetailColumns(imagePipeline);
+  const hideFaceDetailColumns =
+    detailsReady && imagePipeline !== undefined && hideImageFaceDetailColumns(imagePipeline);
   const folderLabel = rowFolderLabel(spec, rootFolderPath);
   const subfolderPath = spec.rowId.startsWith(FOLDER_FACE_SUMMARY_SUBFOLDER_ROW_PREFIX)
     ? spec.folderPath
@@ -120,14 +121,14 @@ export function FaceSummaryRow({
         <FolderCell label={folderLabel} subfolderPath={subfolderPath} onOpenFolderSummary={onOpenFolderSummary} />
       </td>
       <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
-        {loading ? (
+        {coverage === undefined ? (
           <CellSpinner />
         ) : (
           <FaceMediaCountStack coverage={coverage} videoFileCount={coverage.speech?.totalImages ?? 0} />
         )}
       </td>
       <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
-        {loading ? (
+        {coverage === undefined ? (
           <CellSpinner />
         ) : (
           <FaceDetectionStatusStack
@@ -141,7 +142,7 @@ export function FaceSummaryRow({
         )}
       </td>
       <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
-        {loading ? (
+        {summary === undefined || coverage === undefined ? (
           <CellSpinner />
         ) : zeroImages ? (
           <TableCellEmDash />
@@ -150,7 +151,7 @@ export function FaceSummaryRow({
         )}
       </td>
       <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
-        {loading ? (
+        {summary === undefined || coverage === undefined ? (
           <CellSpinner />
         ) : zeroImages ? (
           <TableCellEmDash />
@@ -161,7 +162,7 @@ export function FaceSummaryRow({
         )}
       </td>
       <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
-        {loading ? (
+        {summary === undefined || coverage === undefined ? (
           <CellSpinner />
         ) : zeroImages ? (
           <TableCellEmDash />
