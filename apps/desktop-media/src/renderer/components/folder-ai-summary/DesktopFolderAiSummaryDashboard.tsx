@@ -1,4 +1,4 @@
-import { AudioLines, Brain, Image as ImageIcon, RotateCw, Search, Users, Video } from "lucide-react";
+import { AudioLines, Brain, Camera, RotateCw, Search, Users, Video } from "lucide-react";
 import type { ReactElement } from "react";
 import type { FolderAiCoverageReport, FolderAiSummaryOverview, ScanFolderMetadataScope } from "../../../shared/ipc";
 import { formatCoveragePercent, formatGroupedInt } from "../../lib/folder-ai-summary-formatters";
@@ -147,7 +147,7 @@ export function DesktopFolderAiSummaryDashboard({
       <SummaryCardGroup>
         {visible.imagesCount ? (
           <SummaryMediaCountCard
-            icon={ImageIcon}
+            icon={Camera}
             label={UI_TEXT.folderAiSummaryColumnImages}
             count={overview.totalImages}
             loading={overviewLoading}

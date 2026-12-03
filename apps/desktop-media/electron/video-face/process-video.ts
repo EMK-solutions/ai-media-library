@@ -34,11 +34,17 @@ function detectionToCandidate(
   };
 }
 
+export interface VideoFaceFrameProgress {
+  processedFrames: number;
+  totalFrames: number;
+}
+
 export async function processVideoFileFaces(params: {
   sourcePath: string;
   settings: FaceDetectionSettings;
   durationSec?: number | null;
   signal?: AbortSignal;
+  onFrameProgress?: (progress: VideoFaceFrameProgress) => void;
 }): Promise<ProcessVideoFacesResult> {
   if (isVideoFaceStubbed()) {
     return Promise.resolve(stubProcessVideoFileFaces(params));
@@ -59,7 +65,10 @@ export async function processVideoFileFaces(params: {
   >();
 
   try {
-    for (const frame of extracted.frames) {
+    const totalFrames = extracted.frames.length;
+    params.onFrameProgress?.({ processedFrames: 0, totalFrames });
+    for (let frameIndex = 0; frameIndex < extracted.frames.length; frameIndex += 1) {
+      const frame = extracted.frames[frameIndex]!;
       if (params.signal?.aborted) {
         throw new Error("Face detection cancelled");
       }
@@ -70,6 +79,7 @@ export async function processVideoFileFaces(params: {
       });
       lastImageSize = output.imageSizeForBoundingBoxes ?? lastImageSize;
       if (output.faces.length === 0) {
+        params.onFrameProgress?.({ processedFrames: frameIndex + 1, totalFrames });
         continue;
       }
 
@@ -104,6 +114,7 @@ export async function processVideoFileFaces(params: {
       tracks = associateDetectionsToTracks(tracks, samples, {
         embeddingThreshold: params.settings.faceRecognitionSimilarityThreshold,
       });
+      params.onFrameProgress?.({ processedFrames: frameIndex + 1, totalFrames });
     }
 
     const representatives: Array<{ trackIndex: number; pick: RepresentativePick }> = [];

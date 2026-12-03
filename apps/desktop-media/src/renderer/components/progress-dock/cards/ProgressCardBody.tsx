@@ -10,6 +10,7 @@ interface ProgressCardBodyProps {
   error?: string | null;
   showProgress?: boolean;
   secondaryBarPercent?: number | null;
+  secondaryBarLabel?: ReactNode;
   secondaryBarAriaLabel?: string;
   secondaryBarClassName?: string;
   footer?: ReactNode;
@@ -25,6 +26,7 @@ export function ProgressCardBody({
   error,
   showProgress = true,
   secondaryBarPercent,
+  secondaryBarLabel,
   secondaryBarAriaLabel,
   secondaryBarClassName,
   footer,
@@ -51,14 +53,19 @@ export function ProgressCardBody({
             />
           </div>
           {secondaryBarPercent != null ? (
-            <div
-              className="h-2 w-full overflow-hidden rounded-full bg-[#20293d]"
-              aria-label={secondaryBarAriaLabel ?? "Secondary progress"}
-            >
+            <div className="flex flex-col gap-1">
+              {secondaryBarLabel ? (
+                <div className="text-xs text-muted-foreground">{secondaryBarLabel}</div>
+              ) : null}
               <div
-                className={secondaryBarClassName ?? "h-full bg-sky-400 transition-[width] duration-100 ease-linear"}
-                style={{ width: `${Math.min(100, Math.max(0, secondaryBarPercent))}%` }}
-              />
+                className="h-2 w-full overflow-hidden rounded-full bg-[#20293d]"
+                aria-label={secondaryBarAriaLabel ?? "Secondary progress"}
+              >
+                <div
+                  className={secondaryBarClassName ?? "h-full bg-sky-400 transition-[width] duration-100 ease-linear"}
+                  style={{ width: `${Math.min(100, Math.max(0, secondaryBarPercent))}%` }}
+                />
+              </div>
             </div>
           ) : null}
           <div className="text-sm text-muted-foreground">

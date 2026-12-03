@@ -13,6 +13,7 @@ import { useFolderAiSummaryGeoPlay } from "../hooks/use-folder-ai-summary-geo-pl
 import { useFolderAiSummaryPipelineActions } from "../hooks/use-folder-ai-summary-pipeline-actions";
 import { cn } from "../lib/cn";
 import {
+  faceFilesCompleteRefreshJobId,
   shouldRefreshFolderAiSummaryAfterPipeline,
   shouldRefreshFolderAiSummaryAfterScan,
 } from "../lib/folder-ai-summary-scan-refresh";
@@ -107,6 +108,9 @@ export function DesktopFolderAiSummaryView({
 }: DesktopFolderAiSummaryViewProps): ReactElement {
   const lastMetadataScanCompletion = useDesktopStore((state) => state.lastMetadataScanCompletion);
   const lastAiPipelineCompletion = useDesktopStore((state) => state.lastAiPipelineCompletion);
+  const pipelineRunning = useDesktopStore((state) => state.pipelineRunning);
+  const faceFilesCompleteJobId = faceFilesCompleteRefreshJobId(folderPath, pipelineRunning);
+  const refreshedFaceFilesJobIdRef = useRef<string | null>(null);
   const selectedFolderChildrenCount = useDesktopStore((state) => state.childrenByPath[folderPath]?.length ?? 0);
   const folderScanOutdatedAfterDays = useDesktopStore(
     (state) => state.folderScanningSettings.markFolderScanOutdatedAfterDays,
@@ -294,6 +298,12 @@ export function DesktopFolderAiSummaryView({
       void load();
     }
   }, [folderPath, lastAiPipelineCompletion, load]);
+
+  useEffect(() => {
+    if (!faceFilesCompleteJobId || refreshedFaceFilesJobIdRef.current === faceFilesCompleteJobId) return;
+    refreshedFaceFilesJobIdRef.current = faceFilesCompleteJobId;
+    void load();
+  }, [faceFilesCompleteJobId, load]);
 
   useEffect(() => {
     if (failedListItems.length === 0) {

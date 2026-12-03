@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type Dispatch, type ReactElement, type SetStateAction } from "react";
-import { BarChart3, Check, CircleDashed, ImageIcon, Loader2, RefreshCw, Video } from "lucide-react";
+import { BarChart3, Camera, Check, CircleDashed, Loader2, RefreshCw, Video } from "lucide-react";
 import type { ThumbnailMediaKindQuickFilter, ThumbnailQuickFilterState } from "@emk/media-metadata-core";
 import type { FolderAiCoverageReport } from "../../shared/ipc";
 import {
@@ -198,7 +198,7 @@ export function DesktopFolderAiPipelineStrip({
           count={imagesCount}
           otherKindCount={videosCount}
           selected={quickFilters.mediaKind === "image"}
-          icon={<ImageIcon size={28} aria-hidden="true" className="opacity-85" />}
+          icon={<Camera size={28} aria-hidden="true" className="opacity-85" />}
           onToggle={toggleMediaKind}
         />
         {hasDirectMedia ? (

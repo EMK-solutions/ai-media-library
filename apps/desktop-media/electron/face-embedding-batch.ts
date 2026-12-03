@@ -12,9 +12,15 @@ export interface FaceEmbeddingBatchSummary {
   cancelled: number;
 }
 
+export interface FaceEmbeddingBatchProgress {
+  processedImages: number;
+  totalImages: number;
+}
+
 export async function embedFaceEmbeddingJobsByImage(
   faces: FaceForEmbeddingJob[],
   signal?: AbortSignal,
+  onProgress?: (progress: FaceEmbeddingBatchProgress) => void,
 ): Promise<FaceEmbeddingBatchSummary> {
   const grouped = new Map<string, FaceForEmbeddingJob[]>();
   for (const face of faces) {
@@ -29,6 +35,8 @@ export async function embedFaceEmbeddingJobsByImage(
   let embedded = 0;
   let failed = 0;
   let cancelled = 0;
+  let processedImages = 0;
+  const totalImages = grouped.size;
 
   for (const [sourcePath, groupFaces] of grouped) {
     if (signal?.aborted) {
@@ -69,13 +77,15 @@ export async function embedFaceEmbeddingJobsByImage(
         for (const face of groupFaces) {
           markFaceEmbeddingStatus(face.faceInstanceId, "pending");
         }
-      } else {
-        failed += groupFaces.length;
-        for (const face of groupFaces) {
-          markFaceEmbeddingStatus(face.faceInstanceId, "failed");
-        }
+        continue;
+      }
+      failed += groupFaces.length;
+      for (const face of groupFaces) {
+        markFaceEmbeddingStatus(face.faceInstanceId, "failed");
       }
     }
+    processedImages += 1;
+    onProgress?.({ processedImages, totalImages });
   }
 
   return { totalFaces: faces.length, embedded, failed, cancelled };

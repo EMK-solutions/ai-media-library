@@ -34,10 +34,28 @@ test.describe("Video face detection", () => {
       await mockFolderDialog(electronApp, folder);
       await mainWindow.getByRole("button", { name: "Add library folder" }).click();
       await clickSidebarLibraryRoot(mainWindow, folder);
-      const collapse = mainWindow.getByRole("button", { name: "Collapse background operations panel" });
-      if (await collapse.isVisible().catch(() => false)) {
-        await collapse.click();
+      const expand = mainWindow.getByRole("button", { name: "Expand background operations panel" });
+      if (await expand.isVisible().catch(() => false)) {
+        await expand.click();
       }
+      await mainWindow.evaluate(() => {
+        // @ts-expect-error test probe
+        window.__dockTexts = [] as string[];
+        const remember = (): void => {
+          const queue = document.querySelector('[aria-label="Pipeline queue"]');
+          const text = queue?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+          // @ts-expect-error test probe
+          const log = window.__dockTexts as string[];
+          if (text.length > 0 && log[log.length - 1] !== text) log.push(text);
+        };
+        // @ts-expect-error test probe
+        window.__dockObs?.disconnect();
+        const observer = new MutationObserver(() => remember());
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+        // @ts-expect-error test probe
+        window.__dockObs = observer;
+        remember();
+      });
       await mainWindow.getByRole("button", { name: "More actions" }).click();
       await mainWindow.locator(".desktop-actions-menu").getByTitle("Start face detection").click();
 
@@ -65,6 +83,25 @@ test.describe("Video face detection", () => {
       expect(progress.files.some((file) => file.toLowerCase().includes("person.mp4"))).toBe(true);
       expect(progress.files.some((file) => file.toLowerCase().includes("no-face-video.mp4"))).toBe(true);
 
+      const dockLog = await mainWindow.evaluate(() => {
+        // @ts-expect-error test probe
+        return (window.__dockTexts ?? []) as string[];
+      });
+      expect(dockLog.some((text) => text.includes("Processing: person.mp4"))).toBe(true);
+      const queue = mainWindow.getByLabel("Pipeline queue");
+      await expect(queue.getByText("Processing: person.mp4")).toHaveCount(0);
+      await expect(queue.getByText("Processing: no-face-video.mp4")).toHaveCount(0);
+      const completed = queue.getByRole("button", { name: /^Completed \(/ });
+      if ((await completed.getAttribute("aria-expanded")) !== "true") {
+        await completed.click();
+      }
+      await expect(queue.getByText("2 / 2", { exact: true })).toBeVisible();
+      await expect(queue.getByText(", with faces: 1", { exact: true })).toBeVisible();
+
+      const collapse = mainWindow.getByRole("button", { name: "Collapse background operations panel" });
+      if (await collapse.isVisible().catch(() => false)) {
+        await collapse.click();
+      }
       await mainWindow.getByText("person.mp4", { exact: true }).click();
       await expect(mainWindow.locator(".media-swiper-theme")).toBeVisible({ timeout: 20_000 });
       await mainWindow.getByRole("button", { name: "Show info" }).click();
@@ -88,6 +125,8 @@ test.describe("Video face detection", () => {
       await mainWindow.evaluate(() => {
         // @ts-expect-error test probe
         window.__videoFaceUnsub?.();
+        // @ts-expect-error test probe
+        window.__dockObs?.disconnect();
       });
       fs.rmSync(folder, { recursive: true, force: true });
     }

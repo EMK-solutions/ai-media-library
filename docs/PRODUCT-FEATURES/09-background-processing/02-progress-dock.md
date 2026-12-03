@@ -127,11 +127,14 @@ treat `packages/media-store` `BottomPanel` as the shipped UI.
 - Completed queue cards: at most three bundles plus an optional geocoder-recent card.
 - Dismissed recent bundle ids stay dismissed for the session (`dismissedRecentBundleIds`).
 - `aria-label` of the dock is **Background operations**.
-- Face-detection queue cards (and leftover legacy face cards) show
-  `Processed: X / Y images | Images with faces: A`. When the job includes videos:
-  `Processed: X1 / Y1 images and X2 / Y2 videos | Images with faces: A, Videos with faces: B`.
-  Photo-only runs omit the video clauses. The dock does not show a raw detected-face total.
+- Face-detection queue cards group image stats, then video stats:
+  `Processed:` photo icon `X / Y, with faces: A` `|` `X2 / Y2` video icon `, with faces: B`.
+  A photo-only run omits the video group and the pipe. A video-only run omits the image group.
+  The dock does not show a raw detected-face total.
   Time left resets when the job moves from the image phase to the video phase.
+- A running queue card never fills its primary bar to 100%. While the job is still running and the count is already `total / total`, the bar shows 99%. The bar reaches 100% only on the **Completed** card.
+- The file line is `Processing: <file name>`. For a video, once sampled frames are known, it adds the finished-frame share, for example `Processing: holiday.mp4 (20%)`. The line disappears when that file is finished, including when file progress is already complete, so the last name does not linger.
+- After face-detection files are done, a second bar can show post-processing that is not part of the current file. **Embedding remaining faces** counts source images that still need an embedding (`3 / 40`, one tick per image). **Refreshing people suggestions** then reuses that bar and counts person tags (`2 / 15`). The primary bar stays at 99% until the job finishes. Time left follows the second bar. If neither step has work, the second bar never appears.
 
 ## 7. Business rules
 
@@ -141,7 +144,7 @@ treat `packages/media-store` `BottomPanel` as the shipped UI.
 | BR-2 | Collapse state is React local state on the app shell, not `BottomPanelSlice`. | Desktop owns this panel. | `App.tsx` `progressPanelCollapsed` |
 | BR-3 | Starting user-owned jobs expands the dock. | The user just asked for work and should see it. | Various `setProgressPanelCollapsed(false)` handlers |
 | BR-4 | Queue UI shows at most three recent bundles even though the scheduler keeps 20. | Keep the completed list short. | `PipelineQueueCards.tsx` |
-| BR-5 | A running card shows **Processing: &lt;file name&gt;** when the pipeline reports `details.currentFile` (AI image analysis, face detection, AI search index, video speech to text). Video speech to text also shows **Loading speech model …** until the first video finishes. | Per-file work can take minutes; the user needs to see it is not stuck. | `PipelineQueueCards.tsx`, `pipeline-queue-progress-stats.ts` |
+| BR-5 | A running card shows **Processing: &lt;file name&gt;** when the pipeline reports `details.currentFile` (AI image analysis, face detection, AI search index, video speech to text). The line is hidden once that file's progress is already complete. Face-detection videos append **(N%)** from sampled frames. Video speech to text also shows **Loading speech model …** until the first video finishes. A running primary bar never shows 100%. | Per-file work can take minutes; the user needs to see it is not stuck, and a full bar means the job is finished. | `PipelineBundleCard.tsx`, `pipeline-queue-progress-stats.ts`, `running-queue-progress-percent.ts` |
 
 ## 8. Settings & defaults
 

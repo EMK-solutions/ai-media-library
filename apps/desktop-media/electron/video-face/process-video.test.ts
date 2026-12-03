@@ -105,6 +105,35 @@ describe("processVideoFileFaces", () => {
     expect(stored.tracks).toEqual([]);
   });
 
+  it("reports sampled frame progress from zero through the last frame", async () => {
+    const progress: Array<{ processedFrames: number; totalFrames: number }> = [];
+    await processVideoFileFaces({
+      sourcePath: "C:\\clips\\a.mp4",
+      settings,
+      onFrameProgress: (update) => progress.push(update),
+    });
+    expect(progress).toEqual([
+      { processedFrames: 0, totalFrames: 2 },
+      { processedFrames: 1, totalFrames: 2 },
+      { processedFrames: 2, totalFrames: 2 },
+    ]);
+  });
+
+  it("does not mark a frame finished when detection is already cancelled", async () => {
+    const progress: Array<{ processedFrames: number; totalFrames: number }> = [];
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      processVideoFileFaces({
+        sourcePath: "C:\\clips\\a.mp4",
+        settings,
+        signal: controller.signal,
+        onFrameProgress: (update) => progress.push(update),
+      }),
+    ).rejects.toThrow("Face detection cancelled");
+    expect(progress).toEqual([{ processedFrames: 0, totalFrames: 2 }]);
+  });
+
   it("still deletes extracted frames when detection fails", async () => {
     detectFacesInPhoto.mockRejectedValue(new Error("detector failed"));
     await expect(processVideoFileFaces({ sourcePath: "C:\\clips\\a.mp4", settings })).rejects.toThrow("detector failed");
