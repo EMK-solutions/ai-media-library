@@ -36,7 +36,7 @@ function ollamaSlide(effectivePhotoAnalysisModel: string): GuidedSlideConfig {
       },
       {
         title: "Choose the vision model in Settings",
-        body: `Open Settings → AI image analysis → AI model. This library is currently set to “${effectivePhotoAnalysisModel}”. You can switch to another installed model there depending on how much accuracy or speed you want.`,
+        body: `Open Settings → Analysis and data extraction → AI model. This library is currently set to “${effectivePhotoAnalysisModel}”. You can switch to another installed model there depending on how much accuracy or speed you want.`,
       },
     ],
   };
@@ -52,7 +52,7 @@ function buildVariantA(effectivePhotoAnalysisModel: string): readonly GuidedSlid
       blocks: [
         {
           title: "Automatic document category",
-          body: "AI image analysis automatically detects documents like IDs, invoices, receipts, and other.",
+          body: "Analysis and data extraction automatically detects documents like IDs, invoices, receipts, and other.",
         },
         {
           title: "Extracted fields",

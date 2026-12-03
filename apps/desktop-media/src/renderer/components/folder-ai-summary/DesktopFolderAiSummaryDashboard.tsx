@@ -1,7 +1,7 @@
 import { AudioLines, Brain, Camera, RotateCw, Search, Users, Video } from "lucide-react";
 import type { ReactElement } from "react";
 import type { FolderAiCoverageReport, FolderAiSummaryOverview, ScanFolderMetadataScope } from "../../../shared/ipc";
-import { formatCoveragePercent, formatGroupedInt } from "../../lib/folder-ai-summary-formatters";
+import { resolveFaceKinds, worseFacePipeline } from "../../lib/face-kind-coverage";
 import {
   getFolderAiPipelineQueueStatus,
   getFolderGeoPipelineQueueStatus,
@@ -11,7 +11,7 @@ import { useDesktopStore } from "../../stores/desktop-store";
 import type { SummaryPipelineKind } from "../../types/folder-ai-summary-types";
 import { LastDataScanCard, SummaryMediaCountCard } from "./SummaryMediaCountCard";
 import { SummaryGeoLocationCard } from "./SummaryGeoLocationCard";
-import type { SummaryMetricGridItem } from "./SummaryMetricGrid";
+import { FaceDetectionKindLines } from "./FaceDetectionKindLines";
 import { SummaryPipelineCard } from "./SummaryPipelineCard";
 import { SummarySettingsCheckbox } from "./SummarySettingsCheckbox";
 import { useSpeechModelReady } from "../../hooks/use-speech-model-ready";
@@ -114,20 +114,8 @@ export function DesktopFolderAiSummaryDashboard({
   const pipelineQueued = useDesktopStore((state) => state.pipelineQueued);
   const speechModelReady = useSpeechModelReady();
   const visible = { ...DEFAULT_FOLDER_AI_SUMMARY_CARD_VISIBILITY, ...cardVisibility };
-  const faceExtraItems: SummaryMetricGridItem[] =
-    coverage.face.label === "not_done"
-      ? []
-      : [
-          {
-            label: "Images with faces",
-            value: `${formatCoveragePercent(coverage.face.imagesWithFacesCount ?? 0, Math.max(coverage.totalImages, 1))} (${formatGroupedInt(coverage.face.imagesWithFacesCount ?? 0)})`,
-          },
-          {
-            label: "Images with tagged faces",
-            value: `${formatCoveragePercent(coverage.face.imagesWithTaggedFacesCount ?? 0, Math.max(coverage.totalImages, 1))} (${formatGroupedInt(coverage.face.imagesWithTaggedFacesCount ?? 0)})`,
-          },
-        ];
-  const showImagePipelineSection = visible.semantic || visible.face || visible.photo || visible.rotation;
+  const faceKinds = resolveFaceKinds(coverage);
+  const showImagePipelineSection = visible.semantic || visible.photo || visible.rotation;
   const speechCoverage = coverage.speech ?? pendingPipeline;
   const showFileScanMetadataSection = visible.lastDataScan || visible.geoLocation;
   const queueStatusFor = (pipeline: SummaryPipelineKind) =>
@@ -197,6 +185,28 @@ export function DesktopFolderAiSummaryDashboard({
         </section>
       ) : null}
 
+      {visible.face ? (
+        <section className="flex flex-col gap-3">
+          <h3 className="m-0 text-sm font-semibold text-muted-foreground">
+            {UI_TEXT.folderAiSummaryDashboardImagesAndVideosSection}
+          </h3>
+          <SummaryCardGroup>
+            <SummaryPipelineCard
+              icon={Users}
+              title={UI_TEXT.folderAiSummaryFaceCardTitle}
+              pipeline={worseFacePipeline(faceKinds)}
+              actionPipeline="face"
+              loading={coverageLoading}
+              actionPending={actionPendingPipeline === "face"}
+              queueStatus={queueStatusFor("face")}
+              onRunPipeline={onRunPipeline}
+              statusBody={<FaceDetectionKindLines coverage={coverage} videoFileCount={overview.totalVideos} />}
+              onInfoClick={showInfoIcons && onOpenPipelineInfo ? () => onOpenPipelineInfo("face") : undefined}
+            />
+          </SummaryCardGroup>
+        </section>
+      ) : null}
+
       {showImagePipelineSection ? (
         <section className="flex flex-col gap-3">
           <h3 className="m-0 text-sm font-semibold text-muted-foreground">
@@ -213,20 +223,6 @@ export function DesktopFolderAiSummaryDashboard({
                 actionPending={actionPendingPipeline === "semantic"}
                 queueStatus={queueStatusFor("semantic")}
                 onRunPipeline={onRunPipeline}
-              />
-            ) : null}
-            {visible.face ? (
-              <SummaryPipelineCard
-                icon={Users}
-                title={UI_TEXT.folderAiSummaryColumnFace}
-                pipeline={coverage.face}
-                actionPipeline="face"
-                loading={coverageLoading}
-                actionPending={actionPendingPipeline === "face"}
-                queueStatus={queueStatusFor("face")}
-                onRunPipeline={onRunPipeline}
-                extraItems={faceExtraItems}
-                onInfoClick={showInfoIcons && onOpenPipelineInfo ? () => onOpenPipelineInfo("face") : undefined}
               />
             ) : null}
             {visible.photo ? (

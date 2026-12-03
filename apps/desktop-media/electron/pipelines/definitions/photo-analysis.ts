@@ -87,7 +87,7 @@ function validateParams(params: unknown):
 
 export const photoAnalysisDefinition: PipelineDefinition<PhotoAnalysisParams, PhotoAnalysisOutputSummary> = {
   id: "photo-analysis",
-  displayName: "Analyze photos with AI",
+  displayName: "Analysis and data extraction",
   concurrencyGroup: "ollama",
   validateParams: (params) => validateParams(params),
   run: async (ctx, params) => {

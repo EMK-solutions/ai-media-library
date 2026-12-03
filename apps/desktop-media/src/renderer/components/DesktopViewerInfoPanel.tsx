@@ -56,7 +56,7 @@ function formatCatalogLocationLine(metadata: DesktopMediaItemMetadata): string |
     return `${base} (based on AI file path analysis)`;
   }
   if (source === "ai_vision") {
-    return `${base} (based on AI image analysis)`;
+    return `${base} (based on Analysis and data extraction)`;
   }
   return base;
 }
@@ -660,7 +660,7 @@ export function DesktopViewerInfoPanel({
                 emptyStateMessage="No EXIF capture data available."
               />
               <DesktopInfoSection
-                title="AI image analysis"
+                title="Analysis and data extraction"
                 fields={infoSections?.aiAnalysisFields ?? []}
                 emptyStateMessage="Run AI analysis to populate this section."
               />

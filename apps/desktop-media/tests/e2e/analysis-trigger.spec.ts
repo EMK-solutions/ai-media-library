@@ -34,7 +34,7 @@ test.describe("Photo analysis trigger", () => {
     const actionsButton = mainWindow.getByRole("button", { name: "More actions" });
     await actionsButton.click();
 
-    await expect(mainWindow.getByText("Image AI analysis")).toBeVisible();
+    await expect(mainWindow.getByText("Analysis and data extraction")).toBeVisible();
   });
 
   test("clicking analyze does not crash the app", async ({
@@ -45,7 +45,7 @@ test.describe("Photo analysis trigger", () => {
 
     const actionsButton = mainWindow.getByRole("button", { name: "More actions" });
     await actionsButton.click();
-    await mainWindow.getByText("Image AI analysis").click();
+    await mainWindow.getByText("Analysis and data extraction").click();
 
     // Wait for the action to process, then verify the app is still responsive
     await mainWindow.waitForTimeout(3_000);

@@ -11,12 +11,15 @@ export function SummaryStatusLines({
   issueLabel,
   tone = "neutral",
   extraItems = [],
+  fitContent = false,
 }: {
   pipeline: FolderAiPipelineCounts;
   completedLabel?: string;
   issueLabel?: string;
   tone?: SummaryStatusTone;
   extraItems?: SummaryMetricGridItem[];
+  /** Keep label and value next to each other instead of stretching across the parent. */
+  fitContent?: boolean;
 }): ReactElement {
   const hasMedia = pipeline.totalImages > 0;
   const issueCount = pipeline.issueCount ?? 0;
@@ -49,7 +52,7 @@ export function SummaryStatusLines({
 
   return (
     <>
-      {items.length > 0 ? <SummaryMetricGrid items={items} /> : null}
+      {items.length > 0 ? <SummaryMetricGrid items={items} fitContent={fitContent} /> : null}
       {!hasMedia ? <span>{UI_TEXT.folderAiSummaryStatusEmpty}</span> : null}
     </>
   );

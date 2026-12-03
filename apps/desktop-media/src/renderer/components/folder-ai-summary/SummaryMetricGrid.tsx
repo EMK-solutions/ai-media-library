@@ -11,18 +11,35 @@ export interface SummaryMetricGridItem {
 export function SummaryMetricGrid({
   items,
   className,
+  fitContent = false,
 }: {
   items: SummaryMetricGridItem[];
   className?: string;
+  /** Size the label and value columns to their text instead of stretching across the card. */
+  fitContent?: boolean;
 }): ReactElement | null {
   const visibleItems = items.filter((item) => item.value !== null && item.value !== undefined);
   if (visibleItems.length === 0) return null;
 
   return (
-    <div className={cn("inline-grid max-w-full grid-cols-[max-content_auto] items-baseline gap-x-3 gap-y-0.5 text-sm text-muted-foreground", className)}>
+    <div
+      className={cn(
+        "inline-grid max-w-full items-baseline gap-x-3 gap-y-0.5 text-sm text-muted-foreground",
+        fitContent ? "w-max grid-cols-[max-content_max-content]" : "grid-cols-[max-content_auto]",
+        className,
+      )}
+    >
       {visibleItems.map((item, index) => (
         <div key={index} className="contents">
-          <span className={cn("min-w-0 truncate text-muted-foreground", item.labelClassName)}>{item.label}</span>
+          <span
+            className={cn(
+              fitContent ? "whitespace-nowrap" : "min-w-0 truncate",
+              "text-muted-foreground",
+              item.labelClassName,
+            )}
+          >
+            {item.label}
+          </span>
           <span className={cn("whitespace-nowrap text-right tabular-nums", item.valueClassName)}>{item.value}</span>
         </div>
       ))}

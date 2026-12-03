@@ -15,7 +15,7 @@ test.afterAll(() => {
   removeTestImageFolder(testFolder);
 });
 
-test.describe("Image AI analysis readiness", () => {
+test.describe("Analysis and data extraction readiness", () => {
   test("does not mark early images failed while Ollama model warms up", async ({ electronApp, mainWindow }) => {
     await mockFolderDialog(electronApp, testFolder);
     await mainWindow.getByRole("button", { name: "Add library folder" }).click();
@@ -51,7 +51,7 @@ test.describe("Image AI analysis readiness", () => {
 
       const menu = mainWindow.locator(".desktop-actions-menu");
       const row = menu.locator(".photo-ai-row");
-      await expect(row.getByText("Image AI analysis")).toBeVisible();
+      await expect(row.getByText("Analysis and data extraction")).toBeVisible();
       await row.locator("button.face-detect-play-btn").click();
 
       await mainWindow.waitForFunction(

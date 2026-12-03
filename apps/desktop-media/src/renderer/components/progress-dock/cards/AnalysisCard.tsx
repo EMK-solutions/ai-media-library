@@ -59,8 +59,8 @@ export function AnalysisCard({
       }`}
       action={
         <ProgressDockCloseButton
-          title={isAnalyzing ? UI_TEXT.cancelPhotoAnalysis : "Close photo analysis status"}
-          ariaLabel={isAnalyzing ? UI_TEXT.cancelPhotoAnalysis : "Close photo analysis status"}
+          title={isAnalyzing ? UI_TEXT.cancelPhotoAnalysis : "Close analysis and data extraction status"}
+          ariaLabel={isAnalyzing ? UI_TEXT.cancelPhotoAnalysis : "Close analysis and data extraction status"}
           disabled={isAnalyzing && !aiJobId}
           onClick={() => {
             if (isAnalyzing) {

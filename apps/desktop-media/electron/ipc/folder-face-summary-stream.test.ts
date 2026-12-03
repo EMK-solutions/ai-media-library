@@ -6,6 +6,7 @@ import {
 } from "../../src/shared/ipc";
 import {
   buildFolderFaceSummaryStreamSpecs,
+  faceSummaryRowsToCompute,
   registerFolderFaceSummaryStreamHandlers,
   streamFaceSummaryProcessingOrder,
 } from "./folder-face-summary-stream";
@@ -29,6 +30,25 @@ describe("streamFaceSummaryProcessingOrder", () => {
     expect(ordered.map((s) => s.rowId)).toEqual([
       FOLDER_FACE_SUMMARY_STREAM_ROW_IDS.selectedDirect,
       FOLDER_FACE_SUMMARY_STREAM_ROW_IDS.selectedRecursive,
+      folderFaceSummarySubfolderRowId("C:\\photos\\a"),
+    ]);
+  });
+});
+
+describe("faceSummaryRowsToCompute", () => {
+  const rows = buildFolderFaceSummaryStreamSpecs("C:\\photos", [
+    { path: "C:\\photos\\a", name: "a" },
+  ]);
+
+  it("skips subfolder statistics until that section is opened", () => {
+    expect(faceSummaryRowsToCompute(rows, "selected").map((row) => row.rowId)).toEqual([
+      FOLDER_FACE_SUMMARY_STREAM_ROW_IDS.selectedRecursive,
+      FOLDER_FACE_SUMMARY_STREAM_ROW_IDS.selectedDirect,
+    ]);
+  });
+
+  it("computes only subfolder rows when that section is expanded", () => {
+    expect(faceSummaryRowsToCompute(rows, "subfolders").map((row) => row.rowId)).toEqual([
       folderFaceSummarySubfolderRowId("C:\\photos\\a"),
     ]);
   });

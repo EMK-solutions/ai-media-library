@@ -215,7 +215,7 @@ test.describe("Folder AI summary", () => {
     }
 
     await expandBackgroundOperationsPanelIfNeeded(mainWindow);
-    const runPhotoBtn = mainWindow.getByRole("button", { name: /^Run AI Image analysis$/ });
+    const runPhotoBtn = mainWindow.getByRole("button", { name: /^Run Analysis and data extraction$/ });
     await expect(runPhotoBtn).toBeEnabled({ timeout: 15_000 });
     await runPhotoBtn.click();
 

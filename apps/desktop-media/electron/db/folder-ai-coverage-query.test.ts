@@ -15,12 +15,14 @@ let nextRow = {
 };
 
 const speechRow = { total: 2, speech_done: 1, speech_failed: 1 };
+let videoFaceRow = { total: 5, face_done: 3, face_failed: 0 };
 
 const mockDb = {
   prepare: (sql: string) => ({
     get: (...args: unknown[]) => {
       getCalls.push({ sql, args });
       if (sql.includes("speech_analysis_processed_at")) return speechRow;
+      if (sql.includes("mi.media_kind = 'video'") && sql.includes("face_detection_processed_at")) return videoFaceRow;
       return nextRow;
     },
   }),
@@ -67,6 +69,7 @@ describe("getFolderAiCoverage", () => {
       face_failed: 0,
       semantic_failed: 0,
     };
+    videoFaceRow = { total: 5, face_done: 3, face_failed: 0 };
   });
 
   it("aggregates image rotation detection from ai_metadata", () => {
@@ -173,9 +176,13 @@ describe("getFolderAiCoverage", () => {
       label: "partial",
       imagesWithFacesCount: 0,
       imagesWithTaggedFacesCount: 0,
+      imagesWithSuggestedFacesCount: 0,
     });
     expect(getCalls[0]?.sql).toContain("mi.face_detection_failed_at >= mi.face_detection_processed_at");
     expect(getCalls[0]?.sql).toContain("mi.face_detection_processed_at > mi.face_detection_failed_at");
+    const suggestionCall = getCalls.find((call) => call.sql.includes("media_item_person_suggestions"));
+    expect(suggestionCall?.sql).toContain("fi.tag_id IS NULL");
+    expect(suggestionCall?.sql).toContain("ps.exemplar_face_instance_id");
   });
 
   it("adds video files to the face-detection denominator when includeVideosInFaceCoverage is on", () => {
@@ -185,12 +192,107 @@ describe("getFolderAiCoverage", () => {
       includeVideosInFaceCoverage: true,
     });
 
-    expect(getCalls).toHaveLength(3);
+    expect(getCalls).toHaveLength(4);
     const videoCall = getCalls.find((call) => call.sql.includes("face_detection_processed_at") && call.sql.includes("mi.media_kind = 'video'"));
     expect(videoCall?.sql).toContain("mi.media_kind = 'video'");
     expect(coverage.face.totalImages).toBe(10);
     expect(coverage.face.doneCount).toBe(6);
     expect(coverage.photo.totalImages).toBe(5);
+    expect(coverage.faceKinds).toEqual({
+      images: {
+        doneCount: 3,
+        failedCount: 0,
+        totalImages: 5,
+        label: "partial",
+        imagesWithFacesCount: 0,
+        imagesWithTaggedFacesCount: 0,
+        imagesWithSuggestedFacesCount: 0,
+      },
+      videos: {
+        doneCount: 3,
+        failedCount: 0,
+        totalImages: 5,
+        label: "partial",
+      },
+      videosInScope: true,
+    });
+  });
+
+  it("keeps image and video face counts separate when images are done and videos are not", () => {
+    nextRow = { ...nextRow, total: 4, face_done: 4, face_failed: 0 };
+    videoFaceRow = { total: 3, face_done: 0, face_failed: 0 };
+
+    const coverage = getFolderAiCoverage({
+      folderPath: "C:\\photos",
+      recursive: true,
+      includeVideosInFaceCoverage: true,
+    });
+
+    expect(coverage.faceKinds?.images).toMatchObject({ doneCount: 4, totalImages: 4, label: "done" });
+    expect(coverage.faceKinds?.videos).toEqual({
+      doneCount: 0,
+      failedCount: 0,
+      totalImages: 3,
+      label: "not_done",
+    });
+    expect(coverage.face).toMatchObject({ doneCount: 4, failedCount: 0, totalImages: 7, label: "partial" });
+    expect(coverage.faceKinds?.videosInScope).toBe(true);
+  });
+
+  it("reports an empty image pipeline for a video-only folder", () => {
+    nextRow = { ...nextRow, total: 0, face_done: 0, face_failed: 0 };
+    videoFaceRow = { total: 4, face_done: 1, face_failed: 0 };
+
+    const coverage = getFolderAiCoverage({
+      folderPath: "C:\\photos",
+      recursive: true,
+      includeVideosInFaceCoverage: true,
+    });
+
+    expect(coverage.faceKinds?.images.label).toBe("empty");
+    expect(coverage.faceKinds?.images.totalImages).toBe(0);
+    expect(coverage.faceKinds?.videos).toMatchObject({ doneCount: 1, totalImages: 4, label: "partial" });
+    expect(coverage.face).toMatchObject({ doneCount: 1, totalImages: 4, label: "partial" });
+  });
+
+  it("reports an empty video pipeline when the folder has images only", () => {
+    videoFaceRow = { total: 0, face_done: 0, face_failed: 0 };
+
+    const coverage = getFolderAiCoverage({
+      folderPath: "C:\\photos",
+      recursive: true,
+      includeVideosInFaceCoverage: true,
+    });
+
+    expect(coverage.faceKinds?.videos).toEqual({
+      doneCount: 0,
+      failedCount: 0,
+      totalImages: 0,
+      label: "empty",
+    });
+    expect(coverage.face.totalImages).toBe(5);
+    expect(coverage.faceKinds?.videosInScope).toBe(true);
+  });
+
+  it("leaves videos out of scope when video face detection is off", () => {
+    const coverage = getFolderAiCoverage({
+      folderPath: "C:\\photos",
+      recursive: true,
+      includeVideosInFaceCoverage: false,
+    });
+
+    expect(coverage.faceKinds?.videosInScope).toBe(false);
+    expect(coverage.faceKinds?.videos).toEqual({
+      doneCount: 0,
+      failedCount: 0,
+      totalImages: 0,
+      label: "empty",
+    });
+    expect(coverage.face.totalImages).toBe(5);
+    expect(coverage.face.doneCount).toBe(3);
+    expect(
+      getCalls.some((call) => call.sql.includes("mi.media_kind = 'video'") && call.sql.includes("face_detection_processed_at")),
+    ).toBe(false);
   });
 
   it("counts speech coverage from videos only", () => {

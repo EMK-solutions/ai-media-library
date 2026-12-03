@@ -30,8 +30,9 @@ video counts appear first; scan freshness, geo-location, AI search index, face d
 analysis and wrongly rotated images each have their own card, which stays on a spinner until
 *that* card's data arrives so the user never sees a misleading zero. Play controls enqueue the
 matching job in Background operations and always cover the folder **and its sub-folders**, in
-**missing only** mode. When **Detect faces in video files** is on, the face-detection card's
-denominator includes videos so a folder of unprocessed clips is not marked done.
+**missing only** mode. The Face detection card lists images and videos on separate lines.
+Its icon follows the worse line that is in scope, so finished images and untouched videos
+read as not done. The sidebar and the Subfolders face column still use one blended total.
 
 Tabs keep the detail: **Subfolders** (AI pipelines plus a nested quick-scan table), **Face
 detection** statistics, and **Geo-location**. Insights → **Folder analysis status** and the

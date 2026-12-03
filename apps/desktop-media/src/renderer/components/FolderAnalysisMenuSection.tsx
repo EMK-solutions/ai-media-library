@@ -203,7 +203,7 @@ export function FolderAnalysisMenuSection({
           type="button"
           className={cn(playBtnClass, "face-detect-play-btn")}
           disabled={!hasTargetFolder}
-          title={isAnalyzing ? UI_TEXT.cancelPhotoAnalysis : "Start image AI analysis"}
+          title={isAnalyzing ? UI_TEXT.cancelPhotoAnalysis : "Start Analysis and data extraction"}
           onClick={() => {
             if (isAnalyzing) {
               onCancelAnalysis();

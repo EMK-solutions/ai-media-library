@@ -119,7 +119,7 @@ test.describe("AI image analysis LLM downscale settings", () => {
     }
     const photoAnalysisSection = mainWindow
       .locator("details")
-      .filter({ has: mainWindow.getByText("AI image analysis", { exact: true }) });
+      .filter({ has: mainWindow.getByText("Analysis and data extraction", { exact: true }) });
     await photoAnalysisSection.waitFor({ state: "visible", timeout: 15_000 });
     const photoDetailsOpen = await photoAnalysisSection.evaluate((el) => (el as HTMLDetailsElement).open);
     if (!photoDetailsOpen) {

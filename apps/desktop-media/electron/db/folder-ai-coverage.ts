@@ -51,7 +51,10 @@ function toPipelineCounts(
   failed: number,
   total: number,
   issueCount?: number,
-  extras?: Pick<FolderAiPipelineCounts, "imagesWithFacesCount" | "imagesWithTaggedFacesCount">,
+  extras?: Pick<
+    FolderAiPipelineCounts,
+    "imagesWithFacesCount" | "imagesWithTaggedFacesCount" | "imagesWithSuggestedFacesCount"
+  >,
 ): FolderAiPipelineCounts {
   const attempted = Math.min(done + failed, total);
   const allAttemptsFailed = total > 0 && done === 0 && attempted === total;
@@ -194,11 +197,36 @@ export function getFolderAiCoverage(params: {
   const semanticFailed = Number(row?.semantic_failed ?? 0);
   const faceImagesWithFaces = Number(row?.face_images_with_faces ?? 0);
   const faceImagesWithTaggedFaces = Number(row?.face_images_with_tagged_faces ?? 0);
+  const suggestionSql = `
+    SELECT COUNT(DISTINCT mi.id) AS images_with_suggested_faces
+    FROM media_items mi
+    INNER JOIN media_item_person_suggestions ps
+      ON ps.media_item_id = mi.id
+     AND ps.library_id = mi.library_id
+    INNER JOIN media_face_instances fi
+      ON fi.id = ps.exemplar_face_instance_id
+     AND fi.library_id = ps.library_id
+     AND fi.media_item_id = ps.media_item_id
+     AND fi.tag_id IS NULL
+    WHERE mi.library_id = ?
+      AND mi.deleted_at IS NULL
+      AND ps.exemplar_face_instance_id IS NOT NULL
+      AND ${imagePred}
+      AND mi.source_path LIKE ? ESCAPE '~'
+      ${depthClause}
+  `;
+  const suggestionArgs: unknown[] = [libraryId, likePattern];
+  if (!params.recursive) suggestionArgs.push(folderPrefix, sep);
+  const suggestionRow = db.prepare(suggestionSql).get(...suggestionArgs) as {
+    images_with_suggested_faces: number | null;
+  };
+  const faceImagesWithSuggestedFaces = Number(suggestionRow?.images_with_suggested_faces ?? 0);
 
-  let faceDoneTotal = faceDone;
-  let faceFailedTotal = faceFailed;
-  let faceTotal = total;
-  if (params.includeVideosInFaceCoverage) {
+  const videosInScope = params.includeVideosInFaceCoverage === true;
+  let videoFaceDone = 0;
+  let videoFaceFailed = 0;
+  let videoFaceTotal = 0;
+  if (videosInScope) {
     const videoPred = buildVideoFilePredicate();
     const videoSql = `
       SELECT
@@ -221,9 +249,9 @@ export function getFolderAiCoverage(params: {
       face_done: number | null;
       face_failed: number | null;
     };
-    faceTotal += Number(videoRow?.total ?? 0);
-    faceDoneTotal += Number(videoRow?.face_done ?? 0);
-    faceFailedTotal += Number(videoRow?.face_failed ?? 0);
+    videoFaceTotal = Number(videoRow?.total ?? 0);
+    videoFaceDone = Number(videoRow?.face_done ?? 0);
+    videoFaceFailed = Number(videoRow?.face_failed ?? 0);
   }
 
   const speech = querySpeechCoverage(db, {
@@ -236,15 +264,27 @@ export function getFolderAiCoverage(params: {
     recursive: params.recursive,
   });
 
+  const faceImageExtras = {
+    imagesWithFacesCount: faceImagesWithFaces,
+    imagesWithTaggedFacesCount: faceImagesWithTaggedFaces,
+    imagesWithSuggestedFacesCount: faceImagesWithSuggestedFaces,
+  };
+  const faceImages = toPipelineCounts(faceDone, faceFailed, total, undefined, faceImageExtras);
+  const faceVideos = videosInScope
+    ? toPipelineCounts(videoFaceDone, videoFaceFailed, videoFaceTotal)
+    : toPipelineCounts(0, 0, 0);
+
   return {
     folderPath,
     recursive: params.recursive,
     totalImages: total,
     photo: toPipelineCounts(photoDone, photoFailed, total),
-    face: toPipelineCounts(faceDoneTotal, faceFailedTotal, faceTotal, undefined, {
-      imagesWithFacesCount: faceImagesWithFaces,
-      imagesWithTaggedFacesCount: faceImagesWithTaggedFaces,
-    }),
+    face: toPipelineCounts(faceDone + videoFaceDone, faceFailed + videoFaceFailed, total + videoFaceTotal, undefined, faceImageExtras),
+    faceKinds: {
+      images: faceImages,
+      videos: faceVideos,
+      videosInScope,
+    },
     semantic: toPipelineCounts(semanticDone, semanticFailed, total),
     rotation: toPipelineCounts(rotationDone, rotationFailed, total, rotationWrong),
     speech,
@@ -299,6 +339,11 @@ function emptyReport(folderPath: string, recursive: boolean): FolderAiCoverageRe
     totalImages: 0,
     photo: toPipelineCounts(0, 0, 0),
     face: toPipelineCounts(0, 0, 0),
+    faceKinds: {
+      images: toPipelineCounts(0, 0, 0),
+      videos: toPipelineCounts(0, 0, 0),
+      videosInScope: false,
+    },
     semantic: toPipelineCounts(0, 0, 0),
     rotation: toPipelineCounts(0, 0, 0),
     speech: toPipelineCounts(0, 0, 0),

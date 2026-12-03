@@ -139,7 +139,7 @@ const UI_TEXT = {
   defaultAiRatingTitle: "Default AI rating",
   excludedImageCategoriesTitle: "Exclude image categories in smart albums",
   emptyFolderAiSummaryTitle: "On empty folder selection show AI analysis status summary for subfolders",
-  emptyFolderAiSummaryDescription: `When the folder you select has no images or videos in it directly but it contains sub-folders, open the Folder AI analysis summary in the main pane—the same view as “Folder AI analysis summary” on the folder’s right-click menu. It shows a table with face detection, AI image analysis, and AI search index status for this folder and all sub-folders (large trees may take a few seconds). If the folder has no sub-folders, this summary is not shown.`,
+  emptyFolderAiSummaryDescription: `When the folder you select has no images or videos in it directly but it contains sub-folders, open the Folder AI analysis summary in the main pane—the same view as “Folder AI analysis summary” on the folder’s right-click menu. It shows a table with face detection, Analysis and data extraction, and AI search index status for this folder and all sub-folders (large trees may take a few seconds). If the folder has no sub-folders, this summary is not shown.`,
   fullMetadataScanOnAddLibraryRootTitle: "After adding a media library root folder, start a full metadata scan",
   fullMetadataScanOnAddLibraryRootDescription:
     "Runs a recursive full-tree scan on the new root so the catalog fills quickly. Turn off if you prefer to start scans manually from the folder menu.",
@@ -159,7 +159,7 @@ const UI_TEXT = {
   notAvailable: "Not available",
   faceDetection: "Face detection",
   faceRecognition: "Face recognition",
-  photoAnalysis: "AI image analysis",
+  photoAnalysis: "Analysis and data extraction",
   speechToText: "Video speech to text",
   speechToTextEnableTitle: "Enable video speech to text",
   speechToTextEnableDescription:
@@ -203,14 +203,14 @@ const UI_TEXT = {
   photoAnalysisPromptTitle: "Prompt used",
   invoicePromptTitle: "Invoice extraction prompt",
   photoAnalysisModelTitle: "AI model",
-  photoAnalysisModelInstallNote: `The dropdown is not live-checked against Ollama in Settings. When you run Image AI analysis, the app sends images to Ollama using the model id you picked; if that model is not installed locally, Ollama fails the request. Labels such as “recommended default” name our built-in presets, not automatic detection of what is installed.`,
+  photoAnalysisModelInstallNote: `The dropdown is not live-checked against Ollama in Settings. When you run Analysis and data extraction, the app sends images to Ollama using the model id you picked; if that model is not installed locally, Ollama fails the request. Labels such as “recommended default” name our built-in presets, not automatic detection of what is installed.`,
   photoAnalysisModelFutureNote: `Possible improvement: allow any Ollama vision model id (keeping our defaults as shortcuts), a “Test model” action that calls Ollama (for example /api/tags or a tiny request), and a clear reachable / missing result before a long batch.`,
   folderIconWhenPhotoPendingTitle: "Image analysis pending — folder icon",
-  folderIconWhenPhotoPendingDescription: `Image analysis on a large library can take a long time. When face detection and AI search indexing are already complete for a folder but image analysis is not, choose how the folder icon is tinted so the sidebar does not show every folder as urgent red.`,
+  folderIconWhenPhotoPendingDescription: `Analysis and data extraction on a large library can take a long time. When face detection and AI search indexing are already complete for a folder but analysis and data extraction is not, choose how the folder icon is tinted so the sidebar does not show every folder as urgent red.`,
   folderIconWhenPhotoPendingRed: "Red (urgent)",
   folderIconWhenPhotoPendingAmber: "Amber (moderate)",
   folderIconWhenPhotoPendingGreen: "Green (same as fully complete)",
-  photoAnalysisModelDescription: `Choose the vision model Ollama uses when you run Image AI analysis from folder menus. Larger models are often more accurate; smaller ones are faster and use less VRAM.`,
+  photoAnalysisModelDescription: `Choose the vision model Ollama uses when you run Analysis and data extraction from folder menus. Larger models are often more accurate; smaller ones are faster and use less VRAM.`,
   photoAnalysisDownscaleTitle: "Downscale image dimensions before passing to LLM",
   /** Checkbox + longest-side input (single section). */
   photoAnalysisDownscaleCombinedDescription: `Very large photos can overwhelm the local AI service (Ollama) that analyzes images, or cause slow runs, failures, or connection errors. When this option is on, the app shrinks each photo so its longest side is at most the value you set below before sending it to the model. Lower values use less memory and are often faster; higher values keep more detail. That usually makes analysis more reliable and faster, with a small trade-off in fine detail. Turn the option off only when you truly need full resolution for a special case.`,
@@ -218,7 +218,7 @@ const UI_TEXT = {
   detectWrongImageRotationBeforePipelinesTitle:
     "Analyze image rotation need before running other AI pipelines",
   detectWrongImageRotationBeforePipelinesDescription:
-    "Runs wrong-rotation detection before AI search index, face detection, and AI image analysis. Already-processed images are skipped automatically.",
+    "Runs wrong-rotation detection before AI search index, face detection, and Analysis and data extraction. Already-processed images are skipped automatically.",
   wrongImageRotationMinConfidenceTitle: "Minimum AI confidence for wrong-rotation review",
   wrongImageRotationMinConfidenceDescription:
     "Images below this confidence are not shown in Wrongly rotated images and are not counted as wrongly rotated in folder summaries.",
@@ -682,7 +682,7 @@ export function DesktopSettingsSection({
             </h4>
             <p className="m-0 mt-1 text-sm text-muted-foreground">
               Checked image categories are automatically added to smart album filters (i.e. excluded from shown
-              results). These categories are identified during AI image analysis and are not available for images that
+              results). These categories are identified during Analysis and data extraction and are not available for images that
               have not yet been analyzed.
             </p>
             <div className="mt-3 space-y-2">
@@ -1122,7 +1122,7 @@ export function DesktopSettingsSection({
         <div className="space-y-3">
           <p className="m-0 whitespace-pre-line text-sm text-muted-foreground md:text-base">
             The search uses two methods: (1) visual similarity to VLM [Visual Language Model] embeddings and (2)
-            similarity to image title and description obtained earlier from AI image analysis. The two results are
+            similarity to image title and description obtained earlier from Analysis and data extraction. The two results are
             combined using RRF (Reciprocal Rank Fusion). The search prompt must be in English, but can be automatically
             translated.
           </p>
