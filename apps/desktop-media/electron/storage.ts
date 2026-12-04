@@ -38,6 +38,7 @@ import {
   type WrongImageRotationDetectionSettings,
 } from "../src/shared/ipc";
 import { sanitizeGuidedExperienceSettings } from "../src/shared/guided-experience-sanitize";
+import { sanitizeFolderAiSummaryCacheTtlHours } from "../src/shared/folder-ai-summary-cache";
 import {
   DEFAULT_PIPELINE_CONCURRENCY,
   type PipelineConcurrencyConfig,
@@ -476,6 +477,7 @@ function sanitizeFolderScanningSettings(candidate: unknown): FolderScanningSetti
         DEFAULT_FOLDER_SCANNING_SETTINGS.markFolderScanOutdatedAfterDays,
       ),
     ),
+    folderAiSummaryCacheTtlHours: sanitizeFolderAiSummaryCacheTtlHours(value.folderAiSummaryCacheTtlHours),
     quickScanMovedFileMatchMode:
       value.quickScanMovedFileMatchMode === "content-hash"
         ? "content-hash"

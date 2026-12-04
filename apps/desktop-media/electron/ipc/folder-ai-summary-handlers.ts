@@ -30,6 +30,12 @@ import { registerFolderFaceSummaryStreamHandlers } from "./folder-face-summary-s
 import { registerFolderSpeechSummaryStreamHandlers } from "./folder-speech-summary-stream";
 import { registerFolderAiSummaryStreamHandlers } from "./folder-ai-summary-table-stream";
 import { MULTIMODAL_EMBED_MODEL } from "../semantic-embeddings";
+import { registerFolderAiSummaryCacheHandlers } from "./folder-ai-summary-cache-handlers";
+import {
+  readFolderAiSummaryCachedSlot,
+  writeFolderAiSummaryCachedSlot,
+  type FolderAiSummaryCacheSlotRequest,
+} from "../lib/folder-ai-summary-cache-store";
 
 /** Set to `true` to log `[debug][folder-ai-summary]` lines in the main process. */
 const DEBUG_FOLDER_AI_SUMMARY = false;
@@ -49,6 +55,7 @@ function elapsedSince(startedAt: number): string {
 }
 
 export function registerFolderAiSummaryHandlers(): void {
+  registerFolderAiSummaryCacheHandlers();
   ipcMain.handle(
     IPC_CHANNELS.getFolderAiSummaryOverview,
     async (
@@ -69,6 +76,14 @@ export function registerFolderAiSummaryHandlers(): void {
       const startedAt = performance.now();
       const includeSubfolders = options?.includeSubfolders !== false;
       const includeSubfolderOverviews = options?.includeSubfolderOverviews === true;
+      const overviewCache: FolderAiSummaryCacheSlotRequest = {
+        folderPath: normalized,
+        slot: "overview",
+        bypassCache: options?.bypassCache === true,
+        eligible: options?.includeSubfolders === false && !includeSubfolderOverviews,
+      };
+      const cachedOverview = await readFolderAiSummaryCachedSlot<FolderAiSummaryOverviewReport>(overviewCache);
+      if (cachedOverview) return cachedOverview;
       debugFolderAiSummary("overview:start", { folderPath: normalized, includeSubfolders, includeSubfolderOverviews });
 
       const selectedStartedAt = performance.now();
@@ -106,18 +121,20 @@ export function registerFolderAiSummaryHandlers(): void {
 
       debugFolderAiSummary("overview:complete", { folderPath: normalized, elapsed: elapsedSince(startedAt) });
 
-      return {
+      const overviewReport: FolderAiSummaryOverviewReport = {
         selectedWithSubfolders,
         selectedDirectOnly,
         hasDirectSubfolders: children.length > 0,
         subfolders,
       };
+      await writeFolderAiSummaryCachedSlot(overviewCache, overviewReport);
+      return overviewReport;
     },
   );
 
   ipcMain.handle(
     IPC_CHANNELS.getFolderTreeScanSummary,
-    async (_event, folderPath: string, _outdatedAfterDays = 7): Promise<FolderTreeScanSummary> => {
+    async (_event, folderPath: string, _outdatedAfterDays = 7, bypassCache = false): Promise<FolderTreeScanSummary> => {
       const normalized = folderPath?.trim();
       if (!normalized) {
         return {
@@ -127,6 +144,14 @@ export function registerFolderAiSummaryHandlers(): void {
       }
 
       const startedAt = performance.now();
+      const treeScanCache: FolderAiSummaryCacheSlotRequest = {
+        folderPath: normalized,
+        slot: "treeScan",
+        bypassCache: bypassCache === true,
+        eligible: true,
+      };
+      const cachedTreeScan = await readFolderAiSummaryCachedSlot<FolderTreeScanSummary>(treeScanCache);
+      if (cachedTreeScan) return cachedTreeScan;
       debugFolderAiSummary("tree-scan:start", { folderPath: normalized });
       const childrenStartedAt = performance.now();
       const children = await readDirectFolderChildren(normalized);
@@ -156,11 +181,13 @@ export function registerFolderAiSummaryHandlers(): void {
         quickScanPresent: quickScan != null,
       });
 
-      return {
+      const treeScanSummary: FolderTreeScanSummary = {
         hasDirectSubfolders: children.length > 0,
         quickScan,
         quickScanBreakdown,
       };
+      await writeFolderAiSummaryCachedSlot(treeScanCache, treeScanSummary);
+      return treeScanSummary;
     },
   );
 
@@ -228,17 +255,28 @@ export function registerFolderAiSummaryHandlers(): void {
 
   ipcMain.handle(
     IPC_CHANNELS.getFolderAiCoverage,
-    async (_event, folderPath: string, recursive: boolean, sections: unknown) => {
+    async (_event, folderPath: string, recursive: boolean, sections: unknown, bypassCache = false) => {
       const normalized = folderPath?.trim() ?? "";
+      const parsedSections = parseFolderSummarySections(sections);
+      const coverageCache: FolderAiSummaryCacheSlotRequest = {
+        folderPath: normalized,
+        slot: recursive === true ? "coverageRecursive" : "coverageDirect",
+        bypassCache: bypassCache === true,
+        eligible: normalized.length > 0 && parsedSections == null,
+      };
+      const cachedCoverage = await readFolderAiSummaryCachedSlot<ReturnType<typeof getFolderAiCoverage>>(coverageCache);
+      if (cachedCoverage) return cachedCoverage;
       const coverageOptions = await readFaceCoverageQueryOptions();
-      return getFolderAiCoverage({
+      const coverage = getFolderAiCoverage({
         folderPath: normalized,
         recursive: recursive === true,
         minRotationConfidenceThreshold: coverageOptions.minRotationConfidenceThreshold,
         includeVideosInFaceCoverage: coverageOptions.includeVideosInFaceCoverage,
         includeSpeechLanguages: true,
-        sections: parseFolderSummarySections(sections),
+        sections: parsedSections,
       });
+      await writeFolderAiSummaryCachedSlot(coverageCache, coverage);
+      return coverage;
     },
   );
 

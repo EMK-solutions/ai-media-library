@@ -4,7 +4,7 @@ Journeys for [F-08-01](README.md).
 
 ### J-08-01-1 — First look at a folder tree
 
-**Trigger:** the user chooses **Folder AI analysis summary** on a library-root row.
+**Trigger:** the user chooses **AI analysis dashboard** on a library-root row.
 **Preconditions:** the folder is in the sidebar; a catalog may or may not exist yet.
 
 1. The media grid is replaced by the summary view. The folder content header (search, filters,
@@ -13,8 +13,9 @@ Journeys for [F-08-01](README.md).
    keep spinning independently.
 3. The title reads **Folder tree analysis summary** if there are immediate sub-folders, otherwise
    **Folder analysis summary**. The path is shown under the title.
-4. The user presses Refresh to reload from the catalog, or **Back to images** to return to the
-   grid.
+4. The user presses Refresh to recalculate from the catalog (this ignores the reuse period), or
+   **Back to images** to return to the grid. When the numbers came from a stored summary, the
+   header shows **Updated … ago**.
 
 **Outcome:** the user knows counts, scan freshness and pipeline coverage without running anything.
 
@@ -38,7 +39,8 @@ analysis** or **Wrongly rotated images**.
 1. The card's Play becomes a spinner (running) or hourglass (queued).
 2. A job named for that pipeline and folder appears in **Background operations**.
 3. The user can leave the dashboard; the job keeps running.
-4. When the job finishes, the dashboard refreshes if this folder was in scope.
+4. When the job finishes, stored summaries for this folder, its ancestors, and its descendants
+   are dropped, and the dashboard refreshes if this folder was in scope.
 
 **Outcome:** coverage on that card moves toward Done; failed counts, if any, appear for
 [Failed files & folder status](../04-failed-files-and-folder-status.md).
@@ -97,8 +99,12 @@ is on (default).
 
 1. The app opens the tree summary instead of the empty-grid message.
 2. No automatic metadata scan starts because of this open.
+3. Selecting that folder again before **Dashboard summary data refresh** expires (default 4
+   hours) shows the stored summary immediately, with **Updated … ago**. It does not rerun the
+   tree walk or coverage queries. **Refresh** calculates again.
 
-**Outcome:** the user sees the tree's coverage immediately.
+**Outcome:** the user sees the tree's coverage immediately, including when they return to a
+folder they already opened.
 
 **Alternate paths**
 

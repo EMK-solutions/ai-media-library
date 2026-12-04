@@ -7,6 +7,7 @@ Sections 8–9 for [F-08-01](README.md).
 | Setting (UI label) | Default | Effect | Advanced? |
 |---|---|---|---|
 | On empty folder selection show AI analysis status summary for subfolders | On | Selecting a folder with no direct media and at least one child opens this dashboard | No |
+| Dashboard summary data refresh | 4 hours | How often the AI analysis dashboard recalculates the summary it shows for a folder. **Always recalculate**, **1 hour**, **4 hours**, or **1 day**. Refresh and a finished scan or AI job still recalculate | No |
 | Automatically show this summary on empty folder selection | On | Same store key, offered on the dashboard | No |
 | Mark folder scan outdated after (days) | 30 | Turns the scan card amber when the oldest scan in the tree is older than this | No |
 | Detect location from GPS | Off | Changes whether geo Play also plans a metadata pass; GPS columns still show coordinates already in the catalog | No |
@@ -33,6 +34,7 @@ is no Settings UI to hide individual cards.
 | Rotation issue count | Orientation findings above the confidence threshold, not dismissed | **Wrongly rotated** line and the review link |
 | GPS and location-details counts | Catalog geo fields | Geo-location card |
 | Auto-open preference | Folder scanning settings in app data | Survives restart |
+| Folder summary snapshot | `folder_ai_summary_cache` in the app database, plus an in-memory copy while the app is open | Reopens the same folder without rerunning overview, the tree walk, or coverage until the reuse period ends. **Updated … ago** is this snapshot's age. It is separate from the 30-day amber scan-outdated state |
 
 Removing a library root does not delete files; the dashboard simply has nothing to open for that
 path. Coverage is always "as of the catalog", which is why the note

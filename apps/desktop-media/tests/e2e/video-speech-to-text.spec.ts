@@ -40,7 +40,7 @@ async function openFolderSummary(mainWindow: Page, folder: string): Promise<void
     await folderButton.click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")
-      .getByRole("button", { name: "Folder AI analysis summary", exact: true })
+      .getByRole("button", { name: "AI analysis dashboard", exact: true })
       .click();
   }
   await expect(mainWindow.getByRole("heading", { name: "Video speech to text" })).toBeVisible({ timeout: 20_000 });

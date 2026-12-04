@@ -6,7 +6,7 @@ Screens for [F-08-01](README.md).
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Summary dashboard | Folder ⋮ **Folder AI analysis summary**; Insights hub; empty-folder auto-open; Analysis strip **Analysis** | Title, path, Refresh, Close; Images/Videos; File scan and metadata; Images and videos: Face detection and recognition; Images: pipeline cards; Videos: speech to text, without voice, language count and top three languages; auto-open checkbox | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
+| Summary dashboard | Folder ⋮ **AI analysis dashboard**; Insights hub; empty-folder auto-open; Analysis strip **Analysis** | Title, path, **Updated … ago** when the summary is stored, Refresh, Close; Images/Videos; File scan and metadata; Images and videos: Face detection and recognition; Images: pipeline cards; Videos: speech to text, without voice, language count and top three languages; auto-open checkbox | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
 | Summary shell | Same | Tabs, sticky header, geo download dialog | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryView.tsx` |
 | Subfolders → AI analysis pipelines | **Subfolders** tab | Rows: Total with sub-folders, This folder without sub-folders, one recursive row per immediate child | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryTable.tsx` |
 | Subfolders → Quick folder scan | Nested tab under Subfolders | New / Modified / Removed / Moved / Folders with media / Scan status | `apps/desktop-media/src/renderer/components/DesktopFolderQuickScanSummaryTable.tsx` |

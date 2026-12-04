@@ -9,7 +9,7 @@ import {
 } from "./fixtures/test-images";
 
 /**
- * Folder AI analysis summary (sidebar folder → "Folder AI analysis summary"):
+ * AI analysis dashboard (sidebar folder → "AI analysis dashboard"):
  * folder-tree scan card after metadata scan,
  * AI search index control when semantic-index is already running (play button disabled — no modal),
  * photo pipeline enqueue from the summary,
@@ -84,7 +84,7 @@ test.describe("Folder AI summary", () => {
     await rootRowButton.click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")
-      .getByRole("button", { name: "Folder AI analysis summary", exact: true })
+      .getByRole("button", { name: "AI analysis dashboard", exact: true })
       .click();
 
     await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
@@ -121,7 +121,7 @@ test.describe("Folder AI summary", () => {
     await rootRowButton.click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")
-      .getByRole("button", { name: "Folder AI analysis summary", exact: true })
+      .getByRole("button", { name: "AI analysis dashboard", exact: true })
       .click();
     await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
     await expect(mainWindow.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
@@ -205,7 +205,7 @@ test.describe("Folder AI summary", () => {
     await rootRowButton.click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")
-      .getByRole("button", { name: "Folder AI analysis summary", exact: true })
+      .getByRole("button", { name: "AI analysis dashboard", exact: true })
       .click();
     await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
 
@@ -270,7 +270,7 @@ test.describe("Folder AI summary", () => {
     await rootRowButton.click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")
-      .getByRole("button", { name: "Folder AI analysis summary", exact: true })
+      .getByRole("button", { name: "AI analysis dashboard", exact: true })
       .click();
     await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
     const runRotationBtn1 = mainWindow.getByRole("button", { name: "Run Wrongly rotated images" }).first();
@@ -312,7 +312,7 @@ test.describe("Folder AI summary", () => {
     await rootRowButton.click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")
-      .getByRole("button", { name: "Folder AI analysis summary", exact: true })
+      .getByRole("button", { name: "AI analysis dashboard", exact: true })
       .click();
     await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
     const runRotationBtn2 = mainWindow.getByRole("button", { name: "Run Wrongly rotated images" }).first();
@@ -391,7 +391,7 @@ test.describe("Folder AI summary", () => {
     await rootRowButton.click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")
-      .getByRole("button", { name: "Folder AI analysis summary", exact: true })
+      .getByRole("button", { name: "AI analysis dashboard", exact: true })
       .click();
     await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
 

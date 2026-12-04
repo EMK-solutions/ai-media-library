@@ -51,7 +51,7 @@ while a scan or check runs.
 
 | ID | Journey | Path through the product |
 |---|---|---|
-| J-08-1 | Check a folder tree's readiness | Folder ⋮ → **Folder AI analysis summary** → Summary cards → play a pipeline |
+| J-08-1 | Check a folder tree's readiness | Folder ⋮ → **AI analysis dashboard** → Summary cards → play a pipeline |
 | J-08-2 | Tidy copies | Insights → **Duplicate files** → pick a library if asked → review **By folder** / **By file** → mark and delete |
 | J-08-3 | Fix sideways photos | Insights → **Wrongly rotated images** (or the dashboard link) → **Save** or **Discard** |
 | J-08-4 | Inspect failures | Dashboard or Subfolders table → failed count → **Folder AI failed files** list |
@@ -67,7 +67,7 @@ path, are in [`../JOURNEYS.md`](../JOURNEYS.md).
 | **Folder analysis status** | Library pick hub, or the dashboard for the only root | Same dashboard as the folder-row action |
 | **Wrongly rotated images** | Library pick hub, or the review list | Toggle **Include subfolders** on the review screen |
 | **Duplicate files** | Library pick hub, or a scan of the only root | Folder-row **Check duplicate files** skips the hub |
-| Folder row ⋮ → **Folder AI analysis summary** | Dashboard for that folder | Does not start a scan by itself |
+| Folder row ⋮ → **AI analysis dashboard** | Dashboard for that folder | Does not start a scan by itself |
 | Folder row ⋮ → **Check duplicate files** | Duplicate scan for that folder | Accordion: **Include sub-folders** (default on) |
 | Empty folder with children | Dashboard (optional) | Setting **On empty folder selection show AI analysis status summary for subfolders** (default on) |
 | Media-grid **Analysis** strip | Dashboard for the selected folder | Direct-images-only mini-cards; not a substitute for the dashboard |
