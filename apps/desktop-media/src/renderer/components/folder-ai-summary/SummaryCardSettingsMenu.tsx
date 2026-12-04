@@ -4,6 +4,7 @@ import { UI_TEXT } from "../../lib/ui-text";
 import { cn } from "../../lib/cn";
 import { summaryCardActionButtonClass } from "./SummaryActionCard";
 import { summaryCardPopoverClass } from "./summary-card-popover";
+import type { SummaryCardDetailLevel } from "../../../shared/ipc";
 import type { SummaryCardToneMode } from "./summary-card-formatters";
 
 const MENU_ICON_SIZE = 25;
@@ -12,6 +13,11 @@ const COLOR_OPTIONS: Array<{ value: SummaryCardToneMode; label: string }> = [
   { value: "balanced", label: UI_TEXT.summaryCardColorBalanced },
   { value: "primary", label: UI_TEXT.summaryCardColorPrimary },
   { value: "worst", label: UI_TEXT.summaryCardColorWorst },
+];
+
+const DETAIL_OPTIONS: Array<{ value: SummaryCardDetailLevel; label: string }> = [
+  { value: "summary", label: UI_TEXT.summaryCardDetailSummary },
+  { value: "details", label: UI_TEXT.summaryCardDetailDetails },
 ];
 
 function MenuChoice({
@@ -42,10 +48,15 @@ function MenuChoice({
 export function SummaryCardSettingsMenu({
   toneMode,
   onToneModeChange,
+  detailLevel,
+  onDetailLevelChange,
   onInfoClick,
 }: {
-  toneMode: SummaryCardToneMode;
-  onToneModeChange: (mode: SummaryCardToneMode) => void;
+  toneMode?: SummaryCardToneMode;
+  onToneModeChange?: (mode: SummaryCardToneMode) => void;
+  /** Saved default. The title-row toggle does not change this check. */
+  detailLevel?: SummaryCardDetailLevel;
+  onDetailLevelChange?: (level: SummaryCardDetailLevel) => void;
   onInfoClick?: () => void;
 }): ReactElement {
   const [open, setOpen] = useState(false);
@@ -101,19 +112,42 @@ export function SummaryCardSettingsMenu({
               {UI_TEXT.summaryCardSettingsInfo}
             </button>
           ) : null}
-          {onInfoClick ? <div role="separator" className="my-1 border-t border-border" /> : null}
-          <div className="px-3 py-1 text-xs text-muted-foreground">{UI_TEXT.summaryCardColor}</div>
-          {COLOR_OPTIONS.map((option) => (
-            <MenuChoice
-              key={option.value}
-              label={option.label}
-              selected={option.value === toneMode}
-              onChoose={() => {
-                onToneModeChange(option.value);
-                setOpen(false);
-              }}
-            />
-          ))}
+          {onInfoClick && (onDetailLevelChange || onToneModeChange) ? (
+            <div role="separator" className="my-1 border-t border-border" />
+          ) : null}
+          {onDetailLevelChange && detailLevel ? (
+            <>
+              <div className="px-3 py-1 text-xs text-muted-foreground">{UI_TEXT.summaryCardDetailLevel}</div>
+              {DETAIL_OPTIONS.map((option) => (
+                <MenuChoice
+                  key={option.value}
+                  label={option.label}
+                  selected={option.value === detailLevel}
+                  onChoose={() => {
+                    onDetailLevelChange(option.value);
+                    setOpen(false);
+                  }}
+                />
+              ))}
+            </>
+          ) : null}
+          {onToneModeChange && toneMode ? (
+            <>
+              {onDetailLevelChange ? <div role="separator" className="my-1 border-t border-border" /> : null}
+              <div className="px-3 py-1 text-xs text-muted-foreground">{UI_TEXT.summaryCardColor}</div>
+              {COLOR_OPTIONS.map((option) => (
+                <MenuChoice
+                  key={option.value}
+                  label={option.label}
+                  selected={option.value === toneMode}
+                  onChoose={() => {
+                    onToneModeChange(option.value);
+                    setOpen(false);
+                  }}
+                />
+              ))}
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>

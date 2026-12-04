@@ -47,9 +47,11 @@ analysis** or **Wrongly rotated images**.
 
 **Alternate paths**
 
-- **Folder scan** / **Folder tree scan** Play → for a tree with partial coverage, a **Folder tree
-  scan** menu offers **Only changed files** or **All files**; at 0% or 100% coverage
-  Play starts a full tree scan immediately.
+- **Folder scan** / **Folder tree scan** Play always opens **Catch up** or **Re-read all files**.
+  **Catch up** is disabled when no folder needs a full scan and no files are new, modified, or
+  moved. A folder needs a full scan when it has no scan stamp or it still contains a file with
+  no fingerprint. **Catch up** reads those changed files, every file in a folder that has never
+  had a full scan, and cataloged files that still have no fingerprint.
 - Rotation Play with findings already present → **View wrongly rotated images** remains the way
   into [Wrongly rotated images review](../03-wrongly-rotated-images-review.md).
 

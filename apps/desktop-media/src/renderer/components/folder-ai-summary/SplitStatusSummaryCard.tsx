@@ -1,38 +1,12 @@
-import { FoldVertical, UnfoldVertical, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
-import { UI_TEXT } from "../../lib/ui-text";
-import { SummaryActionCard, summaryCardActionButtonClass } from "./SummaryActionCard";
+import { SummaryActionCard } from "./SummaryActionCard";
+import { SummaryCardDetailToggle } from "./SummaryCardDetailToggle";
 import { SummaryCardSettingsMenu } from "./SummaryCardSettingsMenu";
 import { SummaryCardStatusStack } from "./SummaryCardStatusStack";
 import type { SummaryCardDetailLevel } from "../../../shared/ipc";
 import type { SummaryCardToneMode } from "./summary-card-formatters";
 import type { SummaryStatusTone } from "./summary-card-types";
-
-const DETAIL_ICON_SIZE = 25;
-
-function DetailLevelToggle({
-  level,
-  onChange,
-}: {
-  level: SummaryCardDetailLevel;
-  onChange: (level: SummaryCardDetailLevel) => void;
-}): ReactElement {
-  const expanded = level === "details";
-  const Icon = expanded ? FoldVertical : UnfoldVertical;
-  const label = expanded ? UI_TEXT.summaryCardCollapseDetails : UI_TEXT.summaryCardExpandDetails;
-  return (
-    <button
-      type="button"
-      className={summaryCardActionButtonClass}
-      title={label}
-      aria-label={label}
-      aria-pressed={expanded}
-      onClick={() => onChange(expanded ? "summary" : "details")}
-    >
-      <Icon size={DETAIL_ICON_SIZE} aria-hidden="true" />
-    </button>
-  );
-}
 
 /**
  * Two-column summary card. The shell (icon, title, settings menu, play slot, and the
@@ -51,6 +25,8 @@ export function SplitStatusSummaryCard({
   onToneModeChange,
   detailLevel,
   onDetailLevelChange,
+  savedDetailLevel,
+  onSaveDetailLevel,
   onInfoClick,
   actionSlot,
   children,
@@ -66,6 +42,9 @@ export function SplitStatusSummaryCard({
   onToneModeChange: (mode: SummaryCardToneMode) => void;
   detailLevel?: SummaryCardDetailLevel;
   onDetailLevelChange?: (level: SummaryCardDetailLevel) => void;
+  /** Persisted choice shown as the menu check. Independent of the title-row toggle. */
+  savedDetailLevel?: SummaryCardDetailLevel;
+  onSaveDetailLevel?: (level: SummaryCardDetailLevel) => void;
   onInfoClick?: () => void;
   actionSlot?: ReactNode;
   children?: ReactNode;
@@ -78,15 +57,18 @@ export function SplitStatusSummaryCard({
       tone={tone}
       titleClassName={titleClass}
       contentAlign="start"
+      headerMode="settings"
       titleAction={
         onDetailLevelChange ? (
-          <DetailLevelToggle level={detailLevel ?? "details"} onChange={onDetailLevelChange} />
+          <SummaryCardDetailToggle level={detailLevel ?? "summary"} onChange={onDetailLevelChange} />
         ) : undefined
       }
       headerSlot={
         <SummaryCardSettingsMenu
           toneMode={toneMode}
           onToneModeChange={onToneModeChange}
+          detailLevel={savedDetailLevel}
+          onDetailLevelChange={onSaveDetailLevel}
           onInfoClick={onInfoClick}
         />
       }

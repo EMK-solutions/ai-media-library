@@ -99,7 +99,7 @@ create a separate library folder.
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
 | F-02-01.1 | Manual folder scan | **Scan for file changes** on any folder row, with an **Include sub-folders** choice | shipped |
-| F-02-01.2 | Full vs changes-only scan | A **Folder tree scan** menu on the folder scan card offering **Only changed files** or **All files** | shipped |
+| F-02-01.2 | Full vs changes-only scan | A **Folder tree scan** menu on the folder scan card offering **Catch up** or **Re-read all files** | shipped |
 | F-02-01.3 | Embedded metadata reading | Dimensions, capture date, camera, lens, exposure, coordinates, rating, title, description and video duration taken from the files | shipped |
 | F-02-01.4 | Phased progress reporting | A dock card naming the current step out of three or four, with counts and a cancel control | shipped |
 | F-02-01.5 | Automatic scan on folder selection | Small folders refresh themselves when opened, without the user asking | shipped |
@@ -211,8 +211,8 @@ grace-period purge of long-deleted entries is untested.
 - **Limitation:** progress during the first phase is reported per file rather than by folder, so a
   very large tree can sit on "Checking files on disk" for a long time with little visible
   movement. Recorded as a known delay in `docs/ARCHITECTURE/MEDIA-METADATA-SCAN-PROGRESS-DELAY.md`.
-- **Limitation:** files larger than 128 MiB get no content fingerprint, which weakens move
-  detection and duplicate grouping for large videos.
+- **Limitation:** move matching and the separate duplicate-files scan still skip files over 128 MiB,
+  even after the catalog scan has stored their fingerprint.
 - **Open question:** whether a completed scan should offer to run the AI pipelines it made
   necessary. The scan already counts the files that need follow-up and reports them per folder,
   but nothing in the UI consumes those counts today.

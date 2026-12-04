@@ -1,4 +1,5 @@
 import type { FolderTreeQuickScanResult, QuickScanMovedFileMatchMode } from "../../src/shared/ipc";
+import { countQuickAndFullScanMediaFiles } from "./folder-tree-quick-scan-coverage";
 import { computeFolderTreeQuickScanDiff, type FolderTreeQuickScanDiff } from "./folder-tree-quick-scan-compute";
 import { parentFolderForFilePath } from "./folder-tree-quick-scan-moves";
 
@@ -7,6 +8,12 @@ const SAMPLE_CAP = 120;
 function takeSample(paths: string[], cap: number): string[] {
   if (paths.length <= cap) return [...paths];
   return paths.slice(0, cap);
+}
+
+function countDistinctParentFolders(filePaths: readonly string[]): number {
+  const folders = new Set<string>();
+  for (const filePath of filePaths) folders.add(parentFolderForFilePath(filePath));
+  return folders.size;
 }
 
 function newOrModifiedFolderCount(diff: FolderTreeQuickScanDiff): number {
@@ -43,6 +50,9 @@ export function folderTreeQuickScanResultFromDiff(diff: FolderTreeQuickScanDiff)
     movedItems: diff.moves,
     newSamplePaths: takeSample(diff.finalNewPaths, SAMPLE_CAP),
     modifiedSamplePaths: takeSample(diff.modifiedPaths, SAMPLE_CAP),
+    ...countQuickAndFullScanMediaFiles(diff.diskMedia, diff.folderMetadataScannedAtByPath),
+    filesMissingFingerprintCount: diff.filesMissingFingerprint.length,
+    foldersWithMissingFingerprintCount: countDistinctParentFolders(diff.filesMissingFingerprint),
   };
 }
 

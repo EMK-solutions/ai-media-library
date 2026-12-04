@@ -45,7 +45,7 @@ point where attention has moved on.
 | Coordinates and place names | `media_items.latitude`, `.longitude`, `.country`, `.city`, `.location_area`, `.location_area2`, `.location_place`, `.location_source` | Where the photo was taken, and which source that came from. See [Location metadata](../04-location-metadata.md) |
 | Star rating | `media_items.star_rating` | The user's own 0–5 rating, read out of the file's embedded metadata and editable in the app |
 | Media kind and video duration | `media_items.media_kind`, `.video_duration_sec` | Whether an item is a photo or a video, and how long it runs |
-| Content fingerprint | `media_items.content_hash`, `.checksum_sha256` | Lets the app recognise the same file after a move, and find exact duplicates. Not computed for files over 128 MiB |
+| Content fingerprint | `media_items.content_hash`, `.checksum_sha256` | Lets the app recognise the same file after a move, and find exact duplicates. Files over 128 MiB are fingerprinted in the last step of a metadata scan (see BR-22), not during the earlier passes |
 | Duplicate group | `media_items.duplicate_group_id` | Which other files have identical content |
 | Extraction stamp and version | `media_items.metadata_extracted_at`, `.metadata_version`, `.metadata_error` | When the file was last read, with which format, and whether reading failed |
 | Deletion marker | `media_items.deleted_at` | The file is no longer on disk. The entry is kept, so a returning file recovers its ratings, faces and descriptions |

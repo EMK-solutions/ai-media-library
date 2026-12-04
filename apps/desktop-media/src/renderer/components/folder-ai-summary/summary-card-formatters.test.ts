@@ -1,5 +1,59 @@
 import { describe, expect, it } from "vitest";
-import { combineSummaryTones } from "./summary-card-formatters";
+import { combineSummaryTones, folderScanCardTone } from "./summary-card-formatters";
+
+describe("folderScanCardTone", () => {
+  it("stays amber at 98% when 676 of 40545 files still need a scan", () => {
+    expect(
+      folderScanCardTone({
+        loading: false,
+        hasQuickScan: true,
+        filesCovered: 39869,
+        filesMissingFullScan: 676,
+        addedChanged: 0,
+        scanIsOutdated: false,
+      }),
+    ).toBe("amber");
+  });
+
+  it("is red only when no file has been fully scanned", () => {
+    expect(
+      folderScanCardTone({
+        loading: false,
+        hasQuickScan: true,
+        filesCovered: 0,
+        filesMissingFullScan: 100,
+        addedChanged: 0,
+        scanIsOutdated: false,
+      }),
+    ).toBe("red");
+  });
+
+  it("is green when every file is scanned and the scan is recent", () => {
+    expect(
+      folderScanCardTone({
+        loading: false,
+        hasQuickScan: true,
+        filesCovered: 40545,
+        filesMissingFullScan: 0,
+        addedChanged: 0,
+        scanIsOutdated: false,
+      }),
+    ).toBe("green");
+  });
+
+  it("is amber when every file is scanned but the scan is older than the setting", () => {
+    expect(
+      folderScanCardTone({
+        loading: false,
+        hasQuickScan: true,
+        filesCovered: 40545,
+        filesMissingFullScan: 0,
+        addedChanged: 0,
+        scanIsOutdated: true,
+      }),
+    ).toBe("amber");
+  });
+});
 
 describe("combineSummaryTones", () => {
   it("uses the only column that has a status", () => {

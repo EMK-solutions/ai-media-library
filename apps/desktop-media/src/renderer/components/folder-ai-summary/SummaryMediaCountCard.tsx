@@ -1,52 +1,31 @@
-import { ListChecks, Loader2, Play } from "lucide-react";
+import { CornerDownRight, ListChecks } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactElement } from "react";
 import type { DateDisplayFormat, FolderScanFreshness, ScanFolderMetadataScope } from "../../../shared/ipc";
-import { cn } from "../../lib/cn";
 import {
+  folderTreeFileScanCoverage,
+  folderTreeFullScanCoverage,
   formatFolderTreeScanCoveragePercentDisplay,
   formatGroupedInt,
 } from "../../lib/folder-ai-summary-formatters";
+import { useSummaryCardDetailLevel } from "../../hooks/use-summary-card-detail-level";
 import { UI_TEXT } from "../../lib/ui-text";
 import { FolderTreeScanPlayMenu } from "./FolderTreeScanPlayMenu";
 import { SummaryActionCard } from "./SummaryActionCard";
+import { SummaryCardDetailToggle } from "./SummaryCardDetailToggle";
+import { SummaryCardSettingsMenu } from "./SummaryCardSettingsMenu";
 import { SummaryCardStatusStack } from "./SummaryCardStatusStack";
 import { SummaryMetricGrid, type SummaryMetricGridItem } from "./SummaryMetricGrid";
 import { PendingSpinner, SummaryCardStatusIndicator } from "./SummaryStatusPrimitives";
-import { formatOldestScanLabel } from "./summary-card-formatters";
+import { folderScanCardTone, formatOldestScanLabel } from "./summary-card-formatters";
 import type { SummaryStatusTone } from "./summary-card-types";
 
-function FolderScanDirectPlayButton({
-  ariaLabel,
-  disabled,
-  pending,
-  playToneClass,
-  onClick,
-}: {
-  ariaLabel: string;
-  disabled: boolean;
-  pending: boolean;
-  playToneClass: string;
-  onClick: () => void;
-}): ReactElement {
+function FolderCountLabel(): ReactElement {
   return (
-    <button
-      type="button"
-      className={cn(
-        "inline-flex h-10 w-10 shrink-0 appearance-none items-center justify-center border-0 bg-transparent p-0 shadow-none outline-none ring-0 transition-all duration-150 ease-out hover:scale-125 disabled:cursor-not-allowed disabled:opacity-50",
-        playToneClass,
-      )}
-      title="Run folder scan"
-      aria-label={ariaLabel}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {pending ? (
-        <Loader2 size={25} className="animate-spin" aria-hidden="true" />
-      ) : (
-        <Play size={25} aria-hidden="true" />
-      )}
-    </button>
+    <span className="inline-flex items-center gap-1 pl-4">
+      <CornerDownRight size={14} aria-hidden="true" />
+      <span>Folders</span>
+    </span>
   );
 }
 
@@ -101,72 +80,84 @@ export function LastDataScanCard({
   const lastDataChange = formatOldestScanLabel(scanFreshness.lastMetadataExtractedAt, dateFormat);
   const title = hasSubfolders ? UI_TEXT.folderAiSummaryFolderTreeScanTitle : UI_TEXT.folderAiSummaryFolderScanTitle;
   const qs = scanFreshness.folderTreeQuickScan;
-  const treeNeed = qs?.treeFoldersWithDirectMediaOnDiskCount ?? 0;
-  const treeCovered = qs?.treeFoldersWithMetadataFolderScanCount ?? 0;
-  const foldersMissingFullScan = Math.max(treeNeed - treeCovered, 0);
+  const coverage = folderTreeFullScanCoverage({
+    treeFoldersWithDirectMediaOnDiskCount: qs?.treeFoldersWithDirectMediaOnDiskCount ?? 0,
+    treeFoldersWithMetadataFolderScanCount: qs?.treeFoldersWithMetadataFolderScanCount ?? 0,
+    filesMissingFingerprintCount: qs?.filesMissingFingerprintCount ?? 0,
+    foldersWithMissingFingerprintCount: qs?.foldersWithMissingFingerprintCount,
+  });
+  const foldersMissingFullScan = coverage.foldersMissingFullScan;
+  const treeNeed = coverage.treeNeed;
+  const fileCoverage = folderTreeFileScanCoverage({
+    quickScanMediaFileCount: qs?.quickScanMediaFileCount ?? 0,
+    fullScanMediaFileCount: qs?.fullScanMediaFileCount ?? 0,
+    filesMissingFingerprintCount: qs?.filesMissingFingerprintCount ?? 0,
+  });
+  const filesTotal = fileCoverage.filesTotal;
+  const filesCovered = fileCoverage.filesCovered;
+  const filesMissingFullScan = fileCoverage.filesMissingFullScan;
   const addedChanged = qs != null ? qs.newFileCount + qs.modifiedFileCount : 0;
   const movedCount = qs?.movedFileCount ?? 0;
+  const detail = useSummaryCardDetailLevel("folderScan");
+  const showFolderCounts = detail.visibleLevel === "details";
+  const folderCountRow = (count: number): { subLabel: ReactElement; subValue: string } | undefined =>
+    showFolderCounts && count > 0 ? { subLabel: <FolderCountLabel />, subValue: formatGroupedInt(count) } : undefined;
 
-  const isRed =
-    (qs != null && treeNeed > 0 && foldersMissingFullScan > 0) || addedChanged > 0;
-
-  const fullTreeCoveredByFolderScan =
-    qs != null && addedChanged === 0 && (treeNeed === 0 || foldersMissingFullScan === 0);
+  const filesFullyScanned = qs != null && addedChanged === 0 && filesMissingFullScan === 0;
+  const filesComplete = filesFullyScanned && filesTotal > 0;
 
   const oldestScanMs = scanFreshness.oldestFolderScanCompletedAt
     ? new Date(scanFreshness.oldestFolderScanCompletedAt).getTime()
     : null;
-  const isFullScanOutdated =
-    fullTreeCoveredByFolderScan &&
+  const scanIsOutdated =
     oldestScanMs != null &&
     Number.isFinite(oldestScanMs) &&
     Date.now() - oldestScanMs > outdatedAfterDays * 24 * 60 * 60 * 1000;
 
-  const isAmber = !loading && !isRed && fullTreeCoveredByFolderScan && isFullScanOutdated;
+  const scanTone: SummaryStatusTone = folderScanCardTone({
+    loading,
+    hasQuickScan: qs != null,
+    filesCovered,
+    filesMissingFullScan,
+    addedChanged,
+    scanIsOutdated,
+  });
 
-  const scanTone: SummaryStatusTone = loading
-    ? "neutral"
-    : qs == null
-      ? "neutral"
-      : isRed
-        ? "red"
-        : isAmber
-          ? "amber"
-          : "green";
-
-  const folderPercent = formatFolderTreeScanCoveragePercentDisplay(treeCovered, treeNeed, addedChanged);
+  const filePercent = formatFolderTreeScanCoveragePercentDisplay(filesCovered, filesTotal, addedChanged);
 
   const statusCountLine =
-    qs != null && treeNeed > 0
+    qs != null && filesTotal > 0
       ? (
           <span className="flex flex-col items-center">
-            <span>{formatGroupedInt(treeCovered)}</span>
-            <span>{treeNeed === 1 ? "folder" : "folders"}</span>
+            <span className="text-sm text-foreground">{formatGroupedInt(filesCovered)}</span>
+            <span>{filesTotal === 1 ? "file" : "files"}</span>
           </span>
         )
       : undefined;
 
   const playToneClass = loading
     ? "text-muted-foreground hover:text-foreground"
-    : isRed
+    : scanTone === "red"
       ? "text-destructive hover:text-destructive"
-      : isAmber
+      : scanTone === "amber"
         ? "text-warning hover:text-warning"
         : "text-muted-foreground hover:text-foreground";
+  const gapValueClass = scanTone === "red" ? "text-destructive" : "text-warning";
 
   const metricItems: SummaryMetricGridItem[] = [];
-  if (!loading && foldersMissingFullScan > 0) {
+  if (!loading && filesMissingFullScan > 0) {
     metricItems.push({
-      label: "Folders missing full scan",
-      value: formatGroupedInt(foldersMissingFullScan),
-      valueClassName: "text-destructive",
+      label: "Files missing full scan",
+      value: formatGroupedInt(filesMissingFullScan),
+      ...folderCountRow(foldersMissingFullScan),
+      valueClassName: gapValueClass,
     });
   }
   if (!loading && addedChanged > 0) {
     metricItems.push({
       label: "Files to add/update in database",
       value: formatGroupedInt(addedChanged),
-      valueClassName: "text-destructive",
+      valueClassName: gapValueClass,
     });
   }
   if (!loading && movedCount > 0) {
@@ -176,14 +167,23 @@ export function LastDataScanCard({
       valueClassName: "text-muted-foreground",
     });
   }
-  if (!loading && qs != null && treeNeed > 0) {
+  if (!loading && filesComplete) {
     metricItems.push({
-      label: hasSubfolders ? "Folders analyzed (quick scan)" : "Selected folder analyzed (quick scan)",
-      value: formatGroupedInt(treeNeed),
+      label: "Files",
+      value: formatGroupedInt(filesTotal),
+      ...folderCountRow(treeNeed),
       valueClassName: "text-muted-foreground",
     });
   }
-  if (!loading && isAmber && isFullScanOutdated) {
+  if (!loading && qs != null && filesTotal > 0 && !filesComplete) {
+    metricItems.push({
+      label: "Files analyzed (quick scan)",
+      value: formatGroupedInt(filesTotal),
+      ...folderCountRow(treeNeed),
+      valueClassName: "text-muted-foreground",
+    });
+  }
+  if (!loading && filesFullyScanned && scanIsOutdated) {
     metricItems.push({
       label: `Full scan older than ${formatGroupedInt(outdatedAfterDays)} days`,
       labelClassName: "text-warning",
@@ -193,34 +193,22 @@ export function LastDataScanCard({
   }
   metricItems.push({ label: "Last file change", value: lastDataChange });
 
-  /** Partial folder-level coverage: show incremental vs full menu; at 0%/100% run full scan immediately on Play. */
-  const folderTreePlayOpensMenu =
-    hasSubfolders &&
-    qs != null &&
-    !loading &&
-    folderPercent !== "100%" &&
-    folderPercent !== "0%";
+  const catchUpDisabled =
+    loading ||
+    qs == null ||
+    (filesMissingFullScan === 0 && addedChanged === 0 && movedCount === 0);
 
   const playLocked = actionPending || lockInteraction;
 
   const actionSlot = onRunFolderScan ? (
-    hasSubfolders && folderTreePlayOpensMenu ? (
-      <FolderTreeScanPlayMenu
-        ariaLabel={`Run ${title}`}
-        disabled={playLocked}
-        pending={actionPending}
-        playToneClass={playToneClass}
-        onChoose={onRunFolderScan}
-      />
-    ) : (
-      <FolderScanDirectPlayButton
-        ariaLabel={`Run ${title}`}
-        disabled={playLocked}
-        pending={actionPending}
-        playToneClass={playToneClass}
-        onClick={() => onRunFolderScan("full")}
-      />
-    )
+    <FolderTreeScanPlayMenu
+      ariaLabel={`Run ${title}`}
+      disabled={playLocked}
+      pending={actionPending}
+      playToneClass={playToneClass}
+      catchUpDisabled={catchUpDisabled}
+      onChoose={onRunFolderScan}
+    />
   ) : undefined;
 
   return (
@@ -229,15 +217,23 @@ export function LastDataScanCard({
       title={title}
       tone={scanTone}
       titleClassName="text-[1.65rem]"
+      headerMode="settings"
+      titleAction={<SummaryCardDetailToggle level={detail.visibleLevel} onChange={detail.setVisibleLevel} />}
+      headerSlot={
+        <SummaryCardSettingsMenu
+          detailLevel={detail.savedLevel}
+          onDetailLevelChange={detail.saveLevel}
+          onInfoClick={onInfoClick}
+        />
+      }
       statusSlot={
         <SummaryCardStatusStack
           loading={loading}
-          topRow={<SummaryCardStatusIndicator tone={scanTone} empty={qs == null} percentLabel={scanTone === "green" ? undefined : folderPercent} />}
+          topRow={<SummaryCardStatusIndicator tone={scanTone} empty={qs == null} percentLabel={scanTone === "green" ? undefined : filePercent} />}
           bottomRow={statusCountLine}
         />
       }
       actionSlot={actionSlot}
-      onInfoClick={onInfoClick}
     >
       {loading ? null : <SummaryMetricGrid items={metricItems} />}
     </SummaryActionCard>

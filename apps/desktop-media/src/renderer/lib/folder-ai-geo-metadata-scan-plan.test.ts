@@ -25,6 +25,10 @@ function stubQuickScan(
     movedItems: [],
     newSamplePaths: [],
     modifiedSamplePaths: [],
+    quickScanMediaFileCount: 0,
+    fullScanMediaFileCount: 0,
+    filesMissingFingerprintCount: 0,
+    foldersWithMissingFingerprintCount: 0,
     ...overrides,
   };
 }
@@ -88,6 +92,8 @@ describe("computeGeoMetadataScanPlan", () => {
           folderTreeQuickScan: stubQuickScan({
             treeFoldersWithDirectMediaOnDiskCount: 4,
             treeFoldersWithMetadataFolderScanCount: 2,
+            quickScanMediaFileCount: 4,
+            fullScanMediaFileCount: 2,
             ultraFoldersScanned: 4,
           }),
         }),
@@ -123,6 +129,8 @@ describe("computeGeoMetadataScanPlan", () => {
           folderTreeQuickScan: stubQuickScan({
             treeFoldersWithDirectMediaOnDiskCount: 2,
             treeFoldersWithMetadataFolderScanCount: 2,
+            quickScanMediaFileCount: 100,
+            fullScanMediaFileCount: 100,
             newFileCount: 1,
             ultraFoldersScanned: 2,
           }),

@@ -32,7 +32,47 @@ export function formatCoveragePercent(doneCount: number, totalCount: number): st
 }
 
 /**
- * Folder tree scan card: when there are pending catalog updates but folder-level coverage rounds to 100%, avoid showing a misleading "100%" in a warning state.
+ * Folder coverage the scan card shows. Folders that still contain a file with no fingerprint
+ * count as not fully scanned, on top of folders that have no scan stamp.
+ */
+export function folderTreeFullScanCoverage(input: {
+  treeFoldersWithDirectMediaOnDiskCount: number;
+  treeFoldersWithMetadataFolderScanCount: number;
+  filesMissingFingerprintCount?: number;
+  foldersWithMissingFingerprintCount?: number;
+}): { treeNeed: number; treeCovered: number; foldersMissingFullScan: number } {
+  const treeNeed = input.treeFoldersWithDirectMediaOnDiskCount;
+  const fingerprintFolders =
+    input.foldersWithMissingFingerprintCount ?? ((input.filesMissingFingerprintCount ?? 0) > 0 ? 1 : 0);
+  const treeCovered = Math.max(input.treeFoldersWithMetadataFolderScanCount - fingerprintFolders, 0);
+  return {
+    treeNeed,
+    treeCovered,
+    foldersMissingFullScan: Math.max(treeNeed - treeCovered, 0),
+  };
+}
+
+/**
+ * File coverage the scan card uses for its percent, color, and main lines.
+ * A file still needs a full scan when its folder has no stamp, or its fingerprint is missing.
+ */
+export function folderTreeFileScanCoverage(input: {
+  quickScanMediaFileCount: number;
+  fullScanMediaFileCount: number;
+  filesMissingFingerprintCount?: number;
+}): { filesTotal: number; filesCovered: number; filesMissingFullScan: number } {
+  const filesTotal = input.quickScanMediaFileCount;
+  const filesMissingFullScan =
+    Math.max(filesTotal - input.fullScanMediaFileCount, 0) + (input.filesMissingFingerprintCount ?? 0);
+  return {
+    filesTotal,
+    filesCovered: Math.max(filesTotal - filesMissingFullScan, 0),
+    filesMissingFullScan,
+  };
+}
+
+/**
+ * Folder tree scan card: when there are pending catalog updates but file coverage rounds to 100%, avoid showing a misleading "100%" in a warning state.
  */
 export function formatFolderTreeScanCoveragePercentDisplay(
   treeCovered: number,

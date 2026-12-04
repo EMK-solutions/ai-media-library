@@ -15,7 +15,7 @@ Screens for [F-08-01](README.md).
 | Geo-location tab | **Geo-location** | GPS Location extracted, Files with GPS, Location from file path by LLM | `apps/desktop-media/src/renderer/components/DesktopFolderGeoSummaryTable.tsx` |
 | Insights library pick hub | Insights child rows when >1 root, or after Back from a single-root open | Title, root cards (short name + full path) | `apps/desktop-media/src/renderer/components/insights/desktop-insight-library-pick-hub.tsx` |
 | Pipeline explainer | Info control on a card | Short slides (face, rotation, folder scan, geo) | `apps/desktop-media/src/renderer/components/folder-ai-summary/PipelineOnboardingModal.tsx` |
-| Scan Play menu | Play on Folder tree scan when coverage is partial | **Folder tree scan** → **Only changed files** / **All files** | `apps/desktop-media/src/renderer/components/folder-ai-summary/FolderTreeScanPlayMenu.tsx` |
+| Scan Play menu | Play on Folder tree scan | **Folder tree scan** → **Catch up** (disabled when nothing needs it) / **Re-read all files** | `apps/desktop-media/src/renderer/components/folder-ai-summary/FolderTreeScanPlayMenu.tsx` |
 | Geo download confirm | First geo Play without a local database | ~2 GB GeoNames; OK / cancel | `DesktopFolderAiSummaryView.tsx` |
 
 ## States
@@ -26,8 +26,8 @@ Screens for [F-08-01](README.md).
 | Details tab first open | Large spinner (`Loading summary…` as the accessible name); no placeholder table |
 | Pipeline running for this folder | Play replaced by a spinner; title "… is running" |
 | Pipeline queued for this folder | Hourglass; title "… is waiting in queue" |
-| Scan card red | Folders missing a full scan, or files to add/update |
-| Scan card amber | Tree is fully scanned but the oldest scan is older than the outdated-after setting (default 30 days) |
+| Scan card red | No file has been fully scanned yet, and a scan is still needed. The percent is 0%. |
+| Scan card amber | Some files are scanned and some are not, including a high percent such as 98%. Also a finished scan older than the outdated-after setting (default 30 days). |
 | Scan card green | Quick scan agrees the tree is current |
 | No images | Image pipeline cards show **No images**. The Face detection card shows `—` on the Images column |
 | Face kind missing or videos off | That Face detection column is `—`, with no face-count details. If video detection is off and the folder still has videos, the video dash says so on hover. The card border ignores that column |
@@ -36,6 +36,7 @@ Screens for [F-08-01](README.md).
 
 ## UX notes
 
+- Folder tree scan opens in Summary. Expand on the title row shows the folder counts under the file counts for this visit only. **Details level** in the card settings menu saves Summary or Details for the next open. The settings icon stays in the narrow column with Play.
 - Green check = complete, with no percent. Amber or red text is the percent alone, including **0%** when nothing has been analyzed. An empty card shows an em dash. Failed
   counts are a separate red/amber line, not a substitute for coverage. When every file was
   attempted and none succeeded, the pipeline is shown as not done (red), never green.

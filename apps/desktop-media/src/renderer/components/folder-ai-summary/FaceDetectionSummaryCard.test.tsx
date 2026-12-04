@@ -42,7 +42,7 @@ const kinds: FolderFaceKindCoverage = {
 };
 
 function DetailProbe(): ReactElement {
-  const level = useDesktopStore((state) => state.folderScanningSettings.summaryCardDetailLevelByCard.face ?? "details");
+  const level = useDesktopStore((state) => state.folderScanningSettings.summaryCardDetailLevelByCard.face ?? "summary");
   return <span data-testid="detail-level">{level}</span>;
 }
 
@@ -93,19 +93,32 @@ describe("FaceDetectionSummaryCard settings menu", () => {
     expect(screen.getByText("primary")).toBeInTheDocument();
   });
 
-  it("toggles summary detail level from the title row and hides the with-faces lines", () => {
+  it("toggles details from the title row without saving, and saves the default from the menu", () => {
     renderCard();
-    expect(screen.getByText("With faces")).toBeVisible();
-    const collapse = screen.getByRole("button", { name: "Collapse details" });
-    expect(collapse.querySelector("svg")).toHaveAttribute("width", "25");
-    expect(screen.getByRole("heading", { name: "Face detection and recognition" }).parentElement).toContainElement(collapse);
-    fireEvent.click(collapse);
-    expect(screen.getByTestId("detail-level")).toHaveTextContent("summary");
     expect(screen.queryByText("With faces")).toBeNull();
-    expect(screen.getByRole("button", { name: "Expand details" })).toBeInTheDocument();
+    expect(screen.getByTestId("detail-level")).toHaveTextContent("summary");
+    const expand = screen.getByRole("button", { name: "Expand details" });
+    expect(expand.querySelector("svg")).toHaveAttribute("width", "25");
+    expect(screen.getByRole("heading", { name: "Face detection and recognition" }).parentElement).toContainElement(expand);
+
+    fireEvent.click(expand);
+    expect(screen.getByText("With faces")).toBeVisible();
+    expect(screen.getByTestId("detail-level")).toHaveTextContent("summary");
 
     fireEvent.click(screen.getByRole("button", { name: "Card settings" }));
-    expect(screen.queryByRole("menuitemradio", { name: "Summary" })).toBeNull();
-    expect(screen.queryByText("Details level")).toBeNull();
+    const summary = screen.getByRole("menuitemradio", { name: "Summary" });
+    const details = screen.getByRole("menuitemradio", { name: "Details" });
+    expect(screen.getByText("Details level")).toBeVisible();
+    expect(summary).toHaveAttribute("aria-checked", "true");
+    expect(summary.querySelector("svg")).toHaveAttribute("width", "25");
+    expect(details).toHaveAttribute("aria-checked", "false");
+
+    fireEvent.click(details);
+    expect(screen.getByTestId("detail-level")).toHaveTextContent("details");
+    expect(screen.getByText("With faces")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse details" }));
+    expect(screen.queryByText("With faces")).toBeNull();
+    expect(screen.getByTestId("detail-level")).toHaveTextContent("details");
   });
 });

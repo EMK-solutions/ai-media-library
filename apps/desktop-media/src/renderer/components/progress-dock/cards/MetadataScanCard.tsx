@@ -32,15 +32,7 @@ export function MetadataScanCard({
 }: MetadataScanCardProps): ReactElement {
   const metadataSteps = metadataProgress.metadataUserPhaseCount;
   const metadataStepIndex =
-    metadataPhase === "preparing"
-      ? 1
-      : metadataPhase === "scanning"
-        ? 2
-        : metadataPhase === "geocoding"
-          ? 3
-          : metadataPhase === "finalizing"
-            ? metadataSteps
-            : null;
+    isMetadataScanning && metadataProgress.metadataPhaseStep > 0 ? metadataProgress.metadataPhaseStep : null;
   const metadataStepPrefix =
     isMetadataScanning && metadataStepIndex !== null ? `${metadataStepIndex}/${metadataSteps}: ` : "";
   const rawBarPercent = metadataProgress.metadataDisplayProgressPercent;
@@ -60,6 +52,8 @@ export function MetadataScanCard({
     processed:
       metadataPhase === "preparing" ||
         metadataPhase === "scanning" ||
+        metadataPhase === "large-files" ||
+        metadataPhase === "hashing-large" ||
         metadataPhase === "geocoding" ||
         metadataPhase === "finalizing"
         ? metadataPhaseProcessed
@@ -67,20 +61,29 @@ export function MetadataScanCard({
     total:
       metadataPhase === "preparing" ||
         metadataPhase === "scanning" ||
+        metadataPhase === "large-files" ||
+        metadataPhase === "hashing-large" ||
         metadataPhase === "geocoding" ||
         metadataPhase === "finalizing"
         ? metadataPhaseTotal
         : metadataProgress.metadataTotal,
   });
   const primaryProgressPercent = metadataBarPercent;
+  const unstampedFolderLine =
+    metadataProgress.metadataScanScope === "incremental" && metadataProgress.metadataUnstampedFolderCount > 0
+      ? `${formatCount(metadataProgress.metadataFoldersScanned)} ${UI_TEXT.metadataScanFoldersScanned}`
+      : "";
   const statsText =
-    isMetadataScanning && metadataPhase === "preparing"
+    isMetadataScanning && (metadataPhase === "preparing" || metadataPhase === "large-files" || metadataPhase === "hashing-large")
       ? `${metadataProgress.metadataProgressLabel} ${formatCountRatio(metadataPhaseProcessed, metadataPhaseTotal)}`
       : isMetadataScanning && metadataPhase === "geocoding"
         ? `${metadataProgress.metadataProgressLabel} ${formatCountRatio(metadataPhaseProcessed, metadataPhaseTotal)}${progressClauseSeparator}With GPS: ${formatCount(metadataProgress.metadataGeoDataUpdated)}`
         : isMetadataScanning && metadataPhase === "finalizing"
           ? `${metadataProgress.metadataProgressLabel} ${formatCountRatio(metadataPhaseProcessed, metadataPhaseTotal)}`
           : `${metadataProgress.metadataProgressLabel ? `${metadataProgress.metadataProgressLabel} ` : ""}Processed: ${formatCountRatio(metadataProgress.metadataProcessed, metadataProgress.metadataTotal)}${progressClauseSeparator}New: ${formatCount(metadataProgress.metadataCounts.created)}${progressClauseSeparator}Updated: ${formatCount(metadataProgress.metadataCounts.updated)}${metadataProgress.metadataCounts.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(metadataProgress.metadataCounts.failed)}` : ""}${metadataProgress.metadataGpsGeocodingEnabled && metadataPhase !== "geocoding" ? `${progressClauseSeparator}With GPS: ${formatCount(metadataProgress.metadataGeoDataUpdated)}` : ""}`;
+  const statsWithCatchUp = unstampedFolderLine
+    ? `${statsText}${progressClauseSeparator}${unstampedFolderLine}`
+    : statsText;
   const rightText = metadataTimeLeftText
     ? `${UI_TEXT.analysisTimeLeftLabel}: ${metadataTimeLeftText}`
     : null;
@@ -122,11 +125,15 @@ export function MetadataScanCard({
           ? UI_TEXT.metadataScanPreparing
           : metadataPhase === "scanning"
             ? UI_TEXT.metadataScanScanning
+            : metadataPhase === "large-files"
+              ? UI_TEXT.metadataScanLargeFiles
+            : metadataPhase === "hashing-large"
+              ? UI_TEXT.metadataScanHashingLarge
             : metadataPhase === "finalizing"
               ? UI_TEXT.metadataScanFinalizing
             : "Metadata scan progress"
       }
-      statsText={statsText}
+      statsText={statsWithCatchUp}
       rightText={rightText}
       showProgress={isMetadataScanning || metadataProgress.metadataTotal > 0}
       secondaryBarPercent={metadataPhase === "geocoding" ? geocodingProgressPercent : null}

@@ -11,21 +11,26 @@ Background operations dock.
 |---|---|---|---|
 | Folder row menu | Right-click a folder row in the sidebar, or use its ⋮ button | **Scan for file changes** row with a play control, and an **Include sub-folders** checkbox underneath | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | Folder tree scan card | Folder row menu → **Folder AI analysis summary** → **Folder tree scan** | Freshness figures, a **Quick folder scan** table, and a play control opening the **Folder tree scan** menu | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
-| **Folder tree scan** menu | The play control on the folder scan card | Two items: **Only changed files** and **All files** | `apps/desktop-media/src/renderer/components/folder-ai-summary/FolderTreeScanPlayMenu.tsx` |
+| **Folder tree scan** menu | The play control on the folder scan card | Two items: **Catch up** and **Re-read all files** | `apps/desktop-media/src/renderer/components/folder-ai-summary/FolderTreeScanPlayMenu.tsx` |
 | Scan progress card | Automatically, in the **Background operations** dock, whenever a scan runs | Phase title, step counter, progress bar, current folder, per-file list, **Cancel scan** | `apps/desktop-media/src/renderer/components/progress-dock/cards/MetadataScanCard.tsx` |
 | Location database card | Enabling GPS detection, or a scan needing the database | Download or cache-load status, percentage, dataset progress label | `apps/desktop-media/src/renderer/components/progress-dock/cards/GeocoderInitCard.tsx` |
 | Settings section | Settings → **Folder scanning, file metadata and Geo-location** | All of this module's controls | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 
 ## Progress card titles by phase
 
-The card retitles itself as the scan moves through its steps, and states the current step out of
-three or four. All copy is defined in `apps/desktop-media/src/renderer/lib/ui-text.ts`.
+The card retitles itself as the scan moves through its steps. The step count is fixed before
+the first step: three, plus one when GPS place names are on, plus one when any file is over
+64 MiB, plus one when this job will fingerprint a file over 128 MiB. A folder of only large
+files starts on that large-file step. All copy is defined in
+`apps/desktop-media/src/renderer/lib/ui-text.ts`.
 
 | Phase | Card title | Step label |
 |---|---|---|
 | Preparing | Media metadata scan - Indexing file identity | Checking files on disk |
 | Scanning | Media metadata scan - updating database | Reading metadata and updating database |
+| Large files (only when a file is over 64 MiB) | Media metadata scan - large files | Large files |
 | Geocoding (only when GPS detection is on) | Media metadata scan - updating locations | Updating location data from GPS |
+| Fingerprinting large files (only when this job will fingerprint a file over 128 MiB) | Media metadata scan - fingerprinting large files | Fingerprinting large files |
 | Finalizing | Media metadata scan - finalizing results | Finalizing scan results |
 | Idle or complete | Media metadata scan | Metadata scan idle. / Metadata scan completed. |
 
@@ -52,9 +57,12 @@ three or four. All copy is defined in `apps/desktop-media/src/renderer/lib/ui-te
 - Per-file updates are batched before reaching the UI, so a fast scan does not flood the dock.
 - **Include sub-folders** is a per-folder, per-action choice made in the menu, not a setting. Each
   pipeline row in the folder menu carries its own copy of the checkbox.
-- The **Folder tree scan** menu offers **Only changed files** (new, edited, and renamed files the
-  quick scan already listed) and **All files** (every file in the tree is visited). Both are always
-  available; neither is destructive.
+- The **Folder tree scan** menu is always available. **Catch up** reads new, edited, and renamed
+  files, plus every file in a folder that has never had a full scan. It is disabled when there is
+  nothing of that kind. **Re-read all files** visits every file in the tree. Neither is destructive.
+- While a catch-up includes folders that have never had a full scan, the dock card is titled
+  **Media metadata scan — catch up** and counts **folders scanned** as each of those folders finishes.
+  **Re-read all files** titles the card **Media metadata scan — all files**.
 - The scan card is hidden while the full-screen viewer is open, along with the rest of the dock.
   The scan keeps running.
 - After a scan with catalog changes completes, the currently displayed items refresh their

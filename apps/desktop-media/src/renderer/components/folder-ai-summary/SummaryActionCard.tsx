@@ -16,6 +16,7 @@ export function SummaryActionCard({
   children,
   actionSlot,
   headerSlot,
+  headerMode,
   titleAction,
   onInfoClick,
   onViewClick,
@@ -30,7 +31,12 @@ export function SummaryActionCard({
   statusSlot: ReactNode;
   children: ReactNode;
   actionSlot?: ReactNode;
-  /** Replaces the info button. Used by cards that open a settings menu. */
+  /**
+   * `info` shows the about button. `settings` shows `headerSlot` in that same one-icon slot.
+   * Omit to keep the previous behavior: a provided `headerSlot` replaces the info button.
+   */
+  headerMode?: "info" | "settings";
+  /** Settings menu, used when `headerMode` is `settings`. */
   headerSlot?: ReactNode;
   /** Sits at the end of the title row, left of the narrow action column. */
   titleAction?: ReactNode;
@@ -42,7 +48,8 @@ export function SummaryActionCard({
   /** Top-aligns the status and detail row. Other cards keep them vertically centered. */
   contentAlign?: "center" | "start";
 }): ReactElement {
-  const hasActions = Boolean(headerSlot || onInfoClick || onViewClick || actionSlot);
+  const showSettings = headerMode === "settings" || (headerMode == null && headerSlot != null);
+  const hasActions = Boolean(showSettings || onInfoClick || onViewClick || actionSlot);
 
   return (
     <section className={cn("min-w-[560px] flex-1 rounded-xl border bg-primary/5 p-4 shadow-sm", toneBorder(tone))}>
@@ -63,8 +70,9 @@ export function SummaryActionCard({
         </div>
         {hasActions ? (
           <div className="row-span-2 flex flex-col items-end justify-between gap-2">
-            {headerSlot ??
-              (onInfoClick ? (
+            {showSettings ? (
+              headerSlot
+            ) : onInfoClick ? (
                 <button
                   type="button"
                   className={summaryCardActionButtonClass}
@@ -76,7 +84,7 @@ export function SummaryActionCard({
                 </button>
               ) : (
                 <span aria-hidden="true" className="h-10 w-10" />
-              ))}
+              )}
             {onViewClick ? (
               <button
                 type="button"

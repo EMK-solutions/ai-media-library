@@ -1,11 +1,12 @@
 import { Users } from "lucide-react";
 import type { ReactElement } from "react";
-import type { FolderAiCoverageReport, FolderAiPipelineCounts, FolderFaceKindCoverage, SummaryCardDetailLevel } from "../../../shared/ipc";
+import type { FolderAiCoverageReport, FolderAiPipelineCounts, FolderFaceKindCoverage } from "../../../shared/ipc";
 import { EMPTY_FACE_PIPELINE, resolveFaceKinds } from "../../lib/face-kind-coverage";
 import type { FaceDetectionMediaScope } from "../../lib/face-detection-run-scope";
 import type { FolderAiPipelineQueueStatus } from "../../lib/folder-ai-pipeline-queue-status";
 import { formatGroupedInt } from "../../lib/folder-ai-summary-formatters";
 import { UI_TEXT } from "../../lib/ui-text";
+import { useSummaryCardDetailLevel } from "../../hooks/use-summary-card-detail-level";
 import { useDesktopStore, useDesktopStoreApi } from "../../stores/desktop-store";
 import { FaceDetectionKindLines, FaceImageStatusMark } from "./FaceDetectionKindLines";
 import { FaceDetectionPlayMenu } from "./FaceDetectionPlayMenu";
@@ -18,21 +19,6 @@ function analyzedCaption(pipeline: FolderAiPipelineCounts): string | undefined {
     return formatGroupedInt(pipeline.doneCount);
   }
   return undefined;
-}
-
-function useFaceCardDetailLevel(): {
-  level: SummaryCardDetailLevel;
-  setLevel: (level: SummaryCardDetailLevel) => void;
-} {
-  const level = useDesktopStore(
-    (state) => state.folderScanningSettings.summaryCardDetailLevelByCard.face ?? "details",
-  );
-  const store = useDesktopStoreApi();
-  const setLevel = (next: SummaryCardDetailLevel): void => {
-    const current = store.getState().folderScanningSettings.summaryCardDetailLevelByCard;
-    store.getState().updateFolderScanningSetting("summaryCardDetailLevelByCard", { ...current, face: next });
-  };
-  return { level, setLevel };
 }
 
 function useFaceCardTone(kinds: FolderFaceKindCoverage): {
@@ -72,7 +58,7 @@ export function FaceDetectionSummaryCard({
 }): ReactElement {
   const kinds = resolveFaceKinds(coverage);
   const card = useFaceCardTone(kinds);
-  const detail = useFaceCardDetailLevel();
+  const detail = useSummaryCardDetailLevel("face");
   const tone = loading ? "neutral" : card.tone;
   return (
     <SplitStatusSummaryCard
@@ -85,8 +71,10 @@ export function FaceDetectionSummaryCard({
       primaryCaption={loading ? undefined : analyzedCaption(kinds.images)}
       toneMode={card.mode}
       onToneModeChange={card.setMode}
-      detailLevel={detail.level}
-      onDetailLevelChange={detail.setLevel}
+      detailLevel={detail.visibleLevel}
+      onDetailLevelChange={detail.setVisibleLevel}
+      savedDetailLevel={detail.savedLevel}
+      onSaveDetailLevel={detail.saveLevel}
       onInfoClick={onInfoClick}
       actionSlot={
         onRunFaceScope ? (
@@ -103,7 +91,7 @@ export function FaceDetectionSummaryCard({
       <FaceDetectionKindLines
         coverage={coverage}
         videoFileCount={videoFileCount}
-        detailLevel={detail.level}
+        detailLevel={detail.visibleLevel}
       />
     </SplitStatusSummaryCard>
   );

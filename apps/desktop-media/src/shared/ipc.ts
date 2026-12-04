@@ -710,6 +710,14 @@ export interface FolderTreeQuickScanResult {
   movedItems: FolderTreeQuickScanMoveItem[];
   newSamplePaths: string[];
   modifiedSamplePaths: string[];
+  /** Image and video files the quick-scan walk listed. */
+  quickScanMediaFileCount: number;
+  /** Those files whose folder already has `metadata_scanned_at`. */
+  fullScanMediaFileCount: number;
+  /** Cataloged files on disk whose content hash is still empty. Their folders are already in the stamp count. */
+  filesMissingFingerprintCount: number;
+  /** Stamped folders that contain at least one of those files. The card counts them as needing a full scan. */
+  foldersWithMissingFingerprintCount: number;
 }
 
 /** How much extra breakdown a summary card shows. Other cards can store their own choice. */
@@ -764,7 +772,7 @@ export interface FolderScanningSettings {
    * Extra breakdown shown on a summary card. Missing cards use Details.
    * Chosen from that card's settings menu. The Settings screen does not show a control for it.
    */
-  summaryCardDetailLevelByCard: Partial<Record<FolderSummaryCardId, SummaryCardDetailLevel>>;
+  summaryCardDetailLevelByCard: Partial<Record<SummaryDetailCardId, SummaryCardDetailLevel>>;
 }
 
 export interface AiImageSearchSettings {
@@ -1215,6 +1223,9 @@ export interface FolderGeoCoverageReport {
 }
 
 export type FolderSummaryCardId = "photo" | "face" | "semantic" | "rotation" | "speech" | "geo";
+
+/** Cards that can remember Summary vs Details. `folderScan` is not a coverage section. */
+export type SummaryDetailCardId = FolderSummaryCardId | "folderScan";
 
 export interface FolderAiCoverageReport {
   folderPath: string;
@@ -1886,8 +1897,9 @@ export interface ScanFolderMetadataRequest {
   folderPath: string;
   recursive?: boolean;
   /**
-   * `incremental` runs metadata scan only on paths flagged by a fresh folder-tree quick scan
-   * (new/changed/moved files), with reconcile scoped per folder so unrelated files are not soft-deleted.
+   * `incremental` runs metadata scan on paths flagged by a fresh folder-tree quick scan
+   * (new/changed/moved files) and on every file in a folder that still lacks a full-scan stamp.
+   * Reconcile stays scoped to those folders so unrelated files are not soft-deleted.
    * Omit or `full` preserves legacy behavior (enumerate entire subtree).
    */
   scanScope?: ScanFolderMetadataScope;
@@ -1898,7 +1910,7 @@ export interface ScanFolderMetadataResult {
   total: number;
 }
 
-export type MetadataScanPhase = "preparing" | "scanning" | "geocoding" | "finalizing";
+export type MetadataScanPhase = "preparing" | "scanning" | "large-files" | "geocoding" | "hashing-large" | "finalizing";
 
 export type MetadataScanTriggerSource = "manual" | "auto";
 
@@ -1930,8 +1942,19 @@ export type MetadataScanProgressEvent =
       triggerSource: MetadataScanTriggerSource;
       total: number;
       items: MetadataScanItemState[];
-      /** Fixed for the whole job: 4 = preparing→scanning→geocoding→finalizing; 3 = no geocoding phase. */
-      metadataUserPhaseCount: 3 | 4;
+      /**
+       * Fixed for the whole job, chosen before the first step.
+       * 3 = preparing, scanning, finalizing. +1 when GPS place names are on. +1 when any file is over 64 MiB.
+       */
+      metadataUserPhaseCount: number;
+      gpsGeocodingEnabled?: boolean;
+      /** First step. Large-file-only runs start on `large-files` rather than preparing. */
+      initialPhase?: MetadataScanPhase;
+      initialPhaseTotal?: number;
+      /** Present for dashboard Play. Automatic scans omit it. */
+      scanScope?: ScanFolderMetadataScope;
+      /** Incremental runs: folders that still lack a full-scan stamp. */
+      unstampedFolderCount?: number;
     }
   | {
       type: "phase-updated";
@@ -1941,6 +1964,10 @@ export type MetadataScanProgressEvent =
       total: number;
       gpsGeocodingEnabled?: boolean;
       geoDataUpdated?: number;
+      /** Incremental runs: folders in this job whose files have all been processed. */
+      foldersScanned?: number;
+      /** 1-based index of this phase in the job's fixed step list. */
+      phaseStep?: number;
     }
   | {
       type: "item-updated";
