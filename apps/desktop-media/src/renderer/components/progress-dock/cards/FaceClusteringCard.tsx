@@ -4,6 +4,7 @@ import { UI_TEXT } from "../../../lib/ui-text";
 import { buildFaceClusteringStatsText } from "../../../lib/face-clustering-progress-stats";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
+import { ProgressClauseText } from "../ProgressClauseText";
 import { useProgressEta } from "./use-progress-eta";
 import { ProgressCardBody } from "./ProgressCardBody";
 
@@ -55,7 +56,8 @@ export function FaceClusteringCard({
     faceClusteringStatus === "cancelled" ? (
       <>
         <span className="font-medium text-amber-500">Cancelled</span>
-        <span>{` · ${statsLine}`}</span>
+        <span>{" · "}</span>
+        <ProgressClauseText text={statsLine} />
       </>
     ) : (
       statsLine

@@ -705,6 +705,12 @@ export interface FolderTreeQuickScanResult {
   modifiedSamplePaths: string[];
 }
 
+/** How much extra breakdown a summary card shows. Other cards can store their own choice. */
+export type SummaryCardDetailLevel = "summary" | "details";
+
+/** How a two-column summary card combines its column statuses into the card color. */
+export type SummaryCardToneMode = "balanced" | "primary" | "worst";
+
 /** Single-folder image count threshold for automatic metadata scan after folder selection. */
 export interface FolderScanningSettings {
   /**
@@ -737,6 +743,16 @@ export interface FolderScanningSettings {
    * or verify with SHA-256 of the new file vs catalog `content_hash` (slower, fewer false positives).
    */
   quickScanMovedFileMatchMode: QuickScanMovedFileMatchMode;
+  /**
+   * Color rule for the Face detection summary card, chosen from that card's settings menu.
+   * Kept with app settings. The Settings screen does not show a control for it.
+   */
+  faceSummaryCardToneMode: SummaryCardToneMode;
+  /**
+   * Extra breakdown shown on a summary card. Missing cards use Details.
+   * Chosen from that card's settings menu. The Settings screen does not show a control for it.
+   */
+  summaryCardDetailLevelByCard: Partial<Record<FolderSummaryCardId, SummaryCardDetailLevel>>;
 }
 
 export interface AiImageSearchSettings {
@@ -866,6 +882,8 @@ export const DEFAULT_FOLDER_SCANNING_SETTINGS: FolderScanningSettings = {
   detectLocationFromGps: false,
   markFolderScanOutdatedAfterDays: 30,
   quickScanMovedFileMatchMode: "name-size",
+  faceSummaryCardToneMode: "balanced",
+  summaryCardDetailLevelByCard: {},
 };
 
 export const DEFAULT_AI_IMAGE_SEARCH_SETTINGS: AiImageSearchSettings = {
@@ -1182,6 +1200,8 @@ export interface FolderGeoCoverageReport {
   locationDetails: FolderGeoLocationDetailsCoverage;
   pathLlmLocationDetails?: FolderGeoPathLlmCoverage;
 }
+
+export type FolderSummaryCardId = "photo" | "face" | "semantic" | "rotation" | "speech" | "geo";
 
 export interface FolderAiCoverageReport {
   folderPath: string;
@@ -2452,7 +2472,11 @@ export interface DesktopApi {
   dismissWrongRotationSuggestion: (
     request: DismissWrongRotationSuggestionRequest,
   ) => Promise<RotationReviewMutationResult>;
-  getFolderAiCoverage: (folderPath: string, recursive: boolean) => Promise<FolderAiCoverageReport>;
+  getFolderAiCoverage: (
+    folderPath: string,
+    recursive: boolean,
+    sections?: FolderSummaryCardId[],
+  ) => Promise<FolderAiCoverageReport>;
   getFolderAiRollupsBatch: (folderPaths: string[]) => Promise<Record<string, FolderAiSidebarRollup>>;
   detectFolderImageRotation: (request: {
     folderPath: string;

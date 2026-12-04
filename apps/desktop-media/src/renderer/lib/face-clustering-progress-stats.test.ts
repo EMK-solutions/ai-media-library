@@ -12,7 +12,7 @@ describe("buildFaceClusteringStatsText", () => {
         totalFaces: 257,
         clusterCount: null,
       }),
-    ).toBe("Preparing faces: 0 / 257 | Faces: 257");
+    ).toBe("Preparing faces: 0 / 257   |   Faces: 257");
   });
 
   it("shows pair comparison progress during clustering", () => {
@@ -25,7 +25,7 @@ describe("buildFaceClusteringStatsText", () => {
         totalFaces: 257,
         clusterCount: null,
       }),
-    ).toBe("Processed face pairs: 1'200 / 5'000 | Faces: 257");
+    ).toBe("Processed face pairs: 1'200 / 5'000   |   Faces: 257");
   });
 
   it("includes groups after clustering completes", () => {
@@ -38,7 +38,7 @@ describe("buildFaceClusteringStatsText", () => {
         totalFaces: 257,
         clusterCount: 11,
       }),
-    ).toBe("Clusters saved: 11 / 11 | Faces: 257 | Groups: 11");
+    ).toBe("Clusters saved: 11 / 11   |   Faces: 257   |   Groups: 11");
   });
 
   it("does not show groups metric while job is still running", () => {
@@ -51,7 +51,7 @@ describe("buildFaceClusteringStatsText", () => {
         totalFaces: 257,
         clusterCount: null,
       }),
-    ).toBe("Saving clusters: 3 / 11 | Faces: 257");
+    ).toBe("Saving clusters: 3 / 11   |   Faces: 257");
   });
 
   it("uses pair label when phase ended but total is still pair-shaped (e.g. cancelled mid-clustering)", () => {
@@ -65,7 +65,7 @@ describe("buildFaceClusteringStatsText", () => {
         totalFaces: 257,
         clusterCount: null,
       }),
-    ).toBe(`Processed face pairs: 1'200 / ${formatExpectedPairTotal(totalPairs)} | Faces: 257`);
+    ).toBe(`Processed face pairs: 1'200 / ${formatExpectedPairTotal(totalPairs)}   |   Faces: 257`);
   });
 
   it("when n choose 2 equals n, still labels pair progress after some pairs (ambiguous totals)", () => {
@@ -78,7 +78,7 @@ describe("buildFaceClusteringStatsText", () => {
         totalFaces: 3,
         clusterCount: null,
       }),
-    ).toBe("Processed face pairs: 1 / 3 | Faces: 3");
+    ).toBe("Processed face pairs: 1 / 3   |   Faces: 3");
   });
 
   it("when n choose 2 equals n and no progress yet, treats as preparing (loading-shaped)", () => {
@@ -91,7 +91,7 @@ describe("buildFaceClusteringStatsText", () => {
         totalFaces: 3,
         clusterCount: null,
       }),
-    ).toBe("Preparing faces: 0 / 3 | Faces: 3");
+    ).toBe("Preparing faces: 0 / 3   |   Faces: 3");
   });
 });
 

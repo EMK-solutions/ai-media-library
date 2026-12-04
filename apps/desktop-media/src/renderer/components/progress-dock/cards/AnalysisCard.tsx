@@ -2,7 +2,7 @@ import type { AiAnalysisSlice } from "@emk/media-store";
 import type { ReactElement } from "react";
 import type { AnalysisEtaState } from "../../../hooks/use-eta-tracking";
 import { UI_TEXT } from "../../../lib/ui-text";
-import { formatCount, formatCountRatio } from "../../../lib/progress-stats-format";
+import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { ProgressCardBody } from "./ProgressCardBody";
@@ -43,10 +43,10 @@ export function AnalysisCard({
         : "";
   const shouldShowProgress = isAnalyzing || analysisEta.analysisItems.length > 0;
   const progressPercent = analysisEta.analysisProgressPercent;
-  const statsText = `Processed: ${formatCountRatio(analysisEta.analysisProcessed, analysisEta.analysisTotal)} | Analyzed: ${formatCount(foundCount)}${
-    analysisEta.analysisCounts.skipped > 0 ? ` | Skipped: ${formatCount(analysisEta.analysisCounts.skipped)}` : ""
-  }${analysisEta.analysisCounts.failed > 0 ? ` | Failed: ${formatCount(analysisEta.analysisCounts.failed)}` : ""}${
-    analysisEta.analysisCounts.cancelled > 0 ? ` | Cancelled: ${formatCount(analysisEta.analysisCounts.cancelled)}` : ""
+  const statsText = `Processed: ${formatCountRatio(analysisEta.analysisProcessed, analysisEta.analysisTotal)}${progressClauseSeparator}Analyzed: ${formatCount(foundCount)}${
+    analysisEta.analysisCounts.skipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(analysisEta.analysisCounts.skipped)}` : ""
+  }${analysisEta.analysisCounts.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(analysisEta.analysisCounts.failed)}` : ""}${
+    analysisEta.analysisCounts.cancelled > 0 ? `${progressClauseSeparator}Cancelled: ${formatCount(analysisEta.analysisCounts.cancelled)}` : ""
   }`;
   const rightText = analysisEta.analysisTimeLeftText
     ? `${UI_TEXT.analysisTimeLeftLabel}: ${analysisEta.analysisTimeLeftText}`

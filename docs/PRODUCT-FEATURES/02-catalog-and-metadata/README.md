@@ -61,7 +61,7 @@ camera left none, and discard AI results for a file whose pixels actually change
 |---|---|---|
 | J-02-1 | First catalog of a folder | Add library root → **Scan for file changes** with **Include sub-folders** → dock shows phases → catalog populated |
 | J-02-2 | Enable place names before the first scan | Settings → **Detect Country / City from GPS coordinates on folder scan** → confirm the location database → run the scan once |
-| J-02-3 | Keep a library current | Folder AI analysis summary → **Quick folder scan** counts → folder scan Play → **Only detected changes** |
+| J-02-3 | Keep a library current | Folder AI analysis summary → **Quick folder scan** counts → folder scan Play → **Only changed files** |
 | J-02-4 | Reorganise folders without losing work | Move or rename files on disk → re-scan the tree → moved files keep their ratings, faces and descriptions |
 | J-02-5 | Recover dates for scanned prints | Settings → keep **Extract date(s) from file path** on → scan → folder-name years become event dates |
 | J-02-6 | Push a rating back into the file | Settings → **Update file metadata on change of Rating, Title, Description** → rate a photo → the file's XMP rating is updated |
@@ -73,7 +73,7 @@ Cross-module flows, including the recommended setup order, are in [`../JOURNEYS.
 | Entry point | Leads to | Notes |
 |---|---|---|
 | Folder row right-click or ⋮ → **Scan for file changes** | A scan of that folder | **Include sub-folders** decides whether the whole tree is read |
-| Folder row menu → **Folder AI analysis summary** → folder scan card Play | **Full scan** menu | Two choices: **Only detected changes** or **Full folder tree** |
+| Folder row menu → **Folder AI analysis summary** → folder scan card Play | **Folder tree scan** menu | Two choices: **Only changed files** or **All files** |
 | Selecting a folder in the tree | Automatic scan of that folder's own files | Only below the auto-scan file limit (default 100), and never while a manual scan is running |
 | Adding a library root | Full recursive scan of the new root | Controlled by a setting, on by default |
 | Starting any AI pipeline | Per-file cataloging just before the AI step | So a pipeline never runs against an unknown file |

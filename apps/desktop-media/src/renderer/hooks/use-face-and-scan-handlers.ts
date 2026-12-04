@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { UI_TEXT } from "../lib/ui-text";
 import { enqueueFolderAiPipeline } from "../lib/enqueue-folder-ai-pipeline";
+import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 import type { DesktopStore, DesktopStoreState } from "../stores/desktop-store";
 
 export function useFaceAndScanHandlers(opts: {
@@ -16,6 +17,7 @@ export function useFaceAndScanHandlers(opts: {
     targetFolderPath?: string,
     recursive?: boolean,
     overrideExisting?: boolean,
+    scope?: FaceDetectionRunScope,
   ) => Promise<void>;
   handleCancelFaceDetection: () => Promise<void>;
   handleCancelFaceClustering: () => void;
@@ -41,6 +43,7 @@ export function useFaceAndScanHandlers(opts: {
       targetFolderPath?: string,
       recursive = true,
       overrideExisting = false,
+      scope?: FaceDetectionRunScope,
     ): Promise<void> => {
       const folderPath = targetFolderPath ?? selectedFolder;
       if (!folderPath) return;
@@ -54,6 +57,7 @@ export function useFaceAndScanHandlers(opts: {
           recursive,
           overrideExisting,
           faceDetectionSettings,
+          faceScope: scope,
         });
         setProgressPanelCollapsed(false);
       } catch (error) {

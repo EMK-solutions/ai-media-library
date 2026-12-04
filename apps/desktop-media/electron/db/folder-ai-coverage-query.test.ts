@@ -199,9 +199,11 @@ describe("getFolderAiCoverage", () => {
       includeVideosInFaceCoverage: true,
     });
 
-    expect(getCalls).toHaveLength(4);
+    expect(getCalls).toHaveLength(6);
     const videoCall = getCalls.find((call) => call.sql.includes("face_detection_processed_at") && call.sql.includes("mi.media_kind = 'video'"));
     expect(videoCall?.sql).toContain("mi.media_kind = 'video'");
+    const videoPresence = getCalls.find((call) => call.sql.includes("with_faces") && call.sql.includes("mi.media_kind = 'video'"));
+    expect(videoPresence?.sql).toContain("media_face_instances");
     expect(coverage.face.totalImages).toBe(10);
     expect(coverage.face.doneCount).toBe(6);
     expect(coverage.photo.totalImages).toBe(5);
@@ -220,6 +222,9 @@ describe("getFolderAiCoverage", () => {
         failedCount: 0,
         totalImages: 5,
         label: "partial",
+        imagesWithFacesCount: 0,
+        imagesWithTaggedFacesCount: 0,
+        imagesWithSuggestedFacesCount: 0,
       },
       videosInScope: true,
     });
@@ -241,6 +246,9 @@ describe("getFolderAiCoverage", () => {
       failedCount: 0,
       totalImages: 3,
       label: "not_done",
+      imagesWithFacesCount: 0,
+      imagesWithTaggedFacesCount: 0,
+      imagesWithSuggestedFacesCount: 0,
     });
     expect(coverage.face).toMatchObject({ doneCount: 4, failedCount: 0, totalImages: 7, label: "partial" });
     expect(coverage.faceKinds?.videosInScope).toBe(true);
@@ -276,6 +284,9 @@ describe("getFolderAiCoverage", () => {
       failedCount: 0,
       totalImages: 0,
       label: "empty",
+      imagesWithFacesCount: 0,
+      imagesWithTaggedFacesCount: 0,
+      imagesWithSuggestedFacesCount: 0,
     });
     expect(coverage.face.totalImages).toBe(5);
     expect(coverage.faceKinds?.videosInScope).toBe(true);

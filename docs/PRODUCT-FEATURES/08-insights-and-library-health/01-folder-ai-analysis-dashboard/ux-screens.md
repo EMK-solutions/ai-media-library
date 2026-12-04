@@ -15,7 +15,7 @@ Screens for [F-08-01](README.md).
 | Geo-location tab | **Geo-location** | GPS Location extracted, Files with GPS, Location from file path by LLM | `apps/desktop-media/src/renderer/components/DesktopFolderGeoSummaryTable.tsx` |
 | Insights library pick hub | Insights child rows when >1 root, or after Back from a single-root open | Title, root cards (short name + full path) | `apps/desktop-media/src/renderer/components/insights/desktop-insight-library-pick-hub.tsx` |
 | Pipeline explainer | Info control on a card | Short slides (face, rotation, folder scan, geo) | `apps/desktop-media/src/renderer/components/folder-ai-summary/PipelineOnboardingModal.tsx` |
-| Scan Play menu | Play on Folder tree scan when coverage is partial | **Full scan** → **Only detected changes** / **Full folder tree** | `apps/desktop-media/src/renderer/components/folder-ai-summary/FolderTreeScanPlayMenu.tsx` |
+| Scan Play menu | Play on Folder tree scan when coverage is partial | **Folder tree scan** → **Only changed files** / **All files** | `apps/desktop-media/src/renderer/components/folder-ai-summary/FolderTreeScanPlayMenu.tsx` |
 | Geo download confirm | First geo Play without a local database | ~2 GB GeoNames; OK / cancel | `DesktopFolderAiSummaryView.tsx` |
 
 ## States
@@ -29,19 +29,25 @@ Screens for [F-08-01](README.md).
 | Scan card red | Folders missing a full scan, or files to add/update |
 | Scan card amber | Tree is fully scanned but the oldest scan is older than the outdated-after setting (default 30 days) |
 | Scan card green | Quick scan agrees the tree is current |
-| No images | Image pipeline cards show **No images**. The Face detection card shows `—` on the Images line |
-| Face kind missing or videos off | That Face detection line is `—`, with no face-count details. If video detection is off and the folder still has videos, the video dash says so on hover. The card icon ignores that line |
+| No images | Image pipeline cards show **No images**. The Face detection card shows `—` on the Images column |
+| Face kind missing or videos off | That Face detection column is `—`, with no face-count details. If video detection is off and the folder still has videos, the video dash says so on hover. The card border ignores that column |
 | Images done, videos not started | Face card icon is not done. The Images line still shows analyzed (and face counts when detection has run). The Videos line shows how many are left |
 | Load error | **Could not load folder summary.** |
 
 ## UX notes
 
-- Green check = complete; amber percent = partial; dash = not done or not applicable. Failed
+- Green check = complete, with no percent. Amber or red text is the percent alone, including **0%** when nothing has been analyzed. An empty card shows an em dash. Failed
   counts are a separate red/amber line, not a substitute for coverage. When every file was
   attempted and none succeeded, the pipeline is shown as not done (red), never green.
 - **Images and videos** comes before **Images:**. Its card is **Face detection and recognition**.
-  Images and Videos are flex sections that sit side by side while the card is wide and wrap when the
-  side panel narrows it. The Face detection tab uses the same split for every row
+  Images and Videos each have a status column and a detail column. The photo mark is above the image
+  percent or check, and the video mark is above the video status. Detail columns are labeled
+  Images and Videos and share a top row. The card color defaults to balanced: green or red only when
+  both columns agree, otherwise amber. The title row has an expand control left of the settings icon.
+  One click toggles Details and Summary. Details is the default and shows the With faces lines. Summary hides them.
+  The settings menu offers Info and the card color. The choices are saved with app settings and kept on the next launch.
+  The Settings screen has no control for them.
+  The Face detection tab uses the same image/video split for every row
   (with subfolders, without subfolders, and each child). Sub-folders stay collapsed until opened, and
   their counts are calculated only then. Face-detail columns stay image-only:
   `—` when the folder has no images, blank while images are not processed. The Subfolders face

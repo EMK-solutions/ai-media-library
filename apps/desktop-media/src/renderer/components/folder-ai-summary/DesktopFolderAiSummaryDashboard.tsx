@@ -1,7 +1,7 @@
-import { AudioLines, Brain, Camera, RotateCw, Search, Users, Video } from "lucide-react";
+import { AudioLines, Brain, Camera, RotateCw, Search, Video } from "lucide-react";
 import type { ReactElement } from "react";
 import type { FolderAiCoverageReport, FolderAiSummaryOverview, ScanFolderMetadataScope } from "../../../shared/ipc";
-import { resolveFaceKinds, worseFacePipeline } from "../../lib/face-kind-coverage";
+import type { FaceDetectionMediaScope } from "../../lib/face-detection-run-scope";
 import {
   getFolderAiPipelineQueueStatus,
   getFolderGeoPipelineQueueStatus,
@@ -11,7 +11,7 @@ import { useDesktopStore } from "../../stores/desktop-store";
 import type { SummaryPipelineKind } from "../../types/folder-ai-summary-types";
 import { LastDataScanCard, SummaryMediaCountCard } from "./SummaryMediaCountCard";
 import { SummaryGeoLocationCard } from "./SummaryGeoLocationCard";
-import { FaceDetectionKindLines } from "./FaceDetectionKindLines";
+import { FaceDetectionSummaryCard } from "./FaceDetectionSummaryCard";
 import { speechCoverageMetricItems } from "./speech-coverage-items";
 import { SummaryPipelineCard } from "./SummaryPipelineCard";
 import { SummarySettingsCheckbox } from "./SummarySettingsCheckbox";
@@ -71,6 +71,7 @@ interface DesktopFolderAiSummaryDashboardProps {
   coverageLoading?: boolean;
   actionPendingPipeline?: SummaryPipelineKind | null;
   onRunPipeline?: (pipeline: SummaryPipelineKind) => void;
+  onRunFaceDetection?: (scope: FaceDetectionMediaScope) => void;
   actionPendingGeoLocation?: boolean;
   onRunGeoLocation?: () => void;
   /** When true, Folder tree scan Play is disabled (geo flow may still be active). */
@@ -95,6 +96,7 @@ export function DesktopFolderAiSummaryDashboard({
   coverageLoading = loading,
   actionPendingPipeline = null,
   onRunPipeline,
+  onRunFaceDetection,
   actionPendingGeoLocation = false,
   onRunGeoLocation,
   lockFolderScanInteraction = false,
@@ -115,7 +117,6 @@ export function DesktopFolderAiSummaryDashboard({
   const pipelineQueued = useDesktopStore((state) => state.pipelineQueued);
   const speechModelReady = useSpeechModelReady();
   const visible = { ...DEFAULT_FOLDER_AI_SUMMARY_CARD_VISIBILITY, ...cardVisibility };
-  const faceKinds = resolveFaceKinds(coverage);
   const showImagePipelineSection = visible.semantic || visible.photo || visible.rotation;
   const speechCoverage = coverage.speech ?? pendingPipeline;
   const showFileScanMetadataSection = visible.lastDataScan || visible.geoLocation;
@@ -192,16 +193,13 @@ export function DesktopFolderAiSummaryDashboard({
             {UI_TEXT.folderAiSummaryDashboardImagesAndVideosSection}
           </h3>
           <SummaryCardGroup>
-            <SummaryPipelineCard
-              icon={Users}
-              title={UI_TEXT.folderAiSummaryFaceCardTitle}
-              pipeline={worseFacePipeline(faceKinds)}
-              actionPipeline="face"
+            <FaceDetectionSummaryCard
+              coverage={coverage}
+              videoFileCount={overview.totalVideos}
               loading={coverageLoading}
               actionPending={actionPendingPipeline === "face"}
               queueStatus={queueStatusFor("face")}
-              onRunPipeline={onRunPipeline}
-              statusBody={<FaceDetectionKindLines coverage={coverage} videoFileCount={overview.totalVideos} />}
+              onRunFaceScope={onRunFaceDetection}
               onInfoClick={showInfoIcons && onOpenPipelineInfo ? () => onOpenPipelineInfo("face") : undefined}
             />
           </SummaryCardGroup>

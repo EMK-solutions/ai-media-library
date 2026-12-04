@@ -1,6 +1,6 @@
 import type { BundleState, BundleView, JobView, PipelineId } from "../../shared/pipeline-types";
 import { formatFaceDetectionStatsText } from "./face-detection-progress-stats";
-import { formatCount, formatCountRatio } from "./progress-stats-format";
+import { formatCount, formatCountRatio, progressClauseSeparator } from "./progress-stats-format";
 
 /** Human-readable terminal bundle label for the pipeline queue dock. */
 export function bundleTerminalStatusLabel(state: BundleState): string {
@@ -43,7 +43,7 @@ export function buildPipelineQueueStatsText(job: JobView): string {
   const extra = pipelineMetricText(job.pipelineId, job.progress.details);
   const skipped = numberDetail(job.progress.details, "skipped");
   const failed = failedCountForJob(job);
-  return `Processed: ${processed}${extra ? ` | ${extra}` : ""}${skipped > 0 ? ` | Skipped: ${formatCount(skipped)}` : ""}${failed > 0 ? ` | Failed: ${formatCount(failed)}` : ""}`;
+  return `Processed: ${processed}${extra ? `${progressClauseSeparator}${extra}` : ""}${skipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(skipped)}` : ""}${failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(failed)}` : ""}`;
 }
 
 export function buildFaceDetectionStatsText(
@@ -66,21 +66,7 @@ export function faceDetectionExtraClauses(job: JobView): string[] {
 
 /** Skipped and failed clauses shared by the face-detection string line. */
 export function faceDetectionStatsSuffix(job: JobView): string {
-  return faceDetectionExtraClauses(job).map((clause) => ` | ${clause}`).join("");
-}
-
-export function buildPipelineQueueRightText(job: JobView): string | null {
-  if (job.state !== "running") return null;
-  if (job.pipelineId === "video-speech-to-text") {
-    const speechModel = stringDetail(job.progress.details, "loadingModel");
-    return speechModel ? `Loading speech model ${speechModel} - it may take up to 1min` : null;
-  }
-  if (job.pipelineId !== "photo-analysis" || job.progress.processed > 0) {
-    return null;
-  }
-  const model = stringDetail(job.progress.details, "model");
-  if (!model) return null;
-  return `Loading AI model ${model} - it may take 1-2min`;
+  return faceDetectionExtraClauses(job).map((clause) => `${progressClauseSeparator}${clause}`).join("");
 }
 
 /** File name of the item a running job is working on, from `details.currentFile`. */

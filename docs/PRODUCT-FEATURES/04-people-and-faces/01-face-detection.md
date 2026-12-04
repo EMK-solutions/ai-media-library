@@ -103,12 +103,15 @@ This feature is not where faces get names. Naming is
 is present or can be downloaded.
 
 1. The user ticks **Include sub-folders** if the tree is nested, leaves **Override existing**
-   unticked to process only files not yet detected, and presses play.
-2. If the selected model is not on disk, it is downloaded first and the progress appears in
-   Background operations.
-3. The job reports progress in Background operations: pending **images first**, then **videos**.
-   Photo-only runs show image counts; mixed runs also show video counts. The dock does not show a
-   raw face-instance total (video tracks would inflate it).
+   unticked to process only files not yet detected, and uses **Include videos** when clips should
+   be sampled in the same run. The folder summary card Play menu can instead choose **Images only**,
+   **Images and videos**, or **Videos only** for that run.
+2. The card first counts the tree (scanning folders, then counting files, then preparing the catalog)
+   so a large folder does not sit on “0 / ?”. Video duration is not part of that count. If the
+   selected model is not on disk, it is downloaded next and the progress appears in Background operations.
+3. Processing is two passes over the whole tree: every pending image, then every pending video.
+   A mixed run shows an **Images** bar and a **Videos** bar. Photo-only and video-only runs keep one bar.
+   The dock does not show a raw face-instance total (video tracks would inflate it).
 4. Each image is checked for wrong rotation first; when a correction angle is known, detection runs
    on a corrected copy and the face boxes are mapped back onto the original. Videos skip that
    pre-check (ffmpeg already applies the display matrix).

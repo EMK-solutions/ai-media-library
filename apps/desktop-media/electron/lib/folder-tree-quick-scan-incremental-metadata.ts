@@ -7,6 +7,10 @@ export interface IncrementalMetadataScanPlan {
   knownCatalogEntries: Array<{ folderPath: string; path: string; name: string }>;
   /** Full on-disk direct file paths per folder that needs reconciliation (incremental scan only). */
   incrementalReconcileObservedByFolder: Map<string, Set<string>>;
+  /** Quick-scan pairs. The catalog row at previousPath is moved onto newPath before reconcile. */
+  catalogMoves: Array<{ previousPath: string; newPath: string }>;
+  /** Every media path still on disk under the scan root. */
+  diskPaths: string[];
 }
 
 function catalogEntry(filePath: string): { folderPath: string; path: string; name: string } {
@@ -48,15 +52,21 @@ function buildReconcileObservedByFolder(diff: FolderTreeQuickScanDiff): Map<stri
   return reconcileObservedByFolder;
 }
 
-function pathsToUpsert(diff: FolderTreeQuickScanDiff): Set<string> {
+function pathsToUpsert(
+  diff: Pick<FolderTreeQuickScanDiff, "finalNewPaths" | "modifiedPaths" | "moves">,
+): Set<string> {
   const paths = new Set<string>();
   for (const p of diff.finalNewPaths) paths.add(path.normalize(p));
   for (const p of diff.modifiedPaths) paths.add(path.normalize(p));
-  for (const m of diff.moves) {
-    paths.add(path.normalize(m.previousPath));
-    paths.add(path.normalize(m.newPath));
-  }
+  for (const m of diff.moves) paths.add(path.normalize(m.newPath));
   return paths;
+}
+
+/** Paths a changes-only scan should read. Move sources are omitted; the catalog row is retargeted instead. */
+export function incrementalMetadataUpsertPaths(
+  diff: Pick<FolderTreeQuickScanDiff, "finalNewPaths" | "modifiedPaths" | "moves">,
+): string[] {
+  return [...pathsToUpsert(diff)];
 }
 
 /**
@@ -72,5 +82,13 @@ export async function buildIncrementalMetadataScanPlan(params: {
   const pathSet = pathsToUpsert(diff);
   const knownCatalogEntries = [...pathSet].map((p) => catalogEntry(p));
   const incrementalReconcileObservedByFolder = buildReconcileObservedByFolder(diff);
-  return { knownCatalogEntries, incrementalReconcileObservedByFolder };
+  return {
+    knownCatalogEntries,
+    incrementalReconcileObservedByFolder,
+    catalogMoves: diff.moves.map((move) => ({
+      previousPath: move.previousPath,
+      newPath: move.newPath,
+    })),
+    diskPaths: [...diff.diskMedia.keys()],
+  };
 }

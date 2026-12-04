@@ -21,6 +21,7 @@ import {
   purgeDeletedMediaItems,
   hardPurgeSoftDeletedMediaItemsByIds,
 } from "../db/media-item-reconciliation";
+import { preserveCatalogRowsForRenames } from "../db/apply-catalog-path-moves";
 import {
   DEFAULT_LIBRARY_ID,
   markFoldersMetadataScanned,
@@ -86,6 +87,8 @@ export function registerMetadataScanHandlers(): void {
           triggerSource: "manual",
           knownCatalogEntries: plan.knownCatalogEntries,
           incrementalReconcileObservedByFolder: plan.incrementalReconcileObservedByFolder,
+          catalogMoves: plan.catalogMoves,
+          diskPathsForRename: plan.diskPaths,
           skipFolderSubtreeAnalysisPrune: true,
         });
       }
@@ -139,6 +142,10 @@ export async function runMetadataScanJob(params: {
    * from scan entries (required for incremental scope so unrelated files are not soft-deleted).
    */
   incrementalReconcileObservedByFolder?: Map<string, Set<string>>;
+  /** Quick-scan move pairs. Applied before reconcile so the old path is not marked deleted. */
+  catalogMoves?: Array<{ previousPath: string; newPath: string }>;
+  /** Every path still on disk under the scan root. Defaults to the files this job reads. */
+  diskPathsForRename?: string[];
   /**
    * When true, skip pruning folder analysis rows not seen in this run (incremental does not observe the whole subtree).
    */
@@ -232,7 +239,7 @@ export async function runMetadataScanJob(params: {
     total: scanEntries.length,
   });
 
-  const PHASE_THROTTLE = 10;
+  const PHASE_THROTTLE = 5;
   const YIELD_INTERVAL = 5;
   const entriesByFolder = new Map<string, string[]>();
   for (const entry of scanEntries) {
@@ -258,7 +265,11 @@ export async function runMetadataScanJob(params: {
       DEFAULT_LIBRARY_ID,
       (folderProcessed) => {
         const current = preparingProcessed + folderProcessed;
-        if (current - lastEmittedPreparing >= PHASE_THROTTLE || current === preparingTotal) {
+        if (
+          lastEmittedPreparing === 0 ||
+          current - lastEmittedPreparing >= PHASE_THROTTLE ||
+          current === preparingTotal
+        ) {
           lastEmittedPreparing = current;
           emitProgress({
             type: "phase-updated",
@@ -362,6 +373,12 @@ export async function runMetadataScanJob(params: {
       });
 
       const observedByPath = getObservedFileStateByPaths(scanEntries.map((entry) => entry.path));
+      preserveCatalogRowsForRenames({
+        catalogMoves: params.catalogMoves ?? [],
+        rootFolderPath: params.folderPath,
+        diskPaths: params.diskPathsForRename ?? scanEntries.map((entry) => entry.path),
+        observedByPath,
+      });
 
       for (const entry of scanEntries) {
         if (job.cancelled) {

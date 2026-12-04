@@ -16,15 +16,26 @@ export async function collectFaceDetectionWork(params: {
   mode: "missing" | "all";
   skipPreviouslyFailed: boolean;
   includeVideos: boolean;
+  /** Omitted means images are in scope. */
+  includeImages?: boolean;
+  isCancelled?: () => boolean;
+  onFolder?: (folderIndex: number, folderCount: number) => void;
 }): Promise<FaceDetectionWork> {
   const pendingImages: PipelineImageItem[] = [];
   const pendingVideos: PipelineImageItem[] = [];
   const failedImagePaths = new Set<string>();
   const failedVideoPaths = new Set<string>();
+  const includeImages = params.includeImages !== false;
   let skippedExisting = 0;
 
-  for (const folder of params.folders) {
-    const images = await listFolderImages(folder);
+  for (let folderIndex = 0; folderIndex < params.folders.length; folderIndex += 1) {
+    if (params.isCancelled?.()) break;
+    const folder = params.folders[folderIndex]!;
+    params.onFolder?.(folderIndex + 1, params.folders.length);
+    if (!includeImages) {
+      // Images are out of scope for this run.
+    } else {
+      const images = await listFolderImages(folder);
     const imagePaths = images.map((image) => image.path);
     const previouslyFailedImages = getFaceDetectionFailedPaths(imagePaths);
     for (const failedPath of previouslyFailedImages) {
@@ -43,7 +54,9 @@ export async function collectFaceDetectionWork(params: {
       }
     }
 
+    }
     if (!params.includeVideos) {
+      await yieldToEventLoop();
       continue;
     }
     const videos = await listFolderVideos(folder);
@@ -64,6 +77,7 @@ export async function collectFaceDetectionWork(params: {
         pendingVideos.push({ path: video.path, name: video.name, folderPath: folder });
       }
     }
+    await yieldToEventLoop();
   }
 
   return {
@@ -91,4 +105,10 @@ export function collectFaceDetectionWorkSyncForTests(params: {
     images: orderPendingPipelineItems(params.images, params.failedPaths, params.skipPreviouslyFailed),
     videos: orderPendingPipelineItems(params.videos, params.failedPaths, params.skipPreviouslyFailed),
   };
+}
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 }

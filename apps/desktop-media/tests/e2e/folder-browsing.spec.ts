@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { test, expect } from "../e2e/fixtures/app-fixture";
 import { clickSidebarLibraryRoot, mainDesktopSidebar } from "./fixtures/desktop-sidebar";
@@ -96,5 +98,31 @@ test.describe("Folder browsing", () => {
       timeout: 5_000,
     });
     await expect(mainWindow.locator(".empty-state")).toContainText("Select a folder to view media");
+  });
+
+  test("selecting an expanded folder replaces a child renamed on disk", async ({ electronApp, mainWindow }) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "emk-e2e-rename-"));
+    const oldChild = path.join(root, "emk-old-child");
+    const newChild = path.join(root, "emk-new-child");
+    fs.mkdirSync(oldChild);
+    try {
+      await mockFolderDialog(electronApp, root);
+      await mainWindow.getByRole("button", { name: "Add library folder" }).click();
+
+      const sidebar = mainDesktopSidebar(mainWindow);
+      await clickSidebarLibraryRoot(mainWindow, root);
+      const oldRow = sidebar.getByRole("button", { name: "emk-old-child", exact: true });
+      await expect(oldRow).toBeVisible({ timeout: 10_000 });
+
+      fs.renameSync(oldChild, newChild);
+      await clickSidebarLibraryRoot(mainWindow, root);
+
+      await expect(oldRow).toBeHidden({ timeout: 10_000 });
+      await expect(sidebar.getByRole("button", { name: "emk-new-child", exact: true })).toBeVisible({
+        timeout: 10_000,
+      });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

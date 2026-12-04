@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
+import { ProgressClauseText } from "../ProgressClauseText";
 
 interface ProgressCardBodyProps {
   title: ReactNode;
@@ -13,6 +14,8 @@ interface ProgressCardBodyProps {
   secondaryBarLabel?: ReactNode;
   secondaryBarAriaLabel?: string;
   secondaryBarClassName?: string;
+  /** Shown above the primary bar, used when a second bar needs the first one labeled. */
+  primaryBarLabel?: ReactNode;
   footer?: ReactNode;
 }
 
@@ -29,6 +32,7 @@ export function ProgressCardBody({
   secondaryBarLabel,
   secondaryBarAriaLabel,
   secondaryBarClassName,
+  primaryBarLabel,
   footer,
 }: ProgressCardBodyProps): ReactElement {
   const clampedPercent = Math.min(100, Math.max(0, progressPercent));
@@ -46,6 +50,11 @@ export function ProgressCardBody({
       ) : null}
       {showProgress ? (
         <div className="mt-2 flex flex-col gap-2 overflow-auto">
+          {primaryBarLabel ? (
+            <div className="text-xs text-muted-foreground">
+              <ProgressClauseText text={primaryBarLabel} />
+            </div>
+          ) : null}
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#20293d]" aria-label={ariaLabel}>
             <div
               className="h-full bg-[#79d7a4] transition-[width] duration-100 ease-linear"
@@ -55,7 +64,9 @@ export function ProgressCardBody({
           {secondaryBarPercent != null ? (
             <div className="flex flex-col gap-1">
               {secondaryBarLabel ? (
-                <div className="text-xs text-muted-foreground">{secondaryBarLabel}</div>
+                <div className="text-xs text-muted-foreground">
+                  <ProgressClauseText text={secondaryBarLabel} />
+                </div>
               ) : null}
               <div
                 className="h-2 w-full overflow-hidden rounded-full bg-[#20293d]"
@@ -70,7 +81,9 @@ export function ProgressCardBody({
           ) : null}
           <div className="text-sm text-muted-foreground">
             <div className="flex items-center justify-between gap-2">
-              <span>{statsText}</span>
+              <span>
+                <ProgressClauseText text={statsText} />
+              </span>
               {rightText ? <span className="shrink-0">{rightText}</span> : null}
             </div>
             {footer}

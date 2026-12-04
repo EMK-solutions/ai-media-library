@@ -2,7 +2,7 @@ import { Loader2 } from "lucide-react";
 import type { ReactElement } from "react";
 import type { MetadataProgressState } from "../../../hooks/use-eta-tracking";
 import { UI_TEXT } from "../../../lib/ui-text";
-import { formatCount, formatCountRatio } from "../../../lib/progress-stats-format";
+import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import type { MetadataScanPhase } from "../../../../shared/ipc";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
@@ -43,8 +43,13 @@ export function MetadataScanCard({
             : null;
   const metadataStepPrefix =
     isMetadataScanning && metadataStepIndex !== null ? `${metadataStepIndex}/${metadataSteps}: ` : "";
+  const rawBarPercent = metadataProgress.metadataDisplayProgressPercent;
   const metadataBarPercent =
-    metadataPhase === "geocoding" ? 100 : metadataProgress.metadataDisplayProgressPercent;
+    metadataPhase === "geocoding"
+      ? 100
+      : isMetadataScanning && metadataPhaseProcessed > 0 && rawBarPercent === 0
+        ? 1
+        : rawBarPercent;
   const geocodingProgressPercent =
     metadataPhase === "geocoding" && metadataPhaseTotal > 0
       ? Math.min(100, Math.round((metadataPhaseProcessed / metadataPhaseTotal) * 100))
@@ -72,10 +77,10 @@ export function MetadataScanCard({
     isMetadataScanning && metadataPhase === "preparing"
       ? `${metadataProgress.metadataProgressLabel} ${formatCountRatio(metadataPhaseProcessed, metadataPhaseTotal)}`
       : isMetadataScanning && metadataPhase === "geocoding"
-        ? `${metadataProgress.metadataProgressLabel} ${formatCountRatio(metadataPhaseProcessed, metadataPhaseTotal)} | With GPS: ${formatCount(metadataProgress.metadataGeoDataUpdated)}`
+        ? `${metadataProgress.metadataProgressLabel} ${formatCountRatio(metadataPhaseProcessed, metadataPhaseTotal)}${progressClauseSeparator}With GPS: ${formatCount(metadataProgress.metadataGeoDataUpdated)}`
         : isMetadataScanning && metadataPhase === "finalizing"
           ? `${metadataProgress.metadataProgressLabel} ${formatCountRatio(metadataPhaseProcessed, metadataPhaseTotal)}`
-          : `${metadataProgress.metadataProgressLabel ? `${metadataProgress.metadataProgressLabel} ` : ""}Processed: ${formatCountRatio(metadataProgress.metadataProcessed, metadataProgress.metadataTotal)} | New: ${formatCount(metadataProgress.metadataCounts.created)} | Updated: ${formatCount(metadataProgress.metadataCounts.updated)}${metadataProgress.metadataCounts.failed > 0 ? ` | Failed: ${formatCount(metadataProgress.metadataCounts.failed)}` : ""}${metadataProgress.metadataGpsGeocodingEnabled && metadataPhase !== "geocoding" ? ` | With GPS: ${formatCount(metadataProgress.metadataGeoDataUpdated)}` : ""}`;
+          : `${metadataProgress.metadataProgressLabel ? `${metadataProgress.metadataProgressLabel} ` : ""}Processed: ${formatCountRatio(metadataProgress.metadataProcessed, metadataProgress.metadataTotal)}${progressClauseSeparator}New: ${formatCount(metadataProgress.metadataCounts.created)}${progressClauseSeparator}Updated: ${formatCount(metadataProgress.metadataCounts.updated)}${metadataProgress.metadataCounts.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(metadataProgress.metadataCounts.failed)}` : ""}${metadataProgress.metadataGpsGeocodingEnabled && metadataPhase !== "geocoding" ? `${progressClauseSeparator}With GPS: ${formatCount(metadataProgress.metadataGeoDataUpdated)}` : ""}`;
   const rightText = metadataTimeLeftText
     ? `${UI_TEXT.analysisTimeLeftLabel}: ${metadataTimeLeftText}`
     : null;

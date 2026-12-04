@@ -291,67 +291,55 @@ export async function observeFiles(
     return;
   }
 
-  // const observeT0 = Date.now();
-  // const ts = () => `+${Date.now() - observeT0}ms`;
-  // console.log(`[observeFiles][${ts()}] START folder=${folderPath} files=${filePaths.length}`);
-  const observed: ObservedFile[] = [];
-  let discovered = 0;
-  const totalToDiscover = filePaths.length;
-  for (const absolutePath of filePaths) {
-    if (isCancelled?.()) {
-      // console.log(`[observeFiles][${ts()}] stat loop CANCELLED at ${discovered}/${totalToDiscover}`);
-      break;
-    }
-    discovered += 1;
-    try {
-      const stats = await fs.stat(absolutePath);
-      if (stats.isFile()) {
-        const volumeId = String(stats.dev);
-        const osFileId = String(stats.ino);
-        const quickFingerprint = `${stats.size}:${Math.trunc(stats.mtimeMs)}`;
-        observed.push({
-          absolutePath,
-          stats,
-          volumeId,
-          osFileId,
-          quickFingerprint,
-        });
-      }
-    } catch {
-      // Best-effort identity indexing, skip files that disappear during scan.
-    }
-    onProgress?.(discovered, totalToDiscover);
-  }
-  // console.log(`[observeFiles][${ts()}] stat loop DONE discovered=${discovered} observed=${observed.length}`);
-
-  if (observed.length === 0) {
-    if (!isCancelled?.() && !deferFolderTombstone) {
-      markFolderFilesDeleted(folderPath, new Set<string>(), libraryId);
-    }
-    return;
-  }
-
+  // Index one file at a time so the progress count moves through hashing, which is the slow part.
+  // Reporting only after a folder's stat pass left the bar at 0 while strong hashes ran.
   const db = getDesktopDatabase();
   const p = getFsObjectPersistence(db);
   const activeSeenPaths = new Set<string>();
   const touchedStrongHashes = new Set<string>();
   const recentTombstoneThreshold = new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString();
+  let indexed = 0;
+  let sawFile = false;
+  for (const absolutePath of filePaths) {
+    if (isCancelled?.()) break;
+    try {
+      const stats = await fs.stat(absolutePath);
+      if (stats.isFile()) {
+        sawFile = true;
+        const item: ObservedFile = {
+          absolutePath,
+          stats,
+          volumeId: String(stats.dev),
+          osFileId: String(stats.ino),
+          quickFingerprint: `${stats.size}:${Math.trunc(stats.mtimeMs)}`,
+        };
+        activeSeenPaths.add(absolutePath);
+        const strongHash = await persistObservedFileIntoFsObjects({
+          libraryId,
+          item,
+          persistence: p,
+          recentTombstoneThreshold,
+          onPathMove,
+        });
+        if (strongHash) touchedStrongHashes.add(strongHash);
+      }
+    } catch {
+      // Best-effort identity indexing, skip files that disappear during scan.
+    }
+    indexed += 1;
+    onProgress?.(indexed, filePaths.length);
+    if (indexed % 4 === 0) {
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+      });
+    }
+  }
 
-  for (const item of observed) {
-    if (isCancelled?.()) {
-      break;
+  if (!sawFile) {
+    if (!isCancelled?.() && !deferFolderTombstone) {
+      markFolderFilesDeleted(folderPath, new Set<string>(), libraryId);
     }
-    activeSeenPaths.add(item.absolutePath);
-    const strongHash = await persistObservedFileIntoFsObjects({
-      libraryId,
-      item,
-      persistence: p,
-      recentTombstoneThreshold,
-      onPathMove,
-    });
-    if (strongHash) {
-      touchedStrongHashes.add(strongHash);
-    }
+    return;
   }
 
   for (const strongHash of touchedStrongHashes) {

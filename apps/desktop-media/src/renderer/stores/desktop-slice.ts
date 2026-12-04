@@ -19,6 +19,7 @@ import {
   type FolderScanningSettings,
   type MediaViewerSettings,
   type TvBroadcastSettings,
+  type FolderSummaryCardId,
   type GeocoderInitStatus,
   type PathExtractionSettings,
   type PhotoAnalysisSettings,
@@ -52,6 +53,8 @@ export interface AiPipelineCompletionSignal {
   folderPath: string;
   kind: "photo" | "face" | "semantic" | "rotation" | "path-llm" | "geo" | "speech";
   completedAt: string;
+  /** Dashboard cards this completion should reload. Absent means refresh the coverage already on screen. */
+  cards?: FolderSummaryCardId[];
 }
 
 export interface DesktopSlice {

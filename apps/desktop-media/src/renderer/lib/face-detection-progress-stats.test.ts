@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { faceDetectionMediaBars } from "./face-detection-media-bars";
 import {
   currentFileFramePercent,
   currentFileLineText,
@@ -24,7 +25,7 @@ describe("faceDetectionStatGroups", () => {
       videos: { processed: 1, total: 4, withFaces: 0 },
     });
     expect(formatFaceDetectionStatsText(mixedDetails, 4, 12)).toBe(
-      "Processed: 3 / 8, with faces: 2 | 1 / 4, with faces: 0",
+      "Processed: 3 / 8   |   with faces: 2   |   1 / 4   |   with faces: 0",
     );
   });
 
@@ -48,7 +49,45 @@ describe("faceDetectionStatGroups", () => {
         1,
         4,
       ),
-    ).toBe("Processed: 1 / 4, with faces: 1");
+    ).toBe("Processed: 1 / 4   |   with faces: 1");
+  });
+});
+
+describe("faceDetectionMediaBars", () => {
+  it("shows both bars only when images and videos are in scope", () => {
+    expect(faceDetectionMediaBars(mixedDetails)).toEqual({
+      imagePercent: 38,
+      videoPercent: 25,
+      imageLabel: "Images 3 / 8   |   with faces: 2   |   Skipped: 0",
+      videoLabel: "Videos 1 / 4   |   with faces: 0",
+    });
+    expect(faceDetectionMediaBars({ imageProcessed: 0, imageTotal: 4, videoTotal: 0 })).toBeNull();
+    expect(
+      faceDetectionMediaBars({ ...mixedDetails, skipped: 3, failed: 1 })?.imageLabel,
+    ).toBe("Images 3 / 8   |   with faces: 2   |   Skipped: 3   |   Failed: 1");
+  });
+
+  it("keeps a finished image bar full while videos have not started", () => {
+    expect(
+      faceDetectionMediaBars({
+        imageProcessed: 8,
+        imageTotal: 8,
+        videoProcessed: 0,
+        videoTotal: 4,
+      })?.imagePercent,
+    ).toBe(100);
+  });
+});
+
+describe("formatFaceDetectionStatsText counting", () => {
+  it("names the counting step instead of an unknown image total", () => {
+    expect(formatFaceDetectionStatsText(null, 0, null)).toBe("Counting images and videos");
+    expect(
+      formatFaceDetectionStatsText({ countingFiles: true, countingLabel: "Scanning folders" }, 12, 0),
+    ).toBe("Scanning folders");
+    expect(
+      formatFaceDetectionStatsText({ countingFiles: true, countingLabel: "Counting images and videos" }, 4, 20),
+    ).toBe("Counting images and videos. Folders: 4 / 20");
   });
 });
 

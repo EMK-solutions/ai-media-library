@@ -9,6 +9,7 @@ import { DEFAULT_FACE_DETECTION_SETTINGS } from "../../src/shared/ipc";
 import { getDesktopDatabase } from "./client";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 import { computePersonCentroid, findMatchesForPerson } from "./face-embeddings";
+import { refreshAllSuggestionsFromCache } from "./person-suggestions-batch";
 
 /**
  * Maximum number of untagged face embeddings to evaluate per person centroid
@@ -153,28 +154,7 @@ export function refreshAllSuggestionsWithProgress(
   options: { threshold?: number; libraryId?: string } = {},
   onProgress?: (progress: RefreshAllSuggestionsProgress) => void,
 ): RefreshAllSuggestionsResult {
-  const libraryId = options.libraryId ?? DEFAULT_LIBRARY_ID;
-  const db = getDesktopDatabase();
-
-  const tags = db
-    .prepare(
-      `SELECT id AS tag_id
-       FROM media_tags
-       WHERE library_id = ?
-         AND tag_type = 'person'`,
-    )
-    .all(libraryId) as Array<{ tag_id: string }>;
-
-  const totalTags = tags.length;
-  let totalSuggestions = 0;
-  let processedTags = 0;
-  onProgress?.({ processedTags, totalTags, suggestionsWritten: totalSuggestions });
-  for (const tag of tags) {
-    totalSuggestions += refreshSuggestionsForTag(tag.tag_id, { ...options, libraryId });
-    processedTags += 1;
-    onProgress?.({ processedTags, totalTags, suggestionsWritten: totalSuggestions });
-  }
-  return { totalSuggestions, totalTags };
+  return refreshAllSuggestionsFromCache(options, onProgress);
 }
 
 /**

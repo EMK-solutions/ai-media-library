@@ -35,6 +35,7 @@ export interface FaceDetectionParams {
   recursive?: boolean;
   mode?: "missing" | "all";
   skipPreviouslyFailed?: boolean;
+  includeImages?: boolean;
   includeVideos?: boolean;
   videoSampleIntervalSec?: number;
 }
@@ -72,6 +73,7 @@ function validateParams(params: unknown):
       recursive: candidate.recursive === true,
       mode,
       skipPreviouslyFailed: candidate.skipPreviouslyFailed === true,
+      includeImages: typeof candidate.includeImages === "boolean" ? candidate.includeImages : undefined,
       includeVideos: typeof candidate.includeVideos === "boolean" ? candidate.includeVideos : undefined,
       videoSampleIntervalSec:
         typeof candidate.videoSampleIntervalSec === "number" && Number.isFinite(candidate.videoSampleIntervalSec)
@@ -95,6 +97,8 @@ function faceProgressDetails(input: {
   mediaId?: string | null;
   failed?: number;
   currentFile?: string;
+  loadingModel?: string;
+  loadingModelSlow?: boolean;
   currentFileFrameProcessed?: number;
   currentFileFrameTotal?: number;
   followUpTitle?: string;
@@ -114,32 +118,86 @@ export const faceDetectionDefinition: PipelineDefinition<
   concurrencyGroup: "gpu",
   validateParams: (params) => validateParams(params),
   run: async (ctx, params) => {
+    const reportCounting = (message: string, processed: number, total: number | null): void => {
+      ctx.report({
+        type: "phase-changed",
+        phase: "counting",
+        processed,
+        total: total ?? 0,
+        message,
+        details: { countingFiles: true, countingLabel: message },
+      });
+    };
+    reportCounting("Scanning folders", 0, null);
     const folders = params.recursive
-      ? await collectFoldersRecursivelyWithProgress(params.folderPath)
+      ? await collectFoldersRecursivelyWithProgress(params.folderPath, (progress) => {
+          if (progress.processed === 1 || progress.processed % 10 === 0) {
+            reportCounting("Scanning folders", progress.processed, progress.total);
+          }
+        })
       : [params.folderPath];
+    if (ctx.signal.aborted) return emptyFaceDetectionOutput();
+
     const appSettings = await readSettings(app.getPath("userData"));
     const faceSettings = {
       ...appSettings.faceDetection,
       videoFaceSampleIntervalSec:
         params.videoSampleIntervalSec ?? appSettings.faceDetection.videoFaceSampleIntervalSec,
     };
+    const includeImages = params.includeImages !== false;
     const includeVideos = params.includeVideos ?? faceSettings.detectFacesInVideoFiles;
+    let lastCountedFolder = 0;
     const work = await collectFaceDetectionWork({
       folders,
       mode: params.mode ?? "missing",
       skipPreviouslyFailed: params.skipPreviouslyFailed === true,
+      includeImages,
       includeVideos,
+      isCancelled: () => ctx.signal.aborted,
+      onFolder: (folderIndex, folderCount) => {
+        if (folderIndex === 1 || folderIndex === folderCount || folderIndex - lastCountedFolder >= 5) {
+          lastCountedFolder = folderIndex;
+          reportCounting("Counting images and videos", folderIndex, folderCount);
+        }
+      },
     });
+    if (ctx.signal.aborted) return emptyFaceDetectionOutput();
     const selectedImages = work.images;
     const selectedVideos = work.videos;
     const jobTotal = selectedImages.length + selectedVideos.length;
-    await ensureCatalogForImagesWithProgress([
+    const catalogPaths = [
       ...selectedImages.map((item) => item.path),
       ...selectedVideos.map((item) => item.path),
-    ]);
+    ];
+    if (catalogPaths.length > 0) {
+      reportCounting("Preparing catalog", 0, catalogPaths.length);
+      await ensureCatalogForImagesWithProgress(catalogPaths, DEFAULT_LIBRARY_ID, (progress) => {
+        reportCounting("Preparing catalog", progress.processed, progress.total);
+      });
+    }
+    if (ctx.signal.aborted) return emptyFaceDetectionOutput(jobTotal);
 
     const videoOnlyStub = isVideoFaceStubbed() && selectedImages.length === 0;
     if (jobTotal > 0 && !videoOnlyStub) {
+      ctx.report({
+        type: "phase-changed",
+        phase: "loading-model",
+        processed: 0,
+        total: jobTotal,
+        message: "Loading face models",
+        details: faceProgressDetails({
+          skipped: work.skippedExisting,
+          imageProcessed: 0,
+          imageTotal: selectedImages.length,
+          videoProcessed: 0,
+          videoTotal: selectedVideos.length,
+          imagesWithFaces: 0,
+          videosWithFaces: 0,
+          totalFacesDetected: 0,
+          loadingModel: "RetinaFace + ArcFace",
+          loadingModelSlow: true,
+        }),
+      });
       const serviceReady = await ensureFaceDetectionServiceRunning();
       if (!serviceReady) {
         throw new Error("Face detection service is unavailable. Ensure ONNX models are downloaded.");
@@ -170,6 +228,8 @@ export const faceDetectionDefinition: PipelineDefinition<
         mediaId?: string | null;
         message: string;
         currentFile?: string;
+        loadingModel?: string;
+        loadingModelSlow?: boolean;
         currentFileFrameProcessed?: number;
         currentFileFrameTotal?: number;
       },
@@ -192,6 +252,8 @@ export const faceDetectionDefinition: PipelineDefinition<
           error: extra.error,
           mediaId: extra.mediaId,
           failed,
+          loadingModel: extra.loadingModel,
+          loadingModelSlow: extra.loadingModelSlow,
           currentFile: extra.currentFile,
           currentFileFrameProcessed: extra.currentFileFrameProcessed,
           currentFileFrameTotal: extra.currentFileFrameTotal,
@@ -283,6 +345,7 @@ export const faceDetectionDefinition: PipelineDefinition<
       reportProgress(index + 1, index + 1, 0, {
         path: image.path,
         mediaId: mediaId ?? null,
+        currentFile: image.path,
         message: `Detected ${result.faceCount} face(s): ${image.name}`,
       });
     };
@@ -303,6 +366,7 @@ export const faceDetectionDefinition: PipelineDefinition<
         reportProgress(i + 1, i + 1, 0, {
           path: image.path,
           error: message,
+          currentFile: image.path,
           message: `Failed: ${image.name}`,
         });
       }
@@ -355,6 +419,7 @@ export const faceDetectionDefinition: PipelineDefinition<
           reportProgress(processed, selectedImages.length, i + 1, {
             path: video.path,
             mediaId: videoResult.mediaItemId,
+            currentFile: video.path,
             message: `Detected ${videoResult.trackCount} face track(s): ${video.name}`,
           });
         } catch (error) {
@@ -364,6 +429,7 @@ export const faceDetectionDefinition: PipelineDefinition<
           reportProgress(processed, selectedImages.length, i + 1, {
             path: video.path,
             error: message,
+            currentFile: video.path,
             message: `Failed: ${video.name}`,
           });
         }
@@ -446,7 +512,7 @@ export const faceDetectionDefinition: PipelineDefinition<
               total: totalTags,
             }),
           });
-        });
+        }, ctx.signal);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.warn(`[face-detection] person suggestion refresh failed: ${message}`);
@@ -468,3 +534,19 @@ export const faceDetectionDefinition: PipelineDefinition<
     };
   },
 };
+
+function emptyFaceDetectionOutput(total = 0): FaceDetectionOutputSummary {
+  return {
+    total,
+    completed: 0,
+    failed: 0,
+    cancelled: total,
+    mediaItemIdsWithFaces: [],
+    totalFacesDetected: 0,
+    embeddedFaces: 0,
+    failedFaceEmbeddings: 0,
+    cancelledFaceEmbeddings: 0,
+    catchUpEmbeddedFaces: 0,
+    catchUpFailedFaceEmbeddings: 0,
+  };
+}

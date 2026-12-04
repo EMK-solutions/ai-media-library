@@ -949,6 +949,10 @@ export function DesktopSettingsSection({
                   DEFAULT_FOLDER_SCANNING_SETTINGS.markFolderScanOutdatedAfterDays &&
                 folderScanningSettings.quickScanMovedFileMatchMode ===
                   DEFAULT_FOLDER_SCANNING_SETTINGS.quickScanMovedFileMatchMode &&
+                folderScanningSettings.faceSummaryCardToneMode ===
+                  DEFAULT_FOLDER_SCANNING_SETTINGS.faceSummaryCardToneMode &&
+                JSON.stringify(folderScanningSettings.summaryCardDetailLevelByCard) ===
+                  JSON.stringify(DEFAULT_FOLDER_SCANNING_SETTINGS.summaryCardDetailLevelByCard) &&
                 pathExtractionSettings.extractDates === DEFAULT_PATH_EXTRACTION_SETTINGS.extractDates &&
                 pathExtractionSettings.useLlm === DEFAULT_PATH_EXTRACTION_SETTINGS.useLlm &&
                 pathExtractionSettings.llmModelPrimary === DEFAULT_PATH_EXTRACTION_SETTINGS.llmModelPrimary &&

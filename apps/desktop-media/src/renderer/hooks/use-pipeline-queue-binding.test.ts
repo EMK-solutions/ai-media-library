@@ -56,6 +56,7 @@ describe("syncSummaryPipelineCompletionsFromQueueSnapshot", () => {
       folderPath: "C:\\photos\\trip",
       kind: "rotation",
       completedAt: "2026-05-01T12:01:00.000Z",
+      cards: ["rotation"],
     });
   });
 
@@ -81,6 +82,7 @@ describe("syncSummaryPipelineCompletionsFromQueueSnapshot", () => {
       folderPath: "C:\\photos\\trip",
       kind: "geo",
       completedAt: "2026-05-01T12:01:00.000Z",
+      cards: ["geo"],
     });
   });
 
@@ -106,6 +108,7 @@ describe("syncSummaryPipelineCompletionsFromQueueSnapshot", () => {
       folderPath: "C:\\photos\\trip",
       kind: "path-llm",
       completedAt: "2026-05-01T12:01:00.000Z",
+      cards: ["geo"],
     });
   });
 
@@ -165,6 +168,7 @@ describe("syncSummaryPipelineCompletionsFromQueueSnapshot", () => {
       folderPath: "C:\\photos\\trip",
       kind: "semantic",
       completedAt: "2026-05-01T12:01:00.000Z",
+      cards: ["semantic"],
     });
   });
 
@@ -218,6 +222,7 @@ describe("syncSummaryPipelineCompletionsFromQueueSnapshot", () => {
       folderPath: "C:\\videos\\trip",
       kind: "speech",
       completedAt: "2026-05-01T12:01:00.000Z",
+      cards: ["speech"],
     });
   });
 

@@ -4,6 +4,7 @@ import type {
   FolderAiPipelineCounts,
   FolderAiSummaryOverview,
   FolderGeoMediaCoverage,
+  SummaryCardToneMode,
 } from "../../../shared/ipc";
 import { pipelineIsComplete } from "../../lib/folder-ai-summary-formatters";
 import type { SummaryStatusTone } from "./summary-card-types";
@@ -73,6 +74,33 @@ export function toneBorder(tone: SummaryStatusTone): string {
   if (tone === "amber") return "border-warning/70";
   if (tone === "red") return "border-destructive/70";
   return "border-border";
+}
+
+export type { SummaryCardToneMode };
+
+/**
+ * Combine two column tones.
+ * An empty column (neutral) is ignored. One real column uses that column.
+ * primary: the left column. worst: red, then amber, then green.
+ * balanced: green only when every real column is green, red only when every real column is red.
+ */
+export function combineSummaryTones(
+  left: SummaryStatusTone,
+  right: SummaryStatusTone,
+  mode: SummaryCardToneMode,
+): SummaryStatusTone {
+  const present = [left, right].filter((tone) => tone !== "neutral");
+  if (present.length === 0) return "neutral";
+  if (present.length === 1) return present[0]!;
+  if (mode === "primary") return left;
+  if (mode === "worst") {
+    if (present.includes("red")) return "red";
+    if (present.includes("amber")) return "amber";
+    return "green";
+  }
+  if (present.every((tone) => tone === "green")) return "green";
+  if (present.every((tone) => tone === "red")) return "red";
+  return "amber";
 }
 
 export function combinedGeoTone(

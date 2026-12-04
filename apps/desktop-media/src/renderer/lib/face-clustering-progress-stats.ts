@@ -1,6 +1,6 @@
 import type { TaskStatus } from "@emk/media-store";
 import type { FaceClusteringProgressPhase } from "../../shared/ipc";
-import { formatCount, formatCountRatio } from "./progress-stats-format";
+import { formatCount, formatCountRatio, progressClauseSeparator } from "./progress-stats-format";
 
 export interface FaceClusteringProgressStatsInput {
   status: TaskStatus;
@@ -29,7 +29,7 @@ export function buildFaceClusteringStatsText(input: FaceClusteringProgressStatsI
   if (input.clusterCount !== null) {
     parts.push(`Groups: ${formatCount(input.clusterCount)}`);
   }
-  return parts.join(" | ");
+  return parts.join(progressClauseSeparator);
 }
 
 function progressTotal(input: FaceClusteringProgressStatsInput): number {

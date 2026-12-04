@@ -3,12 +3,14 @@ import { app } from "electron";
 import type { SpeechAnalysisOptions } from "@emk/media-metadata-core";
 import { resolveModelsPath } from "../../app-paths";
 import { getSpeechAnalyzedPaths, markSpeechAnalysisFailed, upsertSpeechAnalysisResult } from "../../db/speech-analysis-store";
+import { getVideoDurationSecForPath } from "../../db/video-face-tracks";
 import { listFolderVideos } from "../../fs-media";
 import { collectFoldersRecursivelyWithProgress, ensureCatalogForImagesWithProgress } from "../../ipc/folder-utils";
 import { ensureWhisperCompanionFiles, listWhisperRuntimeFiles } from "../../speech/install-whisper-binary";
 import { speechModelFilesReady, speechModelFilesIn } from "../../speech/speech-model-paths";
 import { SPEECH_MODEL_ID } from "../../speech/build-speech-analysis";
 import { DEFAULT_SPEECH_LANGUAGE, whisperLanguageArg } from "../../speech/speech-language";
+import { createSpeechMediaTiming, speechProgressDetails } from "../../speech/speech-media-timing";
 import { transcribeVideoFile } from "../../speech/transcribe-video";
 import { readSettings } from "../../storage";
 import { DEFAULT_SPEECH_ANALYSIS_SETTINGS } from "../../../src/shared/ipc";
@@ -99,25 +101,31 @@ export const videoSpeechToTextDefinition: PipelineDefinition<VideoSpeechToTextPa
     let failed = 0;
     let withoutVoice = 0;
     const skipped = videos.length - pending.length;
+    const timing = createSpeechMediaTiming(pending.map((video) => getVideoDurationSecForPath(video.path)));
     const counts = (): Record<string, number> => ({ skipped, failed, completed, withoutVoice });
+    const report = (
+      message: string,
+      extra: Record<string, unknown>,
+      processed?: number,
+    ): void => {
+      ctx.report({
+        type: "item-updated",
+        ...(processed != null ? { processed, total: videos.length } : {}),
+        message,
+        details: speechProgressDetails(counts(), timing, extra, SPEECH_MODEL_ID),
+      });
+    };
     ctx.report({
       type: "started",
       total: videos.length,
       message: skipped > 0 ? `Skipping ${skipped} already transcribed videos` : "Transcribing videos",
-      details: counts(),
+      details: { ...counts(), ...timing.details() },
     });
-    for (const video of pending) {
+    for (let index = 0; index < pending.length; index += 1) {
+      const video = pending[index]!;
       if (ctx.signal.aborted) break;
-      const firstFile = completed + failed === 0;
-      ctx.report({
-        type: "item-updated",
-        message: `Transcribing: ${video.name}`,
-        details: {
-          ...counts(),
-          currentFile: video.path,
-          ...(firstFile ? { loadingModel: SPEECH_MODEL_ID } : {}),
-        },
-      });
+      timing.beginFile(index, Date.now());
+      report(`Transcribing: ${video.name}`, { currentFile: video.path });
       try {
         const analysis = await transcribeVideoFile({
           videoPath: video.path,
@@ -127,42 +135,29 @@ export const videoSpeechToTextDefinition: PipelineDefinition<VideoSpeechToTextPa
           fillerLexicon: settings.fillerWords,
           language: settings.language,
           signal: ctx.signal,
+          onDurationMs: (durationMs: number): void => {
+            timing.noteDuration(index, durationMs / 1000);
+            report(`Transcribing: ${video.name}`, { currentFile: video.path });
+          },
           onProgress: (percent: number): void => {
-            ctx.report({
-              type: "item-updated",
-              message: `Transcribing: ${video.name}`,
-              details: {
-                ...counts(),
-                currentFile: video.path,
-                currentFileProgressPercent: percent,
-                ...(firstFile ? { loadingModel: SPEECH_MODEL_ID } : {}),
-              },
-            });
+            timing.noteProgress(percent, Date.now());
+            report(`Transcribing: ${video.name}`, { currentFile: video.path });
           },
         });
         upsertSpeechAnalysisResult(video.path, analysis);
+        timing.noteDuration(index, analysis.duration_ms / 1000);
+        timing.finishCurrent();
         completed += 1;
         if (!analysis.has_speech) withoutVoice += 1;
-        ctx.report({
-          type: "item-updated",
-          processed: skipped + completed + failed,
-          total: videos.length,
-          message: path.basename(video.path),
-          details: { ...counts(), path: video.path, currentFile: video.path },
-        });
+        report(path.basename(video.path), { path: video.path, currentFile: video.path }, skipped + completed + failed);
       } catch (error) {
         if (ctx.signal.aborted) break;
+        timing.finishCurrent();
         failed += 1;
         const message = error instanceof Error ? error.message : "Speech transcription failed";
         console.error("[speech] failed", video.path, message);
         markSpeechAnalysisFailed(video.path, message);
-        ctx.report({
-          type: "item-updated",
-          processed: skipped + completed + failed,
-          total: videos.length,
-          message,
-          details: { ...counts(), path: video.path, currentFile: video.path, error: message },
-        });
+        report(message, { path: video.path, currentFile: video.path, error: message }, skipped + completed + failed);
       }
     }
     return { total: videos.length, completed, failed, skipped, withoutVoice };
