@@ -57,7 +57,7 @@ test.describe("Real Whisper speech to text", () => {
     await folderButton.click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")
-      .getByRole("button", { name: "Folder AI analysis summary", exact: true })
+      .getByRole("button", { name: "AI analysis dashboard", exact: true })
       .click();
     await expect(mainWindow.getByRole("button", { name: "Run Video speech to text" })).toBeEnabled({ timeout: 30_000 });
     const collapse = mainWindow.getByRole("button", { name: "Collapse background operations panel" });

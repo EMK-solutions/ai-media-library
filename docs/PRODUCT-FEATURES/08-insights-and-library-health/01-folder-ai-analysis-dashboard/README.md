@@ -42,7 +42,7 @@ The sidebar and the Subfolders face column still use one blended total.
 
 Tabs keep the detail: **Subfolders** (AI pipelines plus a nested quick-scan table), **Face
 detection** statistics, and **Geo-location**. Insights → **Folder analysis status** and the
-folder-row **Folder AI analysis summary** action open the same view. Opening it is read-only
+folder-row **AI analysis dashboard** action open the same view. Opening it is read-only
 until the user presses Play — it does not start a scan by itself.
 
 ## 2. User stories
@@ -119,14 +119,18 @@ Card loading, scan-card colours, recursive Play, and "already queued" behaviour 
 
 ## 8. Settings & defaults
 
-See [configuration.md](configuration.md). The setting this feature owns is **On empty folder
-selection show AI analysis status summary for subfolders** (default on), also offered as
-**Automatically show this summary on empty folder selection** on the dashboard itself.
+See [configuration.md](configuration.md). Settings this feature owns:
+
+- **On empty folder selection show AI analysis status summary for subfolders** (default on), also
+  offered as **Automatically show this summary on empty folder selection** on the dashboard itself.
+- **Dashboard summary data refresh** (default 4 hours).
 
 ## 9. Data & persistence
 
-The dashboard stores nothing of its own. It reads catalog coverage and scan timestamps. Card
-visibility defaults are all on in code and are not a user setting today.
+The dashboard reads catalog coverage and scan timestamps. It also keeps a snapshot of the last
+overview, tree scan, and coverage for each opened folder (`folder_ai_summary_cache`) so a later
+open within the reuse period does not calculate again. Card visibility defaults are all on in
+code and are not a user setting today.
 
 ## 10. Dependencies & failure modes
 
@@ -143,7 +147,8 @@ visibility defaults are all on in code and are not a user setting today.
 |---|---|---|
 | `media:get-folder-ai-summary-overview` | `folderPath`, include-subfolder flags | Image/video counts and scan freshness |
 | `media:get-folder-tree-scan-summary` | `folderPath`, outdated-after days | Scan card / quick-scan breakdown |
-| `media:get-folder-ai-coverage` | `folderPath`, recursive | Pipeline and geo coverage |
+| `media:get-folder-ai-coverage` | `folderPath`, recursive, optional card sections, optional bypass | Pipeline and geo coverage. A full report inside the reuse period is returned from the snapshot |
+| `media:get-folder-ai-summary-cache` / `save` / `invalidate` | folder path or the three summary payloads | Read, store, or drop the reused summary |
 | Streamed table IPC | folder path | Subfolders / face / geo detail rows |
 | `enqueueFolderAiPipeline` | `photo` / `face` / `semantic` / `rotation`, always recursive, missing-only from the dashboard | Queue the card's pipeline |
 | Geo play | `geo-only` preset | Geocoder init then reverse geocode |
@@ -160,6 +165,7 @@ Defined in `apps/desktop-media/electron/ipc/folder-ai-summary-handlers.ts` and
 | E2E | `apps/desktop-media/tests/e2e/insights-section.spec.ts` | Insights → Folder analysis status hub vs auto-open |
 | Unit | `apps/desktop-media/src/renderer/components/folder-ai-summary/*.test.*` | Card status, scan-card colours, glyphs |
 | Unit | `apps/desktop-media/src/renderer/lib/folder-ai-summary-formatters.test.ts`, `folder-ai-summary-scan-refresh.test.ts` | Percents; refresh after scan/pipeline |
+| Unit | `apps/desktop-media/src/shared/folder-ai-summary-cache.test.ts`, `electron/db/folder-ai-summary-cache.test.ts` | Reuse period, fingerprint, ancestor invalidation, bypass |
 | Unit | `apps/desktop-media/electron/ipc/folder-ai-summary-handlers.test.ts` | Handler contracts |
 
 **Coverage gaps:** Face detection and Geo-location detail tabs have little E2E; auto-open on

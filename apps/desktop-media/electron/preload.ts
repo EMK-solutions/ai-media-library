@@ -100,8 +100,8 @@ const api: DesktopApi = {
     ipcRenderer.invoke(IPC_CHANNELS.getFolderAnalysisStatuses),
   getFolderAiSummaryOverview: (folderPath, options) =>
     ipcRenderer.invoke(IPC_CHANNELS.getFolderAiSummaryOverview, folderPath, options),
-  getFolderTreeScanSummary: (folderPath, outdatedAfterDays) =>
-    ipcRenderer.invoke(IPC_CHANNELS.getFolderTreeScanSummary, folderPath, outdatedAfterDays),
+  getFolderTreeScanSummary: (folderPath, outdatedAfterDays, bypassCache) =>
+    ipcRenderer.invoke(IPC_CHANNELS.getFolderTreeScanSummary, folderPath, outdatedAfterDays, bypassCache),
   getFolderAiSummaryReport: (folderPath) =>
     ipcRenderer.invoke(IPC_CHANNELS.getFolderAiSummaryReport, folderPath),
   getFolderFaceSummaryReport: (folderPath) =>
@@ -162,8 +162,14 @@ const api: DesktopApi = {
     ipcRenderer.invoke(IPC_CHANNELS.applyWrongRotationToMediaItem, request),
   dismissWrongRotationSuggestion: (request) =>
     ipcRenderer.invoke(IPC_CHANNELS.dismissWrongRotationSuggestion, request),
-  getFolderAiCoverage: (folderPath, recursive, sections) =>
-    ipcRenderer.invoke(IPC_CHANNELS.getFolderAiCoverage, folderPath, recursive, sections),
+  getFolderAiCoverage: (folderPath, recursive, sections, bypassCache) =>
+    ipcRenderer.invoke(IPC_CHANNELS.getFolderAiCoverage, folderPath, recursive, sections, bypassCache),
+  getFolderAiSummaryCache: (folderPath) =>
+    ipcRenderer.invoke(IPC_CHANNELS.getFolderAiSummaryCache, folderPath),
+  saveFolderAiSummaryCache: (request) =>
+    ipcRenderer.invoke(IPC_CHANNELS.saveFolderAiSummaryCache, request),
+  invalidateFolderAiSummaryCache: (folderPaths) =>
+    ipcRenderer.invoke(IPC_CHANNELS.invalidateFolderAiSummaryCache, folderPaths),
   getFolderAiRollupsBatch: (folderPaths) =>
     ipcRenderer.invoke(IPC_CHANNELS.getFolderAiRollupsBatch, folderPaths),
   detectFolderImageRotation: (request) =>

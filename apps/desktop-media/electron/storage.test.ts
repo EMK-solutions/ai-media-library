@@ -25,6 +25,7 @@ describe("readSettings (no auto-writeback)", () => {
     const after = await fs.readdir(userDataPath);
     expect(after.includes("media-settings.json")).toBe(false);
     expect(settings.folderScanning.writeEmbeddedMetadataOnUserEdit).toBe(false);
+    expect(settings.folderScanning.folderAiSummaryCacheTtlHours).toBe(4);
     expect(settings.folderScanning.faceSummaryCardToneMode).toBe("balanced");
     expect(settings.folderScanning.summaryCardDetailLevelByCard).toEqual({});
     expect(typeof settings.clientId).toBe("string");
@@ -73,6 +74,13 @@ describe("readSettings (no auto-writeback)", () => {
     await fs.writeFile(settingsPath, JSON.stringify(raw));
     const sanitized = await readSettings(userDataPath);
     expect(sanitized.folderScanning.faceSummaryCardToneMode).toBe("balanced");
+    const ttlRaw = JSON.parse(await fs.readFile(settingsPath, "utf8")) as {
+      folderScanning: { folderAiSummaryCacheTtlHours?: number };
+    };
+    ttlRaw.folderScanning.folderAiSummaryCacheTtlHours = 3;
+    await fs.writeFile(settingsPath, JSON.stringify(ttlRaw));
+    const ttlSanitized = await readSettings(userDataPath);
+    expect(ttlSanitized.folderScanning.folderAiSummaryCacheTtlHours).toBe(4);
     expect(sanitized.folderScanning.summaryCardDetailLevelByCard).toEqual({ face: "summary" });
   });
 

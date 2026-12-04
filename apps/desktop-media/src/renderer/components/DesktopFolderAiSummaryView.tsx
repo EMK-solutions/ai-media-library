@@ -1,15 +1,22 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import { RefreshCw, X } from "lucide-react";
 import type {
   DesktopMediaItemMetadata,
   FolderAiCoverageReport,
   FolderAiFailedFileItem,
   FolderAiPipelineKind,
+  FolderAiSummaryCacheSaveRequest,
+  FolderAiSummaryCacheSnapshot,
   FolderAiSummaryOverviewReport,
   FolderSummaryCardId,
   FolderTreeQuickScanBreakdown,
+  FolderTreeScanSummary,
   ScanFolderMetadataScope,
 } from "../../shared/ipc";
+import {
+  buildFolderAiSummaryCacheFingerprint,
+  normalizeFolderAiSummaryCachePath,
+} from "../../shared/folder-ai-summary-cache";
 import { useFolderAiSummaryGeoPlay } from "../hooks/use-folder-ai-summary-geo-play";
 import { useFolderAiSummaryPipelineActions } from "../hooks/use-folder-ai-summary-pipeline-actions";
 import { cn } from "../lib/cn";
@@ -19,6 +26,14 @@ import {
   shouldRefreshFolderAiSummaryAfterScan,
 } from "../lib/folder-ai-summary-scan-refresh";
 import { mergeFolderCoverageSections } from "../lib/folder-summary-coverage-merge";
+import { mergeFolderTreeScanIntoOverview } from "../lib/merge-folder-tree-scan-overview";
+import {
+  formatFolderAiSummaryUpdatedAgo,
+  invalidateFolderAiSummarySnapshots,
+  persistFolderAiSummarySnapshot,
+  readFolderAiSummaryMemorySnapshot,
+  readPersistedFolderAiSummarySnapshot,
+} from "../lib/folder-ai-summary-snapshot-cache";
 import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 import { UI_TEXT } from "../lib/ui-text";
 import type { FailedListContext, SummaryPipelineKind } from "../types/folder-ai-summary-types";
@@ -59,7 +74,7 @@ interface DesktopFolderAiSummaryViewProps {
     scope?: FaceDetectionRunScope,
   ) => Promise<void> | void;
   onRunPhotoPipeline?: (folderPath: string, recursive: boolean, overrideExisting: boolean) => Promise<void> | void;
-  /** Same as sidebar row menu "Folder AI analysis summary" for the given path. */
+  /** Same as sidebar row menu "AI analysis dashboard" for the given path. */
   onOpenFolderSummary?: (folderPath: string) => void;
   onOpenRotationReview?: (folderPath: string, includeSubfolders: boolean) => void;
 }
@@ -127,15 +142,56 @@ export function DesktopFolderAiSummaryView({
   const folderScanOutdatedAfterDays = useDesktopStore(
     (state) => state.folderScanningSettings.markFolderScanOutdatedAfterDays,
   );
+  const folderAiSummaryCacheTtlHours = useDesktopStore(
+    (state) => state.folderScanningSettings.folderAiSummaryCacheTtlHours,
+  );
+  const quickScanMovedFileMatchMode = useDesktopStore(
+    (state) => state.folderScanningSettings.quickScanMovedFileMatchMode,
+  );
+  const includeVideosInFaceCoverage = useDesktopStore(
+    (state) => state.faceDetectionSettings.detectFacesInVideoFiles,
+  );
+  const minRotationConfidenceThreshold = useDesktopStore(
+    (state) => state.wrongImageRotationDetectionSettings.minConfidenceThreshold,
+  );
   const detectLocationFromGps = useDesktopStore((state) => state.folderScanningSettings.detectLocationFromGps);
+  const cachePolicy = useMemo(
+    () => ({
+      ttlHours: folderAiSummaryCacheTtlHours,
+      fingerprint: buildFolderAiSummaryCacheFingerprint({
+        markFolderScanOutdatedAfterDays: folderScanOutdatedAfterDays,
+        minRotationConfidenceThreshold,
+        includeVideosInFaceCoverage,
+        quickScanMovedFileMatchMode,
+      }),
+    }),
+    [
+      folderAiSummaryCacheTtlHours,
+      folderScanOutdatedAfterDays,
+      minRotationConfidenceThreshold,
+      includeVideosInFaceCoverage,
+      quickScanMovedFileMatchMode,
+    ],
+  );
+  const [bootSnapshot] = useState(() => readFolderAiSummaryMemorySnapshot(folderPath, cachePolicy, Date.now()));
   const loadSequenceRef = useRef(0);
-  const [overviewLoading, setOverviewLoading] = useState(true);
-  const [folderScanLoading, setFolderScanLoading] = useState(true);
-  const [coverageLoading, setCoverageLoading] = useState(true);
+  const rawSnapshotRef = useRef<FolderAiSummaryCacheSaveRequest | null>(bootSnapshot);
+  const [renderedFolderPath, setRenderedFolderPath] = useState(folderPath);
+  const [overviewLoading, setOverviewLoading] = useState(bootSnapshot == null);
+  const [folderScanLoading, setFolderScanLoading] = useState(bootSnapshot == null);
+  const [coverageLoading, setCoverageLoading] = useState(bootSnapshot == null);
   const [error, setError] = useState<string | null>(null);
-  const [selectedWithSubfolders, setSelectedWithSubfolders] = useState<FolderAiCoverageReport | null>(null);
-  const [selectedDirectOnly, setSelectedDirectOnly] = useState<FolderAiCoverageReport | null>(null);
-  const [overviewReport, setOverviewReport] = useState<FolderAiSummaryOverviewReport | null>(null);
+  const [selectedWithSubfolders, setSelectedWithSubfolders] = useState<FolderAiCoverageReport | null>(
+    bootSnapshot?.coverageRecursive ?? null,
+  );
+  const [selectedDirectOnly, setSelectedDirectOnly] = useState<FolderAiCoverageReport | null>(
+    bootSnapshot?.coverageDirect ?? null,
+  );
+  const [overviewReport, setOverviewReport] = useState<FolderAiSummaryOverviewReport | null>(
+    bootSnapshot ? mergeFolderTreeScanIntoOverview(bootSnapshot.overview, bootSnapshot.treeScan) : null,
+  );
+  const [summaryComputedAtMs, setSummaryComputedAtMs] = useState<number | null>(bootSnapshot?.computedAtMs ?? null);
+  const [summaryNowMs, setSummaryNowMs] = useState(() => Date.now());
   const [activeTab, setActiveTab] = useState<SummaryTab>("summary");
   const [failedListContext, setFailedListContext] = useState<FailedListContext | null>(null);
   const [failedListLoading, setFailedListLoading] = useState(false);
@@ -143,7 +199,9 @@ export function DesktopFolderAiSummaryView({
   const [failedListItems, setFailedListItems] = useState<FolderAiFailedFileItem[]>([]);
   const [failedListMetaByPath, setFailedListMetaByPath] = useState<Record<string, DesktopMediaItemMetadata>>({});
   const [folderScanPending, setFolderScanPending] = useState(false);
-  const [quickScanBreakdown, setQuickScanBreakdown] = useState<FolderTreeQuickScanBreakdown | null>(null);
+  const [quickScanBreakdown, setQuickScanBreakdown] = useState<FolderTreeQuickScanBreakdown | null>(
+    bootSnapshot?.treeScan.quickScanBreakdown ?? null,
+  );
   const [aiSubfoldersDetailTab, setAiSubfoldersDetailTab] = useState<"pipelines" | "quick">("pipelines");
   const [onboardingSlideId, setOnboardingSlideId] = useState<PipelineOnboardingSlideId>("face");
   const [onboardingOpen, setOnboardingOpen] = useState(false);
@@ -158,38 +216,112 @@ export function DesktopFolderAiSummaryView({
     onRunPhotoPipeline,
   });
 
-  const load = useCallback(async (mode: "initial" | "refresh" = "initial") => {
-    if (!folderPath) return;
-    const loadSequence = loadSequenceRef.current + 1;
-    loadSequenceRef.current = loadSequence;
-    const loadStartedAt = performance.now();
-    const replaceVisibleCards = mode === "initial";
-    debugFolderAiSummary("renderer:load-start", { folderPath, loadSequence, mode });
-    if (replaceVisibleCards) {
+  const applySnapshot = useCallback((snapshot: FolderAiSummaryCacheSnapshot): void => {
+    rawSnapshotRef.current = {
+      folderPath: snapshot.folderPath,
+      overview: snapshot.overview,
+      treeScan: snapshot.treeScan,
+      coverageRecursive: snapshot.coverageRecursive,
+      coverageDirect: snapshot.coverageDirect,
+    };
+    setOverviewReport(mergeFolderTreeScanIntoOverview(snapshot.overview, snapshot.treeScan));
+    setQuickScanBreakdown(snapshot.treeScan.quickScanBreakdown ?? null);
+    setSelectedWithSubfolders(snapshot.coverageRecursive);
+    setSelectedDirectOnly(snapshot.coverageDirect);
+    setOverviewLoading(false);
+    setFolderScanLoading(false);
+    setCoverageLoading(false);
+    setError(null);
+    setSummaryComputedAtMs(snapshot.computedAtMs);
+  }, []);
+
+  if (renderedFolderPath !== folderPath) {
+    loadSequenceRef.current += 1;
+    setRenderedFolderPath(folderPath);
+    const memory = readFolderAiSummaryMemorySnapshot(folderPath, cachePolicy, Date.now());
+    if (memory) {
+      applySnapshot(memory);
+    } else {
+      rawSnapshotRef.current = null;
+      setOverviewReport(null);
+      setQuickScanBreakdown(null);
+      setSelectedWithSubfolders(null);
+      setSelectedDirectOnly(null);
       setOverviewLoading(true);
       setFolderScanLoading(true);
       setCoverageLoading(true);
       setError(null);
+      setSummaryComputedAtMs(null);
+    }
+  }
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setSummaryNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const load = useCallback(async (mode: "initial" | "refresh" = "initial") => {
+    if (!folderPath) return;
+    const loadSequence = loadSequenceRef.current + 1;
+    loadSequenceRef.current = loadSequence;
+    const bypassCache = mode === "refresh";
+    const loadStartedAt = performance.now();
+    debugFolderAiSummary("renderer:load-start", { folderPath, loadSequence, mode });
+    if (!bypassCache && cachePolicy.ttlHours > 0) {
+      const memory = readFolderAiSummaryMemorySnapshot(folderPath, cachePolicy, Date.now());
+      if (memory && loadSequenceRef.current === loadSequence) {
+        applySnapshot(memory);
+        return;
+      }
+    }
+    const replaceVisibleCards = mode === "initial";
+    setOverviewLoading(true);
+    setFolderScanLoading(true);
+    setCoverageLoading(true);
+    setError(null);
+    if (replaceVisibleCards) {
       setOverviewReport(null);
       setSelectedWithSubfolders(null);
       setSelectedDirectOnly(null);
       setQuickScanBreakdown(null);
+      setSummaryComputedAtMs(null);
     }
     try {
+      if (!bypassCache && cachePolicy.ttlHours > 0) {
+        const persisted = await readPersistedFolderAiSummarySnapshot(folderPath, cachePolicy, Date.now());
+        if (loadSequenceRef.current !== loadSequence) return;
+        if (persisted) {
+          applySnapshot(persisted);
+          return;
+        }
+      }
+      const loaded: {
+        overview: FolderAiSummaryOverviewReport | null;
+        scan: FolderTreeScanSummary | null;
+        coverage: { recursive: FolderAiCoverageReport; direct: FolderAiCoverageReport } | null;
+      } = { overview: null, scan: null, coverage: null };
       const overviewStartedAt = performance.now();
-      const overviewPromise = window.desktopApi.getFolderAiSummaryOverview(folderPath, { includeSubfolders: false });
+      const overviewPromise = window.desktopApi.getFolderAiSummaryOverview(folderPath, {
+        includeSubfolders: false,
+        bypassCache,
+      });
       const folderScanStartedAt = performance.now();
-      const folderScanPromise = window.desktopApi.getFolderTreeScanSummary(folderPath, folderScanOutdatedAfterDays);
+      const folderScanPromise = window.desktopApi.getFolderTreeScanSummary(
+        folderPath,
+        folderScanOutdatedAfterDays,
+        bypassCache,
+      );
       const coverageStartedAt = performance.now();
       const coveragePromise = Promise.all([
-        window.desktopApi.getFolderAiCoverage(folderPath, true),
-        window.desktopApi.getFolderAiCoverage(folderPath, false),
+        window.desktopApi.getFolderAiCoverage(folderPath, true, undefined, bypassCache),
+        window.desktopApi.getFolderAiCoverage(folderPath, false, undefined, bypassCache),
       ]);
 
       const overviewUpdate = overviewPromise
         .then((overview) => {
           if (loadSequenceRef.current !== loadSequence) return;
-          setOverviewReport(overview);
+          loaded.overview = overview;
+          setOverviewReport(loaded.scan ? mergeFolderTreeScanIntoOverview(overview, loaded.scan) : overview);
           setOverviewLoading(false);
           debugFolderAiSummary("renderer:overview-received", {
             folderPath,
@@ -208,40 +340,9 @@ export function DesktopFolderAiSummaryView({
       const folderScanUpdate = folderScanPromise
         .then((scanSummary) => {
           if (loadSequenceRef.current !== loadSequence) return;
+          loaded.scan = scanSummary;
           setQuickScanBreakdown(scanSummary.quickScanBreakdown ?? null);
-          setOverviewReport((current) => {
-            if (!current) return current;
-            return {
-              ...current,
-              hasDirectSubfolders: scanSummary.hasDirectSubfolders,
-              selectedWithSubfolders: {
-                ...current.selectedWithSubfolders,
-                scanFreshness: {
-                  ...current.selectedWithSubfolders.scanFreshness,
-                  folderTreeQuickScan: scanSummary.quickScan,
-                  oldestFolderScanCompletedAt:
-                    scanSummary.quickScan != null && scanSummary.quickScan.ultraFoldersScanned > 0
-                      ? scanSummary.quickScan.treeFoldersWithDirectMediaOnDiskCount > 0
-                        ? scanSummary.quickScan.oldestMetadataFolderScanAtAmongWalkedFolders
-                        : current.selectedWithSubfolders.scanFreshness.oldestFolderScanCompletedAt
-                      : current.selectedWithSubfolders.scanFreshness.oldestFolderScanCompletedAt,
-                },
-              },
-              selectedDirectOnly: {
-                ...current.selectedDirectOnly,
-                scanFreshness: {
-                  ...current.selectedDirectOnly.scanFreshness,
-                  folderTreeQuickScan: scanSummary.quickScan,
-                  oldestFolderScanCompletedAt:
-                    scanSummary.quickScan != null && scanSummary.quickScan.ultraFoldersScanned > 0
-                      ? scanSummary.quickScan.treeFoldersWithDirectMediaOnDiskCount > 0
-                        ? scanSummary.quickScan.oldestMetadataFolderScanAtAmongWalkedFolders
-                        : current.selectedDirectOnly.scanFreshness.oldestFolderScanCompletedAt
-                      : current.selectedDirectOnly.scanFreshness.oldestFolderScanCompletedAt,
-                },
-              },
-            };
-          });
+          setOverviewReport((current) => (current ? mergeFolderTreeScanIntoOverview(current, scanSummary) : current));
           setFolderScanLoading(false);
           debugFolderAiSummary("renderer:tree-scan-received", {
             folderPath,
@@ -259,6 +360,7 @@ export function DesktopFolderAiSummaryView({
       const coverageUpdate = coveragePromise
         .then(([withSubfolders, directOnly]) => {
           if (loadSequenceRef.current !== loadSequence) return;
+          loaded.coverage = { recursive: withSubfolders, direct: directOnly };
           setSelectedWithSubfolders(withSubfolders);
           setSelectedDirectOnly(directOnly);
           setCoverageLoading(false);
@@ -276,6 +378,20 @@ export function DesktopFolderAiSummaryView({
         });
 
       await Promise.allSettled([overviewUpdate, folderScanUpdate, coverageUpdate]);
+      if (loadSequenceRef.current === loadSequence && loaded.overview && loaded.scan && loaded.coverage) {
+        const request: FolderAiSummaryCacheSaveRequest = {
+          folderPath,
+          overview: loaded.overview,
+          treeScan: loaded.scan,
+          coverageRecursive: loaded.coverage.recursive,
+          coverageDirect: loaded.coverage.direct,
+        };
+        rawSnapshotRef.current = request;
+        const saved = await persistFolderAiSummarySnapshot(request);
+        if (loadSequenceRef.current === loadSequence && saved) {
+          setSummaryComputedAtMs(saved.computedAtMs);
+        }
+      }
     } catch {
       if (loadSequenceRef.current !== loadSequence) return;
       setError(UI_TEXT.folderAiSummaryError);
@@ -293,7 +409,7 @@ export function DesktopFolderAiSummaryView({
         });
       }
     }
-  }, [folderPath, folderScanOutdatedAfterDays]);
+  }, [applySnapshot, cachePolicy, folderPath, folderScanOutdatedAfterDays]);
 
   const refreshPipelineCards = useCallback(async (sections: FolderSummaryCardId[]) => {
     if (!folderPath || sections.length === 0) return;
@@ -304,12 +420,34 @@ export function DesktopFolderAiSummaryView({
         window.desktopApi.getFolderAiCoverage(folderPath, false, sections),
       ]);
       if (loadSequenceRef.current !== loadSequence) return;
+      const base = rawSnapshotRef.current;
+      const mergedRecursive = base
+        ? mergeFolderCoverageSections(base.coverageRecursive, withSubfolders, sections)
+        : null;
+      const mergedDirect = base
+        ? mergeFolderCoverageSections(base.coverageDirect, directOnly, sections)
+        : null;
       setSelectedWithSubfolders((current) =>
-        current ? mergeFolderCoverageSections(current, withSubfolders, sections) : current,
+        mergedRecursive ?? (current ? mergeFolderCoverageSections(current, withSubfolders, sections) : current),
       );
       setSelectedDirectOnly((current) =>
-        current ? mergeFolderCoverageSections(current, directOnly, sections) : current,
+        mergedDirect ?? (current ? mergeFolderCoverageSections(current, directOnly, sections) : current),
       );
+      if (
+        base &&
+        mergedRecursive &&
+        mergedDirect &&
+        normalizeFolderAiSummaryCachePath(base.folderPath) === normalizeFolderAiSummaryCachePath(folderPath)
+      ) {
+        const request: FolderAiSummaryCacheSaveRequest = {
+          ...base,
+          coverageRecursive: mergedRecursive,
+          coverageDirect: mergedDirect,
+        };
+        rawSnapshotRef.current = request;
+        const saved = await persistFolderAiSummarySnapshot(request);
+        if (loadSequenceRef.current === loadSequence && saved) setSummaryComputedAtMs(saved.computedAtMs);
+      }
     } catch {
       if (loadSequenceRef.current !== loadSequence) return;
       setError(UI_TEXT.folderAiSummaryError);
@@ -325,26 +463,36 @@ export function DesktopFolderAiSummaryView({
   }, [folderPath]);
 
   useEffect(() => {
-    if (shouldRefreshFolderAiSummaryAfterScan(folderPath, lastMetadataScanCompletion)) {
-      void load("refresh");
-    }
+    const completion = lastMetadataScanCompletion;
+    if (!completion || !shouldRefreshFolderAiSummaryAfterScan(folderPath, completion)) return;
+    const paths = [completion.folderPath, ...completion.foldersTouched];
+    void (async () => {
+      await invalidateFolderAiSummarySnapshots(paths);
+      await load("refresh");
+    })();
   }, [folderPath, lastMetadataScanCompletion, load]);
 
   useEffect(() => {
-    if (!shouldRefreshFolderAiSummaryAfterPipeline(folderPath, lastAiPipelineCompletion)) return;
-    const cards = lastAiPipelineCompletion?.cards;
-    if (cards && cards.length > 0) {
-      void refreshPipelineCards(cards);
-      return;
-    }
-    void load("refresh");
+    const completion = lastAiPipelineCompletion;
+    if (!completion || !shouldRefreshFolderAiSummaryAfterPipeline(folderPath, completion)) return;
+    void (async () => {
+      await invalidateFolderAiSummarySnapshots([completion.folderPath]);
+      if (completion.cards && completion.cards.length > 0) {
+        await refreshPipelineCards(completion.cards);
+        return;
+      }
+      await load("refresh");
+    })();
   }, [folderPath, lastAiPipelineCompletion, load, refreshPipelineCards]);
 
   useEffect(() => {
     if (!faceFilesCompleteJobId || refreshedFaceFilesJobIdRef.current === faceFilesCompleteJobId) return;
     refreshedFaceFilesJobIdRef.current = faceFilesCompleteJobId;
-    void refreshPipelineCards(["face"]);
-  }, [faceFilesCompleteJobId, refreshPipelineCards]);
+    void (async () => {
+      await invalidateFolderAiSummarySnapshots([folderPath]);
+      await refreshPipelineCards(["face"]);
+    })();
+  }, [faceFilesCompleteJobId, folderPath, refreshPipelineCards]);
 
   useEffect(() => {
     if (failedListItems.length === 0) {
@@ -399,7 +547,7 @@ export function DesktopFolderAiSummaryView({
       setFolderScanPending(true);
       try {
         await window.desktopApi.scanFolderMetadata({ folderPath, recursive: true, scanScope: scope });
-        await load();
+        await load("refresh");
       } finally {
         setFolderScanPending(false);
       }
@@ -451,7 +599,7 @@ export function DesktopFolderAiSummaryView({
     overviewLoading,
     folderScanOutdatedAfterDays,
     detectLocationFromGps,
-    load,
+    load: () => load("refresh"),
   });
   const failedListPipelineLabel =
     failedListContext?.pipeline === "photo"
@@ -529,27 +677,35 @@ export function DesktopFolderAiSummaryView({
               {isFailedListView ? UI_TEXT.folderAiSummaryFailedListTitle : summaryTitle}
             </h2>
             <p className="m-0 mt-1 break-all text-sm text-muted-foreground">{folderPath}</p>
+            {summaryComputedAtMs != null && !loading && !error ? (
+              <p className="m-0 mt-1 text-xs text-muted-foreground" title={UI_TEXT.folderAiSummaryCacheAgeHint}>
+                {formatFolderAiSummaryUpdatedAgo(summaryComputedAtMs, summaryNowMs)}
+              </p>
+            ) : null}
           </div>
           <div className="inline-flex shrink-0 items-center gap-2">
-            {!loading ? (
-              <button
-                type="button"
-                className={iconBtnClass}
-                onClick={() => {
-                  if (failedListContext) void loadFailedList(failedListContext);
-                  else {
-                    void load();
-                    if (activeTab === "face") faceStream.refresh();
-                    if (activeTab === "speech") speechStream.refresh();
-                    if (activeTab === "ai" || activeTab === "geo") aiGeoStream.refresh();
-                  }
-                }}
-                aria-label={UI_TEXT.folderAiSummaryRefresh}
-                title={UI_TEXT.folderAiSummaryRefresh}
-              >
+            <button
+              type="button"
+              className={cn(iconBtnClass, "disabled:cursor-wait")}
+              disabled={loading || (failedListContext != null && failedListLoading)}
+              onClick={() => {
+                if (failedListContext) void loadFailedList(failedListContext);
+                else {
+                  void load("refresh");
+                  if (activeTab === "face") faceStream.refresh();
+                  if (activeTab === "speech") speechStream.refresh();
+                  if (activeTab === "ai" || activeTab === "geo") aiGeoStream.refresh();
+                }
+              }}
+              aria-label={UI_TEXT.folderAiSummaryRefresh}
+              title={UI_TEXT.folderAiSummaryRefresh}
+            >
+              {loading || (failedListContext != null && failedListLoading) ? (
+                <PendingSpinner className="h-[18px] w-[18px]" />
+              ) : (
                 <RefreshCw size={18} aria-hidden="true" />
-              </button>
-            ) : null}
+              )}
+            </button>
             <button
               type="button"
               className={iconBtnClass}

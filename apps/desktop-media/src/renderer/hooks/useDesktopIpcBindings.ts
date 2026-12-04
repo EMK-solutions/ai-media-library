@@ -19,11 +19,25 @@ import {
   refreshFolderAnalysisStatuses,
 } from "./ipc-binding-helpers";
 import { loadSemanticCapability } from "../startup/load-semantic-capability";
+import { invalidateFolderAiSummarySnapshots } from "../lib/folder-ai-summary-snapshot-cache";
 
 const settingsEchoGuard = createSettingsEchoGuard();
 
 export function useDesktopIpcBindings(): void {
   const store = useDesktopStoreApi();
+
+  useEffect(() => {
+    return store.subscribe((state, previous) => {
+      const pipeline = state.lastAiPipelineCompletion;
+      if (pipeline && pipeline !== previous.lastAiPipelineCompletion) {
+        void invalidateFolderAiSummarySnapshots([pipeline.folderPath]);
+      }
+      const scan = state.lastMetadataScanCompletion;
+      if (scan?.changed && scan !== previous.lastMetadataScanCompletion) {
+        void invalidateFolderAiSummarySnapshots([scan.folderPath, ...scan.foldersTouched]);
+      }
+    });
+  }, [store]);
 
   useEffect(() => {
     const cleanupAnalysis = bindPhotoAnalysisProgress(store);

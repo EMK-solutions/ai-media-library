@@ -25,6 +25,10 @@ import {
   DEFAULT_GUIDED_EXPERIENCE_SETTINGS,
   type GuidedExperienceSettings,
 } from "./guided-experience-types";
+import {
+  DEFAULT_FOLDER_AI_SUMMARY_CACHE_TTL_HOURS,
+  type FolderAiSummaryCacheTtlHours,
+} from "./folder-ai-summary-cache";
 
 export type {
   GuidedExperienceSettings,
@@ -213,6 +217,9 @@ export const IPC_CHANNELS = {
   applyWrongRotationToMediaItem: "media:apply-wrong-rotation-to-media-item",
   dismissWrongRotationSuggestion: "media:dismiss-wrong-rotation-suggestion",
   getFolderAiCoverage: "media:get-folder-ai-coverage",
+  getFolderAiSummaryCache: "media:get-folder-ai-summary-cache",
+  saveFolderAiSummaryCache: "media:save-folder-ai-summary-cache",
+  invalidateFolderAiSummaryCache: "media:invalidate-folder-ai-summary-cache",
   getFolderAiRollupsBatch: "media:get-folder-ai-rollups-batch",
   detectFolderImageRotation: "media:detect-folder-image-rotation",
   cancelImageRotationDetection: "media:cancel-image-rotation-detection",
@@ -739,6 +746,11 @@ export interface FolderScanningSettings {
   /** Mark folder scan freshness as outdated when the oldest scan in the tree is older than this many days. */
   markFolderScanOutdatedAfterDays: number;
   /**
+   * Reuse a calculated folder analysis summary for this many hours.
+   * `0` recalculates every time the summary opens. Refresh and finished scans or AI jobs still recalculate.
+   */
+  folderAiSummaryCacheTtlHours: FolderAiSummaryCacheTtlHours;
+  /**
    * When pairing "deleted + new" paths as moves in the normal quick scan: match by filename + size (fast),
    * or verify with SHA-256 of the new file vs catalog `content_hash` (slower, fewer false positives).
    */
@@ -881,6 +893,7 @@ export const DEFAULT_FOLDER_SCANNING_SETTINGS: FolderScanningSettings = {
   writeEmbeddedMetadataOnUserEdit: false,
   detectLocationFromGps: false,
   markFolderScanOutdatedAfterDays: 30,
+  folderAiSummaryCacheTtlHours: DEFAULT_FOLDER_AI_SUMMARY_CACHE_TTL_HOURS,
   quickScanMovedFileMatchMode: "name-size",
   faceSummaryCardToneMode: "balanced",
   summaryCardDetailLevelByCard: {},
@@ -1387,6 +1400,31 @@ export interface FolderAiSummaryOverviewReport {
 export interface FolderAiSummaryOverviewRequestOptions {
   includeSubfolders?: boolean;
   includeSubfolderOverviews?: boolean;
+  /** Recalculate even when a snapshot for this folder is still inside the reuse period. */
+  bypassCache?: boolean;
+}
+
+export interface FolderAiSummaryCacheSnapshot {
+  folderPath: string;
+  computedAtMs: number;
+  fingerprint: string;
+  overview: FolderAiSummaryOverviewReport;
+  treeScan: FolderTreeScanSummary;
+  coverageRecursive: FolderAiCoverageReport;
+  coverageDirect: FolderAiCoverageReport;
+}
+
+export interface FolderAiSummaryCacheSaveRequest {
+  folderPath: string;
+  overview: FolderAiSummaryOverviewReport;
+  treeScan: FolderTreeScanSummary;
+  coverageRecursive: FolderAiCoverageReport;
+  coverageDirect: FolderAiCoverageReport;
+}
+
+export interface FolderAiSummaryCacheSaveResult {
+  computedAtMs: number;
+  fingerprint: string;
 }
 
 /** Per-row stats for Quick folder scan breakdown under Subfolders. */
@@ -2429,7 +2467,11 @@ export interface DesktopApi {
     folderPath: string,
     options?: FolderAiSummaryOverviewRequestOptions,
   ) => Promise<FolderAiSummaryOverviewReport>;
-  getFolderTreeScanSummary: (folderPath: string, outdatedAfterDays?: number) => Promise<FolderTreeScanSummary>;
+  getFolderTreeScanSummary: (
+    folderPath: string,
+    outdatedAfterDays?: number,
+    bypassCache?: boolean,
+  ) => Promise<FolderTreeScanSummary>;
   getFolderAiSummaryReport: (folderPath: string) => Promise<FolderAiSummaryReport>;
   getFolderFaceSummaryReport: (folderPath: string) => Promise<FolderFaceSummaryReport>;
   startFolderFaceSummaryStream: (
@@ -2476,7 +2518,13 @@ export interface DesktopApi {
     folderPath: string,
     recursive: boolean,
     sections?: FolderSummaryCardId[],
+    bypassCache?: boolean,
   ) => Promise<FolderAiCoverageReport>;
+  getFolderAiSummaryCache: (folderPath: string) => Promise<FolderAiSummaryCacheSnapshot | null>;
+  saveFolderAiSummaryCache: (
+    request: FolderAiSummaryCacheSaveRequest,
+  ) => Promise<FolderAiSummaryCacheSaveResult | null>;
+  invalidateFolderAiSummaryCache: (folderPaths: string[]) => Promise<void>;
   getFolderAiRollupsBatch: (folderPaths: string[]) => Promise<Record<string, FolderAiSidebarRollup>>;
   detectFolderImageRotation: (request: {
     folderPath: string;

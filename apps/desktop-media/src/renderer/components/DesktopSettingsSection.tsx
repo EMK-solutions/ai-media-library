@@ -45,6 +45,7 @@ import {
   type SmartAlbumSettings,
   type WrongImageRotationDetectionSettings,
 } from "../../shared/ipc";
+import { sanitizeFolderAiSummaryCacheTtlHours } from "../../shared/folder-ai-summary-cache";
 import { cn } from "../lib/cn";
 import { useDesktopStore } from "../stores/desktop-store";
 import { PipelineConcurrencySettings } from "./PipelineConcurrencySettings";
@@ -139,7 +140,14 @@ const UI_TEXT = {
   defaultAiRatingTitle: "Default AI rating",
   excludedImageCategoriesTitle: "Exclude image categories in smart albums",
   emptyFolderAiSummaryTitle: "On empty folder selection show AI analysis status summary for subfolders",
-  emptyFolderAiSummaryDescription: `When the folder you select has no images or videos in it directly but it contains sub-folders, open the Folder AI analysis summary in the main pane—the same view as “Folder AI analysis summary” on the folder’s right-click menu. It shows a table with face detection, Analysis and data extraction, and AI search index status for this folder and all sub-folders (large trees may take a few seconds). If the folder has no sub-folders, this summary is not shown.`,
+  emptyFolderAiSummaryDescription: `When the folder you select has no images or videos in it directly but it contains sub-folders, open the AI analysis dashboard in the main pane—the same view as “AI analysis dashboard” on the folder’s right-click menu. It shows a table with face detection, Analysis and data extraction, and AI search index status for this folder and all sub-folders (large trees may take a few seconds the first time). If the folder has no sub-folders, this summary is not shown.`,
+  folderAiSummaryCacheTtlTitle: "Dashboard summary data refresh",
+  folderAiSummaryCacheTtlDescription:
+    "How often the AI analysis dashboard recalculates the summary it shows for a folder. Opening the same folder again shows the last summary until this time passes. Refresh always recalculates. A finished folder scan or AI job recalculates the folders it changed.",
+  folderAiSummaryCacheTtlAlways: "Always recalculate",
+  folderAiSummaryCacheTtlOneHour: "1 hour",
+  folderAiSummaryCacheTtlFourHours: "4 hours",
+  folderAiSummaryCacheTtlOneDay: "1 day",
   fullMetadataScanOnAddLibraryRootTitle: "After adding a media library root folder, start a full metadata scan",
   fullMetadataScanOnAddLibraryRootDescription:
     "Runs a recursive full-tree scan on the new root so the catalog fills quickly. Turn off if you prefer to start scans manually from the folder menu.",
@@ -822,6 +830,30 @@ export function DesktopSettingsSection({
               onFolderScanningSettingChange("showFolderAiSummaryWhenSelectingEmptyFolder", next)
             }
           />
+          <label
+            className={cn(
+              settingsCustomOptionSurfaceClass("accent-stripe"),
+              "flex flex-col gap-2 border-l-primary/70 p-3",
+            )}
+          >
+            <span className="text-sm font-medium text-foreground">{UI_TEXT.folderAiSummaryCacheTtlTitle}</span>
+            <select
+              className="h-9 w-full max-w-lg rounded-md border border-border bg-background px-2 text-base"
+              value={String(folderScanningSettings.folderAiSummaryCacheTtlHours)}
+              onChange={(event) =>
+                onFolderScanningSettingChange(
+                  "folderAiSummaryCacheTtlHours",
+                  sanitizeFolderAiSummaryCacheTtlHours(Number(event.target.value)),
+                )
+              }
+            >
+              <option value="0">{UI_TEXT.folderAiSummaryCacheTtlAlways}</option>
+              <option value="1">{UI_TEXT.folderAiSummaryCacheTtlOneHour}</option>
+              <option value="4">{UI_TEXT.folderAiSummaryCacheTtlFourHours}</option>
+              <option value="24">{UI_TEXT.folderAiSummaryCacheTtlOneDay}</option>
+            </select>
+            <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.folderAiSummaryCacheTtlDescription}</p>
+          </label>
           <SettingsCheckboxField
             title={UI_TEXT.fullMetadataScanOnAddLibraryRootTitle}
             description={UI_TEXT.fullMetadataScanOnAddLibraryRootDescription}
@@ -947,6 +979,8 @@ export function DesktopSettingsSection({
                   DEFAULT_FOLDER_SCANNING_SETTINGS.detectLocationFromGps &&
                 folderScanningSettings.markFolderScanOutdatedAfterDays ===
                   DEFAULT_FOLDER_SCANNING_SETTINGS.markFolderScanOutdatedAfterDays &&
+                folderScanningSettings.folderAiSummaryCacheTtlHours ===
+                  DEFAULT_FOLDER_SCANNING_SETTINGS.folderAiSummaryCacheTtlHours &&
                 folderScanningSettings.quickScanMovedFileMatchMode ===
                   DEFAULT_FOLDER_SCANNING_SETTINGS.quickScanMovedFileMatchMode &&
                 folderScanningSettings.faceSummaryCardToneMode ===

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import type { DatabaseStartupStageListener } from "../../src/shared/database-startup";
+import { FOLDER_AI_SUMMARY_CACHE_MIGRATION_SQL } from "./folder-ai-summary-cache";
 import { SPEECH_DETECTED_LANGUAGE_BACKFILL_SQL } from "./speech-detected-language-sql";
 
 type SQLiteDatabase = Database.Database;
@@ -750,6 +751,10 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
       CREATE INDEX IF NOT EXISTS idx_media_face_instances_library_item
         ON media_face_instances (library_id, media_item_id);
     `,
+  },
+  {
+    id: "031_folder_ai_summary_cache",
+    sql: FOLDER_AI_SUMMARY_CACHE_MIGRATION_SQL,
   },
 ];
 
