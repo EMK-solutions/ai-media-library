@@ -334,8 +334,12 @@ export interface MetadataProgressState {
   metadataProgressLabel: string | null;
   metadataFolderName: string | null;
   metadataCardTitle: string;
+  metadataScanScope: "full" | "incremental" | null;
+  metadataUnstampedFolderCount: number;
+  metadataFoldersScanned: number;
   metadataGpsGeocodingEnabled: boolean;
-  metadataUserPhaseCount: 3 | 4;
+  metadataUserPhaseCount: number;
+  metadataPhaseStep: number;
   metadataGeoDataUpdated: number;
   metadataCounts: {
     running: number;
@@ -357,6 +361,10 @@ export function useMetadataProgress(): MetadataProgressState {
   const metadataItemsByKey = useDesktopStore((s) => s.metadataItemsByKey);
   const metadataGpsGeocodingEnabled = useDesktopStore((s) => s.metadataGpsGeocodingEnabled);
   const metadataUserPhaseCount = useDesktopStore((s) => s.metadataUserPhaseCount);
+  const metadataPhaseStep = useDesktopStore((s) => s.metadataPhaseStep);
+  const metadataScanScope = useDesktopStore((s) => s.metadataScanScope);
+  const metadataUnstampedFolderCount = useDesktopStore((s) => s.metadataUnstampedFolderCount);
+  const metadataFoldersScanned = useDesktopStore((s) => s.metadataFoldersScanned);
   const metadataGeoDataUpdated = useDesktopStore((s) => s.metadataGeoDataUpdated);
   const isMetadataScanning = metadataStatus === "running";
 
@@ -401,7 +409,7 @@ export function useMetadataProgress(): MetadataProgressState {
       metadataCounts.unchanged +
       metadataCounts.failed +
       metadataCounts.cancelled
-    : isMetadataScanning && (metadataPhase === "scanning" || metadataPhase === "geocoding" || metadataPhase === "finalizing")
+    : isMetadataScanning && (metadataPhase === "scanning" || metadataPhase === "large-files" || metadataPhase === "hashing-large" || metadataPhase === "geocoding" || metadataPhase === "finalizing")
       ? metadataPhaseProcessed
       : isMetadataScanning && metadataPhase === "preparing"
         ? metadataPhaseProcessed
@@ -421,6 +429,10 @@ export function useMetadataProgress(): MetadataProgressState {
   const metadataProgressLabel =
     metadataPhase === "preparing"
       ? UI_TEXT.metadataScanPreparing
+      : metadataPhase === "large-files"
+        ? UI_TEXT.metadataScanLargeFiles
+      : metadataPhase === "hashing-large"
+        ? UI_TEXT.metadataScanHashingLarge
       : metadataPhase === "geocoding"
         ? UI_TEXT.metadataScanGeocoding
         : metadataPhase === "finalizing"
@@ -430,20 +442,30 @@ export function useMetadataProgress(): MetadataProgressState {
     isMetadataScanning && metadataCurrentFolderPath
       ? metadataCurrentFolderPath.split(/[\\/]/).pop() ?? null
       : null;
-  const metadataCardTitle =
+  const phaseCardTitle =
     metadataPhase === "preparing"
       ? UI_TEXT.metadataPreparingCardTitle
       : metadataPhase === "scanning"
         ? UI_TEXT.metadataScanScanningCardTitle
+        : metadataPhase === "large-files"
+          ? UI_TEXT.metadataScanLargeFilesCardTitle
+        : metadataPhase === "hashing-large"
+          ? UI_TEXT.metadataScanHashingLargeCardTitle
         : metadataPhase === "geocoding"
           ? UI_TEXT.metadataScanGeocodingCardTitle
           : metadataPhase === "finalizing"
             ? UI_TEXT.metadataScanFinalizingCardTitle
             : UI_TEXT.metadataScanCardTitle;
+  const metadataCardTitle =
+    metadataScanScope === "full"
+      ? UI_TEXT.metadataScanAllFilesCardTitle
+      : metadataScanScope === "incremental" && metadataUnstampedFolderCount > 0
+        ? UI_TEXT.metadataScanCatchUpCardTitle
+        : phaseCardTitle;
 
   const metadataScanFinalizing =
     isMetadataScanning &&
-    (metadataPhase === "scanning" || metadataPhase === "finalizing") &&
+    (metadataPhase === "scanning" || metadataPhase === "large-files" || metadataPhase === "hashing-large" || metadataPhase === "finalizing") &&
     metadataPhaseTotal > 0 &&
     metadataPhaseProcessed >= metadataPhaseTotal;
 
@@ -455,8 +477,12 @@ export function useMetadataProgress(): MetadataProgressState {
     metadataProgressLabel,
     metadataFolderName,
     metadataCardTitle,
+    metadataScanScope,
+    metadataUnstampedFolderCount,
+    metadataFoldersScanned,
     metadataGpsGeocodingEnabled,
     metadataUserPhaseCount,
+    metadataPhaseStep,
     metadataGeoDataUpdated: metadataSummary?.geoDataUpdated ?? metadataGeoDataUpdated,
     metadataCounts,
   };

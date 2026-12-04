@@ -1,18 +1,10 @@
 import type { StateCreator } from "zustand";
 import type { MetadataScanItem, ProcessingItemStatus, MetadataScanItemAction, TaskStatus } from "../types";
+import type { MetadataScanSummary } from "./metadata-scan-summary";
 
-export type MetadataScanPhase = "preparing" | "scanning" | "geocoding" | "finalizing";
+export type { MetadataScanSummary } from "./metadata-scan-summary";
 
-export interface MetadataScanSummary {
-  created: number;
-  updated: number;
-  unchanged: number;
-  failed: number;
-  cancelled: number;
-  total: number;
-  gpsGeocodingEnabled: boolean;
-  geoDataUpdated: number;
-}
+export type MetadataScanPhase = "preparing" | "scanning" | "large-files" | "geocoding" | "hashing-large" | "finalizing";
 
 export interface MetadataScanSlice {
   metadataJobId: string | null;
@@ -26,10 +18,13 @@ export interface MetadataScanSlice {
   metadataPhase: MetadataScanPhase | null;
   metadataPhaseProcessed: number;
   metadataPhaseTotal: number;
+  metadataPhaseStep: number;
   metadataGpsGeocodingEnabled: boolean;
-  /** From `job-started`; fixed 3 or 4 for metadata scan step prefix (n/N). */
-  metadataUserPhaseCount: 3 | 4;
+  metadataUserPhaseCount: number;
   metadataGeoDataUpdated: number;
+  metadataScanScope: "full" | "incremental" | null;
+  metadataUnstampedFolderCount: number;
+  metadataFoldersScanned: number;
 
   startMetadataJob: (jobId: string, items: MetadataScanItem[]) => void;
   updateMetadataItem: (key: string, updates: { status?: ProcessingItemStatus; action?: MetadataScanItemAction; mediaItemId?: string | null; error?: string }) => void;
@@ -53,9 +48,13 @@ export const createMetadataScanSlice: StateCreator<MetadataScanSlice, [["zustand
   metadataPhase: null,
   metadataPhaseProcessed: 0,
   metadataPhaseTotal: 0,
+  metadataPhaseStep: 0,
   metadataGpsGeocodingEnabled: false,
   metadataUserPhaseCount: 3,
   metadataGeoDataUpdated: 0,
+  metadataScanScope: null,
+  metadataUnstampedFolderCount: 0,
+  metadataFoldersScanned: 0,
 
   startMetadataJob: (jobId, items) =>
     set((state) => {
@@ -68,9 +67,13 @@ export const createMetadataScanSlice: StateCreator<MetadataScanSlice, [["zustand
       state.metadataPhase = "scanning";
       state.metadataPhaseProcessed = 0;
       state.metadataPhaseTotal = items.length;
+      state.metadataPhaseStep = 0;
       state.metadataGpsGeocodingEnabled = false;
       state.metadataUserPhaseCount = 3;
       state.metadataGeoDataUpdated = 0;
+      state.metadataScanScope = null;
+      state.metadataUnstampedFolderCount = 0;
+      state.metadataFoldersScanned = 0;
       for (const item of items) {
         state.metadataItemsByKey[item.path] = item;
       }
@@ -132,8 +135,12 @@ export const createMetadataScanSlice: StateCreator<MetadataScanSlice, [["zustand
       state.metadataPhase = null;
       state.metadataPhaseProcessed = 0;
       state.metadataPhaseTotal = 0;
+      state.metadataPhaseStep = 0;
       state.metadataGpsGeocodingEnabled = false;
       state.metadataUserPhaseCount = 3;
       state.metadataGeoDataUpdated = 0;
+      state.metadataScanScope = null;
+      state.metadataUnstampedFolderCount = 0;
+      state.metadataFoldersScanned = 0;
     }),
 });

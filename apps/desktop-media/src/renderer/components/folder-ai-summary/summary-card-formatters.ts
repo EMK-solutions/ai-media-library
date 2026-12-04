@@ -52,6 +52,26 @@ export function mediaLocationPipeline(coverage: FolderGeoMediaCoverage): FolderA
   return { doneCount: coverage.locationDetailsDoneCount, failedCount: 0, totalImages: coverage.withGpsCount, label };
 }
 
+/**
+ * Folder scan card color. Red means nothing has been fully scanned yet.
+ * Partial progress, including a high percent with a few files left, is amber.
+ * A finished scan is green, or amber when that scan is older than the outdated setting.
+ */
+export function folderScanCardTone(input: {
+  loading: boolean;
+  hasQuickScan: boolean;
+  filesCovered: number;
+  filesMissingFullScan: number;
+  addedChanged: number;
+  scanIsOutdated: boolean;
+}): SummaryStatusTone {
+  if (input.loading || !input.hasQuickScan) return "neutral";
+  const workRemaining = input.filesMissingFullScan > 0 || input.addedChanged > 0;
+  if (!workRemaining) return input.scanIsOutdated ? "amber" : "green";
+  if (input.filesCovered <= 0) return "red";
+  return "amber";
+}
+
 export function statusTone(pipeline: FolderAiPipelineCounts): SummaryStatusTone {
   const complete = pipelineIsComplete(pipeline);
   if ((pipeline.label === "done" || (pipeline.label === "partial" && complete)) && pipeline.totalImages > 0) {

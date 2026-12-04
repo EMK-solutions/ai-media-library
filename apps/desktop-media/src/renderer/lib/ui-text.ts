@@ -89,6 +89,9 @@ export const UI_TEXT = {
   summaryCardColorWorst: "Worst status",
   summaryCardExpandDetails: "Expand details",
   summaryCardCollapseDetails: "Collapse details",
+  summaryCardDetailLevel: "Details level",
+  summaryCardDetailSummary: "Summary",
+  summaryCardDetailDetails: "Details",
   photoAIAnalysis: "Analysis and data extraction",
   imageEditSuggestions: "Image edit suggestions",
   scanForFileChanges: "Scan for file changes",
@@ -111,8 +114,9 @@ export const UI_TEXT = {
   folderAiSummaryQuickScanColMediaFolders: "Folders with media",
   folderAiSummaryQuickScanColScanStatus: "Scan status",
   folderAiSummaryFolderScanMenuTitle: "Folder tree scan",
-  folderAiSummaryFolderScanOnlyChanges: "Only changed files",
-  folderAiSummaryFolderScanFullTree: "All files",
+  folderAiSummaryFolderScanOnlyChanges: "Catch up",
+  folderAiSummaryFolderScanOnlyChangesHint: "Only files that need full scan",
+  folderAiSummaryFolderScanFullTree: "Re-read all files",
   folderAiSummaryActionShort: "Dashboard",
   folderAiSummaryActionOpen: "Open folder analysis summary",
   folderAiSummaryTreeActionCta: "Folder tree analysis summary",
@@ -242,6 +246,10 @@ export const UI_TEXT = {
   metadataScanFailed: "Metadata scan failed.",
   /** Shown above the progress bar while recording file identity before reading metadata. */
   metadataScanPreparing: "Checking files on disk",
+  /** Files over 64 MiB, after smaller files have been fingerprinted and read. */
+  metadataScanLargeFiles: "Large files",
+  /** Last step: fingerprint files over 128 MiB. */
+  metadataScanHashingLarge: "Fingerprinting large files",
   /** Second phase: read sidecar/embedded metadata and upsert database rows. */
   metadataScanScanning: "Reading metadata and updating database",
   /** Optional phase: reverse-geocode GPS coordinates into country/city fields. */
@@ -250,10 +258,15 @@ export const UI_TEXT = {
   metadataScanFinalizing: "Finalizing scan results",
   /** Card heading when the scan is idle, completed, or the phase is not shown separately. */
   metadataScanCardTitle: "Media metadata scan",
+  metadataScanCatchUpCardTitle: "Media metadata scan — catch up",
+  metadataScanAllFilesCardTitle: "Media metadata scan — all files",
+  metadataScanFoldersScanned: "folders scanned",
   /** Card heading during the file-identity / observe phase (folder name is appended by the UI). */
   metadataPreparingCardTitle: "Media metadata scan - Indexing file identity",
   /** Card heading while processing each file’s metadata against the database. */
   metadataScanScanningCardTitle: "Media metadata scan - updating database",
+  metadataScanLargeFilesCardTitle: "Media metadata scan - large files",
+  metadataScanHashingLargeCardTitle: "Media metadata scan - fingerprinting large files",
   /** Card heading while reverse-geocoding GPS metadata. */
   metadataScanGeocodingCardTitle: "Media metadata scan - updating locations",
   /** Card heading while final reconciliation / pruning runs after per-file scanning. */

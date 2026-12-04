@@ -351,11 +351,15 @@ export function bindMetadataScanProgress(store: DesktopStore): () => void {
         s.metadataPanelVisible = true;
         s.metadataSummary = null;
         s.metadataCurrentFolderPath = event.folderPath;
-        s.metadataPhase = "preparing";
+        s.metadataPhase = event.initialPhase ?? "preparing";
         s.metadataPhaseProcessed = 0;
-        s.metadataPhaseTotal = event.total;
+        s.metadataPhaseTotal = event.initialPhaseTotal ?? event.total;
+        s.metadataPhaseStep = 1;
         s.metadataUserPhaseCount = event.metadataUserPhaseCount;
-        s.metadataGpsGeocodingEnabled = event.metadataUserPhaseCount === 4;
+        s.metadataScanScope = event.scanScope ?? null;
+        s.metadataUnstampedFolderCount = event.unstampedFolderCount ?? 0;
+        s.metadataFoldersScanned = 0;
+        s.metadataGpsGeocodingEnabled = event.gpsGeocodingEnabled === true;
         s.metadataGeoDataUpdated = 0;
         s.metadataItemOrder = [];
         s.metadataItemsByKey = {};
@@ -374,6 +378,7 @@ export function bindMetadataScanProgress(store: DesktopStore): () => void {
         s.metadataPhase = event.phase;
         s.metadataPhaseProcessed = event.processed;
         s.metadataPhaseTotal = event.total;
+        if (event.phaseStep != null) s.metadataPhaseStep = event.phaseStep;
         if (event.gpsGeocodingEnabled != null) {
           s.metadataGpsGeocodingEnabled = event.gpsGeocodingEnabled;
         }
@@ -382,6 +387,9 @@ export function bindMetadataScanProgress(store: DesktopStore): () => void {
           s.metadataGeoDataUpdated = event.geoDataUpdated ?? s.metadataGeoDataUpdated;
         } else if (event.geoDataUpdated != null) {
           s.metadataGeoDataUpdated = event.geoDataUpdated;
+        }
+        if (event.foldersScanned != null) {
+          s.metadataFoldersScanned = event.foldersScanned;
         }
       });
       return;

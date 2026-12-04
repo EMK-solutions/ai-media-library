@@ -11,12 +11,14 @@ export function FolderTreeScanPlayMenu({
   disabled,
   pending,
   playToneClass,
+  catchUpDisabled,
   onChoose,
 }: {
   ariaLabel: string;
   disabled: boolean;
   pending: boolean;
   playToneClass: string;
+  catchUpDisabled: boolean;
   onChoose: (scope: ScanFolderMetadataScope) => void;
 }): ReactElement {
   const [open, setOpen] = useState(false);
@@ -69,7 +71,7 @@ export function FolderTreeScanPlayMenu({
         <div
           role="menu"
           aria-label={UI_TEXT.folderAiSummaryFolderScanMenuTitle}
-          className={cn(summaryCardPopoverClass, "min-w-[240px]")}
+          className={cn(summaryCardPopoverClass, "min-w-[280px]")}
         >
           <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {UI_TEXT.folderAiSummaryFolderScanMenuTitle}
@@ -77,13 +79,21 @@ export function FolderTreeScanPlayMenu({
           <button
             type="button"
             role="menuitem"
-            className="flex w-full cursor-pointer border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+            disabled={catchUpDisabled}
+            className={cn(
+              "flex w-full flex-col border-0 bg-transparent px-3 py-2 text-left",
+              catchUpDisabled
+                ? "cursor-not-allowed opacity-50"
+                : "cursor-pointer hover:bg-accent hover:text-accent-foreground",
+            )}
             onClick={() => {
+              if (catchUpDisabled) return;
               onChoose("incremental");
               setOpen(false);
             }}
           >
-            {UI_TEXT.folderAiSummaryFolderScanOnlyChanges}
+            <span className="text-sm text-foreground">{UI_TEXT.folderAiSummaryFolderScanOnlyChanges}</span>
+            <span className="text-xs text-muted-foreground">{UI_TEXT.folderAiSummaryFolderScanOnlyChangesHint}</span>
           </button>
           <button
             type="button"

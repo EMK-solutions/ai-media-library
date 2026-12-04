@@ -51,6 +51,10 @@ describe("mergeFolderTreeScanIntoOverview", () => {
         movedItems: [],
         newSamplePaths: [],
         modifiedSamplePaths: [],
+        quickScanMediaFileCount: 0,
+        fullScanMediaFileCount: 0,
+        filesMissingFingerprintCount: 0,
+        foldersWithMissingFingerprintCount: 0,
       },
     };
     const merged = mergeFolderTreeScanIntoOverview(overview(), scan);

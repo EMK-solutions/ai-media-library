@@ -75,6 +75,8 @@ export interface FolderTreeQuickScanDiff {
   ultraFoldersScanned: number;
   ultraBaselineSeeded: boolean;
   movedMatchModeUsed: QuickScanMovedFileMatchMode;
+  /** On-disk files that already have a catalog row and no content hash. */
+  filesMissingFingerprint: string[];
 }
 
 export async function computeFolderTreeQuickScanDiff(params: {
@@ -170,6 +172,7 @@ export async function computeFolderTreeQuickScanDiff(params: {
 
   const newPaths: string[] = [];
   const modifiedPaths: string[] = [];
+  const filesMissingFingerprint: string[] = [];
   const pendingDeleted: PendingDeletedCatalog[] = [];
   const pendingNew: PendingNewDisk[] = [];
 
@@ -189,6 +192,8 @@ export async function computeFolderTreeQuickScanDiff(params: {
     const sz = c.size;
     if (m !== d.mtime || sz !== d.size) {
       modifiedPaths.push(p);
+    } else if (!(c.contentHash?.trim())) {
+      filesMissingFingerprint.push(p);
     }
   }
 
@@ -258,6 +263,9 @@ export async function computeFolderTreeQuickScanDiff(params: {
     ultraFoldersScanned: allFolderPaths.length,
     ultraBaselineSeeded: baseline,
     movedMatchModeUsed: movedMatchMode,
+    filesMissingFingerprint: filesMissingFingerprint.filter(
+      (filePath) => fullScanAtByFolder[parentFolderForFilePath(filePath)] != null,
+    ),
   };
 }
 

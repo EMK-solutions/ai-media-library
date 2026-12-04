@@ -58,10 +58,11 @@ up.
 2. The **Quick folder scan** table reports, per folder, how many files are new, modified, removed
    and moved. Nothing has been read yet — this is a comparison of names, sizes and modification
    times against the catalog.
-3. The user presses play on the folder scan card and picks **Only changed files** from the
+3. The user presses play on the folder scan card and picks **Catch up** from the
    **Folder tree scan** menu.
-4. The scan reads just the files the quick scan flagged, and reconciles missing files folder by
-   folder rather than across the whole tree.
+4. The scan reads the files the quick scan flagged, and also every file in a folder that has
+   never had a full scan. It reconciles missing files in those folders rather than across the
+   whole tree. Folders that already have a full scan and no file changes are left alone.
 5. The summary reports the created, updated and removed counts; the dashboard refreshes with the
    new freshness timestamps.
 
@@ -69,8 +70,8 @@ up.
 
 **Alternate paths**
 
-- The user picks **All files** instead → every file is re-examined. Unchanged files are
-  still recognised as unchanged, so the work is wasted rather than harmful.
+- The user picks **Re-read all files** instead → every file is re-examined. Unchanged files are
+  still recognised as unchanged, so the work is heavier rather than harmful.
 - Files were only moved, not changed → their entries follow them to the new paths and keep their
   ratings, faces, descriptions and search index entries.
 - The tree was never scanned before → the changes-only path has no baseline to compare against, so

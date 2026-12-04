@@ -11,6 +11,8 @@ export interface IncrementalMetadataScanPlan {
   catalogMoves: Array<{ previousPath: string; newPath: string }>;
   /** Every media path still on disk under the scan root. */
   diskPaths: string[];
+  /** Direct-media folders whose `metadata_scanned_at` is still empty. */
+  unstampedFolderCount: number;
 }
 
 function catalogEntry(filePath: string): { folderPath: string; path: string; name: string } {
@@ -37,9 +39,16 @@ function affectedFoldersFromDiff(diff: FolderTreeQuickScanDiff): Set<string> {
   return affected;
 }
 
+function unstampedDirectMediaFolders(
+  diff: Pick<FolderTreeQuickScanDiff, "pathsWithDirectMedia" | "folderMetadataScannedAtByPath">,
+): string[] {
+  return diff.pathsWithDirectMedia.filter((folder) => diff.folderMetadataScannedAtByPath[folder] == null);
+}
+
 function buildReconcileObservedByFolder(diff: FolderTreeQuickScanDiff): Map<string, Set<string>> {
   const reconcileObservedByFolder = new Map<string, Set<string>>();
   const affected = affectedFoldersFromDiff(diff);
+  for (const folder of unstampedDirectMediaFolders(diff)) affected.add(folder);
   for (const folder of affected) {
     const set = new Set<string>();
     for (const [fullPath, meta] of diff.diskMedia) {
@@ -70,6 +79,31 @@ export function incrementalMetadataUpsertPaths(
 }
 
 /**
+ * Changed and moved files, every media file in a folder that has never received a full-scan stamp,
+ * and cataloged files that still have no content hash.
+ */
+export function catchUpMetadataFilePaths(
+  diff: Pick<
+    FolderTreeQuickScanDiff,
+    | "finalNewPaths"
+    | "modifiedPaths"
+    | "moves"
+    | "diskMedia"
+    | "pathsWithDirectMedia"
+    | "folderMetadataScannedAtByPath"
+    | "filesMissingFingerprint"
+  >,
+): string[] {
+  const paths = pathsToUpsert(diff);
+  const unstamped = new Set(unstampedDirectMediaFolders(diff));
+  for (const [fullPath, meta] of diff.diskMedia) {
+    if (unstamped.has(meta.folderPath)) paths.add(path.normalize(fullPath));
+  }
+  for (const filePath of diff.filesMissingFingerprint ?? []) paths.add(path.normalize(filePath));
+  return [...paths];
+}
+
+/**
  * Builds a partial metadata scan over files the quick scan flagged, plus per-folder reconcile sets
  * so neighbors are not incorrectly soft-deleted.
  */
@@ -79,8 +113,7 @@ export async function buildIncrementalMetadataScanPlan(params: {
   movedMatchMode: QuickScanMovedFileMatchMode;
 }): Promise<IncrementalMetadataScanPlan> {
   const diff = await computeFolderTreeQuickScanDiff(params);
-  const pathSet = pathsToUpsert(diff);
-  const knownCatalogEntries = [...pathSet].map((p) => catalogEntry(p));
+  const knownCatalogEntries = catchUpMetadataFilePaths(diff).map((filePath) => catalogEntry(filePath));
   const incrementalReconcileObservedByFolder = buildReconcileObservedByFolder(diff);
   return {
     knownCatalogEntries,
@@ -90,5 +123,6 @@ export async function buildIncrementalMetadataScanPlan(params: {
       newPath: move.newPath,
     })),
     diskPaths: [...diff.diskMedia.keys()],
+    unstampedFolderCount: unstampedDirectMediaFolders(diff).length,
   };
 }

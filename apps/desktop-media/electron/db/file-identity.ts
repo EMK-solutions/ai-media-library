@@ -538,6 +538,53 @@ export async function computeStrongHashWithinSizeLimit(
   return maybeComputeStrongHash(absolutePath, fileSize);
 }
 
+export function contentHashByPaths(
+  filePaths: readonly string[],
+  libraryId = DEFAULT_LIBRARY_ID,
+): Map<string, string | null> {
+  const hashes = new Map<string, string | null>();
+  if (filePaths.length === 0) return hashes;
+  const db = getDesktopDatabase();
+  const sql = `SELECT source_path, content_hash
+       FROM media_items
+       WHERE library_id = ?
+         AND deleted_at IS NULL
+         AND source_path IN (`;
+  for (let i = 0; i < filePaths.length; i += OBSERVED_PATHS_QUERY_CHUNK) {
+    const chunk = filePaths.slice(i, i + OBSERVED_PATHS_QUERY_CHUNK);
+    const placeholders = chunk.map(() => "?").join(", ");
+    const rows = db.prepare(sql + placeholders + `)`).all(libraryId, ...chunk) as Array<{
+      source_path: string;
+      content_hash: string | null;
+    }>;
+    for (const row of rows) hashes.set(row.source_path, row.content_hash);
+  }
+  return hashes;
+}
+
+/** Fingerprint a file with no size cap and store it on the identity row and the catalog row. */
+export async function storeUncappedContentHash(
+  absolutePath: string,
+  libraryId = DEFAULT_LIBRARY_ID,
+): Promise<string | null> {
+  const hash = await computeSha256(absolutePath);
+  if (!hash) return null;
+  const now = new Date().toISOString();
+  const db = getDesktopDatabase();
+  db.prepare(
+    `UPDATE fs_objects
+     SET strong_hash = ?, updated_at = ?
+     WHERE library_id = ? AND current_path = ? AND deleted_at IS NULL`,
+  ).run(hash, now, libraryId, absolutePath);
+  db.prepare(
+    `UPDATE media_items
+     SET content_hash = ?, checksum_sha256 = ?, updated_at = ?
+     WHERE library_id = ? AND source_path = ? AND deleted_at IS NULL`,
+  ).run(hash, hash, now, libraryId, absolutePath);
+  refreshDuplicateGrouping(hash, libraryId);
+  return hash;
+}
+
 async function computeSha256(absolutePath: string): Promise<string | null> {
   return new Promise((resolve) => {
     const hash = createHash("sha256");

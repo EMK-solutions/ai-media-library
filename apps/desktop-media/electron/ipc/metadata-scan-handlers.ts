@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
+import fs from "node:fs/promises";
 import { app, ipcMain } from "electron";
 import {
   IPC_CHANNELS,
   type MetadataScanItemState,
+  type MetadataScanPhase,
   type MetadataScanProgressEvent,
   type MetadataScanTriggerSource,
+  type ScanFolderMetadataScope,
 } from "../../src/shared/ipc";
 import {
   getMediaItemMetadataByPaths,
@@ -14,7 +17,9 @@ import { runPathExtractionForMediaItem } from "../db/media-item-path-extraction"
 import {
   finalizeObserveFilesTombstonesForScan,
   getObservedFileStateByPaths,
+  contentHashByPaths,
   observeFiles,
+  storeUncappedContentHash,
 } from "../db/file-identity";
 import {
   reconcileFolder,
@@ -45,6 +50,14 @@ import {
 import { getMediaItemsNeedingGpsGeocoding, updateMediaItemLocationFromGps } from "../db/media-item-geocoding";
 import { resolveGeonamesPath } from "../app-paths";
 import { buildIncrementalMetadataScanPlan } from "../lib/folder-tree-quick-scan-incremental-metadata";
+import {
+  entriesMissingContentHash,
+  entriesOverFingerprintCap,
+  metadataScanPhaseStep,
+  partitionMetadataScanEntries,
+  planMetadataScanPhases,
+  readMetadataScanEntrySizes,
+} from "../lib/metadata-scan-waves";
 
 const FOLDER_SCAN_TIMESTAMP_BATCH_SIZE = 25;
 
@@ -90,12 +103,15 @@ export function registerMetadataScanHandlers(): void {
           catalogMoves: plan.catalogMoves,
           diskPathsForRename: plan.diskPaths,
           skipFolderSubtreeAnalysisPrune: true,
+          scanScope: "incremental",
+          unstampedFolderCount: plan.unstampedFolderCount,
         });
       }
       return runMetadataScanJob({
         folderPath,
         recursive,
         triggerSource: "manual",
+        scanScope: "full",
       });
     },
   );
@@ -152,6 +168,10 @@ export async function runMetadataScanJob(params: {
   skipFolderSubtreeAnalysisPrune?: boolean;
   /** Menu-driven scan vs folder-selection auto scan; controls detailed result UI on the renderer. */
   triggerSource?: MetadataScanTriggerSource;
+  /** Set for dashboard Play. Omitted for automatic scans so the dock keeps the generic title. */
+  scanScope?: ScanFolderMetadataScope;
+  /** Folders in an incremental run that still lack `metadata_scanned_at`. */
+  unstampedFolderCount?: number;
   /** Optional stable job id (for scheduler-managed runs). */
   jobId?: string;
   /** Optional cancellation signal (for scheduler-managed runs). */
@@ -164,9 +184,19 @@ export async function runMetadataScanJob(params: {
   const job: RunningMetadataScanJob = { cancelled: false, triggerSource };
   job.powerSaveToken = acquirePowerSave(`metadata-scan:${params.folderPath}`);
   runningMetadataScanJobs.set(jobId, job);
+  let foldersScannedCount = 0;
+  let scanPhases: MetadataScanPhase[] = ["preparing", "scanning", "finalizing"];
   const emitProgress = (event: MetadataScanProgressEvent): void => {
-    emitMetadataScanProgress(event);
-    params.onProgressEvent?.(event);
+    const withStep =
+      event.type === "phase-updated"
+        ? { ...event, phaseStep: metadataScanPhaseStep(scanPhases, event.phase) }
+        : event;
+    const reported =
+      withStep.type === "phase-updated" && params.scanScope === "incremental"
+        ? { ...withStep, foldersScanned: foldersScannedCount }
+        : withStep;
+    emitMetadataScanProgress(reported);
+    params.onProgressEvent?.(reported);
   };
   const abortListener = () => {
     job.cancelled = true;
@@ -212,9 +242,25 @@ export async function runMetadataScanJob(params: {
   } catch {
     // Settings read failure — keep path extraction enabled as default
   }
-  /** User-visible step count in the dock; must match setting, not whether this run has files to geocode. */
-  const metadataUserPhaseCount: 3 | 4 = gpsGeocodingEnabled ? 4 : 3;
-  const gpsGeocodePhasePlanned = metadataUserPhaseCount === 4;
+  const sizeByPath = await readMetadataScanEntrySizes(
+    scanEntries.map((entry) => entry.path),
+    (filePath) => fs.stat(filePath),
+  );
+  const { smallEntries, largeEntries } = partitionMetadataScanEntries(scanEntries, sizeByPath);
+  const oversizedEntries = entriesOverFingerprintCap(scanEntries, sizeByPath);
+  const hashEntries =
+    params.scanScope === "full" || params.scanScope === "incremental"
+      ? oversizedEntries
+      : entriesMissingContentHash(oversizedEntries, contentHashByPaths(oversizedEntries.map((entry) => entry.path)));
+  scanPhases = planMetadataScanPhases({
+    gpsGeocodingEnabled,
+    smallFileCount: smallEntries.length,
+    largeFileCount: largeEntries.length,
+    oversizedHashCount: hashEntries.length,
+  });
+  const metadataUserPhaseCount = scanPhases.length;
+  const gpsGeocodePhasePlanned = gpsGeocodingEnabled;
+  const firstPhase = scanPhases[0] ?? "preparing";
 
   emitProgress({
     type: "job-started",
@@ -225,6 +271,12 @@ export async function runMetadataScanJob(params: {
     total: items.length,
     items,
     metadataUserPhaseCount,
+    gpsGeocodingEnabled,
+    initialPhase: firstPhase,
+    initialPhaseTotal: firstPhase === "large-files" ? largeEntries.length : smallEntries.length,
+    ...(params.scanScope
+      ? { scanScope: params.scanScope, unstampedFolderCount: params.unstampedFolderCount ?? 0 }
+      : {}),
   });
 
   const scanT0 = Date.now();
@@ -234,9 +286,9 @@ export async function runMetadataScanJob(params: {
   emitProgress({
     type: "phase-updated",
     jobId,
-    phase: "preparing",
+    phase: firstPhase,
     processed: 0,
-    total: scanEntries.length,
+    total: firstPhase === "large-files" ? largeEntries.length : smallEntries.length,
   });
 
   const PHASE_THROTTLE = 5;
@@ -253,11 +305,16 @@ export async function runMetadataScanJob(params: {
 
   let preparingProcessed = 0;
   let lastEmittedPreparing = 0;
-  const preparingTotal = scanEntries.length;
-  const totalFoldersToPrepare = entriesByFolder.size;
+  const preparingTotal = smallEntries.length;
   let foldersPreparedCount = 0;
   const pathMoves: Array<{ previousPath: string; newPath: string }> = [];
-  for (const [folderPath, paths] of entriesByFolder.entries()) {
+  const smallPathSet = new Set(smallEntries.map((entry) => entry.path));
+  const smallByFolder = new Map<string, string[]>();
+  for (const [folderPath, paths] of entriesByFolder) {
+    const smallPaths = paths.filter((filePath) => smallPathSet.has(filePath));
+    if (smallPaths.length > 0) smallByFolder.set(folderPath, smallPaths);
+  }
+  for (const [folderPath, paths] of smallByFolder) {
     if (job.cancelled) break;
     await observeFiles(
       paths,
@@ -294,11 +351,12 @@ export async function runMetadataScanJob(params: {
     preparingProcessed += paths.length;
   }
 
-  if (!job.cancelled && foldersPreparedCount === totalFoldersToPrepare) {
+  const smallObserveFinished =
+    !job.cancelled && (smallEntries.length === 0 || foldersPreparedCount === smallByFolder.size);
+  let prepareCompletedFully = smallObserveFinished && largeEntries.length === 0;
+  if (prepareCompletedFully) {
     finalizeObserveFilesTombstonesForScan(entriesByFolder, DEFAULT_LIBRARY_ID);
   }
-
-  const prepareCompletedFully = foldersPreparedCount === totalFoldersToPrepare;
 
   const filesCreated: Array<{ path: string; name: string }> = [];
   const filesUpdated: Array<{ path: string; name: string }> = [];
@@ -325,8 +383,9 @@ export async function runMetadataScanJob(params: {
   const completedFolderScanBatch = new Set<string>();
   const persistedFolderScanPaths = new Set<string>();
   const queueCompletedFolderScan = (folderPath: string): void => {
-    if (persistedFolderScanPaths.has(folderPath)) return;
+    if (persistedFolderScanPaths.has(folderPath) || completedFolderScanBatch.has(folderPath)) return;
     completedFolderScanBatch.add(folderPath);
+    if (entriesByFolder.has(folderPath)) foldersScannedCount += 1;
     if (completedFolderScanBatch.size >= FOLDER_SCAN_TIMESTAMP_BATCH_SIZE) {
       flushCompletedFolderScanBatch();
     }
@@ -363,32 +422,39 @@ export async function runMetadataScanJob(params: {
       }
       flushCompletedFolderScanBatch();
 
-      console.log(`[metadata-scan][${scanTs()}] scanning phase START total=${scanEntries.length}`);
-      emitProgress({
-        type: "phase-updated",
-        jobId,
-        phase: "scanning",
-        processed: 0,
-        total: scanEntries.length,
-      });
+      const runMetadataPass = async (
+        passEntries: Array<{ folderPath: string; path: string; name: string }>,
+        passPhase: "scanning" | "large-files",
+      ): Promise<void> => {
+        console.log(`[metadata-scan][${scanTs()}] ${passPhase} phase START total=${passEntries.length}`);
+        emitProgress({
+          type: "phase-updated",
+          jobId,
+          phase: passPhase,
+          processed: 0,
+          total: passEntries.length,
+        });
+        if (passEntries.length === 0) return;
 
-      const observedByPath = getObservedFileStateByPaths(scanEntries.map((entry) => entry.path));
-      preserveCatalogRowsForRenames({
-        catalogMoves: params.catalogMoves ?? [],
-        rootFolderPath: params.folderPath,
-        diskPaths: params.diskPathsForRename ?? scanEntries.map((entry) => entry.path),
-        observedByPath,
-      });
+        const observedByPath = getObservedFileStateByPaths(passEntries.map((entry) => entry.path));
+        preserveCatalogRowsForRenames({
+          catalogMoves: params.catalogMoves ?? [],
+          rootFolderPath: params.folderPath,
+          diskPaths: params.diskPathsForRename ?? scanEntries.map((entry) => entry.path),
+          observedByPath: getObservedFileStateByPaths(scanEntries.map((entry) => entry.path)),
+        });
 
-      for (const entry of scanEntries) {
-        if (job.cancelled) {
-          cancelled += scanEntries.length - scanningProcessed;
-          break;
-        }
+        let passProcessed = 0;
+        for (const entry of passEntries) {
+          if (job.cancelled) {
+            cancelled += scanEntries.length - scanningProcessed;
+            return;
+          }
+          const passObserved = observedByPath[entry.path];
 
         const upsert = await upsertMediaItemFromFilePath({
           filePath: entry.path,
-          observedState: observedByPath[entry.path],
+          observedState: passObserved,
         });
 
         if (upsert.status === "failed") {
@@ -473,14 +539,54 @@ export async function runMetadataScanJob(params: {
           });
         }
 
-        if (scanningProcessed % PHASE_THROTTLE === 0 || scanningProcessed === scanEntries.length) {
+        passProcessed += 1;
+        if (passProcessed % PHASE_THROTTLE === 0 || passProcessed === passEntries.length) {
           emitProgress({
             type: "phase-updated",
             jobId,
-            phase: "scanning",
-            processed: scanningProcessed,
-            total: scanEntries.length,
+            phase: passPhase,
+            processed: passProcessed,
+            total: passEntries.length,
           });
+        }
+        }
+      };
+
+      if (smallEntries.length > 0 || largeEntries.length === 0) {
+        await runMetadataPass(smallEntries, "scanning");
+      }
+      if (!job.cancelled && largeEntries.length > 0) {
+        const largeByFolder = new Map<string, string[]>();
+        for (const entry of largeEntries) {
+          const current = largeByFolder.get(entry.folderPath);
+          if (current) current.push(entry.path);
+          else largeByFolder.set(entry.folderPath, [entry.path]);
+        }
+        emitProgress({
+          type: "phase-updated",
+          jobId,
+          phase: "large-files",
+          processed: 0,
+          total: largeEntries.length,
+        });
+        for (const [folderPath, paths] of largeByFolder) {
+          if (job.cancelled) break;
+          await observeFiles(
+            paths,
+            folderPath,
+            DEFAULT_LIBRARY_ID,
+            undefined,
+            () => job.cancelled,
+            (previousPath, newPath) => {
+              pathMoves.push({ previousPath, newPath });
+            },
+            true,
+          );
+        }
+        if (!job.cancelled) {
+          finalizeObserveFilesTombstonesForScan(entriesByFolder, DEFAULT_LIBRARY_ID);
+          prepareCompletedFully = true;
+          await runMetadataPass(largeEntries, "large-files");
         }
       }
       if (!job.cancelled) {
@@ -573,6 +679,31 @@ export async function runMetadataScanJob(params: {
         gpsGeocodingEnabled,
         geoDataUpdated,
       });
+    }
+    if (!job.cancelled && hashEntries.length > 0) {
+      emitProgress({
+        type: "phase-updated",
+        jobId,
+        phase: "hashing-large",
+        processed: 0,
+        total: hashEntries.length,
+      });
+      let hashed = 0;
+      for (const entry of hashEntries) {
+        if (job.cancelled) break;
+        await storeUncappedContentHash(entry.path);
+        hashed += 1;
+        emitProgress({
+          type: "phase-updated",
+          jobId,
+          phase: "hashing-large",
+          processed: hashed,
+          total: hashEntries.length,
+        });
+        if (hashed % YIELD_INTERVAL === 0) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        }
+      }
     }
     emitFinalizingProgress(0);
 

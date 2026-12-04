@@ -28,8 +28,8 @@ mass import, and the ratings, face tags, descriptions and search index built up 
 be lost.
 
 This feature gives every file an identity that survives being moved. Each file is recorded with
-its operating-system identifier, size, modification time and — for files up to 128 MiB — a hash of
-its contents. When a scan finds the same file at a different path, the catalog entry follows it and
+its operating-system identifier, size, modification time and a hash of its contents. Files over
+128 MiB get that hash in the last step of a metadata scan, not on the earlier passes. When a scan finds the same file at a different path, the catalog entry follows it and
 keeps everything attached to it. Files with identical contents are grouped so duplicates can be
 reviewed. Files that genuinely disappeared are marked rather than erased, so a file that shows up
 again in another folder still recovers its history.
@@ -81,7 +81,7 @@ without reading a single file's contents.
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
 | F-02-02.1 | Move and rename tracking | A file that changed path keeps its catalog entry, ratings, faces, descriptions and search index | shipped |
-| F-02-02.2 | Content fingerprinting | Files up to 128 MiB get a content hash, used for move confirmation and duplicate detection | shipped |
+| F-02-02.2 | Content fingerprinting | Every cataloged file gets a content hash. Files over 128 MiB are hashed in the last scan step. Move confirmation still skips those files | shipped |
 | F-02-02.3 | Duplicate grouping | Files with identical contents are grouped, feeding the duplicate review | shipped |
 | F-02-02.4 | Missing-file marking and restore | Deleted files stop appearing; a returning file recovers its history | shipped |
 | F-02-02.5 | Permanent removal | Entries deleted for over 30 days, or explicitly chosen, are erased with everything attached | shipped |
@@ -171,7 +171,7 @@ without reading a single file's contents.
 |---|---|
 | Never scanned | Every file counted as new; scan status reports the folder as not scanned |
 | No differences | All four change columns at zero |
-| Changes present | Non-zero counts, and the folder scan card offering **Only changed files** |
+| Changes present | Non-zero counts, and the folder scan card offering **Catch up** |
 | Large tree | The quick scan takes visible time; content-hash matching makes it slower still |
 
 **UX notes**
@@ -189,7 +189,7 @@ without reading a single file's contents.
 | BR-2 | When a file is recognised at a new path, the catalog entry's path and filename are updated in place rather than a new entry being created. | Everything attached to the entry — ratings, faces, descriptions, album membership — must follow the file. | `apps/desktop-media/electron/db/file-identity.ts`, `apps/desktop-media/electron/db/media-item-sources.ts` |
 | BR-3 | A removed file can be matched to a newly seen file by size and modification time only within 24 hours of the removal being recorded. | Beyond that window the coincidence rate is too high to trust. | `apps/desktop-media/electron/db/file-identity.ts` |
 | BR-4 | When several removed files share the same size and modification time, the match is only made if a content hash confirms which one it is. Otherwise the file is treated as new. | Attaching the wrong history to a photo is worse than losing it. | `apps/desktop-media/electron/db/file-identity.ts` |
-| BR-5 | Content hashes are computed only for files up to 128 MiB. | Hashing very large videos on every scan would dominate the scan's cost. | `apps/desktop-media/electron/db/file-identity.ts` |
+| BR-5 | The early scan passes hash only files up to 128 MiB. A later step hashes anything larger, and only when that file is in the job and still needs a hash — or on a full re-read. | Hashing very large videos in the first pass would hold up every photo behind them. | `apps/desktop-media/electron/db/file-identity.ts`, `apps/desktop-media/electron/ipc/metadata-scan-handlers.ts` |
 | BR-6 | Two or more files sharing a content hash form a duplicate group; when only one file with that hash remains, the group is dissolved. | Duplicate review must reflect the current state of the disk, not a historical one. | `apps/desktop-media/electron/db/file-identity.ts` |
 | BR-7 | A file present in the catalog but absent from its folder on disk is marked deleted, not erased. | Moves across folders are observed at different times during a scan; erasing immediately would destroy history mid-scan. | `apps/desktop-media/electron/db/media-item-reconciliation.ts` |
 | BR-8 | Removal is evaluated per folder against that folder's direct contents only, never against a whole subtree. | A scan of one folder must not conclude that files in sibling folders are gone. | `apps/desktop-media/electron/db/file-identity.ts`, `apps/desktop-media/electron/db/media-item-reconciliation.ts` |
@@ -256,8 +256,9 @@ dissolution, content-hash move matching and the grace-period purge all lack auto
   filesystem, so a move made after a scan is invisible until the next one.
 - **Limitation:** a file moved across disks and rescanned more than 24 hours later loses its
   history, and its AI pipelines have to run again.
-- **Limitation:** files over 128 MiB get no fingerprint, so large videos cannot be hash-matched as
-  moves and never appear in duplicate groups.
+- **Limitation:** move matching still skips files over 128 MiB, and the separate duplicate-files
+  scan does not hash them, so a large video can have a catalog fingerprint and still be left out of
+  those two checks.
 - **Limitation:** the default move matching can pair the wrong files when a name and byte size
   coincide. The safer mode exists but is hidden behind advanced settings.
 - **Limitation:** a move is only recognised within the same library. Moving files between two

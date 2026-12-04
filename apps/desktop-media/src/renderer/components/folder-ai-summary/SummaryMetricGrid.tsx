@@ -4,6 +4,10 @@ import { cn } from "../../lib/cn";
 export interface SummaryMetricGridItem {
   label: ReactNode;
   value: ReactNode;
+  /** Second label row, such as "Folders" under a file label. */
+  subLabel?: ReactNode;
+  /** Number on that second row. The value column stays numbers only. */
+  subValue?: ReactNode;
   labelClassName?: string;
   valueClassName?: string;
 }
@@ -24,7 +28,7 @@ export function SummaryMetricGrid({
   return (
     <div
       className={cn(
-        "inline-grid max-w-full items-baseline gap-x-3 gap-y-0.5 text-sm text-muted-foreground",
+        "inline-grid max-w-full items-start gap-x-3 gap-y-0.5 text-sm text-muted-foreground",
         fitContent ? "w-max grid-cols-[max-content_max-content]" : "grid-cols-[max-content_auto]",
         className,
       )}
@@ -41,6 +45,14 @@ export function SummaryMetricGrid({
             {item.label}
           </span>
           <span className={cn("whitespace-nowrap text-right tabular-nums", item.valueClassName)}>{item.value}</span>
+          {item.subLabel != null || item.subValue != null ? (
+            <>
+              <span className="text-xs text-muted-foreground">{item.subLabel}</span>
+              <span className={cn("whitespace-nowrap text-right text-xs tabular-nums", item.valueClassName)}>
+                {item.subValue}
+              </span>
+            </>
+          ) : null}
         </div>
       ))}
     </div>
