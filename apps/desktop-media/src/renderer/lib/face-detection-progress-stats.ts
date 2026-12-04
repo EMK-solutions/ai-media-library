@@ -1,4 +1,4 @@
-import { formatCount, formatCountRatio } from "./progress-stats-format";
+import { formatCount, formatCountRatio, joinProgressClauses } from "./progress-stats-format";
 
 export interface FaceDetectionStatGroup {
   processed: number;
@@ -18,7 +18,6 @@ export interface FaceDetectionFollowUpProgress {
   total: number;
 }
 
-/** Image and video groups for the face-detection dock line. A total of 0 omits that group. */
 export function faceDetectionStatGroups(details: unknown): FaceDetectionStatGroups {
   return {
     images: statGroup(details, "imageProcessed", "imageTotal", "imagesWithFaces"),
@@ -31,24 +30,34 @@ export function formatFaceDetectionStatsText(
   processed: number,
   total: number | null,
 ): string {
+  if (isCountingDetails(details) || ((total == null || total <= 0) && !hasFaceGroup(details))) {
+    const label = stringDetail(details, "countingLabel") ?? "Counting images and videos";
+    if (total != null && total > 0 && label === "Counting images and videos") {
+      return `${label}. Folders: ${formatCountRatio(processed, total)}`;
+    }
+    if (total != null && total > 0) return `${label} ${formatCountRatio(processed, total)}`;
+    return label;
+  }
   const groups = faceDetectionStatGroups(details);
   if (!groups.images && !groups.videos) {
     const fallback =
       total != null ? formatCountRatio(processed, total) : `${formatCount(processed)} / ?`;
     return `Processed: ${fallback} images`;
   }
-  const parts = ["Processed:"];
-  if (groups.images) parts.push(formatFaceDetectionGroupText(groups.images));
-  if (groups.images && groups.videos) parts.push("|");
-  if (groups.videos) parts.push(formatFaceDetectionGroupText(groups.videos));
-  return parts.join(" ");
+  const clause = joinProgressClauses([
+    groups.images ? formatFaceDetectionGroupText(groups.images) : "",
+    groups.videos ? formatFaceDetectionGroupText(groups.videos) : "",
+  ]);
+  return `Processed: ${clause}`;
 }
 
 export function formatFaceDetectionGroupText(group: FaceDetectionStatGroup): string {
-  return `${formatCountRatio(group.processed, group.total)}, with faces: ${formatCount(group.withFaces)}`;
+  return joinProgressClauses([
+    formatCountRatio(group.processed, group.total),
+    `with faces: ${formatCount(group.withFaces)}`,
+  ]);
 }
 
-/** Percent of sampled video frames already finished, or null when this file has no frame total. */
 export function currentFileFramePercent(details: unknown): number | null {
   const total = numberDetail(details, "currentFileFrameTotal");
   if (total <= 0) return null;
@@ -61,7 +70,6 @@ export function currentFileLineText(fileName: string, details: unknown): string 
   return percent == null ? fileName : `${fileName} (${percent}%)`;
 }
 
-/** Percent reported for the file in progress, such as whisper-cli audio progress. */
 export function currentFileProgressPercent(details: unknown): number | null {
   if (typeof details !== "object" || details === null) return null;
   const value = (details as Record<string, unknown>).currentFileProgressPercent;
@@ -69,7 +77,6 @@ export function currentFileProgressPercent(details: unknown): number | null {
   return Math.min(100, Math.max(0, Math.round(value)));
 }
 
-/** Second-bar progress after the file loop. A missing title or a zero total hides the bar. */
 export function faceDetectionFollowUpProgress(details: unknown): FaceDetectionFollowUpProgress | null {
   const title = stringDetail(details, "followUpTitle");
   const total = numberDetail(details, "followUpTotal");
@@ -81,6 +88,15 @@ export function faceDetectionFollowUpProgress(details: unknown): FaceDetectionFo
     total,
     percent: Math.round((processed / total) * 100),
   };
+}
+
+function isCountingDetails(details: unknown): boolean {
+  return typeof details === "object" && details !== null && (details as Record<string, unknown>).countingFiles === true;
+}
+
+function hasFaceGroup(details: unknown): boolean {
+  const groups = faceDetectionStatGroups(details);
+  return groups.images != null || groups.videos != null;
 }
 
 function statGroup(

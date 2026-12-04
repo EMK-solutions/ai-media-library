@@ -11,6 +11,7 @@ import {
   type FolderAiSummaryReport,
   type FolderAiWronglyRotatedImagesPageRequest,
   type FolderAiWronglyRotatedImagesPageResult,
+  type FolderSummaryCardId,
   type FolderTreeQuickScanBreakdown,
   type FolderTreeQuickScanResult,
   type FolderTreeScanSummary,
@@ -227,7 +228,7 @@ export function registerFolderAiSummaryHandlers(): void {
 
   ipcMain.handle(
     IPC_CHANNELS.getFolderAiCoverage,
-    async (_event, folderPath: string, recursive: boolean) => {
+    async (_event, folderPath: string, recursive: boolean, sections: unknown) => {
       const normalized = folderPath?.trim() ?? "";
       const coverageOptions = await readFaceCoverageQueryOptions();
       return getFolderAiCoverage({
@@ -236,6 +237,7 @@ export function registerFolderAiSummaryHandlers(): void {
         minRotationConfidenceThreshold: coverageOptions.minRotationConfidenceThreshold,
         includeVideosInFaceCoverage: coverageOptions.includeVideosInFaceCoverage,
         includeSpeechLanguages: true,
+        sections: parseFolderSummarySections(sections),
       });
     },
   );
@@ -399,4 +401,15 @@ function buildFolderWhere(
       `AND instr(substr(${sourcePathField}, length(?) + 1), ?) = 0`,
     whereArgs: [escapedPrefix, folderPrefix, sep],
   };
+}
+
+const FOLDER_SUMMARY_CARDS = ["photo", "face", "semantic", "rotation", "speech", "geo"] as const;
+
+function parseFolderSummarySections(value: unknown): FolderSummaryCardId[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const sections = value.filter(
+    (item): item is FolderSummaryCardId =>
+      typeof item === "string" && (FOLDER_SUMMARY_CARDS as readonly string[]).includes(item),
+  );
+  return sections.length > 0 ? sections : undefined;
 }

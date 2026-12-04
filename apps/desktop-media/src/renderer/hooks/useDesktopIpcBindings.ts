@@ -311,6 +311,10 @@ export function useDesktopSettingsPersistence(): void {
             prev.folderScanningSettings.markFolderScanOutdatedAfterDays ||
           state.folderScanningSettings.quickScanMovedFileMatchMode !==
             prev.folderScanningSettings.quickScanMovedFileMatchMode ||
+          state.folderScanningSettings.faceSummaryCardToneMode !==
+            prev.folderScanningSettings.faceSummaryCardToneMode ||
+          JSON.stringify(state.folderScanningSettings.summaryCardDetailLevelByCard) !==
+            JSON.stringify(prev.folderScanningSettings.summaryCardDetailLevelByCard) ||
           state.smartAlbumSettings.defaultStarRating !==
             prev.smartAlbumSettings.defaultStarRating ||
           state.smartAlbumSettings.defaultStarRatingOperator !==

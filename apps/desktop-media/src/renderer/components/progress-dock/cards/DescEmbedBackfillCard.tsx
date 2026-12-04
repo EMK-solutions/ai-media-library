@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { UI_TEXT } from "../../../lib/ui-text";
-import { formatCount, formatCountRatio } from "../../../lib/progress-stats-format";
+import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DescEmbedBackfillState } from "../types";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { useProgressEta } from "./use-progress-eta";
@@ -31,11 +31,11 @@ export function DescEmbedBackfillCard({
   const statsText = `Processed: ${formatCountRatio(
     descEmbedBackfill.processed,
     descEmbedBackfill.total,
-  )} | Embedded: ${formatCount(descEmbedBackfill.indexed)}${
-    descEmbedBackfill.skipped > 0 ? ` | Skipped: ${formatCount(descEmbedBackfill.skipped)}` : ""
-  }${descEmbedBackfill.failed > 0 ? ` | Failed: ${formatCount(descEmbedBackfill.failed)}` : ""}${
-    descEmbedBackfill.status === "completed" ? " | Done" : ""
-  }${descEmbedBackfill.status === "cancelled" ? " | Cancelled" : ""}`;
+  )}${progressClauseSeparator}Embedded: ${formatCount(descEmbedBackfill.indexed)}${
+    descEmbedBackfill.skipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(descEmbedBackfill.skipped)}` : ""
+  }${descEmbedBackfill.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(descEmbedBackfill.failed)}` : ""}${
+    descEmbedBackfill.status === "completed" ? `${progressClauseSeparator}Done` : ""
+  }${descEmbedBackfill.status === "cancelled" ? `${progressClauseSeparator}Cancelled` : ""}`;
   const rightText = descEmbedTimeLeftText
     ? `${UI_TEXT.analysisTimeLeftLabel}: ${descEmbedTimeLeftText}`
     : null;

@@ -1,5 +1,6 @@
 import { useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { refreshFolderAiRollups } from "./ipc-binding-helpers";
+import { applyDirectFolderChildren } from "../lib/apply-direct-folder-children";
 import { isPathWithinParent } from "../lib/is-path-within-parent";
 import type { DesktopStore } from "../stores/desktop-store";
 import type { MainPaneViewMode } from "../types/app-types";
@@ -88,44 +89,9 @@ export function useFolderTreeHandlers(opts: {
           latestChildren.map((child) => child.path),
         )
         .catch(() => undefined);
-      const latestChildPaths = new Set(latestChildren.map((child) => child.path));
 
       store.setState((s) => {
-        const previousChildren = s.childrenByPath[folderPath] ?? [];
-        const removedChildRoots = previousChildren
-          .filter((child) => !latestChildPaths.has(child.path))
-          .map((child) => child.path);
-
-        s.childrenByPath[folderPath] = latestChildren;
-
-        if (removedChildRoots.length > 0) {
-          const belongsToRemovedSubtree = (targetPath: string): boolean =>
-            removedChildRoots.some((removedPath) => isPathWithinParent(targetPath, removedPath));
-
-          s.expandedFolders = new Set(
-            Array.from(s.expandedFolders).filter((expandedPath) => !belongsToRemovedSubtree(expandedPath)),
-          );
-
-          for (const childFolderPath of Object.keys(s.childrenByPath)) {
-            if (belongsToRemovedSubtree(childFolderPath)) {
-              delete s.childrenByPath[childFolderPath];
-            }
-          }
-          for (const analysisPath of Object.keys(s.folderAnalysisByPath)) {
-            if (belongsToRemovedSubtree(analysisPath)) {
-              delete s.folderAnalysisByPath[analysisPath];
-            }
-          }
-
-          if (s.selectedFolder && belongsToRemovedSubtree(s.selectedFolder)) {
-            s.selectedFolder = null;
-            s.mediaItems = [];
-            s.mediaMetadataByItemId = {};
-            s.isFolderLoading = false;
-          }
-        }
-
-        s.expandedFolders.add(folderPath);
+        applyDirectFolderChildren(s, folderPath, latestChildren, { expand: true });
       });
       // Chevron-only expand does not run folder selection / media stream; still fetch AI rollups
       // for newly visible child rows (otherwise sidebar icons stay on the loading spinner).
@@ -151,6 +117,24 @@ export function useFolderTreeHandlers(opts: {
         s.semanticPanelOpen = false;
       });
       try {
+        if (store.getState().expandedFolders.has(folderPath)) {
+          void window.desktopApi
+            .readFolderChildren(folderPath)
+            .then((latestChildren) => {
+              if (store.getState().selectedFolder !== folderPath) return;
+              void window.desktopApi
+                .pruneFolderAnalysisForMissingChildren(
+                  folderPath,
+                  latestChildren.map((child) => child.path),
+                )
+                .catch(() => undefined);
+              store.setState((s) => {
+                applyDirectFolderChildren(s, folderPath, latestChildren);
+              });
+              void refreshFolderAiRollups(store);
+            })
+            .catch(() => undefined);
+        }
         const { requestId } = await window.desktopApi.startFolderMediaStream({
           folderPath,
           suppressAutoMetadataScan: options.suppressAutoMetadataScan,

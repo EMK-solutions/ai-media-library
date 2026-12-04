@@ -3,21 +3,23 @@ import type { ReactElement, ReactNode } from "react";
 import type { BundleView, JobView } from "../../../shared/pipeline-types";
 import { cn } from "../../lib/cn";
 import { currentFileLineText, faceDetectionFollowUpProgress } from "../../lib/face-detection-progress-stats";
+import { faceDetectionMediaBars } from "../../lib/face-detection-media-bars";
 import { markDuplicateScanJobCancelRequested } from "../../lib/duplicate-files-cancelled-scan-jobs";
+import { buildPipelineTimingLines, modelLoadingCopy } from "../../lib/pipeline-progress-copy";
 import {
-  buildPipelineQueueRightText,
   buildPipelineQueueStatsText,
   bundleTerminalStatusLabel,
   currentFileNameForJob,
   failureMessageForBundle,
 } from "../../lib/pipeline-queue-progress-stats";
+import { readSpeechMediaProgress } from "../../lib/pipeline-time-estimate";
 import { formatCountRatio } from "../../lib/progress-stats-format";
 import { queueCardPrimaryPercent } from "../../lib/running-queue-progress-percent";
-import { UI_TEXT } from "../../lib/ui-text";
 import { FaceDetectionProgressStats } from "./FaceDetectionProgressStats";
+import { ProgressClauseText } from "./ProgressClauseText";
 import { ProgressCardBody } from "./cards/ProgressCardBody";
 import { ProgressDockCloseButton } from "./ProgressDockCloseButton";
-import { useProgressEta } from "./cards/use-progress-eta";
+import { useProgressEta, useRunningElapsed } from "./cards/use-progress-eta";
 
 interface PipelineBundleCardProps {
   bundle: BundleView;
@@ -30,13 +32,29 @@ export function PipelineBundleCard({ bundle, variant, onDismissRecent }: Pipelin
   const progressJob = progressJobForBundle(bundle, variant, activeJob);
   const followUp =
     variant === "running" && activeJob ? faceDetectionFollowUpProgress(activeJob.progress.details) : null;
+  const modelLoad = variant === "running" && activeJob ? modelLoadingCopy(activeJob) : null;
+  const faceMediaBars =
+    variant === "running" && activeJob && !followUp && !modelLoad
+      ? faceDetectionMediaBars(activeJob.progress.details)
+      : null;
+  const speechMedia =
+    activeJob?.pipelineId === "video-speech-to-text"
+      ? readSpeechMediaProgress(activeJob.progress.details)
+      : null;
+  const jobRunning = variant === "running" && activeJob?.state === "running";
   const etaText = useProgressEta({
-    running: variant === "running" && activeJob?.state === "running",
+    running: jobRunning,
     jobId: activeJob?.jobId ?? null,
     processed: followUp ? followUp.processed : (activeJob?.progress.processed ?? 0),
     total: followUp ? followUp.total : (activeJob?.progress.total ?? 0),
     phase: followUp ? followUp.title : (activeJob?.progress.phase ?? null),
+    mediaProcessedSec: speechMedia?.processedMediaSec ?? null,
+    mediaTotalSec: speechMedia?.totalMediaSec ?? null,
+    mediaCurrentSec: speechMedia?.currentFileDurationSec ?? null,
+    mediaCurrentPercent: speechMedia?.currentFileProgressPercent ?? null,
+    mediaRateStartedAtMs: speechMedia?.speechRateStartedAt ?? null,
   });
+  const runningText = useRunningElapsed(jobRunning ? activeJob?.startedAt ?? null : null);
   const isDuplicateScan = bundle.jobs.some((job) => job.pipelineId === "folder-duplicate-scan");
   const completedCount = bundle.jobs.filter(
     (job) => job.state === "succeeded" || job.state === "failed" || job.state === "skipped",
@@ -68,30 +86,45 @@ export function PipelineBundleCard({ bundle, variant, onDismissRecent }: Pipelin
       title={title}
       action={action}
       progressPercent={
-        progressJob
-          ? queueCardPrimaryPercent({
-              variant,
-              bundleState: bundle.state,
-              jobState: progressJob.state,
-              processed: progressJob.progress.processed,
-              total: progressJob.progress.total,
-            })
-          : 0
+        faceMediaBars
+          ? faceMediaBars.imagePercent
+          : progressJob
+            ? queueCardPrimaryPercent({
+                variant,
+                bundleState: bundle.state,
+                jobState: progressJob.state,
+                processed: progressJob.progress.processed,
+                total: progressJob.progress.total,
+              })
+            : 0
       }
       ariaLabel={`${bundle.displayName} progress`}
-      statsText={statsTextForBundle(bundle, variant, progressJob)}
-      rightText={rightTextForBundle(variant, activeJob, etaText)}
-      showProgress={variant !== "queued"}
-      secondaryBarPercent={followUp ? followUp.percent : null}
-      secondaryBarLabel={
-        followUp ? `${followUp.title} ${formatCountRatio(followUp.processed, followUp.total)}` : null
+      primaryBarLabel={modelLoad ? null : faceMediaBars?.imageLabel}
+      statsText={
+        modelLoad ? (
+          <ModelLoadingLines title={modelLoad.title} hint={modelLoad.hint} />
+        ) : faceMediaBars ? null : (
+          statsTextForBundle(bundle, variant, progressJob)
+        )
       }
-      secondaryBarAriaLabel={followUp?.title}
+      rightText={modelLoad ? null : rightTextForBundle(variant, activeJob, etaText, runningText)}
+      showProgress={variant !== "queued"}
+      secondaryBarPercent={followUp ? followUp.percent : faceMediaBars ? faceMediaBars.videoPercent : null}
+      secondaryBarLabel={
+        followUp
+          ? `${followUp.title} ${formatCountRatio(followUp.processed, followUp.total)}`
+          : faceMediaBars
+            ? faceMediaBars.videoLabel
+            : null
+      }
+      secondaryBarAriaLabel={followUp?.title ?? (faceMediaBars ? "Videos" : undefined)}
       footer={
-        <>
-          {variant === "running" && activeJob ? <CurrentFileLine job={activeJob} /> : null}
-          {bundle.jobs.length > 1 ? <BundleBreadcrumb jobs={bundle.jobs} /> : null}
-        </>
+        modelLoad ? null : (
+          <>
+            {variant === "running" && activeJob ? <CurrentFileLine job={activeJob} /> : null}
+            {bundle.jobs.length > 1 ? <BundleBreadcrumb jobs={bundle.jobs} /> : null}
+          </>
+        )
       }
     />
   );
@@ -154,26 +187,32 @@ function JobStats({ job }: { job: JobView }): ReactElement | string {
   if (job.pipelineId === "face-detection") {
     return <FaceDetectionProgressStats job={job} />;
   }
-  return buildPipelineQueueStatsText(job);
+  return <ProgressClauseText text={buildPipelineQueueStatsText(job)} />;
+}
+
+function ModelLoadingLines({ title, hint }: { title: string; hint: string | null }): ReactElement {
+  return (
+    <span className="grid min-w-0 grid-cols-[14px_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5">
+      <Loader2 size={14} className="shrink-0 animate-spin" aria-hidden="true" />
+      <span>{title}</span>
+      {hint ? <span className="col-start-2">{hint}</span> : null}
+    </span>
+  );
 }
 
 function rightTextForBundle(
   variant: PipelineBundleCardProps["variant"],
   activeJob: JobView | undefined,
   etaText: string | null,
+  runningText: string | null,
 ): ReactElement | null {
   if (variant !== "running" || !activeJob) return null;
-  const warmup = buildPipelineQueueRightText(activeJob);
-  if (warmup) return <WarmupHint text={warmup} />;
-  if (!etaText) return null;
-  return <span>{`${UI_TEXT.analysisTimeLeftLabel}: ${etaText}`}</span>;
-}
-
-function WarmupHint({ text }: { text: string }): ReactElement {
+  const lines = buildPipelineTimingLines({ runningText, timeLeftText: etaText });
+  if (!lines.runningLine && !lines.timeLeftLine) return null;
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-      <span>{text}</span>
+    <span className="flex flex-col items-end text-right leading-snug">
+      {lines.runningLine ? <span>{lines.runningLine}</span> : null}
+      {lines.timeLeftLine ? <span>{lines.timeLeftLine}</span> : null}
     </span>
   );
 }

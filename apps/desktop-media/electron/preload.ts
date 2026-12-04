@@ -162,8 +162,8 @@ const api: DesktopApi = {
     ipcRenderer.invoke(IPC_CHANNELS.applyWrongRotationToMediaItem, request),
   dismissWrongRotationSuggestion: (request) =>
     ipcRenderer.invoke(IPC_CHANNELS.dismissWrongRotationSuggestion, request),
-  getFolderAiCoverage: (folderPath, recursive) =>
-    ipcRenderer.invoke(IPC_CHANNELS.getFolderAiCoverage, folderPath, recursive),
+  getFolderAiCoverage: (folderPath, recursive, sections) =>
+    ipcRenderer.invoke(IPC_CHANNELS.getFolderAiCoverage, folderPath, recursive, sections),
   getFolderAiRollupsBatch: (folderPaths) =>
     ipcRenderer.invoke(IPC_CHANNELS.getFolderAiRollupsBatch, folderPaths),
   detectFolderImageRotation: (request) =>

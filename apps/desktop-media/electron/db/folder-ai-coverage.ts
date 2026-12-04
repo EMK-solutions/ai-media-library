@@ -4,6 +4,7 @@ import type {
   FolderAiPipelineCounts,
   FolderAiPipelineLabel,
   FolderAiSidebarRollup,
+  FolderSummaryCardId,
   SpeechDetectedLanguageCount,
 } from "../../src/shared/ipc";
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "../../src/shared/ipc";
@@ -75,6 +76,83 @@ function toPipelineCounts(
 }
 
 /**
+ * Same face-presence counts used for images: files with a detected face, a tagged face,
+ * or an untagged face that has a stored person suggestion.
+ */
+function queryFacePresenceCounts(
+  db: ReturnType<typeof getDesktopDatabase>,
+  mediaPredicate: string,
+  scope: {
+    libraryId: string;
+    likePattern: string;
+    depthClause: string;
+    folderPrefix: string;
+    sep: string;
+    recursive: boolean;
+  },
+): Pick<
+  FolderAiPipelineCounts,
+  "imagesWithFacesCount" | "imagesWithTaggedFacesCount" | "imagesWithSuggestedFacesCount"
+> {
+  const depthArgs = scope.recursive ? [] : [scope.folderPrefix, scope.sep];
+  const presenceSql = `
+    SELECT
+      SUM(CASE WHEN fi.has_faces = 1 THEN 1 ELSE 0 END) AS with_faces,
+      SUM(CASE WHEN fi.has_tagged_faces = 1 THEN 1 ELSE 0 END) AS with_tagged
+    FROM media_items mi
+    LEFT JOIN (
+      SELECT
+        media_item_id,
+        1 AS has_faces,
+        MAX(CASE WHEN tag_id IS NOT NULL THEN 1 ELSE 0 END) AS has_tagged_faces
+      FROM media_face_instances
+      WHERE library_id = ?
+      GROUP BY media_item_id
+    ) fi
+      ON fi.media_item_id = mi.id
+    WHERE mi.library_id = ?
+      AND mi.deleted_at IS NULL
+      AND ${mediaPredicate}
+      AND mi.source_path LIKE ? ESCAPE '~'
+      ${scope.depthClause}
+  `;
+  const presenceRow = db.prepare(presenceSql).get(
+    scope.libraryId,
+    scope.libraryId,
+    scope.likePattern,
+    ...depthArgs,
+  ) as { with_faces: number | null; with_tagged: number | null };
+  const suggestionSql = `
+    SELECT COUNT(DISTINCT mi.id) AS with_suggested
+    FROM media_items mi
+    INNER JOIN media_item_person_suggestions ps
+      ON ps.media_item_id = mi.id
+     AND ps.library_id = mi.library_id
+    INNER JOIN media_face_instances fi
+      ON fi.id = ps.exemplar_face_instance_id
+     AND fi.library_id = ps.library_id
+     AND fi.media_item_id = ps.media_item_id
+     AND fi.tag_id IS NULL
+    WHERE mi.library_id = ?
+      AND mi.deleted_at IS NULL
+      AND ps.exemplar_face_instance_id IS NOT NULL
+      AND ${mediaPredicate}
+      AND mi.source_path LIKE ? ESCAPE '~'
+      ${scope.depthClause}
+  `;
+  const suggestionRow = db.prepare(suggestionSql).get(
+    scope.libraryId,
+    scope.likePattern,
+    ...depthArgs,
+  ) as { with_suggested: number | null };
+  return {
+    imagesWithFacesCount: Number(presenceRow?.with_faces ?? 0),
+    imagesWithTaggedFacesCount: Number(presenceRow?.with_tagged ?? 0),
+    imagesWithSuggestedFacesCount: Number(suggestionRow?.with_suggested ?? 0),
+  };
+}
+
+/**
  * Aggregates AI pipeline completion for image media_items under a folder.
  * Non-recursive: only files whose dirname equals folderPath (direct images only).
  */
@@ -87,6 +165,8 @@ export function getFolderAiCoverage(params: {
   includeVideosInFaceCoverage?: boolean;
   /** Dashboard speech card only. The face tab must not wait on this extra video scan. */
   includeSpeechLanguages?: boolean;
+  /** When set, skip queries that do not feed these dashboard cards. */
+  sections?: FolderSummaryCardId[];
 }): FolderAiCoverageReport {
   const libraryId = params.libraryId ?? DEFAULT_LIBRARY_ID;
   const modelVersion = params.semanticModelVersion ?? MULTIMODAL_EMBED_MODEL;
@@ -97,6 +177,31 @@ export function getFolderAiCoverage(params: {
   const folderPath = params.folderPath?.trim();
   if (!folderPath) {
     return emptyReport("", params.recursive);
+  }
+
+  const sections = params.sections;
+  const wants = (section: FolderSummaryCardId): boolean =>
+    sections == null || sections.length === 0 || sections.includes(section);
+  const wantsImageAggregate =
+    wants("photo") || wants("face") || wants("semantic") || wants("rotation");
+
+  if (!wantsImageAggregate) {
+    const report = emptyReport(folderPath, params.recursive);
+    if (wants("speech")) {
+      report.speech = getFolderSpeechCoverage({
+        folderPath,
+        recursive: params.recursive,
+        libraryId,
+      });
+    }
+    if (wants("geo")) {
+      report.geo = getFolderGeoCoverage({
+        folderPath,
+        recursive: params.recursive,
+        libraryId,
+      });
+    }
+    return report;
   }
 
   const sep = separatorForFolderPath(folderPath);
@@ -205,6 +310,8 @@ export function getFolderAiCoverage(params: {
   const semanticFailed = Number(row?.semantic_failed ?? 0);
   const faceImagesWithFaces = Number(row?.face_images_with_faces ?? 0);
   const faceImagesWithTaggedFaces = Number(row?.face_images_with_tagged_faces ?? 0);
+  let faceImagesWithSuggestedFaces = 0;
+  if (wants("face")) {
   const suggestionSql = `
     SELECT COUNT(DISTINCT mi.id) AS images_with_suggested_faces
     FROM media_items mi
@@ -228,9 +335,10 @@ export function getFolderAiCoverage(params: {
   const suggestionRow = db.prepare(suggestionSql).get(...suggestionArgs) as {
     images_with_suggested_faces: number | null;
   };
-  const faceImagesWithSuggestedFaces = Number(suggestionRow?.images_with_suggested_faces ?? 0);
+  faceImagesWithSuggestedFaces = Number(suggestionRow?.images_with_suggested_faces ?? 0);
+  }
 
-  const videosInScope = params.includeVideosInFaceCoverage === true;
+  const videosInScope = wants("face") && params.includeVideosInFaceCoverage === true;
   let videoFaceDone = 0;
   let videoFaceFailed = 0;
   let videoFaceTotal = 0;
@@ -261,6 +369,16 @@ export function getFolderAiCoverage(params: {
     videoFaceDone = Number(videoRow?.face_done ?? 0);
     videoFaceFailed = Number(videoRow?.face_failed ?? 0);
   }
+  const videoFaceExtras = videosInScope
+    ? queryFacePresenceCounts(db, buildVideoFilePredicate(), {
+        libraryId,
+        likePattern,
+        depthClause,
+        folderPrefix,
+        sep,
+        recursive: params.recursive,
+      })
+    : undefined;
 
   const speechScope: SpeechCoverageScope = {
     libraryId,
@@ -271,8 +389,12 @@ export function getFolderAiCoverage(params: {
     sep,
     recursive: params.recursive,
   };
-  const speechBase = querySpeechCoverage(db, speechScope);
-  const speech = params.includeSpeechLanguages ? attachSpeechLanguages(db, speechScope, speechBase) : speechBase;
+  const speechBase = wants("speech") ? querySpeechCoverage(db, speechScope) : null;
+  const speech = speechBase == null
+    ? emptySpeechCounts()
+    : params.includeSpeechLanguages
+      ? attachSpeechLanguages(db, speechScope, speechBase)
+      : speechBase;
 
   const faceImageExtras = {
     imagesWithFacesCount: faceImagesWithFaces,
@@ -281,7 +403,7 @@ export function getFolderAiCoverage(params: {
   };
   const faceImages = toPipelineCounts(faceDone, faceFailed, total, undefined, faceImageExtras);
   const faceVideos = videosInScope
-    ? toPipelineCounts(videoFaceDone, videoFaceFailed, videoFaceTotal)
+    ? toPipelineCounts(videoFaceDone, videoFaceFailed, videoFaceTotal, undefined, videoFaceExtras)
     : toPipelineCounts(0, 0, 0);
 
   return {
@@ -298,11 +420,13 @@ export function getFolderAiCoverage(params: {
     semantic: toPipelineCounts(semanticDone, semanticFailed, total),
     rotation: toPipelineCounts(rotationDone, rotationFailed, total, rotationWrong),
     speech,
-    geo: getFolderGeoCoverage({
-      folderPath,
-      recursive: params.recursive,
-      libraryId,
-    }),
+    geo: wants("geo")
+      ? getFolderGeoCoverage({
+          folderPath,
+          recursive: params.recursive,
+          libraryId,
+        })
+      : emptyReport(folderPath, params.recursive).geo,
   };
 }
 

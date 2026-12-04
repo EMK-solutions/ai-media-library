@@ -1,18 +1,29 @@
 import { useCallback, useState } from "react";
 import { enqueueFolderAiPipeline } from "../lib/enqueue-folder-ai-pipeline";
+import {
+  faceDetectionRunScopeFromMenu,
+  type FaceDetectionMediaScope,
+  type FaceDetectionRunScope,
+} from "../lib/face-detection-run-scope";
 import { useDesktopStoreApi } from "../stores/desktop-store";
 import type { SummaryPipelineKind } from "../types/folder-ai-summary-types";
 
 interface UseFolderAiSummaryPipelineActionsParams {
   folderPath: string;
   onRunSemanticPipeline?: (folderPath: string, recursive: boolean, overrideExisting: boolean) => Promise<void> | void;
-  onRunFacePipeline?: (folderPath: string, recursive: boolean, overrideExisting: boolean) => Promise<void> | void;
+  onRunFacePipeline?: (
+    folderPath: string,
+    recursive: boolean,
+    overrideExisting: boolean,
+    scope?: FaceDetectionRunScope,
+  ) => Promise<void> | void;
   onRunPhotoPipeline?: (folderPath: string, recursive: boolean, overrideExisting: boolean) => Promise<void> | void;
 }
 
 interface UseFolderAiSummaryPipelineActionsResult {
   actionPendingPipeline: SummaryPipelineKind | null;
   runPipelineForFolderWithSubfolders: (pipeline: SummaryPipelineKind) => Promise<void>;
+  runFaceDetection: (scope: FaceDetectionMediaScope) => Promise<void>;
 }
 
 export function useFolderAiSummaryPipelineActions({
@@ -89,8 +100,27 @@ export function useFolderAiSummaryPipelineActions({
     ],
   );
 
+  const runFaceDetection = useCallback(
+    async (scope: FaceDetectionMediaScope): Promise<void> => {
+      if (!folderPath || actionPendingPipeline) return;
+      setActionPendingPipeline("face");
+      const faceScope = faceDetectionRunScopeFromMenu(scope);
+      try {
+        if (onRunFacePipeline) await onRunFacePipeline(folderPath, true, false, faceScope);
+        else await enqueueFolderAiPipeline({ folderPath, pipeline: "face", recursive: true, faceScope });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Could not start pipeline.";
+        markPipelineStartFailedInUi("face", message);
+      } finally {
+        setActionPendingPipeline(null);
+      }
+    },
+    [actionPendingPipeline, folderPath, markPipelineStartFailedInUi, onRunFacePipeline],
+  );
+
   return {
     actionPendingPipeline,
     runPipelineForFolderWithSubfolders,
+    runFaceDetection,
   };
 }

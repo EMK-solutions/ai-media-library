@@ -142,7 +142,7 @@ export const photoAnalysisDefinition: PipelineDefinition<PhotoAnalysisParams, Ph
       type: "started",
       total: selected.length,
       message: `Preparing photo analysis for ${selected.length} images`,
-      details: baseProgressDetails,
+      details: { ...baseProgressDetails, loadingModel: model, loadingModelSlow: true },
     });
     await warmupOllamaVisionModel({ model, timeoutMs: 90_000, signal: ctx.signal });
     ctx.report({

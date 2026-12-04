@@ -1,4 +1,4 @@
-import { Check, CircleDashed, Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import type { SummaryStatusTone } from "./summary-card-types";
@@ -25,8 +25,8 @@ function statusToneClass(tone: SummaryStatusTone): string {
 }
 
 /**
- * One renderer for the status icon + optional percent used inside summary cards.
- * Completed cards normally pass no `percentLabel`, so this renders a check only.
+ * Status for a summary card: a percent, a green check, or an em dash.
+ * Partial and not-started show the percent alone. Finished shows the check, not 100%.
  */
 export function SummaryCardStatusIndicator({
   tone,
@@ -42,15 +42,10 @@ export function SummaryCardStatusIndicator({
     return <span className={cn("text-4xl font-semibold leading-none", toneClass)}>—</span>;
   }
   if (percentLabel != null) {
-    return (
-      <span className={cn("inline-flex items-center gap-2", toneClass)}>
-        <CircleDashed size={28} aria-hidden="true" />
-        <SummaryCardStatusValue>{percentLabel}</SummaryCardStatusValue>
-      </span>
-    );
+    return <SummaryCardStatusValue className={toneClass}>{percentLabel}</SummaryCardStatusValue>;
   }
   if (tone === "green") {
     return <Check size={34} className={toneClass} aria-hidden="true" />;
   }
-  return <CircleDashed size={28} className={toneClass} aria-hidden="true" />;
+  return <SummaryCardStatusValue className={toneClass}>0%</SummaryCardStatusValue>;
 }

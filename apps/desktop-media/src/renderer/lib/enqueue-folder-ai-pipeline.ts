@@ -13,6 +13,7 @@ interface EnqueueFolderAiPipelineOptions {
   photoSettings?: AppSettings["photoAnalysis"];
   faceDetectionSettings?: AppSettings["faceDetection"];
   speechSettings?: AppSettings["speechAnalysis"];
+  faceScope?: { includeImages?: boolean; includeVideos?: boolean };
 }
 
 function displayNameForPipeline(pipeline: FolderAiPipelineKind, folderPath: string): string {
@@ -65,6 +66,8 @@ export async function enqueueFolderAiPipeline(options: EnqueueFolderAiPipelineOp
               folderPath,
               recursive,
               mode: overrideExisting ? "all" : "missing",
+              includeImages: options.faceScope?.includeImages,
+              includeVideos: options.faceScope?.includeVideos,
               faceDetectionSettings: options.faceDetectionSettings,
             },
           }

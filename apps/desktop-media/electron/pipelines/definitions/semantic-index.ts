@@ -79,7 +79,7 @@ export const semanticIndexDefinition: PipelineDefinition<SemanticIndexParams, Se
       type: "started",
       total: selected.length,
       message: `Semantic indexing ${selected.length} images`,
-      details: { skipped: skippedExisting },
+      details: { skipped: skippedExisting, loadingModel: MULTIMODAL_EMBED_MODEL, loadingModelSlow: true },
     });
     logVerbose(
       `[semantic-index][pipeline] warming up vision pipeline... (${selected.length} image(s), folder=${params.folderPath})`,

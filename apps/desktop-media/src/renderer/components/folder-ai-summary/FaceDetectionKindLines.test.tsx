@@ -50,13 +50,59 @@ describe("FaceDetectionKindLines", () => {
       />,
     );
 
-    expect(screen.getByText("Analyzed")).toBeVisible();
-    expect(screen.getByText("4")).toBeVisible();
-    expect(screen.getByText("To analyze")).toBeVisible();
-    expect(screen.getByText("3")).toBeVisible();
+    const images = screen.getByRole("group", { name: "Images" });
+    const videos = screen.getByRole("group", { name: "Videos" });
+    expect(images).toHaveTextContent("Images");
+    expect(images).toHaveTextContent("Analyzed");
+    expect(images).toHaveTextContent("4");
+    expect(videos).toHaveTextContent("Videos");
+    expect(videos).toHaveTextContent("To analyze");
+    expect(videos).toHaveTextContent("3");
+    expect(screen.getByRole("group", { name: "Video status" })).toHaveTextContent("0%");
     expect(screen.getByText("With faces")).toBeVisible();
     expect(screen.getByText("With suggested matches")).toBeVisible();
     expect(screen.getByText("50% (2)")).toBeVisible();
+  });
+
+  it("shows the same with-faces lines for analyzed videos", () => {
+    render(
+      <FaceDetectionKindLines
+        coverage={coverage({
+          images: pipeline("done", 4, 4, { imagesWithFacesCount: 2 }),
+          videos: pipeline("partial", 2, 4, {
+            imagesWithFacesCount: 1,
+            imagesWithTaggedFacesCount: 1,
+            imagesWithSuggestedFacesCount: 0,
+          }),
+          videosInScope: true,
+        })}
+        videoFileCount={4}
+      />,
+    );
+
+    const videos = screen.getByRole("group", { name: "Videos" });
+    expect(videos).toHaveTextContent("With faces");
+    expect(videos).toHaveTextContent("25% (1)");
+    expect(videos).toHaveTextContent("With tagged faces");
+    expect(videos).toHaveTextContent("With suggested matches");
+  });
+
+  it("hides with-faces lines when the card detail level is summary", () => {
+    render(
+      <FaceDetectionKindLines
+        coverage={coverage({
+          images: pipeline("done", 4, 4, { imagesWithFacesCount: 2 }),
+          videos: pipeline("partial", 2, 4, { imagesWithFacesCount: 1 }),
+          videosInScope: true,
+        })}
+        videoFileCount={4}
+        detailLevel="summary"
+      />,
+    );
+
+    expect(screen.queryByText("With faces")).toBeNull();
+    expect(screen.getByRole("group", { name: "Images" })).toHaveTextContent("Analyzed");
+    expect(screen.getByRole("group", { name: "Videos" })).toHaveTextContent("To analyze");
   });
 
   it("uses an em dash for images in a video-only folder and omits face counts", () => {
@@ -92,6 +138,24 @@ describe("FaceDetectionKindLines", () => {
     expect(screen.getByTitle("Face detection for videos is turned off")).toHaveTextContent("—");
     expect(screen.getByText("Analyzed")).toBeVisible();
     expect(screen.queryByText("To analyze")).toBeNull();
+  });
+
+  it("keeps a partial video percent on the video pane when images are finished", () => {
+    render(
+      <FaceDetectionKindLines
+        coverage={coverage({
+          images: pipeline("done", 10, 10),
+          videos: pipeline("partial", 1, 4),
+          videosInScope: true,
+        })}
+        videoFileCount={4}
+      />,
+    );
+
+    const videos = screen.getByRole("group", { name: "Video status" });
+    expect(videos).toHaveTextContent("25%");
+    expect(screen.getByRole("group", { name: "Videos" })).toHaveTextContent("To analyze");
+    expect(screen.getByRole("group", { name: "Images" })).not.toHaveTextContent("25%");
   });
 });
 

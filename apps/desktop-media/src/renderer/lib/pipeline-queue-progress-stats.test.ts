@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BundleView, JobView, PipelineId } from "../../shared/pipeline-types";
 import {
-  buildPipelineQueueRightText,
   buildPipelineQueueStatsText,
   bundleTerminalStatusLabel,
   currentFileNameForJob,
@@ -57,7 +56,7 @@ describe("buildPipelineQueueStatsText", () => {
           details: { skipped: 90 },
         }),
       ),
-    ).toBe("Processed: 2 / 10 | Skipped: 90");
+    ).toBe("Processed: 2 / 10   |   Skipped: 90");
   });
 
   it("shows skipped from start even when processed is zero", () => {
@@ -70,7 +69,7 @@ describe("buildPipelineQueueStatsText", () => {
           details: { skipped: 88 },
         }),
       ),
-    ).toBe("Processed: 0 / 12 | Skipped: 88");
+    ).toBe("Processed: 0 / 12   |   Skipped: 88");
   });
 
   it("shows image-only face progress without a raw face-instance count", () => {
@@ -91,7 +90,7 @@ describe("buildPipelineQueueStatsText", () => {
           },
         }),
       ),
-    ).toBe("Processed: 3 / 8, with faces: 2");
+    ).toBe("Processed: 3 / 8   |   with faces: 2");
   });
 
   it("shows mixed image and video face progress", () => {
@@ -111,7 +110,7 @@ describe("buildPipelineQueueStatsText", () => {
           },
         }),
       ),
-    ).toBe("Processed: 3 / 8, with faces: 2 | 2 / 4, with faces: 1");
+    ).toBe("Processed: 3 / 8   |   with faces: 2   |   2 / 4   |   with faces: 1");
   });
 
   it("shows rotation-specific counts without adding skipped to processed", () => {
@@ -124,7 +123,7 @@ describe("buildPipelineQueueStatsText", () => {
           details: { wronglyRotated: 2, skipped: 94, failed: 1 },
         }),
       ),
-    ).toBe("Processed: 4 / 6 | Wrongly rotated: 2 | Skipped: 94 | Failed: 1");
+    ).toBe("Processed: 4 / 6   |   Wrongly rotated: 2   |   Skipped: 94   |   Failed: 1");
   });
 });
 
@@ -167,52 +166,6 @@ describe("failureMessageForBundle", () => {
       jobs: [jobView({ pipelineId: "photo-analysis", processed: 0, total: 0, state: "failed" })],
     };
     expect(failureMessageForBundle(bundle)).toBeNull();
-  });
-});
-
-describe("buildPipelineQueueRightText", () => {
-  it("shows the photo analysis model warmup hint until the first item is processed", () => {
-    expect(
-      buildPipelineQueueRightText(
-        jobView({
-          pipelineId: "photo-analysis",
-          processed: 0,
-          total: 12,
-          details: { model: "llava:latest", skipped: 3 },
-        }),
-      ),
-    ).toBe("Loading AI model llava:latest - it may take 1-2min");
-  });
-
-  it("hides the model warmup hint after processing starts", () => {
-    expect(
-      buildPipelineQueueRightText(
-        jobView({
-          pipelineId: "photo-analysis",
-          processed: 1,
-          total: 12,
-          details: { model: "llava:latest" },
-        }),
-      ),
-    ).toBeNull();
-  });
-
-  it("shows the speech model loading hint while the pipeline reports loadingModel", () => {
-    expect(
-      buildPipelineQueueRightText(
-        jobView({
-          pipelineId: "video-speech-to-text",
-          processed: 2,
-          total: 5,
-          details: { loadingModel: "large-v3-turbo-q5_0", skipped: 2 },
-        }),
-      ),
-    ).toBe("Loading speech model large-v3-turbo-q5_0 - it may take up to 1min");
-    expect(
-      buildPipelineQueueRightText(
-        jobView({ pipelineId: "video-speech-to-text", processed: 3, total: 5, details: { skipped: 2 } }),
-      ),
-    ).toBeNull();
   });
 });
 

@@ -31,9 +31,11 @@ export async function transcribeVideoFile(input: {
   language: string;
   signal?: AbortSignal;
   onProgress?: (percent: number) => void;
+  /** Audio length once the wav is ready, before Whisper prints progress. */
+  onDurationMs?: (durationMs: number) => void;
 }): Promise<SpeechAnalysisMetadata> {
   const transcript = isSpeechModelStubbed()
-    ? await stubTranscript(input.videoPath, input.signal)
+    ? await stubTranscript(input.videoPath, input.signal, input.onDurationMs)
     : await transcribeWithWhisper(
         input.videoPath,
         input.files,
@@ -41,6 +43,7 @@ export async function transcribeVideoFile(input: {
         input.language,
         input.signal,
         input.onProgress,
+        input.onDurationMs,
       );
   return buildSpeechAnalysis({
     transcript: transcript.parsed,
@@ -53,8 +56,13 @@ export async function transcribeVideoFile(input: {
   });
 }
 
-async function stubTranscript(videoPath: string, signal: AbortSignal | undefined): Promise<TranscriptResult> {
+async function stubTranscript(
+  videoPath: string,
+  signal: AbortSignal | undefined,
+  onDurationMs: ((durationMs: number) => void) | undefined,
+): Promise<TranscriptResult> {
   await stubDelay(signal);
+  onDurationMs?.(STUB_WHISPER_DURATION_MS);
   if (isStubSpeechFailure(videoPath)) {
     throw new Error("Stub speech failure");
   }
@@ -88,6 +96,7 @@ async function transcribeWithWhisper(
   language: string,
   signal: AbortSignal | undefined,
   onProgress: ((percent: number) => void) | undefined,
+  onDurationMs: ((durationMs: number) => void) | undefined,
 ): Promise<TranscriptResult> {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "emk-speech-"));
   const wavPath = path.join(workDir, "audio.wav");
@@ -98,6 +107,7 @@ async function transcribeWithWhisper(
       return { parsed: { language: null, segments: [] }, durationMs: 0, hasAudio: false };
     }
     const durationMs = wavDurationMs(wavPath);
+    if (durationMs > 0) onDurationMs?.(durationMs);
     const raw = await runWhisperCli({
       files,
       wavPath,

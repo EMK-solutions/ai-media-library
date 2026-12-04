@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import type { ReactElement } from "react";
-import { formatCount, formatCountRatio } from "../../../lib/progress-stats-format";
+import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { ProgressCardBody } from "./ProgressCardBody";
@@ -40,9 +40,9 @@ export function ImageRotationCard({
   const statsText = `Processed: ${formatCountRatio(
     imageRotationProcessed,
     imageRotationTotal,
-  )} | Wrongly rotated: ${formatCount(imageRotationWronglyRotated)}${
-    imageRotationSkipped > 0 ? ` | Skipped: ${formatCount(imageRotationSkipped)}` : ""
-  }${imageRotationFailed > 0 ? ` | Failed: ${formatCount(imageRotationFailed)}` : ""}`;
+  )}${progressClauseSeparator}Wrongly rotated: ${formatCount(imageRotationWronglyRotated)}${
+    imageRotationSkipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(imageRotationSkipped)}` : ""
+  }${imageRotationFailed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(imageRotationFailed)}` : ""}`;
 
   return (
     <ProgressCardBody

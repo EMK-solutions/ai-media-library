@@ -178,8 +178,11 @@ export function useFolderImagesStream(
         void (async () => {
           let children = store.getState().childrenByPath[event.folderPath];
           if (!children) {
-            children = await window.desktopApi.readFolderChildren(event.folderPath);
-            store.getState().setChildrenByPath(event.folderPath, children);
+            const listed = await window.desktopApi.readFolderChildren(event.folderPath);
+            if (!store.getState().childrenByPath[event.folderPath]) {
+              store.getState().setChildrenByPath(event.folderPath, listed);
+            }
+            children = store.getState().childrenByPath[event.folderPath] ?? listed;
           }
           if (
             store.getState().folderScanningSettings.showFolderAiSummaryWhenSelectingEmptyFolder &&

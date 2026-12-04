@@ -21,6 +21,7 @@ import {
 import { FolderAnalysisMenuSection } from "./FolderAnalysisMenuSection";
 import { SidebarTreeFolderActionRow } from "./SidebarTreeFolderActionRow";
 import { UI_TEXT } from "../lib/ui-text";
+import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 import { cn } from "../lib/cn";
 import { photoPendingTintToSquareClass } from "../lib/photo-pending-folder-tint";
 import { useDesktopStore } from "../stores/desktop-store";
@@ -71,7 +72,12 @@ interface SidebarTreeProps {
   onCancelMetadataScan: () => void;
   onAnalyzePhotos: (folderPath: string, recursive: boolean, overrideExisting: boolean) => void;
   onCancelAnalysis: () => void;
-  onDetectFaces: (folderPath: string, recursive: boolean, overrideExisting: boolean) => void;
+  onDetectFaces: (
+    folderPath: string,
+    recursive: boolean,
+    overrideExisting: boolean,
+    scope?: FaceDetectionRunScope,
+  ) => void;
   onCancelFaceDetection: () => void;
   onIndexSemantic: (folderPath: string, recursive: boolean, overrideExisting: boolean) => void;
   onCancelSemanticIndex: () => void;
@@ -285,7 +291,12 @@ interface TreeNodeProps {
   isMetadataScanRunning: boolean;
   onAnalyzePhotos: (folderPath: string, recursive: boolean, overrideExisting: boolean) => void;
   onCancelAnalysis: () => void;
-  onDetectFaces: (folderPath: string, recursive: boolean, overrideExisting: boolean) => void;
+  onDetectFaces: (
+    folderPath: string,
+    recursive: boolean,
+    overrideExisting: boolean,
+    scope?: FaceDetectionRunScope,
+  ) => void;
   onCancelFaceDetection: () => void;
   onIndexSemantic: (folderPath: string, recursive: boolean, overrideExisting: boolean) => void;
   onCancelSemanticIndex: () => void;
@@ -616,8 +627,8 @@ function TreeNode({
                         onCancelAnalysis();
                         closeMenu();
                       }}
-                      onDetectFaces={(path, recursive, overrideExisting) => {
-                        onDetectFaces(path, recursive, overrideExisting);
+                      onDetectFaces={(path, recursive, overrideExisting, scope) => {
+                        onDetectFaces(path, recursive, overrideExisting, scope);
                         closeMenu();
                       }}
                       onCancelFaceDetection={() => {

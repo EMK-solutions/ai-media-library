@@ -480,7 +480,28 @@ function sanitizeFolderScanningSettings(candidate: unknown): FolderScanningSetti
       value.quickScanMovedFileMatchMode === "content-hash"
         ? "content-hash"
         : DEFAULT_FOLDER_SCANNING_SETTINGS.quickScanMovedFileMatchMode,
+    faceSummaryCardToneMode:
+      value.faceSummaryCardToneMode === "primary" ||
+      value.faceSummaryCardToneMode === "worst" ||
+      value.faceSummaryCardToneMode === "balanced"
+        ? value.faceSummaryCardToneMode
+        : DEFAULT_FOLDER_SCANNING_SETTINGS.faceSummaryCardToneMode,
+    summaryCardDetailLevelByCard: sanitizeSummaryCardDetailLevels(value.summaryCardDetailLevelByCard),
   };
+}
+
+const SUMMARY_CARD_IDS = ["photo", "face", "semantic", "rotation", "speech", "geo"] as const;
+
+function sanitizeSummaryCardDetailLevels(
+  candidate: unknown,
+): FolderScanningSettings["summaryCardDetailLevelByCard"] {
+  if (!isRecord(candidate)) return {};
+  const levels: FolderScanningSettings["summaryCardDetailLevelByCard"] = {};
+  for (const cardId of SUMMARY_CARD_IDS) {
+    const level = candidate[cardId];
+    if (level === "summary" || level === "details") levels[cardId] = level;
+  }
+  return levels;
 }
 
 function sanitizeAiImageSearchSettings(candidate: unknown): AiImageSearchSettings {

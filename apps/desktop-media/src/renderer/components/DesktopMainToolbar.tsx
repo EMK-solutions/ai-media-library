@@ -183,8 +183,8 @@ export function DesktopMainToolbar({
                 void pipeline.handleAnalyzePhotos(folderPath, recursive, overrideExisting)
               }
               onCancelAnalysis={pipeline.handleCancelAnalysis}
-              onDetectFaces={(folderPath, recursive, overrideExisting) =>
-                void pipeline.handleDetectFaces(folderPath, recursive, overrideExisting)
+              onDetectFaces={(folderPath, recursive, overrideExisting, scope) =>
+                void pipeline.handleDetectFaces(folderPath, recursive, overrideExisting, scope)
               }
               onCancelFaceDetection={pipeline.handleCancelFaceDetection}
               onIndexSemantic={(folderPath, recursive, overrideExisting) =>

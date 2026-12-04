@@ -6,6 +6,7 @@ import { usePhotoAnalysisHandlers } from "./use-photo-analysis-handlers";
 import { usePathAnalysisHandlers } from "./use-path-analysis-handlers";
 import { useSemanticHandlers } from "./use-semantic-handlers";
 import type { ThumbnailQuickFilterState } from "@emk/media-metadata-core";
+import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 
 type DescEmbedHandlers = {
   handleIndexDescEmbeddings: (folderPath: string, recursive: boolean) => Promise<void>;
@@ -24,6 +25,7 @@ export type DesktopPipelineHandlers = {
     targetFolderPath?: string,
     recursive?: boolean,
     overrideExisting?: boolean,
+    scope?: FaceDetectionRunScope,
   ) => Promise<void>;
   handleCancelFaceDetection: () => Promise<void>;
   handleCancelFaceClustering: () => void;

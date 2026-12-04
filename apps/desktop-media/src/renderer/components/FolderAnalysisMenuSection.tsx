@@ -1,9 +1,10 @@
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { ChevronRight, Loader, Pause, Play } from "lucide-react";
 import { cn } from "../lib/cn";
 import { UI_TEXT } from "../lib/ui-text";
 import { useDesktopStore } from "../stores/desktop-store";
 import { FolderSpeechMenuRow } from "./FolderSpeechMenuRow";
+import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 
 const submenuLabelClass =
   "flex min-h-8 items-center justify-between gap-2 text-[13px] leading-snug text-muted-foreground";
@@ -17,7 +18,12 @@ interface FolderAnalysisMenuSectionProps {
   targetFolderPath: string | null;
   onAnalyzePhotos: (folderPath: string, recursive: boolean, overrideExisting: boolean) => void;
   onCancelAnalysis: () => void;
-  onDetectFaces: (folderPath: string, recursive: boolean, overrideExisting: boolean) => void;
+  onDetectFaces: (
+    folderPath: string,
+    recursive: boolean,
+    overrideExisting: boolean,
+    scope?: FaceDetectionRunScope,
+  ) => void;
   onCancelFaceDetection: () => void;
   onIndexSemantic: (folderPath: string, recursive: boolean, overrideExisting: boolean) => void;
   onCancelSemanticIndex: () => void;
@@ -45,9 +51,15 @@ export function FolderAnalysisMenuSection({
   const pathExtractionUseLlm = useDesktopStore((s) => s.pathExtractionSettings.useLlm);
   const pathAnalysisStatus = useDesktopStore((s) => s.pathAnalysisStatus);
 
+  const detectFacesInVideoFiles = useDesktopStore((s) => s.faceDetectionSettings.detectFacesInVideoFiles);
   const [faceMenuOpen, setFaceMenuOpen] = useState(false);
   const [faceIncludeSubfolders, setFaceIncludeSubfolders] = useState(true);
   const [faceOverrideExisting, setFaceOverrideExisting] = useState(false);
+  const [faceIncludeVideos, setFaceIncludeVideos] = useState(detectFacesInVideoFiles);
+
+  useEffect(() => {
+    setFaceIncludeVideos(detectFacesInVideoFiles);
+  }, [detectFacesInVideoFiles]);
   const [photoAiMenuOpen, setPhotoAiMenuOpen] = useState(false);
   const [aiIncludeSubfolders, setAiIncludeSubfolders] = useState(true);
   const [aiOverrideExisting, setAiOverrideExisting] = useState(false);
@@ -148,7 +160,9 @@ export function FolderAnalysisMenuSection({
               onCancelFaceDetection();
               onDismiss?.();
             } else if (targetFolderPath) {
-              onDetectFaces(targetFolderPath, faceIncludeSubfolders, faceOverrideExisting);
+              onDetectFaces(targetFolderPath, faceIncludeSubfolders, faceOverrideExisting, {
+                includeVideos: faceIncludeVideos,
+              });
               onDismiss?.();
             }
           }}
@@ -183,6 +197,16 @@ export function FolderAnalysisMenuSection({
               checked={faceOverrideExisting}
               disabled={isDetectingFaces}
               onChange={(e) => setFaceOverrideExisting(e.target.checked)}
+            />
+          </label>
+          <label className={submenuLabelClass}>
+            <span>{UI_TEXT.faceDetectionIncludeVideos}</span>
+            <input
+              type="checkbox"
+              className={submenuCheckboxClass}
+              checked={faceIncludeVideos}
+              disabled={isDetectingFaces}
+              onChange={(e) => setFaceIncludeVideos(e.target.checked)}
             />
           </label>
         </div>

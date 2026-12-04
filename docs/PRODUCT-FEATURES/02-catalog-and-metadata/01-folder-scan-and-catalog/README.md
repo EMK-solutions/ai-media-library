@@ -99,7 +99,7 @@ create a separate library folder.
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
 | F-02-01.1 | Manual folder scan | **Scan for file changes** on any folder row, with an **Include sub-folders** choice | shipped |
-| F-02-01.2 | Full vs changes-only scan | A **Full scan** menu on the folder scan card offering **Only detected changes** or **Full folder tree** | shipped |
+| F-02-01.2 | Full vs changes-only scan | A **Folder tree scan** menu on the folder scan card offering **Only changed files** or **All files** | shipped |
 | F-02-01.3 | Embedded metadata reading | Dimensions, capture date, camera, lens, exposure, coordinates, rating, title, description and video duration taken from the files | shipped |
 | F-02-01.4 | Phased progress reporting | A dock card naming the current step out of three or four, with counts and a cancel control | shipped |
 | F-02-01.5 | Automatic scan on folder selection | Small folders refresh themselves when opened, without the user asking | shipped |

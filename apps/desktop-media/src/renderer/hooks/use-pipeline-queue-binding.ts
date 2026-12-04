@@ -21,6 +21,19 @@ function folderPathFromJobParams(params: unknown): string | null {
   return typeof folderPath === "string" && folderPath.trim().length > 0 ? folderPath : null;
 }
 
+const summaryCardsByKind: Record<
+  NonNullable<AiPipelineCompletionSignal["kind"]>,
+  NonNullable<AiPipelineCompletionSignal["cards"]>
+> = {
+  photo: ["photo"],
+  face: ["face"],
+  semantic: ["semantic"],
+  rotation: ["rotation"],
+  "path-llm": ["geo"],
+  geo: ["geo"],
+  speech: ["speech"],
+};
+
 function completionSignalFromJob(job: JobView): AiPipelineCompletionSignal | null {
   const kind = summaryPipelineKindByPipelineId[job.pipelineId];
   const hasProcessedOnCancel =
@@ -33,6 +46,7 @@ function completionSignalFromJob(job: JobView): AiPipelineCompletionSignal | nul
     folderPath,
     kind,
     completedAt: new Date(job.finishedAt ?? Date.now()).toISOString(),
+    cards: summaryCardsByKind[kind],
   };
 }
 

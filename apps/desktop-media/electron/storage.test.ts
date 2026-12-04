@@ -25,6 +25,8 @@ describe("readSettings (no auto-writeback)", () => {
     const after = await fs.readdir(userDataPath);
     expect(after.includes("media-settings.json")).toBe(false);
     expect(settings.folderScanning.writeEmbeddedMetadataOnUserEdit).toBe(false);
+    expect(settings.folderScanning.faceSummaryCardToneMode).toBe("balanced");
+    expect(settings.folderScanning.summaryCardDetailLevelByCard).toEqual({});
     expect(typeof settings.clientId).toBe("string");
     expect(settings.clientId.length).toBeGreaterThan(0);
     expect(settings.guidedExperience.helpTopics).toEqual({});
@@ -47,6 +49,31 @@ describe("readSettings (no auto-writeback)", () => {
     expect(b.folderScanning.writeEmbeddedMetadataOnUserEdit).toBe(true);
     expect(a.clientId).toBe("test-client-id");
     expect(b.clientId).toBe("test-client-id");
+  });
+
+  it("keeps the face summary card color and drops an unknown value", async () => {
+    await writeSettings(userDataPath, {
+      ...DEFAULT_APP_SETTINGS,
+      clientId: "test-client-id",
+      folderScanning: {
+        ...DEFAULT_APP_SETTINGS.folderScanning,
+        faceSummaryCardToneMode: "worst",
+        summaryCardDetailLevelByCard: { face: "summary" },
+      },
+    });
+    const kept = await readSettings(userDataPath);
+    expect(kept.folderScanning.faceSummaryCardToneMode).toBe("worst");
+    expect(kept.folderScanning.summaryCardDetailLevelByCard).toEqual({ face: "summary" });
+
+    const settingsPath = path.join(userDataPath, "media-settings.json");
+    const raw = JSON.parse(await fs.readFile(settingsPath, "utf8")) as {
+      folderScanning: { faceSummaryCardToneMode: string };
+    };
+    raw.folderScanning.faceSummaryCardToneMode = "nope";
+    await fs.writeFile(settingsPath, JSON.stringify(raw));
+    const sanitized = await readSettings(userDataPath);
+    expect(sanitized.folderScanning.faceSummaryCardToneMode).toBe("balanced");
+    expect(sanitized.folderScanning.summaryCardDetailLevelByCard).toEqual({ face: "summary" });
   });
 
   it("sanitizes guidedExperience helpTopics (drops unknown ids) and round-trips valid topics", async () => {

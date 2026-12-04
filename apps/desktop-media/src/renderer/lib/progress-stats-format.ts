@@ -19,3 +19,10 @@ export function formatCountRatio(numerator: number, denominator: number): string
   return `${formatCount(numerator)} / ${formatCount(denominator)}`;
 }
 
+/** About three characters on each side so each progress clause stays easy to scan. */
+export const progressClauseSeparator = "   |   ";
+
+export function joinProgressClauses(parts: readonly string[]): string {
+  return parts.filter((part) => part.trim().length > 0).join(progressClauseSeparator);
+}
+

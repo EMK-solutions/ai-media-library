@@ -85,12 +85,12 @@ This is not a file manager: the tree cannot create, rename, move or delete folde
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
 | F-01-01.1 | Add a library root | A native folder picker; the chosen folder becomes a new tree in the sidebar | shipped |
-| F-01-01.2 | Expand and collapse folders | Subfolders are read from disk the first time a folder is opened, then cached for the session | shipped |
+| F-01-01.2 | Expand and collapse folders | Subfolders are read from disk when a folder is opened, and again when an already open folder is selected | shipped |
 | F-01-01.3 | Select a folder | The main pane switches to that folder's media; any active search results are cleared | shipped |
 | F-01-01.4 | Folder status indicator | A per-row square or spinner summarising AI progress for everything under that folder, with an explanatory tooltip | shipped |
 | F-01-01.5 | Folder row menu | Right-click or the row's menu button opens the folder's scan, AI, summary and duplicate actions | shipped |
 | F-01-01.6 | Remove a library root | The root and everything cached about it disappears from the app; files on disk are untouched | shipped |
-| F-01-01.7 | Reconcile vanished folders | Subfolders deleted outside the app are dropped from the tree and from stored folder status on the next expand | shipped |
+| F-01-01.7 | Reconcile vanished folders | Subfolders deleted outside the app are dropped from the tree and from stored folder status when the parent is expanded, or when an already expanded parent is selected | shipped |
 
 ## 5. User journeys
 
@@ -144,6 +144,8 @@ archive, as described in step 1 of [`../JOURNEYS.md`](../JOURNEYS.md).
   grid (see [Folder media browsing](02-folder-media-browsing.md)).
 - A subfolder was deleted outside the app since it was last listed → it disappears from the tree
   on this expand, along with anything the app had cached about it.
+- A direct child was renamed outside the app while its parent stayed expanded → selecting that
+  parent row shows the new name and drops the old one.
 
 **Failure paths**
 
@@ -228,7 +230,7 @@ everything.
 | BR-1 | Adding a library root starts a recursive full folder scan of that root when **After adding a media library root folder, start a full metadata scan** is on (the default). | The rest of the product needs the catalog; doing it on add removes a step the user would otherwise forget. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 | BR-2 | The same folder cannot be added twice as a root. | Duplicate trees would double every count and status. | `apps/desktop-media/src/renderer/stores/desktop-slice.ts` |
 | BR-3 | Clicking a folder's label expands it when it is collapsed and expandable, and always selects it; clicking the chevron only expands or collapses. | One click should both drill in and show photos, while still allowing pure navigation. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
-| BR-4 | A folder's subfolders are read from disk the first time it is expanded and then reused for the session. | Avoids re-reading directories on every click on large trees. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
+| BR-4 | A folder's direct subfolders are read from disk when it is first expanded, and again when its row is selected while it is already expanded. A renamed or removed direct child replaces the cached name. | The open tree has to match the disk after a rename, without re-reading every folder on every click. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts`, `apps/desktop-media/src/renderer/lib/apply-direct-folder-children.ts` |
 | BR-5 | When an expand reveals that previously listed subfolders are gone, those subtrees are dropped from the tree, from cached child lists and from stored folder status; if the selected folder was inside one, the selection and the media pane are cleared. | The tree must not show folders that no longer exist, and stale status would misreport coverage. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts`, `apps/desktop-media/electron/ipc/fs-handlers.ts` |
 | BR-6 | Removing a library root removes only app state — the root entry, its expansion, its cached children and its folder status. No file or folder on disk is modified. | Trust: the app is read-only towards the user's originals unless write-back is explicitly enabled. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 | BR-7 | **Remove (does not delete)** appears only on library root rows. | Subfolders are part of a root and cannot be detached individually. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
@@ -287,7 +289,7 @@ Channel names are defined in `apps/desktop-media/src/shared/ipc.ts`; handlers in
 
 | Type | Test | Covers |
 |---|---|---|
-| E2E | `apps/desktop-media/tests/e2e/folder-browsing.spec.ts` | Adding a folder shows it in the tree; clicking it updates the header; removing it from the row menu hides it and returns the empty state |
+| E2E | `apps/desktop-media/tests/e2e/folder-browsing.spec.ts` | Adding a folder shows it in the tree; clicking it updates the header; removing it from the row menu hides it and returns the empty state; selecting an already expanded folder replaces a child renamed on disk |
 | E2E | `apps/desktop-media/tests/e2e/app-launch.spec.ts` | The sidebar renders with all section labels and the folder-selection empty state on first launch |
 | E2E | `apps/desktop-media/tests/e2e/sidebar-navigation.spec.ts` | Switching away from and back to Folders, and collapsing the sidebar |
 | Unit | `apps/desktop-media/src/renderer/lib/is-path-within-parent.test.ts` | The path containment used to decide which subtrees are affected by a removal |
@@ -304,8 +306,9 @@ expand, for the status-icon tooltips, or for the scan that is triggered when a r
   archive means expanding each level.
 - **Limitation:** root rows are labelled with the full path, which truncates awkwardly in a
   narrow sidebar; there is no option to show just the folder name.
-- **Limitation:** folders are only re-checked against disk when they are expanded, so a folder
-  deleted outside the app can stay visible until the parent is collapsed and reopened.
+- **Limitation:** a folder that stays collapsed is not watched. Direct children of an open folder
+  are refreshed when that folder's row is selected. New folders deeper in a collapsed branch
+  appear only after that branch is opened.
 - **Limitation:** the app never watches the file system, so new folders appear only after a
   manual expand.
 - **Open question:** removing a library root leaves the catalog rows for its media in the

@@ -45,8 +45,8 @@ analysis** or **Wrongly rotated images**.
 
 **Alternate paths**
 
-- **Folder scan** / **Folder tree scan** Play → for a tree with partial coverage, a **Full
-  scan** menu offers **Only detected changes** or **Full folder tree**; at 0% or 100% coverage
+- **Folder scan** / **Folder tree scan** Play → for a tree with partial coverage, a **Folder tree
+  scan** menu offers **Only changed files** or **All files**; at 0% or 100% coverage
   Play starts a full tree scan immediately.
 - Rotation Play with findings already present → **View wrongly rotated images** remains the way
   into [Wrongly rotated images review](../03-wrongly-rotated-images-review.md).

@@ -363,8 +363,8 @@ export function DesktopMediaWorkspace({
             onRunSemanticPipeline={(folderPath, recursive, overrideExisting) =>
               pipeline.handleIndexSemantic(folderPath, recursive, overrideExisting)
             }
-            onRunFacePipeline={(folderPath, recursive, overrideExisting) =>
-              pipeline.handleDetectFaces(folderPath, recursive, overrideExisting)
+            onRunFacePipeline={(folderPath, recursive, overrideExisting, scope) =>
+              pipeline.handleDetectFaces(folderPath, recursive, overrideExisting, scope)
             }
             onRunPhotoPipeline={(folderPath, recursive, overrideExisting) =>
               pipeline.handleAnalyzePhotos(folderPath, recursive, overrideExisting)

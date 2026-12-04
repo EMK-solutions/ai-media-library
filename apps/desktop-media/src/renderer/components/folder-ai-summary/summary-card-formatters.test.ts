@@ -1,38 +1,32 @@
 import { describe, expect, it } from "vitest";
-import type { FolderAiPipelineCounts, FolderGeoMediaCoverage } from "../../../shared/ipc";
-import { combinedGeoTone, mediaLocationPipeline, statusTone } from "./summary-card-formatters";
+import { combineSummaryTones } from "./summary-card-formatters";
 
-function pipeline(label: FolderAiPipelineCounts["label"], doneCount: number, totalImages: number): FolderAiPipelineCounts {
-  return { label, doneCount, failedCount: 0, totalImages };
-}
-
-function geo(total: number, withGpsCount: number, locationDetailsDoneCount: number): FolderGeoMediaCoverage {
-  return {
-    total,
-    withGpsCount,
-    withoutGpsCount: Math.max(0, total - withGpsCount),
-    locationDetailsDoneCount,
-  };
-}
-
-describe("summary card formatters", () => {
-  it("maps AI pipeline status to card tones", () => {
-    expect(statusTone(pipeline("done", 5, 5))).toBe("green");
-    expect(statusTone(pipeline("partial", 3, 5))).toBe("amber");
-    expect(statusTone(pipeline("not_done", 0, 5))).toBe("red");
-    expect(statusTone(pipeline("empty", 0, 0))).toBe("neutral");
+describe("combineSummaryTones", () => {
+  it("uses the only column that has a status", () => {
+    expect(combineSummaryTones("green", "neutral", "balanced")).toBe("green");
+    expect(combineSummaryTones("neutral", "red", "worst")).toBe("red");
+    expect(combineSummaryTones("neutral", "neutral", "primary")).toBe("neutral");
   });
 
-  it("derives geo location extraction pipeline from GPS availability", () => {
-    expect(mediaLocationPipeline(geo(10, 0, 0)).label).toBe("empty");
-    expect(mediaLocationPipeline(geo(10, 4, 0)).label).toBe("not_done");
-    expect(mediaLocationPipeline(geo(10, 4, 2)).label).toBe("partial");
-    expect(mediaLocationPipeline(geo(10, 4, 4)).label).toBe("done");
+  it("lets the left column drive the card", () => {
+    expect(combineSummaryTones("green", "red", "primary")).toBe("green");
+    expect(combineSummaryTones("amber", "green", "primary")).toBe("amber");
   });
 
-  it("combines image and video geo status with red taking precedence", () => {
-    expect(combinedGeoTone(pipeline("done", 4, 4), pipeline("done", 2, 2))).toBe("green");
-    expect(combinedGeoTone(pipeline("partial", 2, 4), pipeline("done", 2, 2))).toBe("amber");
-    expect(combinedGeoTone(pipeline("not_done", 0, 4), pipeline("partial", 1, 2))).toBe("red");
+  it("uses the worse color, with red ahead of amber", () => {
+    expect(combineSummaryTones("green", "green", "worst")).toBe("green");
+    expect(combineSummaryTones("green", "amber", "worst")).toBe("amber");
+    expect(combineSummaryTones("amber", "amber", "worst")).toBe("amber");
+    expect(combineSummaryTones("green", "red", "worst")).toBe("red");
+    expect(combineSummaryTones("red", "amber", "worst")).toBe("red");
+  });
+
+  it("stays green or red only when both columns agree, otherwise amber", () => {
+    expect(combineSummaryTones("green", "green", "balanced")).toBe("green");
+    expect(combineSummaryTones("red", "red", "balanced")).toBe("red");
+    expect(combineSummaryTones("green", "amber", "balanced")).toBe("amber");
+    expect(combineSummaryTones("amber", "amber", "balanced")).toBe("amber");
+    expect(combineSummaryTones("red", "green", "balanced")).toBe("amber");
+    expect(combineSummaryTones("red", "amber", "balanced")).toBe("amber");
   });
 });

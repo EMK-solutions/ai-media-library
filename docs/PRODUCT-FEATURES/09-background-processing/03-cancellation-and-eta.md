@@ -3,7 +3,7 @@ id: F-09-03
 module: 09-background-processing
 title: Cancellation & ETA
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-03
 source_of_truth:
   - apps/desktop-media/src/renderer/components/progress-dock/ProgressDockCloseButton.tsx
   - apps/desktop-media/src/renderer/components/progress-dock/PipelineQueueCards.tsx
@@ -29,8 +29,15 @@ has completed, failed or cancelled, **X** only dismisses the card. There is no s
 **Time left** is omitted at the start of a job and whenever the estimate would be zero or
 invalid, so the label does not flicker `0 min`. When shown, durations are rounded **up** to the
 next full minute and formatted compactly (`3min`, `1h20min`, or `1d 12h 18min` past 24 hours).
-Legacy analysis/face/index cards estimate from a rolling window of up to 15 recently finished
-files (at least 3). Some queue cards use overall elapsed-versus-progress instead.
+A running queue card also shows **Running**, measured from the job start. That figure counts up
+and does not depend on the estimate.
+
+Queue cards snapshot the rate when progress moves, then count **Time left** down until the next
+update. A long file does not push the estimate up while its count stays still. Video speech to
+text uses seconds of audio (every file processed so far, plus the current file's Whisper
+percent), not a count of videos. Other queue cards use the file count for the current phase.
+Legacy analysis/face/index cards, when those older jobs run, still estimate from a rolling
+window of up to 15 recently finished files (at least 3).
 
 ## 2. User stories
 
@@ -103,9 +110,9 @@ files**).
 
 **Trigger:** a long analysis or index job is running with items completing.
 
-1. Until at least three recent item timings exist (legacy tracker), **Time left** is absent.
-2. The label appears on the right of the summary line, counters on the left.
-3. The figure can rise or fall as speed changes; display is ceiled to whole minutes.
+1. **Running** appears as soon as the queue job has a start time.
+2. **Time left** stays absent until the rate has a sample (one finished file, or, for speech, some known audio with time on the rate clock).
+3. The two labels stack on the right of the bar, **Running** above **Time left**. **Time left** counts down between samples and can step when the next file or Whisper percent arrives. Display is ceiled to whole minutes. Both rows are hidden while a heavy model is loading.
 
 **Outcome:** the user has a rough remaining duration, never a blinking zero.
 
@@ -115,15 +122,15 @@ files**).
 |---|---|---|---|
 | Queue card **X** | Running or recent bundle | Cancel vs Dismiss aria-labels | `PipelineQueueCards.tsx`, `ProgressDockCloseButton.tsx` |
 | Legacy card **X** | Older jobs | Same single-icon rule | `progress-dock/cards/*` |
-| Time left | Running cards that implement ETA | `Time left` + compact duration | `use-eta-tracking.ts`, `use-progress-eta.ts` |
+| Time left | Running cards that implement ETA | **Running** and **Time left** + compact duration | `use-eta-tracking.ts`, `use-progress-eta.ts`, `pipeline-time-estimate.ts` |
 
 **States**
 
 | State | What the user sees |
 |---|---|
-| Running, no estimate yet | Counts only |
-| Estimate ready | **Time left** `Nmin` / `Nh` / `NhNmin` / `Nd Nh Nmin` |
-| Photo analysis loading model | Right text: **Loading AI model … - it may take 1-2min** (not Time left) |
+| Running, no estimate yet | **Running** `Nmin` on its own row (queue cards). Legacy cards show counts only until their sample window fills. |
+| Estimate ready | **Running** `Nmin` on the first row, **Time left** `Nmin` / `Nh` / `NhNmin` / `Nd Nh Nmin` on the row below |
+| Heavy model still loading | Under the bar: **Loading {model}**, then **It may take about a minute**. File counts, the current file, **Running**, and **Time left** stay hidden. Speech, photo analysis, semantic index, and face detection use this. A light model omits the minute line. |
 | Cancelled | Amber **Cancelled** on the completed card |
 
 **UX notes** — `BOTTOM-APP-PANEL-UX.md` §1–4 is still the product rule for the single **X**.
@@ -137,7 +144,7 @@ Pointer-down on the close button is handled so the click is not lost.
 | BR-2 | Compact time left is null for non-finite, ≤0 seconds. | Avoids `0min`. | `eta-formatting.ts` `formatTimeLeftCompact` |
 | BR-3 | Display minutes are `max(1, ceil(seconds/60))` when a duration is shown. | Sub-minute jobs still read as 1min if shown. | Same |
 | BR-4 | Legacy rolling ETA uses at most 15 recent samples and needs at least 3. | Early speed is too noisy. | `use-eta-tracking.ts` |
-| BR-5 | Queue-card ETA (`use-progress-eta`) uses elapsed / fraction complete, and hides at 0 processed or when complete. | Bundles without per-file samples still get a number once progress moves. | `use-progress-eta.ts` |
+| BR-5 | Queue-card ETA snapshots when progress moves, then counts down. File-count jobs use every finished file in the current phase. Speech uses all known audio seconds plus the current Whisper percent, and starts that rate after model load. Hidden at 0 progress or when complete. | A live elapsed/fraction formula climbs during a long file. Speech cost follows duration, not file count. | `use-progress-eta.ts`, `pipeline-time-estimate.ts`, `speech-media-timing.ts` |
 | BR-6 | Cancelling a running bundle does not roll back catalog writes already committed. | Partial progress is better than corrupt undo. | Scheduler abort + pipeline implementations |
 
 ## 8. Settings & defaults
@@ -169,6 +176,8 @@ Cancel flags and dismissed cards are session-only. Time left is not stored.
 |---|---|---|
 | E2E | `apps/desktop-media/tests/e2e/duplicate-files-pipeline-cancel.spec.ts` | Running **X** cancels; completed **X** dismisses |
 | Unit | `apps/desktop-media/src/renderer/lib/eta-formatting.test.ts` | Compact formatting, nulls, day threshold |
+| Unit | `apps/desktop-media/src/renderer/lib/pipeline-time-estimate.test.ts` | File-count rate, speech audio rate, countdown snapshot |
+| Unit | `apps/desktop-media/electron/speech/speech-media-timing.test.ts` | Cumulative audio seconds, unknown duration held out, rate clock |
 | Unit | `apps/desktop-media/electron/pipelines/__tests__/pipeline-scheduler.test.ts` | Cancel bundle/job, skip after cancel |
 
 **Coverage gaps:** rolling-window ETA logic in `use-eta-tracking.ts` has no dedicated test file

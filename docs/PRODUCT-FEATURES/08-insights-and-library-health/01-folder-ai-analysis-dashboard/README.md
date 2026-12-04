@@ -30,9 +30,15 @@ video counts appear first; scan freshness, geo-location, AI search index, face d
 analysis and wrongly rotated images each have their own card, which stays on a spinner until
 *that* card's data arrives so the user never sees a misleading zero. Play controls enqueue the
 matching job in Background operations and always cover the folder **and its sub-folders**, in
-**missing only** mode. The Face detection card lists images and videos on separate lines.
-Its icon follows the worse line that is in scope, so finished images and untouched videos
-read as not done. The sidebar and the Subfolders face column still use one blended total.
+**missing only** mode. The Face detection card shows images and videos as two columns. Each
+column has its own status, percent, and analyzed / to-analyze lines. The photo mark sits above the
+image percent or check, and the video mark sits above the video status. Images and Videos share
+the top row. The card color defaults to balanced: green or red only when both columns agree,
+otherwise amber. The card settings menu can switch that to Left column or Worst status.
+An expand control on the title row, left of settings, toggles Details and Summary. Details is the
+default and shows the With faces lines; Summary hides them. Both choices are saved with app settings. A finished card shows
+a green check with no percent; partial and not-started cards show the percent alone, including 0%.
+The sidebar and the Subfolders face column still use one blended total.
 
 Tabs keep the detail: **Subfolders** (AI pipelines plus a nested quick-scan table), **Face
 detection** statistics, and **Geo-location**. Insights → **Folder analysis status** and the

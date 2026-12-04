@@ -2,7 +2,7 @@ import type { FaceServiceStatus } from "@emk/media-store";
 import type { ReactElement } from "react";
 import type { FaceEtaState } from "../../../hooks/use-eta-tracking";
 import { UI_TEXT } from "../../../lib/ui-text";
-import { formatCount } from "../../../lib/progress-stats-format";
+import { formatCount, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import { buildFaceDetectionStatsText } from "../../../lib/pipeline-queue-progress-stats";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
@@ -44,11 +44,11 @@ export function FaceDetectionCard({
     faceEta.faceTotal,
   );
   const statsText = `${statsCore}${
-    faceEta.faceCounts.skipped > 0 ? ` | Skipped: ${formatCount(faceEta.faceCounts.skipped)}` : ""
+    faceEta.faceCounts.skipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(faceEta.faceCounts.skipped)}` : ""
   }${
-    faceEta.faceCounts.failed > 0 ? ` | Failed: ${formatCount(faceEta.faceCounts.failed)}` : ""
+    faceEta.faceCounts.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(faceEta.faceCounts.failed)}` : ""
   }${
-    faceEta.faceCounts.cancelled > 0 ? ` | Cancelled: ${formatCount(faceEta.faceCounts.cancelled)}` : ""
+    faceEta.faceCounts.cancelled > 0 ? `${progressClauseSeparator}Cancelled: ${formatCount(faceEta.faceCounts.cancelled)}` : ""
   }`;
   const rightText = faceEta.faceTimeLeftText
     ? `${UI_TEXT.analysisTimeLeftLabel}: ${faceEta.faceTimeLeftText}`

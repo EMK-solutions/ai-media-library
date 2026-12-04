@@ -98,8 +98,7 @@ without reading a single file's contents.
 1. The user opens **Folder AI analysis summary** on the tree root. The **Quick folder scan** table
    reports files under **Moved** rather than under **New files** and **Removed**.
 2. The user runs the folder scan.
-3. Each moved file is recognised by its operating-system identity, so its catalog entry is updated
-   to the new path instead of a new entry being created.
+3. Each moved file keeps its catalog row. A changes-only scan applies the quick-scan move pairs. A full scan does the same when one missing row and one new file share a content hash and the same path suffix. The row's path is updated; a new row is not created, and the old path is not marked deleted.
 4. Ratings, face tags, descriptions, album memberships and search index entries stay attached.
 
 **Outcome:** the app's picture of the library matches the new folder layout, with no work lost.
@@ -108,6 +107,8 @@ without reading a single file's contents.
 
 - The file was moved to a different disk, so its operating-system identity changed → it is matched
   by size and modification time against recently removed files, within a 24-hour window.
+- The operating-system file index did not match the stored identity → the scan still keeps the
+  catalog row when the content hash, file name, byte size, and path suffix identify one file.
 - The file was moved *and* edited → it is treated as a new file at the new path, and the old entry
   is marked deleted. AI results do not carry over.
 - Two files in the tree share a name and byte size → the pairing may attach the wrong entry. See
@@ -170,7 +171,7 @@ without reading a single file's contents.
 |---|---|
 | Never scanned | Every file counted as new; scan status reports the folder as not scanned |
 | No differences | All four change columns at zero |
-| Changes present | Non-zero counts, and the folder scan card offering **Only detected changes** |
+| Changes present | Non-zero counts, and the folder scan card offering **Only changed files** |
 | Large tree | The quick scan takes visible time; content-hash matching makes it slower still |
 
 **UX notes**

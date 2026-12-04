@@ -57,8 +57,8 @@ export function DesktopFoldersSidebarPanel({
           void pipeline.handleAnalyzePhotos(folderPath, recursive, overrideExisting)
         }
         onCancelAnalysis={() => void pipeline.handleCancelAnalysis()}
-        onDetectFaces={(folderPath, recursive, overrideExisting) =>
-          void pipeline.handleDetectFaces(folderPath, recursive, overrideExisting)
+        onDetectFaces={(folderPath, recursive, overrideExisting, scope) =>
+          void pipeline.handleDetectFaces(folderPath, recursive, overrideExisting, scope)
         }
         onCancelFaceDetection={() => void pipeline.handleCancelFaceDetection()}
         onIndexSemantic={(folderPath, recursive, overrideExisting) =>

@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ScanFolderMetadataScope } from "../../../shared/ipc";
 import { cn } from "../../lib/cn";
+import { summaryCardPopoverClass } from "./summary-card-popover";
 import { UI_TEXT } from "../../lib/ui-text";
 
 export function FolderTreeScanPlayMenu({
@@ -68,7 +69,7 @@ export function FolderTreeScanPlayMenu({
         <div
           role="menu"
           aria-label={UI_TEXT.folderAiSummaryFolderScanMenuTitle}
-          className="absolute right-0 top-full z-50 mt-1 min-w-[240px] rounded-md border border-border bg-popover py-1 text-popover-foreground shadow-md"
+          className={cn(summaryCardPopoverClass, "min-w-[240px]")}
         >
           <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {UI_TEXT.folderAiSummaryFolderScanMenuTitle}

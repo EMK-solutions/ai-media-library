@@ -64,6 +64,23 @@ describe("collectFaceDetectionWork", () => {
     expect(listFolderVideos).not.toHaveBeenCalled();
   });
 
+  it("skips images when the run is videos only", async () => {
+    listFolderImages.mockResolvedValue([{ path: "C:\\a\\one.jpg", name: "one.jpg" }]);
+    listFolderVideos.mockResolvedValue([{ path: "C:\\a\\clip.mp4", name: "clip.mp4" }]);
+
+    const work = await collectFaceDetectionWork({
+      folders: ["C:\\a"],
+      mode: "missing",
+      skipPreviouslyFailed: false,
+      includeImages: false,
+      includeVideos: true,
+    });
+
+    expect(work.images).toHaveLength(0);
+    expect(work.videos).toHaveLength(1);
+    expect(listFolderImages).not.toHaveBeenCalled();
+  });
+
   it("skips videos that already have face detection", async () => {
     listFolderImages.mockResolvedValue([]);
     listFolderVideos.mockResolvedValue([

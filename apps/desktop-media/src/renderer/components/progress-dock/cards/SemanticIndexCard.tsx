@@ -2,7 +2,7 @@ import type { SemanticSearchSlice } from "@emk/media-store";
 import type { ReactElement } from "react";
 import type { SemanticIndexEtaState } from "../../../hooks/use-eta-tracking";
 import { UI_TEXT } from "../../../lib/ui-text";
-import { formatCount, formatCountRatio } from "../../../lib/progress-stats-format";
+import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { ProgressCardBody } from "./ProgressCardBody";
@@ -46,13 +46,13 @@ export function SemanticIndexCard({
   const statsText = `Processed: ${formatCountRatio(
     semanticIndexEta.semanticIndexProcessed,
     semanticIndexEta.semanticIndexTotal,
-  )} | Embedded: ${formatCount(foundCount)}${skippedCount > 0 ? ` | Skipped: ${formatCount(skippedCount)}` : ""}${
+  )}${progressClauseSeparator}Embedded: ${formatCount(foundCount)}${skippedCount > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(skippedCount)}` : ""}${
     semanticIndexEta.semanticIndexCounts.failed > 0
-      ? ` | Failed: ${formatCount(semanticIndexEta.semanticIndexCounts.failed)}`
+      ? `${progressClauseSeparator}Failed: ${formatCount(semanticIndexEta.semanticIndexCounts.failed)}`
       : ""
   }${
     semanticIndexEta.semanticIndexCounts.cancelled > 0
-      ? ` | Cancelled: ${formatCount(semanticIndexEta.semanticIndexCounts.cancelled)}`
+      ? `${progressClauseSeparator}Cancelled: ${formatCount(semanticIndexEta.semanticIndexCounts.cancelled)}`
       : ""
   }`;
   const rightText = semanticIndexEta.semanticIndexTimeLeftText

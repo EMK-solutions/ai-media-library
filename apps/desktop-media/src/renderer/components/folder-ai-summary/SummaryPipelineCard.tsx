@@ -1,6 +1,6 @@
 import { Hourglass, Loader2, Play } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 import type { FolderAiPipelineCounts } from "../../../shared/ipc";
 import { cn } from "../../lib/cn";
 import { formatGroupedInt } from "../../lib/folder-ai-summary-formatters";
@@ -82,7 +82,6 @@ export function SummaryPipelineCard({
   completedLabel,
   issueLabel,
   extraItems,
-  statusBody,
   onInfoClick,
   onViewClick,
   viewTitle,
@@ -100,24 +99,23 @@ export function SummaryPipelineCard({
   completedLabel?: string;
   issueLabel?: string;
   extraItems?: SummaryMetricGridItem[];
-  /** Replaces the default analyzed / to-analyze lines. The glyph still follows `pipeline`. */
-  statusBody?: ReactNode;
   onInfoClick?: () => void;
   onViewClick?: () => void;
   viewTitle?: string;
 }): ReactElement {
   const tone = loading ? "neutral" : statusTone(pipeline);
   const titleClass = title.length > 18 ? "text-2xl" : "text-[1.65rem]";
-  const actionSlot = actionPipeline && onRunPipeline ? (
-    <PlayButton
-      title={title}
-      tone={tone}
-      disabled={playDisabled || actionPending || queueStatus !== null}
-      disabledTitle={playDisabledTitle}
-      queueStatus={actionPending ? "running" : queueStatus}
-      onClick={() => onRunPipeline(actionPipeline)}
-    />
-  ) : undefined;
+  const actionSlot =
+    actionPipeline && onRunPipeline ? (
+      <PlayButton
+        title={title}
+        tone={tone}
+        disabled={playDisabled || actionPending || queueStatus !== null}
+        disabledTitle={playDisabledTitle}
+        queueStatus={actionPending ? "running" : queueStatus}
+        onClick={() => onRunPipeline(actionPipeline)}
+      />
+    ) : undefined;
   return (
     <SummaryActionCard
       icon={Icon}
@@ -140,7 +138,7 @@ export function SummaryPipelineCard({
       onViewClick={onViewClick}
       viewTitle={viewTitle}
     >
-      {loading ? null : statusBody ?? (
+      {loading ? null : (
         <SummaryStatusLines
           pipeline={pipeline}
           completedLabel={completedLabel}
