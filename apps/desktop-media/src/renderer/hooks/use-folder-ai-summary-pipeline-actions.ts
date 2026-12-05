@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { enqueueFolderAiPipeline } from "../lib/enqueue-folder-ai-pipeline";
+import { enqueueSpeechRun, readSpeechModelGaps, speechPlayNeedsDownloadConfirm } from "../lib/speech-run-enqueue";
 import {
   faceDetectionRunScopeFromMenu,
   type FaceDetectionMediaScope,
@@ -20,10 +21,20 @@ interface UseFolderAiSummaryPipelineActionsParams {
   onRunPhotoPipeline?: (folderPath: string, recursive: boolean, overrideExisting: boolean) => Promise<void> | void;
 }
 
+interface SpeechDownloadPrompt {
+  speechMissing: boolean;
+  offerTextEmbed: boolean;
+  excludeTextEmbedByDefault: boolean;
+  intent: "transcribe" | "search-index";
+}
+
 interface UseFolderAiSummaryPipelineActionsResult {
   actionPendingPipeline: SummaryPipelineKind | null;
   runPipelineForFolderWithSubfolders: (pipeline: SummaryPipelineKind) => Promise<void>;
   runFaceDetection: (scope: FaceDetectionMediaScope) => Promise<void>;
+  speechDownloadPrompt: SpeechDownloadPrompt | null;
+  confirmSpeechDownload: (excludeTextEmbed: boolean) => Promise<void>;
+  cancelSpeechDownload: () => void;
 }
 
 export function useFolderAiSummaryPipelineActions({
@@ -34,6 +45,7 @@ export function useFolderAiSummaryPipelineActions({
 }: UseFolderAiSummaryPipelineActionsParams): UseFolderAiSummaryPipelineActionsResult {
   const store = useDesktopStoreApi();
   const [actionPendingPipeline, setActionPendingPipeline] = useState<SummaryPipelineKind | null>(null);
+  const [speechDownloadPrompt, setSpeechDownloadPrompt] = useState<SpeechDownloadPrompt | null>(null);
 
   const markPipelineStartFailedInUi = useCallback(
     (pipeline: SummaryPipelineKind, message: string): void => {
@@ -49,7 +61,7 @@ export function useFolderAiSummaryPipelineActions({
         } else if (pipeline === "face") {
           s.faceError = message;
           s.faceStatus = "failed";
-        } else if (pipeline === "speech") {
+        } else if (pipeline === "speech" || pipeline === "speech-index") {
           return;
         } else {
           s.aiError = message;
@@ -76,7 +88,35 @@ export function useFolderAiSummaryPipelineActions({
           else await enqueueFolderAiPipeline({ folderPath, pipeline: "face", recursive: true });
         } else if (pipeline === "speech") {
           const speechSettings = store.getState().speechAnalysisSettings;
-          await enqueueFolderAiPipeline({ folderPath, pipeline: "speech", recursive: true, speechSettings });
+          const gaps = await readSpeechModelGaps();
+          if (speechPlayNeedsDownloadConfirm(speechSettings.enabled, gaps)) {
+            setSpeechDownloadPrompt({
+              speechMissing: !gaps.speechReady,
+              offerTextEmbed: !gaps.textReady,
+              excludeTextEmbedByDefault: false,
+              intent: "transcribe",
+            });
+            return;
+          }
+          if (!speechSettings.enabled) store.getState().updateSpeechAnalysisSetting("enabled", true);
+          await enqueueSpeechRun({
+            folderPath,
+            recursive: true,
+            indexForSearch: store.getState().speechAnalysisSettings.indexForSearch,
+            speechSettings,
+          });
+        } else if (pipeline === "speech-index") {
+          const gaps = await readSpeechModelGaps();
+          if (!gaps.textReady) {
+            setSpeechDownloadPrompt({
+              speechMissing: false,
+              offerTextEmbed: true,
+              excludeTextEmbedByDefault: false,
+              intent: "search-index",
+            });
+            return;
+          }
+          await enqueueFolderAiPipeline({ folderPath, pipeline: "speech-index", recursive: true });
         } else if (onRunPhotoPipeline) {
           await onRunPhotoPipeline(folderPath, true, false);
         } else {
@@ -118,9 +158,48 @@ export function useFolderAiSummaryPipelineActions({
     [actionPendingPipeline, folderPath, markPipelineStartFailedInUi, onRunFacePipeline],
   );
 
+  const cancelSpeechDownload = useCallback((): void => {
+    setSpeechDownloadPrompt(null);
+  }, []);
+
+  const confirmSpeechDownload = useCallback(
+    async (excludeTextEmbed: boolean): Promise<void> => {
+      const prompt = speechDownloadPrompt;
+      if (!folderPath || !prompt) return;
+      const speechSettings = store.getState().speechAnalysisSettings;
+      const indexForSearch = prompt.offerTextEmbed ? !excludeTextEmbed : speechSettings.indexForSearch;
+      if (prompt.intent === "transcribe") {
+        store.getState().updateSpeechAnalysisSetting("enabled", true);
+        store.getState().updateSpeechAnalysisSetting("indexForSearch", indexForSearch);
+      }
+      setSpeechDownloadPrompt(null);
+      try {
+        if (prompt.intent === "search-index") {
+          await enqueueFolderAiPipeline({ folderPath, pipeline: "speech-index", recursive: true });
+          return;
+        }
+        await enqueueSpeechRun({
+          folderPath,
+          recursive: true,
+          downloadSpeechModel: prompt.speechMissing,
+          downloadTextModel: prompt.offerTextEmbed && !excludeTextEmbed,
+          indexForSearch,
+          speechSettings,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Could not start video speech to text.";
+        markPipelineStartFailedInUi("speech", message);
+      }
+    },
+    [folderPath, markPipelineStartFailedInUi, speechDownloadPrompt, store],
+  );
+
   return {
     actionPendingPipeline,
     runPipelineForFolderWithSubfolders,
     runFaceDetection,
+    speechDownloadPrompt,
+    confirmSpeechDownload,
+    cancelSpeechDownload,
   };
 }

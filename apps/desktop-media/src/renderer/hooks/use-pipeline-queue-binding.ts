@@ -13,6 +13,7 @@ const summaryPipelineKindByPipelineId: Partial<Record<PipelineId, AiPipelineComp
   "path-llm-analysis": "path-llm",
   "gps-geocode": "geo",
   "video-speech-to-text": "speech",
+  "speech-search-index": "speech",
 };
 
 function folderPathFromJobParams(params: unknown): string | null {

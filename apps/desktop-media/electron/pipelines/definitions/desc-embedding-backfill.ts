@@ -1,10 +1,14 @@
 import { getDesktopDatabase } from "../../db/client";
-import { embedTextForDocument } from "../../nomic-vision-embedder";
-import { MULTIMODAL_EMBED_MODEL } from "../../semantic-embeddings";
 import { vectorStore } from "../../ipc/state";
 import { getAiDescription, getAiTitle } from "@emk/media-metadata-core";
 import type { PipelineDefinition } from "../pipeline-registry";
 import { DEFAULT_LIBRARY_ID } from "../../db/folder-analysis-status";
+import { app } from "electron";
+import { resolveHuggingfaceModelsRoot } from "../../app-paths";
+import { ensureTextEmbeddingModel } from "../../text-embedding/ensure-text-embedding-model";
+import { embedMultilingualDocument } from "../../text-embedding/qwen3-text-embedder";
+import { TEXT_EMBEDDING_MODEL_ID } from "../../text-embedding/text-model-manifest";
+import { textEmbeddingModelDir } from "../../text-embedding/text-model-paths";
 
 export interface DescEmbeddingBackfillParams {
   folderPath: string;
@@ -46,6 +50,19 @@ export const descEmbeddingBackfillDefinition: PipelineDefinition<
   concurrencyGroup: "gpu",
   validateParams: (params) => validateParams(params),
   run: async (ctx, params) => {
+    await ensureTextEmbeddingModel({
+      rootDir: textEmbeddingModelDir(resolveHuggingfaceModelsRoot(app)),
+      signal: ctx.signal,
+      onProgress: (progress) => {
+        ctx.report({
+          type: "phase-changed",
+          phase: progress.phase,
+          processed: progress.percent,
+          total: 100,
+          message: progress.message,
+        });
+      },
+    });
     const db = getDesktopDatabase();
     const sep = params.folderPath.includes("/") ? "/" : "\\";
     const folderPrefix = params.folderPath.endsWith(sep) ? params.folderPath : params.folderPath + sep;
@@ -72,7 +89,7 @@ export const descEmbeddingBackfillDefinition: PipelineDefinition<
                AND me.model_version = ?
            )`,
       )
-      .all(DEFAULT_LIBRARY_ID, ...folderParams, DEFAULT_LIBRARY_ID, MULTIMODAL_EMBED_MODEL) as Array<{
+      .all(DEFAULT_LIBRARY_ID, ...folderParams, DEFAULT_LIBRARY_ID, TEXT_EMBEDDING_MODEL_ID) as Array<{
       id: string;
       ai_metadata: string;
     }>;
@@ -104,12 +121,12 @@ export const descEmbeddingBackfillDefinition: PipelineDefinition<
         if (!captionText) {
           skipped += 1;
         } else {
-          const vector = await embedTextForDocument(captionText, ctx.signal);
+          const vector = await embedMultilingualDocument(captionText, ctx.signal);
           vectorStore.upsertEmbedding({
             mediaItemId: row.id,
             embeddingType: "text",
             embeddingSource: "ai_metadata",
-            modelVersion: MULTIMODAL_EMBED_MODEL,
+            modelVersion: TEXT_EMBEDDING_MODEL_ID,
             vector,
           });
           indexed += 1;

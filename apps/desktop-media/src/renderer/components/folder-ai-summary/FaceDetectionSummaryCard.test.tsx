@@ -109,6 +109,7 @@ describe("FaceDetectionSummaryCard settings menu", () => {
     const summary = screen.getByRole("menuitemradio", { name: "Summary" });
     const details = screen.getByRole("menuitemradio", { name: "Details" });
     expect(screen.getByText("Details level")).toBeVisible();
+    expect(screen.getByText("Card status color")).toBeVisible();
     expect(summary).toHaveAttribute("aria-checked", "true");
     expect(summary.querySelector("svg")).toHaveAttribute("width", "25");
     expect(details).toHaveAttribute("aria-checked", "false");

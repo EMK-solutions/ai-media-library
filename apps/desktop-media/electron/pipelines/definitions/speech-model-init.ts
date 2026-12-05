@@ -2,6 +2,7 @@ import { app } from "electron";
 import { resolveModelsPath } from "../../app-paths";
 import { ensureSpeechModel } from "../../speech/ensure-speech-model";
 import { speechModelFilesIn } from "../../speech/speech-model-paths";
+import { SPEECH_MODEL_DOWNLOAD_TITLE } from "../../../src/shared/ai-model-download-labels";
 import type { PipelineDefinition } from "../pipeline-registry";
 
 export interface SpeechModelInitParams {
@@ -24,7 +25,7 @@ function validateParams(params: unknown):
 
 export const speechModelInitDefinition: PipelineDefinition<SpeechModelInitParams, SpeechModelInitOutput> = {
   id: "speech-model-init",
-  displayName: "Video speech model",
+  displayName: SPEECH_MODEL_DOWNLOAD_TITLE,
   concurrencyGroup: "io",
   validateParams,
   run: async (ctx, params) => {

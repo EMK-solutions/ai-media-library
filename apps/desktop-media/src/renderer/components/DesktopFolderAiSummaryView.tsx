@@ -49,9 +49,9 @@ import { useDesktopStore } from "../stores/desktop-store";
 import { useFolderAiSummaryTableStream } from "../hooks/use-folder-ai-summary-table-stream";
 import { useFolderFaceSummaryStream } from "../hooks/use-folder-face-summary-stream";
 import { useFolderSpeechSummaryStream } from "../hooks/use-folder-speech-summary-stream";
-import { useSpeechModelReady } from "../hooks/use-speech-model-ready";
 import { ConfirmActionDialog } from "./ConfirmActionDialog";
 import { PipelineOnboardingModal, type PipelineOnboardingSlideId } from "./folder-ai-summary/PipelineOnboardingModal";
+import { SpeechModelDownloadDialog } from "./folder-ai-summary/SpeechModelDownloadDialog";
 
 type SummaryTab = "summary" | "face" | "speech" | "ai" | "geo";
 
@@ -209,6 +209,9 @@ export function DesktopFolderAiSummaryView({
     actionPendingPipeline,
     runPipelineForFolderWithSubfolders,
     runFaceDetection,
+    speechDownloadPrompt,
+    confirmSpeechDownload,
+    cancelSpeechDownload,
   } = useFolderAiSummaryPipelineActions({
     folderPath,
     onRunSemanticPipeline,
@@ -568,7 +571,7 @@ export function DesktopFolderAiSummaryView({
       setOnboardingOpen(true);
       return;
     }
-    if (pipeline === "geo" || pipeline === "folderScan") {
+    if (pipeline === "geo" || pipeline === "folderScan" || pipeline === "speech") {
       setOnboardingSlideId(pipeline);
       setOnboardingOpen(true);
     }
@@ -627,7 +630,6 @@ export function DesktopFolderAiSummaryView({
     Boolean(selectedWithSubfolders && selectedDirectOnly && dashboardCoverage);
 
   const speechStream = useFolderSpeechSummaryStream(folderPath, speechStreamEnabled);
-  const speechModelReady = useSpeechModelReady();
 
   const aiGeoStreamEnabled =
     (activeTab === "ai" || activeTab === "geo") &&
@@ -826,7 +828,6 @@ export function DesktopFolderAiSummaryView({
                 speechByRowId={speechStream.speechByRowId}
                 allDone={speechStream.allDone}
                 streamError={speechStream.streamError}
-                speechModelReady={speechModelReady}
                 subfoldersLoading={speechStream.subfoldersLoading}
                 onRequestSubfolders={speechStream.requestSubfolders}
                 onOpenFolderSummary={onOpenFolderSummary}
@@ -966,6 +967,16 @@ export function DesktopFolderAiSummaryView({
       >
         {UI_TEXT.folderAiSummaryGeoDownloadDialogBody}
       </ConfirmActionDialog>
+
+      {speechDownloadPrompt ? (
+        <SpeechModelDownloadDialog
+          speechMissing={speechDownloadPrompt.speechMissing}
+          offerTextEmbed={speechDownloadPrompt.offerTextEmbed}
+          excludeTextEmbedByDefault={speechDownloadPrompt.excludeTextEmbedByDefault}
+          onCancel={cancelSpeechDownload}
+          onConfirm={(excludeTextEmbed) => void confirmSpeechDownload(excludeTextEmbed)}
+        />
+      ) : null}
 
       <PipelineOnboardingModal
         open={onboardingOpen}

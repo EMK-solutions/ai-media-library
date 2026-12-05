@@ -13,6 +13,7 @@ import { useDesktopStore, useDesktopStoreApi } from "../stores/desktop-store";
 import type { SemanticSearchScope, SemanticSearchSignalMode } from "@emk/media-store";
 import type { DesktopPersonTagWithFaceCount } from "../../shared/ipc";
 import type { PersonTagListMeta } from "../lib/tagged-faces-tab-visible-tags";
+import { SemanticSearchMediaKindControl } from "./semantic-search-media-kind";
 import { SemanticSearchPersonTagsBar } from "./semantic-search-person-tags-bar";
 
 interface SemanticSearchPanelProps {
@@ -48,6 +49,7 @@ export function SemanticSearchPanel({
   const semanticIncludeUnconfirmedFaces = useDesktopStore((s) => s.semanticIncludeUnconfirmedFaces);
   const semanticTranslateToEnglish = useDesktopStore((s) => s.semanticTranslateToEnglish);
   const semanticSearchSignalMode = useDesktopStore((s) => s.semanticSearchSignalMode);
+  const semanticMediaKind = useDesktopStore((s) => s.semanticMediaKind);
   const selectedFolder = useDesktopStore((s) => s.selectedFolder);
   const semanticPanelOpen = useDesktopStore((s) => s.semanticPanelOpen);
 
@@ -164,6 +166,11 @@ export function SemanticSearchPanel({
         </div>
 
         <div className="flex flex-wrap items-center justify-start gap-x-2 gap-y-1">
+          <SemanticSearchMediaKindControl
+            value={semanticMediaKind}
+            onChange={(kind) => store.getState().setSemanticMediaKind(kind)}
+          />
+          <span className="mx-2.5 h-5 w-px shrink-0 self-center bg-ai-search-border" aria-hidden="true" />
           <div
             className="m-0 flex min-w-0 flex-[0_1_auto] flex-wrap items-center gap-x-3 gap-y-1.5 border-0 p-0 text-xs text-ai-search-muted"
             role="radiogroup"
@@ -227,8 +234,8 @@ export function SemanticSearchPanel({
             <span>Translate to English</span>
             <span
               className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-ai-search-border text-[11px] text-ai-search-muted"
-              title="Search prompts work best in English; when enabled, Ollama translates other languages before searching."
-              aria-label="Search prompts work best in English; when enabled, Ollama translates other languages before searching."
+              title="Applies to photo visual search. Spoken words and descriptions are matched in the language you type."
+              aria-label="Applies to photo visual search. Spoken words and descriptions are matched in the language you type."
             >
               ?
             </span>

@@ -14,6 +14,7 @@ const pipelineIdsBySummaryKind: Record<SummaryPipelineKind, PipelineId> = {
   photo: "photo-analysis",
   rotation: "image-rotation-precheck",
   speech: "video-speech-to-text",
+  "speech-index": "speech-search-index",
 };
 
 export function getFolderAiPipelineQueueStatus(options: {

@@ -60,7 +60,9 @@ if (typeof __faceStatsResources === "string" && __faceStatsResources.length > 0)
   return {
     name: "prepend-face-stats-worker-module-paths",
     renderChunk(code, chunk) {
-      if (chunk.fileName !== "folder-face-stats-worker.js") return null;
+      if (chunk.fileName !== "folder-face-stats-worker.js" && chunk.fileName !== "qwen3-text-embed-worker.js") {
+        return null;
+      }
       if (code.includes("__faceStatsModule")) return null;
       const strict = '"use strict";';
       if (code.startsWith(strict)) {
@@ -94,6 +96,7 @@ export default defineConfig(({ mode }) => ({
         main: path.resolve(__dirname, "electron/main.ts"),
         preload: path.resolve(__dirname, "electron/preload.ts"),
         "folder-face-stats-worker": path.resolve(__dirname, "electron/ipc/folder-face-stats-worker.ts"),
+        "qwen3-text-embed-worker": path.resolve(__dirname, "electron/text-embedding/qwen3-text-embed-worker.ts"),
       },
       output: {
         format: "cjs",

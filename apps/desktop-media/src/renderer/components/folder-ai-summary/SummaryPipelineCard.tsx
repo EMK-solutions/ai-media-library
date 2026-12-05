@@ -1,13 +1,13 @@
 import { Hourglass, Loader2, Play } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { FolderAiPipelineCounts } from "../../../shared/ipc";
 import { cn } from "../../lib/cn";
 import { formatGroupedInt } from "../../lib/folder-ai-summary-formatters";
 import type { SummaryPipelineKind } from "../../types/folder-ai-summary-types";
 import { SummaryActionCard } from "./SummaryActionCard";
 import { SummaryCardStatusStack } from "./SummaryCardStatusStack";
-import type { SummaryMetricGridItem } from "./SummaryMetricGrid";
+import { SummaryMetricGrid, type SummaryMetricGridItem } from "./SummaryMetricGrid";
 import { SummaryStatusGlyph } from "./SummaryStatusGlyph";
 import { SummaryStatusLines } from "./SummaryStatusLines";
 import { statusTone } from "./summary-card-formatters";
@@ -68,6 +68,25 @@ function PlayButton({
   );
 }
 
+/** Extra detail beside the status lines. It does not affect the card color. */
+export interface SummaryCardDetailColumn {
+  title: string;
+  items: SummaryMetricGridItem[];
+}
+
+function ColumnTitle({ title }: { title: string }): ReactElement {
+  return <span className="mb-2 flex h-7 items-center text-sm font-medium text-foreground">{title}</span>;
+}
+
+function DetailColumn({ column }: { column: SummaryCardDetailColumn }): ReactElement {
+  return (
+    <div className="flex min-w-0 flex-col items-start" role="group" aria-label={column.title}>
+      <ColumnTitle title={column.title} />
+      <SummaryMetricGrid items={column.items} fitContent />
+    </div>
+  );
+}
+
 export function SummaryPipelineCard({
   icon: Icon,
   title,
@@ -81,10 +100,17 @@ export function SummaryPipelineCard({
   playDisabledTitle,
   completedLabel,
   issueLabel,
+  itemsBeforeFailed,
   extraItems,
+  titleAction,
   onInfoClick,
   onViewClick,
   viewTitle,
+  headerMode,
+  headerSlot,
+  playSlot,
+  detailColumn,
+  primaryColumnTitle,
 }: {
   icon: LucideIcon;
   title: string;
@@ -98,15 +124,39 @@ export function SummaryPipelineCard({
   playDisabledTitle?: string;
   completedLabel?: string;
   issueLabel?: string;
+  itemsBeforeFailed?: SummaryMetricGridItem[];
   extraItems?: SummaryMetricGridItem[];
+  titleAction?: ReactNode;
   onInfoClick?: () => void;
   onViewClick?: () => void;
   viewTitle?: string;
+  headerMode?: "info" | "settings";
+  headerSlot?: ReactNode;
+  /** Replaces the single Play button, for example a menu. */
+  playSlot?: ReactNode;
+  /**
+   * Second column of extra detail. It does not change the card color and has no status icon.
+   * When set, the card splits the body into two equal columns.
+   */
+  detailColumn?: SummaryCardDetailColumn;
+  /** Title for the status column, shown in the two-column details layout. */
+  primaryColumnTitle?: string;
 }): ReactElement {
   const tone = loading ? "neutral" : statusTone(pipeline);
   const titleClass = title.length > 18 ? "text-2xl" : "text-[1.65rem]";
+  const detail = detailColumn != null && detailColumn.items.length > 0 ? detailColumn : null;
+  const statusLines = (
+    <SummaryStatusLines
+      pipeline={pipeline}
+      completedLabel={completedLabel}
+      issueLabel={issueLabel}
+      tone={tone}
+      itemsBeforeFailed={itemsBeforeFailed}
+      extraItems={extraItems}
+    />
+  );
   const actionSlot =
-    actionPipeline && onRunPipeline ? (
+    playSlot ?? (actionPipeline && onRunPipeline ? (
       <PlayButton
         title={title}
         tone={tone}
@@ -115,7 +165,7 @@ export function SummaryPipelineCard({
         queueStatus={actionPending ? "running" : queueStatus}
         onClick={() => onRunPipeline(actionPipeline)}
       />
-    ) : undefined;
+    ) : undefined);
   return (
     <SummaryActionCard
       icon={Icon}
@@ -134,18 +184,27 @@ export function SummaryPipelineCard({
         />
       }
       actionSlot={actionSlot}
-      onInfoClick={onInfoClick}
+      titleAction={titleAction}
+      headerMode={headerMode}
+      headerSlot={headerSlot}
+      onInfoClick={headerMode === "settings" ? undefined : onInfoClick}
       onViewClick={onViewClick}
       viewTitle={viewTitle}
     >
-      {loading ? null : (
-        <SummaryStatusLines
-          pipeline={pipeline}
-          completedLabel={completedLabel}
-          issueLabel={issueLabel}
-          tone={tone}
-          extraItems={extraItems}
-        />
+      {loading ? null : detail == null ? (
+        statusLines
+      ) : (
+        <div className="grid w-full grid-cols-2 items-start gap-x-8">
+          <div
+            className="flex min-w-0 flex-col items-start"
+            role="group"
+            aria-label={primaryColumnTitle ?? "Status"}
+          >
+            {primaryColumnTitle ? <ColumnTitle title={primaryColumnTitle} /> : null}
+            {statusLines}
+          </div>
+          <DetailColumn column={detail} />
+        </div>
       )}
     </SummaryActionCard>
   );

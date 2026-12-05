@@ -756,6 +756,28 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
     id: "031_folder_ai_summary_cache",
     sql: FOLDER_AI_SUMMARY_CACHE_MIGRATION_SQL,
   },
+  {
+    id: "032_media_speech_chunks",
+    sql: `
+      CREATE TABLE IF NOT EXISTS media_speech_chunks (
+        id TEXT PRIMARY KEY,
+        library_id TEXT NOT NULL,
+        media_item_id TEXT NOT NULL,
+        part TEXT NOT NULL,
+        chunk_index INTEGER NOT NULL,
+        start_ms INTEGER,
+        end_ms INTEGER,
+        text TEXT NOT NULL,
+        vector_json TEXT NOT NULL,
+        model_version TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(library_id, media_item_id, part, chunk_index, model_version)
+      );
+      CREATE INDEX IF NOT EXISTS idx_media_speech_chunks_item
+        ON media_speech_chunks (library_id, media_item_id, model_version);
+    `,
+  },
 ];
 
 let db: SQLiteDatabase | null = null;

@@ -11,6 +11,7 @@ import { ProductWelcomeModal } from "./product-welcome-modal";
 export function DesktopProductWelcomeLayer(): ReactElement | null {
   const deckVariant = DEFAULT_PRODUCT_WELCOME_VARIANT;
   const previewOpen = useDesktopStore((s) => s.productWelcomePreviewOpen);
+  const initialSlideId = useDesktopStore((s) => s.productWelcomeInitialSlideId);
   const setProductWelcomePreviewOpen = useDesktopStore((s) => s.setProductWelcomePreviewOpen);
   const { open: autoOpen, onAutoClose } = useProductWelcomeAutoOpen(deckVariant);
 
@@ -23,5 +24,12 @@ export function DesktopProductWelcomeLayer(): ReactElement | null {
     }
   }, [autoOpen, onAutoClose, setProductWelcomePreviewOpen]);
 
-  return <ProductWelcomeModal open={showModal} onClose={onClose} contentVariant={deckVariant} />;
+  return (
+    <ProductWelcomeModal
+      open={showModal}
+      onClose={onClose}
+      contentVariant={deckVariant}
+      initialSlideId={initialSlideId}
+    />
+  );
 }

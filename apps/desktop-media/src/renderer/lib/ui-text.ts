@@ -83,7 +83,7 @@ export const UI_TEXT = {
   faceDetectionVideosOnly: "Videos only",
   summaryCardSettings: "Card settings",
   summaryCardSettingsInfo: "Info",
-  summaryCardColor: "Card color",
+  summaryCardColor: "Card status color",
   summaryCardColorBalanced: "Balanced",
   summaryCardColorPrimary: "Left column",
   summaryCardColorWorst: "Worst status",
@@ -135,11 +135,19 @@ export const UI_TEXT = {
   folderAiSummaryColumnRotation: "Wrongly rotated images",
   /** Subfolders table header only (dashboard card still uses folderAiSummaryColumnRotation) */
   folderAiSummaryColumnRotationAnalysis: "Rotation analysis",
+  folderAiSummarySpeechWithVoice: "With voice",
   folderAiSummarySpeechWithoutVoice: "Without voice",
+  folderAiSummarySpeechMissingSearch: "Missing from search",
+  folderAiSummarySpeechIndexToggle: "Add transcribed text to AI search index",
+  folderAiSummarySpeechPlayMenu: "Run video speech",
+  folderAiSummarySpeechPlaySpeech: "Speech to text",
+  folderAiSummarySpeechPlayAddSearch: "Add missing videos to search",
   folderAiSummarySpeechLanguages: "Languages",
   folderAiSummarySpeechTopLanguages: "Top languages",
+  folderAiSummarySpeechAnalysisSummary: "Analysis summary",
   folderSpeechTableComputing: "Computing speech statistics…",
   folderSpeechTableColumnVideos: "Videos",
+  folderSpeechTableColumnSearchIndex: "Search index",
   folderSpeechTableColumnTranscribed: "Transcribed",
   folderSpeechTableColumnLanguages: "Languages",
   /** Subfolder table rotation column detail line: shown as "{prefix}: N" when N > 0 */
@@ -212,8 +220,8 @@ export const UI_TEXT = {
   cancelPhotoAnalysis: "Cancel Analysis and data extraction",
   onlyIfMissing: "Only if missing",
   allPhotos: "All images",
-  semanticPanelTitle: "AI image search",
-  semanticSearchPlaceholder: "e.g. Lady in white dress near piano",
+  semanticPanelTitle: "AI search",
+  semanticSearchPlaceholder: "e.g. Lady in white dress, or words spoken in a video",
   semanticSearch: "Search",
   semanticSearchSignalModeLabel: "Matching method",
   semanticSearchSignalHybrid: "VLM + Description",
@@ -225,8 +233,8 @@ export const UI_TEXT = {
     "All search results are below similarity threasholds defined in Settings → AI image search",
   semanticIndexFolder: "Index selected folder",
   semanticCancelIndex: "Cancel indexing",
-  semanticOpen: "Open AI image search",
-  semanticClose: "Close AI image search",
+  semanticOpen: "Open AI search",
+  semanticClose: "Close AI search",
   /** List view: cosine vs vision embedding (VLM) vs query. */
   semanticListVlmScoreLabel: "Visual similarity score (VLM):",
   /** List view: cosine vs AI caption text embedding (not a chat LLM). */
@@ -298,10 +306,13 @@ export const UI_TEXT = {
 First-time setup downloads ~2 GB of GeoNames geographic data (cached locally for future use).`,
   speechToTextSectionTitle: "Video speech to text",
   speechToTextModelNotReady:
-    "Turn on Video speech to text in Settings and wait until the model download finishes",
-  speechToTextEnableTitle: "Enable video speech to text",
+    "Download Whisper large-v3-turbo from Settings, or confirm the download when Play asks",
+  speechToTextEnableTitle: "Enable video speech to text (requires an AI model download)",
   speechToTextEnableDescription:
-    "Turns on local speech transcription for videos. The first time you enable this, the app downloads Whisper large-v3-turbo (about 600 MB) and shows progress in Background operations.",
+    "Turns spoken words in videos into text on this computer using Whisper large-v3-turbo (about 600 MB). Turning this on does not download the model. The dashboard Play button, or a folder’s video speech menu, asks before the first download.",
+  speechTextEmbedTitle: "Text embedding for AI search (requires an AI model download)",
+  speechTextEmbedDescription:
+    "Adds each transcript to AI search using Qwen3-Embedding-0.6B (about 600 MB) so you can find a video by what was said, in the language that was spoken. Turning this on does not download the model. Play asks before the first download when this option is on and the model is missing. Photo search by how a picture looks stays in English.",
   speechToTextConfirmTitle: "Download speech model?",
   speechToTextConfirmMessage:
     "This will download approximately 600 MB: the whisper.cpp program, the Whisper large-v3-turbo model, and a small voice-activity model. The download runs in the background and stays on this device.",

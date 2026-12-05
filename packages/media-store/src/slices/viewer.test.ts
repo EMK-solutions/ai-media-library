@@ -37,6 +37,14 @@ describe("ViewerSlice", () => {
     expect(store.getState().viewerSelectedFaceIndex).toBeNull();
   });
 
+  it("stores a start time for a video opened from search", () => {
+    const store = createTestStore();
+    store.getState().openViewer(1, "search", { initialVideoTimeSec: 84 });
+    expect(store.getState().viewerInitialVideoTimeSec).toBe(84);
+    store.getState().closeViewer();
+    expect(store.getState().viewerInitialVideoTimeSec).toBeNull();
+  });
+
   it("closes the viewer", () => {
     const store = createTestStore();
     store.getState().openViewer(2, "search");

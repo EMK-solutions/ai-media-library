@@ -143,6 +143,8 @@ export interface DesktopSlice {
   similarUntaggedCountsPanelVisible: boolean;
   /** Ephemeral UI: show welcome slides from Settings without marking `productIntro` complete. */
   productWelcomePreviewOpen: boolean;
+  /** When set, the welcome deck opens on this slide id. */
+  productWelcomeInitialSlideId: string | null;
 
   setLibraryRoots: (roots: string[]) => void;
   setHideAdvancedSettings: (hide: boolean) => void;
@@ -236,6 +238,7 @@ export interface DesktopSlice {
   setSimilarUntaggedCountsPanelVisible: (visible: boolean) => void;
 
   setProductWelcomePreviewOpen: (open: boolean) => void;
+  openProductWelcomeAtSlide: (slideId: string) => void;
 }
 
 export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", never]]> = (set) => ({
@@ -314,6 +317,7 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   similarUntaggedCountsError: null,
   similarUntaggedCountsPanelVisible: false,
   productWelcomePreviewOpen: false,
+  productWelcomeInitialSlideId: null,
 
   setLibraryRoots: (roots) =>
     set((state) => {
@@ -615,6 +619,13 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   setProductWelcomePreviewOpen: (open) =>
     set((state) => {
       state.productWelcomePreviewOpen = open;
+      state.productWelcomeInitialSlideId = null;
+    }),
+
+  openProductWelcomeAtSlide: (slideId) =>
+    set((state) => {
+      state.productWelcomeInitialSlideId = slideId;
+      state.productWelcomePreviewOpen = true;
     }),
 
   setGeocoderInitStatus: (status, error, progressPercent, progressLabel) =>

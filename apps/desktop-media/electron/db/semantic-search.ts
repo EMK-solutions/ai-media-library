@@ -581,8 +581,13 @@ export function clearDescriptionVectorCache(): void {
 
 export function getCachedDescriptionVector(
   mediaItemId: string,
+  modelVersion = MULTIMODAL_EMBED_MODEL,
 ): Float32Array | undefined {
-  return descriptionVectorCache.get(mediaItemId);
+  return descriptionVectorCache.get(descriptionCacheKey(modelVersion, mediaItemId));
+}
+
+function descriptionCacheKey(modelVersion: string, mediaItemId: string): string {
+  return `${modelVersion}\n${mediaItemId}`;
 }
 
 /**
@@ -683,12 +688,13 @@ export async function searchByDescriptionVector(
 
   for (let i = 0; i < filteredRows.length; i++) {
     const row = filteredRows[i];
-    let vec = descriptionVectorCache.get(row.media_item_id);
-    if (!vec) {
+    const cacheKey = descriptionCacheKey(modelVersion, row.media_item_id);
+    let vec = descriptionVectorCache.get(cacheKey);
+    if (!vec || vec.length !== queryVector.length) {
       const parsed = parseVector(row.vector_json);
       if (!parsed || parsed.length !== queryVector.length) continue;
       vec = new Float32Array(parsed);
-      descriptionVectorCache.set(row.media_item_id, vec);
+      descriptionVectorCache.set(cacheKey, vec);
     }
     results.push({
       mediaItemId: row.media_item_id,

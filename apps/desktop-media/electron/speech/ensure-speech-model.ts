@@ -3,9 +3,9 @@ import path from "node:path";
 import { downloadFile } from "./download-file";
 import { downloadPercent, installWhisperBinary } from "./install-whisper-binary";
 import {
-  SPEECH_MODEL_URL,
-  SPEECH_VAD_URL,
+  speechModelDownloadUrl,
   speechModelFilesReady,
+  speechVadDownloadUrl,
   type SpeechModelFiles,
 } from "./speech-model-paths";
 
@@ -34,7 +34,7 @@ export async function ensureSpeechModel(options: {
       report({ phase: "ready", percent: 100, message: "Speech model ready" });
       return;
     }
-    report({ phase: "downloading", percent: 30, message: "Downloading speech model (~600 MB)…" });
+    report({ phase: "downloading", percent: 30, message: "Downloading Whisper large-v3-turbo for video speech to text (~600 MB)…" });
     await writeStubSpeechFiles(options.files);
     report({ phase: "ready", percent: 100, message: "Speech model ready" });
     return;
@@ -52,9 +52,13 @@ export async function ensureSpeechModel(options: {
       ),
     );
   }
-  report({ phase: "downloading", percent: 1, message: "Downloading speech model (~600 MB)…" });
+  report({ phase: "downloading", percent: 1, message: "Downloading Whisper large-v3-turbo for video speech to text (~600 MB)…" });
   await downloadMissingPieces(options.files, options.signal, (percent) => {
-    report({ phase: "downloading", percent, message: "Downloading speech model (~600 MB)…" });
+    report({
+      phase: "downloading",
+      percent,
+      message: "Downloading Whisper large-v3-turbo for video speech to text (~600 MB)…",
+    });
   });
   if (!speechModelFilesReady(options.files)) {
     throw new Error("Speech model download finished without a usable whisper.cpp binary and weights.");
@@ -74,7 +78,7 @@ async function downloadMissingPieces(
   }
   if (!fileReady(files.modelPath)) {
     await downloadFile({
-      url: SPEECH_MODEL_URL,
+      url: speechModelDownloadUrl(),
       destination: files.modelPath,
       signal,
       onProgress: (received, total) => onPercent(downloadPercent(30, 90, received, total)),
@@ -82,7 +86,7 @@ async function downloadMissingPieces(
   }
   if (!fileReady(files.vadPath)) {
     await downloadFile({
-      url: SPEECH_VAD_URL,
+      url: speechVadDownloadUrl(),
       destination: files.vadPath,
       signal,
       onProgress: (received, total) => onPercent(downloadPercent(90, 99, received, total)),

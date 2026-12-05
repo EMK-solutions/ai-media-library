@@ -1,4 +1,4 @@
-import { Check, CircleDashed, Loader2, Play } from "lucide-react";
+import { Check, Loader2, Play } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import type { FolderAiPipelineCounts } from "../../shared/ipc";
 import { pipelineHasPendingWork } from "../lib/face-kind-coverage";
@@ -67,6 +67,8 @@ interface PipelineStatusCellProps {
   /** Keeps Play visible but inactive, for example before the speech model is downloaded. */
   playDisabled?: boolean;
   playDisabledTitle?: string;
+  /** Speech columns show the colored percent alone. */
+  hideProcessedCount?: boolean;
 }
 
 export function PipelineStatusCell({
@@ -81,6 +83,7 @@ export function PipelineStatusCell({
   emptyTitle,
   playDisabled = false,
   playDisabledTitle,
+  hideProcessedCount = false,
 }: PipelineStatusCellProps): ReactElement {
   const failedLine = suppressFailedLine ? null : (
     <FailedLine failedCount={pipeline.failedCount} totalImages={pipeline.totalImages} onOpenFailedList={onOpenFailedList} />
@@ -129,10 +132,11 @@ export function PipelineStatusCell({
     return (
       <span className="inline-flex flex-col items-start gap-0.5 text-foreground" title={UI_TEXT.folderAiSummaryStatusPartial}>
         <span className="inline-flex min-h-6 items-center gap-1.5 text-amber-400">
-          <CircleDashed size={16} aria-hidden="true" className="shrink-0 opacity-[0.85]" />
           <span className="inline-flex items-baseline gap-[0.35em] whitespace-nowrap">
             <span className="text-base font-semibold leading-none">{percentLabel}</span>
-            <span className="text-[11px] opacity-90">({formatGroupedInt(pipeline.doneCount)})</span>
+            {hideProcessedCount ? null : (
+              <span className="text-[11px] opacity-90">({formatGroupedInt(pipeline.doneCount)})</span>
+            )}
           </span>
           {actionButton}
         </span>

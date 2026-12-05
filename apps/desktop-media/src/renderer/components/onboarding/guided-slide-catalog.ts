@@ -14,6 +14,7 @@ import {
   UserPlus,
   Users,
   Wand2,
+  AudioLines,
 } from "lucide-react";
 import type { GuidedSlideConfig, GuidedSlideDeck } from "../guided-content/guided-slide-types";
 import { OLLAMA_OFFICIAL_DOWNLOAD_URL } from "../../lib/docs-links";
@@ -33,6 +34,7 @@ export const GUIDED_SLIDE_IDS = {
   peopleGroupsUpcoming: "people-groups-upcoming",
   peopleBirthDateUpcoming: "people-birth-date-upcoming",
   searchPlainLanguage: "search-plain-language",
+  videoSpeechToText: "video-speech-to-text",
   ollamaOverview: "ollama-overview",
   geoDatesRotation: "geolocation-dates-rotation",
   aiImageAnalysis: "ai-image-analysis",
@@ -51,6 +53,7 @@ export const PRODUCT_WELCOME_SLIDE_ORDER: readonly string[] = [
   GUIDED_SLIDE_IDS.licensesOpenSource,
   GUIDED_SLIDE_IDS.peopleFacesCore,
   GUIDED_SLIDE_IDS.searchPlainLanguage,
+  GUIDED_SLIDE_IDS.videoSpeechToText,
   GUIDED_SLIDE_IDS.ollamaOverview,
   GUIDED_SLIDE_IDS.geoDatesRotation,
   GUIDED_SLIDE_IDS.aiImageAnalysis,
@@ -292,7 +295,24 @@ export function getGuidedSlideConfig(slideId: string, _flow: GuidedSlideFlowKind
           },
           {
             title: "Languages",
-            body: "Search indexing is English‑oriented: prompts in English only by default. The prompt can be automatically translated to English using a separate text model like Qwen2.5 served by Ollama that must be installed on your machine in this case.",
+            body: "Search indexing for how a photo looks is English-oriented. Prompts work in English by default, and can be translated to English with a separate text model such as Qwen2.5 served by Ollama. Spoken words in videos are a different search, covered on the next slide.",
+          },
+        ],
+      };
+
+    case GUIDED_SLIDE_IDS.videoSpeechToText:
+      return {
+        id: slideId,
+        slideHeadline: "Video speech to text",
+        icon: AudioLines,
+        blocks: [
+          {
+            title: "Spoken words become text",
+            body: "The app writes down what is said in a video, on this computer. The first run downloads a speech model of about 600 MB.",
+          },
+          {
+            title: "Find the video by what was said",
+            body: "That text can be added to AI search in the language that was spoken, including French or Russian. This uses a second model of about 600 MB. Searching photos by how they look stays in English.",
           },
         ],
       };

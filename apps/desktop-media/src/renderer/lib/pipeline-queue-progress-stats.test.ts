@@ -13,6 +13,8 @@ function jobView(overrides: {
   total: number;
   details?: unknown;
   state?: JobView["state"];
+  phase?: string | null;
+  message?: string | null;
 }): JobView {
   return {
     jobId: "job-1",
@@ -23,10 +25,10 @@ function jobView(overrides: {
     startedAt: 1,
     finishedAt: null,
     progress: {
-      phase: null,
+      phase: overrides.phase ?? null,
       processed: overrides.processed,
       total: overrides.total,
-      message: null,
+      message: overrides.message ?? null,
       details: overrides.details ?? null,
       lastUpdatedAt: 1,
     },
@@ -124,6 +126,34 @@ describe("buildPipelineQueueStatsText", () => {
         }),
       ),
     ).toBe("Processed: 4 / 6   |   Wrongly rotated: 2   |   Skipped: 94   |   Failed: 1");
+  });
+
+  it("shows the text-model download message instead of a file count", () => {
+    expect(
+      buildPipelineQueueStatsText(
+        jobView({
+          pipelineId: "speech-search-index",
+          processed: 21,
+          total: 100,
+          phase: "downloading",
+          message: "Downloading Qwen3-Embedding-0.6B for text search 120 MB / 600 MB",
+        }),
+      ),
+    ).toBe("Downloading Qwen3-Embedding-0.6B for text search 120 MB / 600 MB");
+  });
+
+  it("counts speech search progress as videos", () => {
+    expect(
+      buildPipelineQueueStatsText(
+        jobView({
+          pipelineId: "speech-search-index",
+          processed: 21,
+          total: 1271,
+          phase: "indexing",
+          details: { skipped: 4, failed: 0 },
+        }),
+      ),
+    ).toBe("Videos: 21 / 1'271   |   Skipped: 4");
   });
 });
 

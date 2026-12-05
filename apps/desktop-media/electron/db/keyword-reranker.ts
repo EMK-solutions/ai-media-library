@@ -23,6 +23,10 @@ export interface KeywordReRankOptions {
   descriptionThreshold?: number;
   /** Which signals count toward keyword hits (default hybrid = either modality). */
   hitSignalMode?: "hybrid" | "vlm-only" | "description-only";
+  /** Query vectors from the multilingual text model, aligned with `keywords`. */
+  textKeywordVectors?: Float32Array[];
+  /** Caption or speech vectors in that same multilingual space. */
+  getExtraTextVectors?: (mediaItemId: string) => Float32Array[];
 }
 
 export interface ReRankedRow extends SemanticSearchRow {
@@ -58,6 +62,8 @@ export async function reRankByKeywordCoverage(
     vlmThreshold = DEFAULT_AI_IMAGE_SEARCH_SETTINGS.keywordMatchThresholdVlm,
     descriptionThreshold = DEFAULT_AI_IMAGE_SEARCH_SETTINGS.keywordMatchThresholdDescription,
     hitSignalMode = "hybrid",
+    textKeywordVectors,
+    getExtraTextVectors,
   } = options;
 
   if (keywords.length === 0) {
@@ -79,52 +85,45 @@ export async function reRankByKeywordCoverage(
   const reRanked: ReRankedRow[] = results.map((r) => {
     const vlmVec = getVlmVector(r.mediaItemId);
     const descVec = getDescVector(r.mediaItemId);
-    if (!vlmVec && !descVec) {
+    const extraVectors = getExtraTextVectors?.(r.mediaItemId) ?? [];
+    if (!vlmVec && !descVec && extraVectors.length === 0) {
       return { ...r, keywordCoverage: 0, keywordHits: 0, keywordHitScores: [] };
     }
 
     let coverageSum = 0;
     let hits = 0;
     const keywordHitScores: number[] = [];
-    for (const kwVec of keywordVectors) {
-      let vlmSim: number | undefined;
-      if (vlmVec) {
-        vlmSim = cosineSimilarityTyped(kwVec, vlmVec);
+    keywordVectors.forEach((kwVec, keywordIndex) => {
+      const vlmSim = vlmVec ? cosineSimilarityTyped(kwVec, vlmVec) : undefined;
+      const descSim = descVec ? cosineSimilarityTyped(kwVec, descVec) : undefined;
+      const textQuery = textKeywordVectors?.[keywordIndex];
+      let textSim: number | undefined;
+      if (textQuery) {
+        for (const extra of extraVectors) {
+          const sim = cosineSimilarityTyped(textQuery, extra);
+          textSim = textSim === undefined ? sim : Math.max(textSim, sim);
+        }
       }
-      let descSim: number | undefined;
-      if (descVec) {
-        descSim = cosineSimilarityTyped(kwVec, descVec);
-      }
-      const vlmHit =
-        vlmThreshold > 0 && vlmSim !== undefined && vlmSim >= vlmThreshold;
-      const descHit =
-        descriptionThreshold > 0 &&
-        descSim !== undefined &&
-        descSim >= descriptionThreshold;
+      const vlmHit = vlmThreshold > 0 && vlmSim !== undefined && vlmSim >= vlmThreshold;
+      const descHit = descriptionThreshold > 0 && descSim !== undefined && descSim >= descriptionThreshold;
+      const textHit = descriptionThreshold > 0 && textSim !== undefined && textSim >= descriptionThreshold;
       const keywordHit =
         hitSignalMode === "hybrid"
-          ? vlmHit || descHit
+          ? vlmHit || descHit || textHit
           : hitSignalMode === "vlm-only"
             ? vlmHit
-            : descHit;
-      if (keywordHit) {
-        hits += 1;
-        let credited: number;
-        if (hitSignalMode === "vlm-only") {
-          credited = vlmSim ?? 0;
-        } else if (hitSignalMode === "description-only") {
-          credited = descSim ?? 0;
-        } else if (vlmHit && descHit) {
-          credited = Math.max(vlmSim!, descSim!);
-        } else if (vlmHit) {
-          credited = vlmSim!;
-        } else {
-          credited = descSim!;
-        }
-        coverageSum += credited;
-        keywordHitScores.push(credited);
-      }
-    }
+            : descHit || textHit;
+      if (!keywordHit) return;
+      hits += 1;
+      const credited =
+        hitSignalMode === "vlm-only"
+          ? vlmSim ?? 0
+          : hitSignalMode === "description-only"
+            ? Math.max(descSim ?? 0, textSim ?? 0)
+            : Math.max(vlmHit ? vlmSim ?? 0 : 0, descHit ? descSim ?? 0 : 0, textHit ? textSim ?? 0 : 0);
+      coverageSum += credited;
+      keywordHitScores.push(credited);
+    });
 
     const coverage = coverageSum / keywords.length;
 

@@ -452,14 +452,23 @@ export function DesktopMediaWorkspace({
                       id: image.id,
                       title: image.title,
                       imageUrl: image.imageUrl,
-                      subtitle: image.subtitle,
+                      subtitle: [
+                        image.subtitle,
+                        typeof image.speechStartMs === "number" ? formatSpeechClock(image.speechStartMs) : null,
+                      ].filter((part) => part && part.length > 0).join(" · "),
                       starRating: typeof meta?.starRating === "number" ? meta.starRating : null,
                       onStarRatingChange: onStarRatingChangeForPath(image.id),
                       starRatingShowRejected: STAR_RATING_SHOW_REJECTED_UI,
                       mediaType: meta?.mediaKind === "video" ? "video" : "image",
                     };
                   })}
-                  onItemClick={(index) => store.getState().openViewer(index, "search")}
+                  onItemClick={(index) => {
+                    const hit = filteredDisplaySemanticResults[index];
+                    store.getState().openViewer(index, "search", {
+                      initialVideoTimeSec:
+                        typeof hit?.speechStartMs === "number" ? hit.speechStartMs / 1000 : null,
+                    });
+                  }}
                   showActionsMenu={false}
                   renderActions={(item) => (
                     <DesktopMediaItemActionsMenu
@@ -518,13 +527,21 @@ export function DesktopMediaWorkspace({
                     <DesktopMediaItemListRow
                       key={image.id}
                       title={image.title}
-                      onRowClick={() => store.getState().openViewer(index, "search")}
+                      onRowClick={() => {
+                        store.getState().openViewer(index, "search", {
+                          initialVideoTimeSec:
+                            typeof image.speechStartMs === "number" ? image.speechStartMs / 1000 : null,
+                        });
+                      }}
                       metadataLine={image.photoTakenDisplay}
                       folderLine={image.subtitle}
                       extraLines={[
+                        image.speechSnippet
+                          ? `Spoken: ${image.speechSnippet}${typeof image.speechStartMs === "number" ? ` (${formatSpeechClock(image.speechStartMs)})` : ""}`
+                          : null,
                         `${UI_TEXT.semanticListVlmScoreLabel} ${formatSemanticCosinePercent(image.vlmSimilarity)}`,
                         `${UI_TEXT.semanticListDescriptionScoreLabel} ${formatSemanticCosinePercent(image.descriptionSimilarity)}`,
-                      ]}
+                      ].filter((line): line is string => line != null)}
                       filePath={image.id}
                       mediaType={rowMediaType}
                       starRating={image.starRating}
@@ -542,4 +559,11 @@ export function DesktopMediaWorkspace({
       </div>
     </div>
   );
+}
+
+function formatSpeechClock(startMs: number): string {
+  const totalSeconds = Math.max(0, Math.round(startMs / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }

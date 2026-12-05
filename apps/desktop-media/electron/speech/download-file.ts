@@ -26,6 +26,17 @@ function downloadToPartial(
     return Promise.reject(new Error(`Too many redirects downloading ${url}`));
   }
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const fail = (error: Error): void => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+    const succeed = (): void => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
     const client = url.startsWith("http://") ? http : https;
     const request = client.get(
       url,
@@ -36,37 +47,45 @@ function downloadToPartial(
         if (status >= 300 && status < 400 && location) {
           response.resume();
           const next = new URL(location, url).toString();
-          downloadToPartial(next, partial, signal, onProgress, redirects + 1).then(resolve, reject);
+          downloadToPartial(next, partial, signal, onProgress, redirects + 1).then(succeed, fail);
           return;
         }
         if (status < 200 || status >= 300) {
           response.resume();
-          reject(new Error(`Download failed (${status}) for ${url}`));
+          fail(new Error(`Download failed (${status}) for ${url}`));
           return;
         }
         const totalHeader = response.headers["content-length"];
         const total = typeof totalHeader === "string" ? Number(totalHeader) : null;
         const file = fs.createWriteStream(partial);
         let received = 0;
+        const stop = (): void => {
+          response.destroy();
+          file.destroy();
+          request.destroy();
+          fail(new Error("Speech model download cancelled"));
+        };
+        if (signal?.aborted) {
+          stop();
+          return;
+        }
+        signal?.addEventListener("abort", stop, { once: true });
         response.on("data", (chunk: Buffer) => {
           received += chunk.length;
           onProgress?.(received, Number.isFinite(total) ? total : null);
         });
         response.pipe(file);
         file.on("finish", () => {
-          file.close(() => resolve());
+          file.close(() => succeed());
         });
-        file.on("error", reject);
-        response.on("error", reject);
+        file.on("error", (error) => fail(error));
+        response.on("error", (error) => fail(error));
       },
     );
-    request.on("error", reject);
-    if (signal) {
-      const abort = (): void => {
-        request.destroy(new Error("Speech model download cancelled"));
-      };
-      if (signal.aborted) abort();
-      else signal.addEventListener("abort", abort, { once: true });
-    }
+    request.on("error", (error) => {
+      fail(signal?.aborted ? new Error("Speech model download cancelled") : error);
+    });
+    if (signal?.aborted) request.destroy();
+    else signal?.addEventListener("abort", () => request.destroy(), { once: true });
   });
 }

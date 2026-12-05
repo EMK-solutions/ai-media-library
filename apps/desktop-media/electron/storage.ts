@@ -435,6 +435,7 @@ function sanitizeSpeechAnalysisSettings(candidate: unknown): SpeechAnalysisSetti
       : DEFAULT_SPEECH_ANALYSIS_SETTINGS.fillerWords;
   return {
     enabled: value.enabled === true,
+    indexForSearch: value.indexForSearch !== false,
     language: sanitizeSpeechLanguage(value.language),
     wordTimestamps: value.wordTimestamps === true,
     includeSilenceSpans: value.includeSilenceSpans !== false,

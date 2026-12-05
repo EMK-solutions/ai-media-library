@@ -54,4 +54,34 @@ describe("pipeline presets", () => {
   it("returns undefined for unknown preset id", () => {
     expect(pipelinePresetRegistry.get("nope")).toBeUndefined();
   });
+
+  it("speech-run downloads missing models before transcription", () => {
+    const preset = pipelinePresetRegistry.get("speech-run");
+    expect(preset).toBeDefined();
+    const both = preset!.build({
+      folderPath: "/videos",
+      downloadSpeechModel: true,
+      downloadTextModel: true,
+      indexForSearch: true,
+    });
+    expect(both.jobs.map((job) => job.pipelineId)).toEqual([
+      "speech-model-init",
+      "text-embedding-model-init",
+      "video-speech-to-text",
+    ]);
+    expect(both.jobs[1]?.inputBinding?.fromJobId).toBe("speech-model");
+    expect(both.jobs[2]?.inputBinding?.fromJobId).toBe("search-text-model");
+    expect(both.jobs[2]?.params).toMatchObject({ folderPath: "/videos", indexForSearch: true });
+
+    const speechOnly = preset!.build({
+      folderPath: "/videos",
+      downloadSpeechModel: true,
+      indexForSearch: false,
+    });
+    expect(speechOnly.jobs.map((job) => job.pipelineId)).toEqual([
+      "speech-model-init",
+      "video-speech-to-text",
+    ]);
+    expect(speechOnly.jobs[1]?.params).toMatchObject({ indexForSearch: false });
+  });
 });

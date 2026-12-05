@@ -82,4 +82,19 @@ describe("passesAiImageSearchSimilarityGate", () => {
       ),
     ).toBe(true);
   });
+
+  it("passes a speech-only score in hybrid mode", () => {
+    expect(
+      passesAiImageSearchSimilarityGate({ speechSimilarity: 0.6 }, tV, tD),
+    ).toBe(true);
+    expect(
+      passesAiImageSearchSimilarityGate({ speechSimilarity: 0.1 }, tV, tD),
+    ).toBe(false);
+  });
+
+  it("passes an exact transcript hit even without a similarity score", () => {
+    expect(
+      passesAiImageSearchSimilarityGate({ speechMatch: "keyword" }, tV, tD),
+    ).toBe(true);
+  });
 });

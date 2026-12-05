@@ -1,11 +1,14 @@
 import { Loader2 } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
+import { pipelineModelDownloadTitle } from "../../../shared/ai-model-download-labels";
 import type { BundleView, JobView } from "../../../shared/pipeline-types";
 import { cn } from "../../lib/cn";
 import { currentFileLineText, faceDetectionFollowUpProgress } from "../../lib/face-detection-progress-stats";
 import { faceDetectionMediaBars } from "../../lib/face-detection-media-bars";
 import { markDuplicateScanJobCancelRequested } from "../../lib/duplicate-files-cancelled-scan-jobs";
 import { buildPipelineTimingLines, modelLoadingCopy } from "../../lib/pipeline-progress-copy";
+import { pipelineStepLabel } from "../../lib/pipeline-step-label";
+import { speechCurrentFileLine } from "../../lib/speech-file-progress";
 import {
   buildPipelineQueueStatsText,
   bundleTerminalStatusLabel,
@@ -60,7 +63,12 @@ export function PipelineBundleCard({ bundle, variant, onDismissRecent }: Pipelin
     (job) => job.state === "succeeded" || job.state === "failed" || job.state === "skipped",
   ).length;
   const total = bundle.jobs.length;
-  const title = variant === "running" && total > 1 ? `${completedCount + 1}/${total}: ${bundle.displayName}` : bundle.displayName;
+  const downloadTitle =
+    variant !== "recent" && activeJob && (activeJob.state === "running" || activeJob.state === "pending")
+      ? pipelineModelDownloadTitle(activeJob.pipelineId)
+      : null;
+  const cardName = downloadTitle ?? bundle.displayName;
+  const title = variant === "running" && total > 1 ? `${completedCount + 1}/${total}: ${cardName}` : cardName;
   const action =
     variant === "running" ? (
       <ProgressDockCloseButton
@@ -133,10 +141,11 @@ export function PipelineBundleCard({ bundle, variant, onDismissRecent }: Pipelin
 function CurrentFileLine({ job }: { job: JobView }): ReactElement | null {
   const fileName = currentFileNameForJob(job);
   if (!fileName) return null;
-  const label = currentFileLineText(fileName, job.progress.details);
+  const speechLine = speechCurrentFileLine(fileName, job.progress.details);
+  const label = speechLine ?? `Processing: ${currentFileLineText(fileName, job.progress.details)}`;
   return (
     <div className="truncate text-xs" title={label} aria-label={`Current file: ${label}`}>
-      {`Processing: ${label}`}
+      {label}
     </div>
   );
 }
@@ -233,7 +242,7 @@ function BundleBreadcrumb({ jobs }: { jobs: JobView[] }): ReactElement {
             job.state === "pending" && "bg-muted/30 text-muted-foreground",
           )}
         >
-          {job.pipelineId}
+          {pipelineStepLabel(job.pipelineId)}
         </span>
       ))}
     </div>

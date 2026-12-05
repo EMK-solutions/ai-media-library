@@ -475,6 +475,11 @@ const api: DesktopApi = {
   },
   getGeocoderCacheStatus: () => ipcRenderer.invoke(IPC_CHANNELS.getGeocoderCacheStatus),
   getSpeechModelCacheStatus: () => ipcRenderer.invoke(IPC_CHANNELS.getSpeechModelCacheStatus),
+  deleteSpeechModelLocalCopy: () => ipcRenderer.invoke(IPC_CHANNELS.deleteSpeechModelLocalCopy),
+  getTextEmbeddingModelCacheStatus: () =>
+    ipcRenderer.invoke(IPC_CHANNELS.getTextEmbeddingModelCacheStatus),
+  deleteTextEmbeddingModelLocalCopy: () =>
+    ipcRenderer.invoke(IPC_CHANNELS.deleteTextEmbeddingModelLocalCopy),
   getGpsGeocodePendingCount: (request: { folderPath: string; recursive?: boolean }) =>
     ipcRenderer.invoke(IPC_CHANNELS.getGpsGeocodePendingCount, request),
   initGeocoder: (options) => ipcRenderer.invoke(IPC_CHANNELS.initGeocoder, options),

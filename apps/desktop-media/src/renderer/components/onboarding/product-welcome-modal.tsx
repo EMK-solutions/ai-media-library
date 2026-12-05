@@ -17,13 +17,20 @@ export function ProductWelcomeModal({
   open,
   onClose,
   contentVariant = DEFAULT_PRODUCT_WELCOME_VARIANT,
+  initialSlideId = null,
 }: {
   open: boolean;
   onClose: () => void;
   contentVariant?: ProductWelcomeDeckVariant;
+  initialSlideId?: string | null;
 }): ReactElement | null {
   const deck = useMemo(() => buildProductWelcomeDeck(contentVariant), [contentVariant]);
   const [modelsReferenceOpen, setModelsReferenceOpen] = useState(false);
+  const initialSlideIndex = useMemo(() => {
+    if (!initialSlideId) return 0;
+    const index = deck.slides.findIndex((slide) => slide.id === initialSlideId);
+    return index >= 0 ? index : 0;
+  }, [deck.slides, initialSlideId]);
 
   const onSlideAction = useCallback((actionId: string): void => {
     const next = handleGuidedSlideDeckAction(actionId);
@@ -42,7 +49,7 @@ export function ProductWelcomeModal({
         onClose={onClose}
         flowTitle={deck.flowTitle}
         slides={deck.slides}
-        initialSlideIndex={0}
+        initialSlideIndex={initialSlideIndex}
         slideHeadlineAsPrimaryExceptFirst
         onSlideAction={onSlideAction}
       />

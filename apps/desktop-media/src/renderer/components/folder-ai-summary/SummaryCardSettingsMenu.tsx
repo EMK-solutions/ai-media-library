@@ -1,4 +1,4 @@
-import { Check, Info, Settings } from "lucide-react";
+import { Check, Info, Settings, Square } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { UI_TEXT } from "../../lib/ui-text";
 import { cn } from "../../lib/cn";
@@ -8,6 +8,7 @@ import type { SummaryCardDetailLevel } from "../../../shared/ipc";
 import type { SummaryCardToneMode } from "./summary-card-formatters";
 
 const MENU_ICON_SIZE = 25;
+const MENU_ICON_BOX = "inline-flex h-[25px] w-[25px] shrink-0 items-center justify-center";
 
 const COLOR_OPTIONS: Array<{ value: SummaryCardToneMode; label: string }> = [
   { value: "balanced", label: UI_TEXT.summaryCardColorBalanced },
@@ -37,7 +38,7 @@ function MenuChoice({
       className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
       onClick={onChoose}
     >
-      <span className="inline-flex h-[25px] w-[25px] shrink-0 items-center justify-center">
+      <span className={MENU_ICON_BOX}>
         {selected ? <Check size={MENU_ICON_SIZE} aria-hidden="true" /> : null}
       </span>
       {label}
@@ -51,6 +52,7 @@ export function SummaryCardSettingsMenu({
   detailLevel,
   onDetailLevelChange,
   onInfoClick,
+  toggle,
 }: {
   toneMode?: SummaryCardToneMode;
   onToneModeChange?: (mode: SummaryCardToneMode) => void;
@@ -58,6 +60,8 @@ export function SummaryCardSettingsMenu({
   detailLevel?: SummaryCardDetailLevel;
   onDetailLevelChange?: (level: SummaryCardDetailLevel) => void;
   onInfoClick?: () => void;
+  /** A setting shared with the Settings page. Stays available while the menu is open. */
+  toggle?: { label: string; checked: boolean; onChange: (next: boolean) => void };
 }): ReactElement {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -96,7 +100,7 @@ export function SummaryCardSettingsMenu({
         <div
           role="menu"
           aria-label={UI_TEXT.summaryCardSettings}
-          className={cn(summaryCardPopoverClass, "min-w-[220px]")}
+          className={cn(summaryCardPopoverClass, "min-w-[280px]")}
         >
           {onInfoClick ? (
             <button
@@ -108,12 +112,32 @@ export function SummaryCardSettingsMenu({
                 setOpen(false);
               }}
             >
-              <Info size={MENU_ICON_SIZE} aria-hidden="true" />
+              <span className={MENU_ICON_BOX}>
+                <Info size={MENU_ICON_SIZE} aria-hidden="true" />
+              </span>
               {UI_TEXT.summaryCardSettingsInfo}
             </button>
           ) : null}
-          {onInfoClick && (onDetailLevelChange || onToneModeChange) ? (
+          {onInfoClick && (toggle || onDetailLevelChange || onToneModeChange) ? (
             <div role="separator" className="my-1 border-t border-border" />
+          ) : null}
+          {toggle ? (
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={toggle.checked}
+              className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+              onClick={() => toggle.onChange(!toggle.checked)}
+            >
+              <span className={MENU_ICON_BOX}>
+                {toggle.checked ? (
+                  <Check size={MENU_ICON_SIZE} aria-hidden="true" />
+                ) : (
+                  <Square size={MENU_ICON_SIZE} aria-hidden="true" />
+                )}
+              </span>
+              {toggle.label}
+            </button>
           ) : null}
           {onDetailLevelChange && detailLevel ? (
             <>

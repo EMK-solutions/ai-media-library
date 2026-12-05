@@ -1,9 +1,9 @@
 ---
 id: F-05-01
 module: 05-search-and-discovery
-title: AI image search
+title: AI search
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-05
 source_of_truth:
   - apps/desktop-media/src/renderer/components/SemanticSearchPanel.tsx
   - apps/desktop-media/src/renderer/hooks/use-semantic-handlers.ts
@@ -18,24 +18,35 @@ related:
   - F-01-06
 ---
 
-# AI image search
+# AI search
 
-> Type what you remember seeing — a scene, an object, a mood — and get a ranked list of photos
-> that match, without knowing the folder or filename.
+> Type what you remember — a scene, an object, a mood, or words spoken in a video — and get a
+> ranked list of photos and videos that match, without knowing the folder or filename.
 
 ## 1. Summary
 
-AI image search is the panel opened from the toolbar search icon. The user types a plain-language
-description, presses Search or Enter, and the media pane shows ranked photos instead of the
-current folder. Matching is visual first: the query is compared with the search index built in
+AI search is the panel opened from the toolbar search icon. The user types a plain-language
+query, chooses All, Photos, or Videos, presses Search or Enter, and the media pane shows ranked
+items instead of the current folder.
+
+Photo matching is visual first: the query is compared with the Nomic vision index built in
 [Search indexing](02-search-indexing.md). When photos also have AI titles and descriptions, a
-second list is built from those, and the two lists are fused so pictures that both *look like*
-the query and *say so in text* rise.
+second list is built from those descriptions with a multilingual text model. Videos that have a
+speech transcript are matched from spoken chunks (and a reserved summary row) with that same
+text model, plus an exact-word pass over the transcript. The lists are fused so an item that
+matches more than one signal rises.
+
+A chunk match opens the video at that time and shows a spoken snippet. A summary match opens at
+the start. The summary pipeline itself is not shipped; the index already accepts one summary row
+per video.
 
 Results use the same grid, list and viewer as browsing. Weak matches are hidden by similarity
-floors in Settings, not shown as a long tail of poor hits. Filters and scope live in
-[Search filters & scope](03-search-filters-and-scope.md). Re-ordering by extracted keywords is
-optional and experimental — see [Keyword re-ranking](04-keyword-reranking.md).
+floors in Settings. A spoken exact-word hit stays visible even when its chunk score is below the description floor.
+Filters and scope live in [Search filters & scope](03-search-filters-and-scope.md). Re-ordering
+by extracted keywords is optional and experimental — see [Keyword re-ranking](04-keyword-reranking.md).
+
+**Translate to English** applies only to the photo visual query. Spoken text and descriptions are
+matched in the language typed, and stored transcripts are not translated.
 
 This is the capability J-X1 step 3 is designed to unlock early.
 
@@ -48,17 +59,19 @@ This is the capability J-X1 step 3 is designed to unlock early.
 - **As someone checking results** I want to open a hit full screen and step through neighbours,
   **so that** I can judge whether the search understood me.
 
-Not for: filename search, video content, or searching photos that have never been indexed.
+Not for: filename search, or searching photos and videos that have never been indexed. Video
+visual content is not searched; only the transcript (and a future summary) is.
 
 ## 3. Scope
 
 **In scope**
 
 - Opening and closing the search panel, submitting a query, clearing results
-- Ranking from visual matching, description matching, and their fusion
-- Hiding results below the visual and description similarity floors
-- Showing results in the media grid and list, including score lines in list view
-- Optional Translate to English before embedding the query
+- Ranking from visual matching, description matching, spoken-text matching, and their fusion
+- Choosing All, Photos, or Videos as part of the query
+- Hiding results below the visual and description similarity floors (spoken exact-word hits stay)
+- Showing results in the media grid and list, including score lines, a spoken snippet, and a time
+- Optional Translate to English before embedding the photo visual query
 
 **Out of scope**
 
@@ -80,10 +93,12 @@ Not for: filename search, video content, or searching photos that have never bee
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
 | F-05-01.1 | Query panel | Text field, Search, Clear results, status in the header | shipped |
-| F-05-01.2 | Hybrid ranking | Visual and description lists fused into one order (Reciprocal Rank Fusion, k = 60) | shipped |
-| F-05-01.3 | Visibility floors | Results below the visual and/or description thresholds are hidden | shipped |
-| F-05-01.4 | Translate to English | Optional local-LLM rewrite of a non-English prompt before matching | shipped |
+| F-05-01.2 | Hybrid ranking | Visual, description, and spoken lists fused into one order (Reciprocal Rank Fusion, k = 60) | shipped |
+| F-05-01.3 | Visibility floors | Results below the visual and/or description thresholds are hidden; spoken exact-word hits stay | shipped |
+| F-05-01.4 | Translate to English | Optional local-LLM rewrite of a non-English prompt before photo visual matching | shipped |
 | F-05-01.5 | Matching method | When experimental advanced search is on: VLM + Description, VLM only, or Description only | experimental |
+| F-05-01.6 | Media kind | All, Photos, or Videos. Videos skip vision; photos skip speech | shipped |
+| F-05-01.7 | Spoken match | Snippet and seek time from the best transcript chunk; summary row reserved | shipped |
 
 ## 5. User journeys
 
@@ -93,8 +108,8 @@ Not for: filename search, video content, or searching photos that have never bee
 **Preconditions:** [folder scan](../02-catalog-and-metadata/01-folder-scan-and-catalog/README.md)
 has run; [search indexing](02-search-indexing.md) has finished for that folder.
 
-1. The **AI image search** panel opens above the media pane.
-2. The user types a description (placeholder example: "Lady in white dress near piano") and
+1. The **AI search** panel opens above the media pane. The user can limit results to All, Photos, or Videos.
+2. The user types a description or spoken words (placeholder example: "Lady in white dress, or words spoken in a video") and
    presses Enter or **Search**.
 3. Status shows "Searching...", then "Found N result(s)".
 4. The grid shows ranked photos. Opening one carries the result list in the viewer.

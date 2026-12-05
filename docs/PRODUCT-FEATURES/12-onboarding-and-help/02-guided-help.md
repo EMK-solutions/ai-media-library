@@ -6,6 +6,7 @@ status: shipped
 last_reviewed: 2026-08-26
 source_of_truth:
   - apps/desktop-media/src/renderer/components/guided-content/guided-slide-modal.tsx
+  - apps/desktop-media/src/renderer/components/guided-content/app-slide-dialog.tsx
   - apps/desktop-media/src/renderer/actions/guided-experience-actions.ts
   - apps/desktop-media/src/shared/guided-experience-types.ts
   - apps/desktop-media/src/renderer/hooks/use-invoices-receipts-auto-help.ts
@@ -24,7 +25,9 @@ related:
 
 ## 1. Summary
 
-Guided help reuses one modal (`GuidedSlideModal`) for feature walkthroughs. **Invoices &
+Guided help reuses one slide frame (`GuidedSlideModal`) for feature walkthroughs. The same frame
+is available as `AppSlideDialog` when a confirm needs one or more actions and can continue
+into catalog slides (Download, Cancel, More info, then Previous back to the choice). **Invoices &
 Receipts** auto-opens after settings load if that topic has not been dismissed; closing it
 (any slide, including incomplete) sets `documents:invoices-receipts` so it will not auto-open
 again. The (?) control still opens the same deck any time.

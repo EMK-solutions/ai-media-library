@@ -1,4 +1,4 @@
-import { Check, CircleDashed } from "lucide-react";
+import { Check } from "lucide-react";
 import type { ReactElement } from "react";
 import { formatCoveragePercent, formatPartialPercent } from "../../lib/folder-ai-summary-formatters";
 import { UI_TEXT } from "../../lib/ui-text";
@@ -58,8 +58,7 @@ export function QuickScanFolderStatusCell({
 
   return (
     <td className={tdClass} title={UI_TEXT.folderAiSummaryStatusPartial}>
-      <span className="inline-flex min-h-6 items-center gap-1.5 text-amber-400">
-        <CircleDashed size={16} aria-hidden="true" className="shrink-0 opacity-[0.85]" />
+      <span className="inline-flex min-h-6 items-center text-amber-400">
         <span className="text-base font-semibold leading-none">{label}</span>
       </span>
     </td>

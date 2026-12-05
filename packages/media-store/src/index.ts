@@ -27,6 +27,7 @@ export type {
   SemanticSearchSlice,
   SemanticSearchScope,
   SemanticSearchSignalMode,
+  SemanticSearchMediaKind,
   SemanticIndexPhase,
 } from "./slices/semantic-search";
 

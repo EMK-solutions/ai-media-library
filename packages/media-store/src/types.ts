@@ -57,8 +57,14 @@ export interface SemanticSearchResult extends MediaStoreItem {
   score: number;
   /** Desktop: cosine vs image embedding; optional on web. */
   vlmSimilarity?: number;
-  /** Desktop: cosine vs AI caption text embedding; optional on web. */
+  /** Desktop: cosine vs text description embedding; optional on web. */
   descriptionSimilarity?: number;
+  /** Desktop: cosine vs the best spoken chunk or summary. */
+  speechSimilarity?: number;
+  speechSnippet?: string;
+  /** Milliseconds into the video when the match is a spoken chunk. */
+  speechStartMs?: number | null;
+  speechMatch?: "semantic" | "keyword";
   city?: string | null;
   country?: string | null;
   peopleDetected?: number | null;

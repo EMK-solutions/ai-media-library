@@ -29,6 +29,10 @@ The app loads **`nomic-ai/nomic-embed-vision-v1.5`** and **`nomic-ai/nomic-embed
 
 **Runtime:** The Electron app sets Transformers `env.cacheDir` / `env.localModelPath` under `ai-models/huggingface/` (see `nomic-vision-embedder.ts`). Copying hub layouts into `huggingface/models/` is useful for **offline / backup** archives alongside `onnx/`.
 
+## Multilingual text search (Qwen3-Embedding)
+
+Spoken transcripts and AI descriptions are embedded with **Qwen3-Embedding-0.6B** (`onnx-community/Qwen3-Embedding-0.6B-ONNX`, quantized ONNX, about 600 MB), [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0). The app downloads it from the video speech Play confirm, from Settings → **Text embedding for AI search**, or from **Index speech for search**. Photo visual search stays on the Nomic models above.
+
 ## Machine-readable inventory
 
 See **`MODELS.json`** for each artifact’s **purpose** and **download / upstream links**.

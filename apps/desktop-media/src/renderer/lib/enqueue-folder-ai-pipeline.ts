@@ -1,7 +1,7 @@
 import type { AppSettings } from "../../shared/ipc";
 import type { EnqueueBundleResponse } from "../../shared/pipeline-ipc";
 
-export type FolderAiPipelineKind = "photo" | "face" | "semantic" | "rotation" | "speech";
+export type FolderAiPipelineKind = "photo" | "face" | "semantic" | "rotation" | "speech" | "speech-index";
 
 interface EnqueueFolderAiPipelineOptions {
   folderPath: string;
@@ -21,6 +21,7 @@ function displayNameForPipeline(pipeline: FolderAiPipelineKind, folderPath: stri
   if (pipeline === "face") return `Face detection — ${folderPath}`;
   if (pipeline === "semantic") return `Semantic index — ${folderPath}`;
   if (pipeline === "speech") return `Video speech to text — ${folderPath}`;
+  if (pipeline === "speech-index") return `Index video speech for search — ${folderPath}`;
   return `Image rotation precheck — ${folderPath}`;
 }
 
@@ -97,7 +98,17 @@ export async function enqueueFolderAiPipeline(options: EnqueueFolderAiPipelineOp
                   language: options.speechSettings?.language,
                 },
               }
-            : {
+            : options.pipeline === "speech-index"
+              ? {
+                  pipelineId: "speech-search-index" as const,
+                  displayName: displayNameForPipeline("speech-index", folderPath),
+                  params: {
+                    folderPath,
+                    recursive,
+                    mode: overrideExisting ? "all" : "missing",
+                  },
+                }
+              : {
                 pipelineId: "image-rotation-precheck" as const,
                 displayName: displayNameForPipeline("rotation", folderPath),
                 params: {

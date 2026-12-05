@@ -7,6 +7,7 @@ import {
 import { cn } from "../lib/cn";
 import { folderDisplayNameFromPath, formatGroupedInt } from "../lib/folder-ai-summary-formatters";
 import { formatTopSpeechLanguages } from "../lib/speech-language-label";
+import { speechSearchIndexPipeline } from "./folder-ai-summary/speech-coverage-items";
 import { UI_TEXT } from "../lib/ui-text";
 import type { SummaryPipelineKind } from "../types/folder-ai-summary-types";
 import { CellSpinner, TableCellEmDash } from "./desktop-folder-face-summary-table-cells";
@@ -79,7 +80,6 @@ interface SpeechSummaryRowProps {
   rootFolderPath: string;
   spec: FolderSpeechSummaryStreamRowSpec;
   speech: FolderAiPipelineCounts | undefined;
-  speechModelReady: boolean;
   highlighted?: boolean;
   noBottomBorder?: boolean;
   onOpenFolderSummary?: (folderPath: string) => void;
@@ -97,7 +97,6 @@ export function SpeechSummaryRow({
   rootFolderPath,
   spec,
   speech,
-  speechModelReady,
   highlighted = false,
   noBottomBorder = false,
   onOpenFolderSummary,
@@ -134,10 +133,12 @@ export function SpeechSummaryRow({
             onRunPipeline={showPipelineActions ? onRunPipeline : undefined}
             actionPending={actionPendingPipeline === "speech"}
             onOpenFailedList={failedHandler}
-            playDisabled={showPipelineActions && !speechModelReady}
-            playDisabledTitle={UI_TEXT.speechToTextModelNotReady}
+            hideProcessedCount
           />
         )}
+      </td>
+      <td className={cellClass}>
+        {loading ? <CellSpinner /> : <PipelineStatusCell pipeline={speechSearchIndexPipeline(speech)} hideProcessedCount />}
       </td>
       <td className={cellClass}>{loading ? <CellSpinner /> : <TranscribedBody speech={speech} />}</td>
       <td className={cellClass}>{loading ? <CellSpinner /> : <LanguagesBody speech={speech} />}</td>

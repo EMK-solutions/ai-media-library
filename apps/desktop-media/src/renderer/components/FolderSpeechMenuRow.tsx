@@ -1,12 +1,18 @@
 import { useState, type ReactElement } from "react";
 import { ChevronRight, Play } from "lucide-react";
-import { enqueueFolderAiPipeline } from "../lib/enqueue-folder-ai-pipeline";
 import { cn } from "../lib/cn";
-import { useSpeechModelReady } from "../hooks/use-speech-model-ready";
+import { enqueueSpeechRun, readSpeechModelGaps, speechPlayNeedsDownloadConfirm } from "../lib/speech-run-enqueue";
+import { requestSpeechMenuDownload } from "./folder-ai-summary/speech-menu-download-host";
 import { useDesktopStore } from "../stores/desktop-store";
 
 const playBtnClass =
   "inline-flex items-center gap-1 rounded-md border border-border bg-transparent px-1.5 py-1 text-muted-foreground shadow-none transition-colors duration-150 hover:border-indigo-500 hover:bg-[#1e2a40] disabled:cursor-not-allowed disabled:opacity-40";
+
+interface SpeechDownloadPrompt {
+  speechMissing: boolean;
+  offerTextEmbed: boolean;
+  excludeTextEmbedByDefault: boolean;
+}
 
 export function FolderSpeechMenuRow({
   targetFolderPath,
@@ -15,12 +21,28 @@ export function FolderSpeechMenuRow({
   targetFolderPath: string | null;
   onDismiss?: () => void;
 }): ReactElement {
-  const speechReady = useSpeechModelReady();
   const speechSettings = useDesktopStore((state) => state.speechAnalysisSettings);
+  const updateSpeechSetting = useDesktopStore((state) => state.updateSpeechAnalysisSetting);
   const [open, setOpen] = useState(false);
   const [includeSubfolders, setIncludeSubfolders] = useState(true);
   const [overrideExisting, setOverrideExisting] = useState(false);
-  const disabled = !targetFolderPath || !speechReady;
+
+  const start = async (download: SpeechDownloadPrompt | null, excludeTextEmbed: boolean): Promise<void> => {
+    if (!targetFolderPath) return;
+    const indexForSearch = download?.offerTextEmbed ? !excludeTextEmbed : speechSettings.indexForSearch;
+    if (download) updateSpeechSetting("enabled", true);
+    if (download?.offerTextEmbed) updateSpeechSetting("indexForSearch", indexForSearch);
+    await enqueueSpeechRun({
+      folderPath: targetFolderPath,
+      recursive: includeSubfolders,
+      overrideExisting,
+      downloadSpeechModel: download?.speechMissing === true,
+      downloadTextModel: download?.offerTextEmbed === true && !excludeTextEmbed,
+      indexForSearch,
+      speechSettings,
+    });
+    onDismiss?.();
+  };
 
   return (
     <>
@@ -32,19 +54,29 @@ export function FolderSpeechMenuRow({
         <button
           type="button"
           className={playBtnClass}
-          disabled={disabled}
-          title={speechReady ? "Start video speech to text" : "Turn on Video speech to text in Settings and wait for the model"}
+          disabled={!targetFolderPath}
+          title="Start video speech to text"
           aria-label="Start video speech to text"
           onClick={() => {
-            if (!targetFolderPath || !speechReady) return;
-            void enqueueFolderAiPipeline({
-              folderPath: targetFolderPath,
-              pipeline: "speech",
-              recursive: includeSubfolders,
-              overrideExisting,
-              speechSettings,
+            if (!targetFolderPath) return;
+            void readSpeechModelGaps().then((gaps) => {
+              if (!speechPlayNeedsDownloadConfirm(speechSettings.enabled, gaps)) {
+                if (!speechSettings.enabled) updateSpeechSetting("enabled", true);
+                void start(null, false);
+                return;
+              }
+              const prompt: SpeechDownloadPrompt = {
+                speechMissing: !gaps.speechReady,
+                offerTextEmbed: !gaps.textReady,
+                excludeTextEmbedByDefault: false,
+              };
+              requestSpeechMenuDownload({
+                ...prompt,
+                onConfirm: (excludeTextEmbed) => {
+                  void start(prompt, excludeTextEmbed);
+                },
+              });
             });
-            onDismiss?.();
           }}
         >
           <Play size={14} aria-hidden="true" />

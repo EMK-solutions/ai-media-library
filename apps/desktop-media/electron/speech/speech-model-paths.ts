@@ -49,6 +49,16 @@ export const SPEECH_MODEL_URL =
 export const SPEECH_VAD_URL =
   "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin";
 
+export function speechModelDownloadUrl(): string {
+  const override = process.env.EMK_SPEECH_MODEL_URL?.trim();
+  return override && override.length > 0 ? override : SPEECH_MODEL_URL;
+}
+
+export function speechVadDownloadUrl(): string {
+  const override = process.env.EMK_SPEECH_VAD_URL?.trim();
+  return override && override.length > 0 ? override : SPEECH_VAD_URL;
+}
+
 function fileExists(filePath: string): boolean {
   try {
     return fs.statSync(filePath).size > 0;

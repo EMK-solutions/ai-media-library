@@ -84,7 +84,7 @@ export function PipelineConcurrencySettings({
         />
         <SettingsNumberField
           title="I/O group limit"
-          description={`Pipelines: metadata-scan, gps-geocode, geocoder-init, speech-model-init (default ${DEFAULT_PIPELINE_CONCURRENCY.groupLimits.io}).`}
+          description={`Pipelines: metadata-scan, gps-geocode, geocoder-init, speech-model-init, text-embedding-model-init (default ${DEFAULT_PIPELINE_CONCURRENCY.groupLimits.io}).`}
           value={config.groupLimits.io}
           min={1}
           max={8}

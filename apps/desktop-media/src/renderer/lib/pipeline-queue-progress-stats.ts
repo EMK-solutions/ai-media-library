@@ -28,7 +28,20 @@ export function failureMessageForBundle(bundle: BundleView): string | null {
   return null;
 }
 
+function isSpeechSearchModelPrepare(job: JobView): boolean {
+  return job.pipelineId === "speech-search-index"
+    && (job.progress.phase === "downloading" || job.progress.phase === "loading-cache" || job.progress.phase === "ready");
+}
+
 export function buildPipelineQueueStatsText(job: JobView): string {
+  if (
+    job.pipelineId === "speech-model-init"
+    || job.pipelineId === "text-embedding-model-init"
+    || isSpeechSearchModelPrepare(job)
+  ) {
+    const message = job.progress.message?.trim();
+    if (message) return message;
+  }
   if (job.pipelineId === "face-detection") {
     const faceText = buildFaceDetectionStatsText(
       job.progress.details,
@@ -37,13 +50,14 @@ export function buildPipelineQueueStatsText(job: JobView): string {
     );
     return `${faceText}${faceDetectionStatsSuffix(job)}`;
   }
+  const countLabel = job.pipelineId === "speech-search-index" ? "Videos" : "Processed";
   const processed = job.progress.total != null
     ? formatCountRatio(job.progress.processed, job.progress.total)
     : `${formatCount(job.progress.processed)} / ?`;
   const extra = pipelineMetricText(job.pipelineId, job.progress.details);
   const skipped = numberDetail(job.progress.details, "skipped");
   const failed = failedCountForJob(job);
-  return `Processed: ${processed}${extra ? `${progressClauseSeparator}${extra}` : ""}${skipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(skipped)}` : ""}${failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(failed)}` : ""}`;
+  return `${countLabel}: ${processed}${extra ? `${progressClauseSeparator}${extra}` : ""}${skipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(skipped)}` : ""}${failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(failed)}` : ""}`;
 }
 
 export function buildFaceDetectionStatsText(

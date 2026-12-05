@@ -45,6 +45,8 @@ export interface SpeechAnalysisMetadata {
   /** False when no speech was recognized (silent or music-only audio). */
   has_speech: boolean;
   text: string;
+  /** Short topical summary. Absent until a later summary pipeline writes it. */
+  summary?: string | null;
   /** Null until a diarization phase fills speakers. */
   speaker_count: number | null;
   speakers: SpeechAnalysisSpeaker[] | null;

@@ -1,9 +1,9 @@
-import { CheckCircle2, ChevronLeft, ChevronRight, ListChecks, MapPin, RotateCw, Users, X } from "lucide-react";
+import { AudioLines, CheckCircle2, ChevronLeft, ChevronRight, ListChecks, MapPin, RotateCw, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { cn } from "../../lib/cn";
 
-export type PipelineOnboardingSlideId = "face" | "geo" | "rotation" | "folderScan";
+export type PipelineOnboardingSlideId = "face" | "geo" | "rotation" | "folderScan" | "speech";
 
 interface PipelineOnboardingBullet {
   text: string;
@@ -51,6 +51,17 @@ const SLIDES: PipelineOnboardingSlide[] = [
       { text: "Tracks how many files already contain GPS coordinates.", icon: CheckCircle2 },
       { text: "Extracts city/region/country details from available GPS data.", icon: CheckCircle2 },
       { text: "Helps identify folders where location coverage is still low.", icon: CheckCircle2 },
+    ],
+  },
+  {
+    id: "speech",
+    title: "Video speech to text",
+    subtitle: "Turn spoken words into text you can search",
+    icon: AudioLines,
+    bullets: [
+      { text: "Whisper large-v3-turbo writes down what is said in each video, on this computer.", icon: CheckCircle2 },
+      { text: "Qwen3-Embedding-0.6B can add that text to search, in the language that was spoken.", icon: CheckCircle2 },
+      { text: "Play asks before the first model download. After video speech is on, Play runs the videos that still need it.", icon: CheckCircle2 },
     ],
   },
   {

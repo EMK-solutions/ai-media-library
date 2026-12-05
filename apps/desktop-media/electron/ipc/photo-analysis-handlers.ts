@@ -24,8 +24,8 @@ import {
 } from "../db/folder-analysis-status";
 import { appendSyncOperation } from "../db/sync-log";
 import { buildCaptionText } from "../db/media-analysis";
-import { embedTextForDocument } from "../nomic-vision-embedder";
-import { MULTIMODAL_EMBED_MODEL } from "../semantic-embeddings";
+import { embedMultilingualDocument, isMultilingualTextModelReady } from "../text-embedding/qwen3-text-embedder";
+import { TEXT_EMBEDDING_MODEL_ID } from "../text-embedding/text-model-manifest";
 import { ensureFaceDetectionServiceRunning } from "../face-service";
 import { emitPhotoProgress } from "./progress-emitters";
 import { runningJobs, analyzedPhotosByFolder, vectorStore } from "./state";
@@ -441,13 +441,13 @@ async function runPhotoAnalysisJob(
           // Generate description text embedding (fast, ~5-10ms)
           try {
             const captionText = buildCaptionText(result);
-            if (captionText.length > 0) {
-              const descVector = await embedTextForDocument(captionText);
+            if (captionText.length > 0 && isMultilingualTextModelReady()) {
+              const descVector = await embedMultilingualDocument(captionText);
               vectorStore.upsertEmbedding({
                 mediaItemId: mediaId,
                 embeddingType: "text",
                 embeddingSource: "ai_metadata",
-                modelVersion: MULTIMODAL_EMBED_MODEL,
+                modelVersion: TEXT_EMBEDDING_MODEL_ID,
                 vector: descVector,
               });
             }
