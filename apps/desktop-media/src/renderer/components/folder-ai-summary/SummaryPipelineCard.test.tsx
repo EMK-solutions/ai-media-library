@@ -56,4 +56,33 @@ describe("SummaryPipelineCard", () => {
     expect(screen.getByRole("button", { name: "Wrongly rotated images is running" })).toBeDisabled();
     expect(container.querySelector(".animate-spin")).not.toBeNull();
   });
+
+  it("shows a details column without changing the card color or adding a status icon", () => {
+    const { container } = render(
+      <SummaryPipelineCard
+        icon={RotateCw}
+        title="Video speech to text"
+        pipeline={{
+          doneCount: 6,
+          failedCount: 0,
+          totalImages: 6,
+          label: "done",
+        }}
+        detailColumn={{
+          title: "Top languages",
+          items: [{ label: "English", value: "4 (66%)" }],
+        }}
+        primaryColumnTitle="Analysis summary"
+      />,
+    );
+
+    const column = screen.getByRole("group", { name: "Top languages" });
+    expect(screen.getByRole("group", { name: "Analysis summary" })).toBeVisible();
+    expect(column).toBeVisible();
+    expect(screen.getByText("English")).toBeVisible();
+    expect(screen.getByText("4 (66%)")).toBeVisible();
+    expect(column.querySelector("svg")).toBeNull();
+    expect(container.querySelector(".grid-cols-2")).not.toBeNull();
+    expect(container.querySelector("section")?.className).toContain("border-success/70");
+  });
 });

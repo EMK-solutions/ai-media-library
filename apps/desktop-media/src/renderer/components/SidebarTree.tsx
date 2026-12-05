@@ -19,6 +19,7 @@ import {
   type PhotoPendingFolderIconTint,
 } from "../../shared/ipc";
 import { FolderAnalysisMenuSection } from "./FolderAnalysisMenuSection";
+import { SpeechMenuDownloadHost } from "./folder-ai-summary/speech-menu-download-host";
 import { SidebarTreeFolderActionRow } from "./SidebarTreeFolderActionRow";
 import { UI_TEXT } from "../lib/ui-text";
 import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
@@ -44,7 +45,9 @@ function subscribeOpenMenu(listener: () => void): () => void {
 
 function isEventInsideTreeMenu(target: Node): boolean {
   const el = target instanceof Element ? target : null;
-  return Boolean(el?.closest?.("[data-sidebar-tree-menu]"));
+  if (!el?.closest) return false;
+  // A confirm dialog opened from the menu is portaled outside it. Clicks there must not close the menu.
+  return Boolean(el.closest("[data-sidebar-tree-menu]") || el.closest("[role='dialog']"));
 }
 
 function useIsMenuOpen(folderPath: string): boolean {
@@ -129,6 +132,7 @@ export function SidebarTree({
 
   return (
     <div ref={treeRef} className="flex min-w-full w-max flex-col">
+      <SpeechMenuDownloadHost />
       {roots.map((rootPath) => (
         <TreeNode
           key={rootPath}

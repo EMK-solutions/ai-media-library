@@ -12,6 +12,7 @@ import { SPEECH_MODEL_ID } from "../../speech/build-speech-analysis";
 import { DEFAULT_SPEECH_LANGUAGE, whisperLanguageArg } from "../../speech/speech-language";
 import { createSpeechMediaTiming, speechProgressDetails } from "../../speech/speech-media-timing";
 import { transcribeVideoFile } from "../../speech/transcribe-video";
+import { indexSpeechAnalysis } from "../../text-embedding/index-speech-analysis";
 import { readSettings } from "../../storage";
 import { DEFAULT_SPEECH_ANALYSIS_SETTINGS } from "../../../src/shared/ipc";
 import type { PipelineDefinition } from "../pipeline-registry";
@@ -26,6 +27,8 @@ export interface VideoSpeechToTextParams {
   fillerDetection?: boolean;
   fillerWords?: string;
   language?: string;
+  /** When false, save the transcript without embedding it for search. */
+  indexForSearch?: boolean;
 }
 
 interface VideoSpeechSummary {
@@ -58,6 +61,7 @@ function validateParams(params: unknown):
       fillerDetection: typeof candidate.fillerDetection === "boolean" ? candidate.fillerDetection : undefined,
       fillerWords: typeof candidate.fillerWords === "string" ? candidate.fillerWords : undefined,
       language: typeof candidate.language === "string" ? candidate.language : undefined,
+      indexForSearch: typeof candidate.indexForSearch === "boolean" ? candidate.indexForSearch : undefined,
     },
   };
 }
@@ -86,6 +90,7 @@ export const videoSpeechToTextDefinition: PipelineDefinition<VideoSpeechToTextPa
       );
     }
     const settings = await readSpeechOptions(params);
+    const indexForSearch = params.indexForSearch ?? settings.indexForSearch;
     const folders = params.recursive
       ? await collectFoldersRecursivelyWithProgress(params.folderPath)
       : [params.folderPath];
@@ -112,7 +117,7 @@ export const videoSpeechToTextDefinition: PipelineDefinition<VideoSpeechToTextPa
         type: "item-updated",
         ...(processed != null ? { processed, total: videos.length } : {}),
         message,
-        details: speechProgressDetails(counts(), timing, extra, SPEECH_MODEL_ID),
+        details: speechProgressDetails(counts(), timing, { speechStep: "transcribe", ...extra }, SPEECH_MODEL_ID),
       });
     };
     ctx.report({
@@ -144,7 +149,26 @@ export const videoSpeechToTextDefinition: PipelineDefinition<VideoSpeechToTextPa
             report(`Transcribing: ${video.name}`, { currentFile: video.path });
           },
         });
-        upsertSpeechAnalysisResult(video.path, analysis);
+        const mediaId = upsertSpeechAnalysisResult(video.path, analysis);
+        if (mediaId && indexForSearch) {
+          try {
+            await indexSpeechAnalysis(mediaId, analysis, ctx.signal, (update) => {
+              report(
+                update.phase === "loading" ? "Loading text embedding model" : `Embedding for search: ${video.name}`,
+                {
+                  currentFile: video.path,
+                  speechStep: update.phase === "loading" ? "embed-loading" : "embed",
+                  embedChunkIndex: update.index,
+                  embedChunkTotal: update.total,
+                },
+              );
+            });
+          } catch (indexError) {
+            if (ctx.signal.aborted) break;
+            const indexMessage = indexError instanceof Error ? indexError.message : "Speech search index failed";
+            console.error("[speech-search] index failed", video.path, indexMessage);
+          }
+        }
         timing.noteDuration(index, analysis.duration_ms / 1000);
         timing.finishCurrent();
         completed += 1;
@@ -169,6 +193,7 @@ async function readSpeechOptions(params: VideoSpeechToTextParams): Promise<{
   includeSilenceSpans: boolean;
   fillerWords: string;
   language: string;
+  indexForSearch: boolean;
 }> {
   const stored = (await readSettings(app.getPath("userData"))).speechAnalysis ?? DEFAULT_SPEECH_ANALYSIS_SETTINGS;
   const silenceMinMs = clampSilence(params.silenceMinMs ?? stored.silenceMinMs);
@@ -176,6 +201,7 @@ async function readSpeechOptions(params: VideoSpeechToTextParams): Promise<{
     includeSilenceSpans: params.includeSilenceSpans ?? stored.includeSilenceSpans,
     fillerWords: params.fillerWords ?? stored.fillerWords,
     language: whisperLanguageArg(params.language ?? stored.language ?? DEFAULT_SPEECH_LANGUAGE),
+    indexForSearch: stored.indexForSearch !== false,
     options: {
       word_timestamps: params.wordTimestamps ?? stored.wordTimestamps,
       silence_min_ms: silenceMinMs,

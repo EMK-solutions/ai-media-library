@@ -21,7 +21,6 @@ export interface DesktopFolderSpeechSummaryTableProps {
   speechByRowId: Record<string, FolderAiPipelineCounts>;
   allDone: boolean;
   streamError: string | null;
-  speechModelReady: boolean;
   onOpenFolderSummary?: (folderPath: string) => void;
   onOpenFailedList?: (
     folderPath: string,
@@ -41,7 +40,6 @@ export function DesktopFolderSpeechSummaryTable({
   speechByRowId,
   allDone,
   streamError,
-  speechModelReady,
   onOpenFolderSummary,
   onOpenFailedList,
   onRunPipeline,
@@ -86,6 +84,7 @@ export function DesktopFolderSpeechSummaryTable({
               <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnFolder}</th>
               <th className={headerClass}>{UI_TEXT.folderSpeechTableColumnVideos}</th>
               <th className={headerClass}>{UI_TEXT.folderAiSummaryTabSpeechToText}</th>
+              <th className={headerClass}>{UI_TEXT.folderSpeechTableColumnSearchIndex}</th>
               <th className={headerClass}>{UI_TEXT.folderSpeechTableColumnTranscribed}</th>
               <th className={headerClass}>{UI_TEXT.folderSpeechTableColumnLanguages}</th>
             </tr>
@@ -96,7 +95,6 @@ export function DesktopFolderSpeechSummaryTable({
                 rootFolderPath={rootFolderPath}
                 spec={rowSpecs[0]}
                 speech={speechByRowId[rowSpecs[0].rowId]}
-                speechModelReady={speechModelReady}
                 highlighted
                 noBottomBorder
                 onOpenFolderSummary={onOpenFolderSummary}
@@ -116,7 +114,6 @@ export function DesktopFolderSpeechSummaryTable({
                       rootFolderPath={rootFolderPath}
                       spec={spec}
                       speech={speechByRowId[spec.rowId]}
-                      speechModelReady={speechModelReady}
                       highlighted
                       onOpenFolderSummary={onOpenFolderSummary}
                       onOpenFailedList={onOpenFailedList}
@@ -132,7 +129,6 @@ export function DesktopFolderSpeechSummaryTable({
                       rootFolderPath={rootFolderPath}
                       spec={spec}
                       speech={speechByRowId[spec.rowId]}
-                      speechModelReady={speechModelReady}
                       onOpenFolderSummary={onOpenFolderSummary}
                       onOpenFailedList={onOpenFailedList}
                       onRunPipeline={onRunPipeline}
@@ -140,13 +136,13 @@ export function DesktopFolderSpeechSummaryTable({
                     />
                   ))}
                 <tr>
-                  <td className="h-6 border-0 border-x-0 border-y-0 bg-transparent p-0" colSpan={5} aria-hidden="true" />
+                  <td className="h-6 border-0 border-x-0 border-y-0 bg-transparent p-0" colSpan={6} aria-hidden="true" />
                 </tr>
                 {subfolderSpecs.length > 0 ? (
                   <tr>
                     <td
                       className="border-b border-border bg-[#151d2e] px-3 py-2.5 text-left text-sm font-semibold uppercase tracking-wide text-foreground"
-                      colSpan={5}
+                      colSpan={6}
                     >
                       <button
                         type="button"
@@ -172,7 +168,6 @@ export function DesktopFolderSpeechSummaryTable({
                         rootFolderPath={rootFolderPath}
                         spec={spec}
                         speech={speechByRowId[spec.rowId]}
-                        speechModelReady={speechModelReady}
                         noBottomBorder={index === subfolderSpecs.length - 1}
                         onOpenFolderSummary={onOpenFolderSummary}
                         onOpenFailedList={onOpenFailedList}

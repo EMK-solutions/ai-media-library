@@ -1,5 +1,6 @@
 export * from "./media-metadata";
 export * from "./speech-analysis";
+export * from "./speech-search-chunks";
 export * from "./person-age";
 export * from "./accessors";
 export * from "./thumbnail-quick-filters";

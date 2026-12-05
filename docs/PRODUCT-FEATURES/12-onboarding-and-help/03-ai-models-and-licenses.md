@@ -97,6 +97,8 @@ licenses**), and from People help when a slide action requests it.
 | Image rotation detection | ONNX orientation classifier |
 | Age and gender detection | ONNX age/gender estimator |
 | Semantic / vision embeddings | Nomic embed family |
+| Video speech to text | Whisper large-v3-turbo (whisper.cpp) |
+| Multilingual text search | Qwen3-Embedding-0.6B |
 | AI image analysis (via Ollama) | User-selected (e.g. Qwen3.5 vision) |
 | Search prompt translation (via Ollama) | User-selected (e.g. Qwen2.5) |
 

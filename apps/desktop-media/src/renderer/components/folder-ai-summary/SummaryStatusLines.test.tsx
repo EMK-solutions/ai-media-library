@@ -43,4 +43,24 @@ describe("SummaryStatusLines", () => {
     expect(screen.queryByText("To analyze")).toBeNull();
     expect(screen.getByText("Failed")).toBeVisible();
   });
+
+  it("places items before the failed line", () => {
+    render(
+      <SummaryStatusLines
+        pipeline={{
+          doneCount: 3,
+          failedCount: 2,
+          totalImages: 10,
+          label: "partial",
+        }}
+        tone="amber"
+        itemsBeforeFailed={[{ label: "Missing from search", value: "8" }]}
+        extraItems={[{ label: "With voice", value: "3" }]}
+      />,
+    );
+
+    const text = document.body.textContent ?? "";
+    expect(text.indexOf("Missing from search")).toBeLessThan(text.indexOf("Failed"));
+    expect(text.indexOf("Failed")).toBeLessThan(text.indexOf("With voice"));
+  });
 });

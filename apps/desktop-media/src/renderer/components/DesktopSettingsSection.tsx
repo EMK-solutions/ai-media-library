@@ -51,6 +51,8 @@ import { useDesktopStore } from "../stores/desktop-store";
 import { PipelineConcurrencySettings } from "./PipelineConcurrencySettings";
 import { photoPendingTintToSquareClass } from "../lib/photo-pending-folder-tint";
 import { AiModelsReferenceSheet } from "./onboarding/ai-models-reference-sheet";
+import { SettingsModelLocalCopy } from "./settings/SettingsModelLocalCopy";
+import { enqueueSpeechModelDownload, enqueueTextEmbeddingModelDownload } from "../lib/speech-run-enqueue";
 import {
   INVOICE_DATA_EXTRACTION_PROMPT,
   INVOICE_DATA_EXTRACTION_PROMPT_VERSION,
@@ -169,18 +171,15 @@ const UI_TEXT = {
   faceRecognition: "Face recognition",
   photoAnalysis: "Analysis and data extraction",
   speechToText: "Video speech to text",
-  speechToTextEnableTitle: "Enable video speech to text",
+  speechToTextEnableTitle: "Enable video speech to text (requires an AI model download)",
   speechToTextEnableDescription:
-    "Turns on local speech transcription for videos. The first time you enable this, the app downloads Whisper large-v3-turbo (about 600 MB) and shows progress in Background operations.",
+    "Turns spoken words in videos into text on this computer using Whisper large-v3-turbo (about 600 MB). Turning this on does not download the model. The dashboard Play button, or a folder’s video speech menu, asks before the first download.",
+  speechTextEmbedTitle: "Text embedding for AI search (requires an AI model download)",
+  speechTextEmbedDescription:
+    "Adds each transcript to AI search using Qwen3-Embedding-0.6B (about 600 MB) so you can find a video by what was said, in the language that was spoken. Turning this on does not download the model. Play asks before the first download when this option is on and the model is missing. Photo search by how a picture looks stays in English.",
   speechLanguage: "Speech language",
   speechLanguageDescription:
     "Transcribes in the spoken language. Use auto to detect it. Or set a language code such as en, fr, or ru to force that language. This does not translate.",
-  speechToTextConfirmTitle: "Download speech model?",
-  speechToTextConfirmMessage:
-    "This will download approximately 600 MB: the whisper.cpp program, the Whisper large-v3-turbo model, and a small voice-activity model. The download runs in the background and stays on this device.",
-  speechToTextLocalCopyTitle: "Use local speech model?",
-  speechToTextLocalCopyMessage:
-    "Whisper is already present on this device. You can use the local copy now, or download it again.",
   speechWordTimestamps: "Store word timestamps",
   speechWordTimestampsDescription: "Save a start and end time for each word. Leave this off for long videos.",
   speechSilence: "Store silence spans",
@@ -350,8 +349,6 @@ export function DesktopSettingsSection({
   const [gpsConfirmHasLocalCopy, setGpsConfirmHasLocalCopy] = useState(false);
   const speechSettings = useDesktopStore((state) => state.speechAnalysisSettings);
   const updateSpeechSetting = useDesktopStore((state) => state.updateSpeechAnalysisSetting);
-  const [showSpeechConfirm, setShowSpeechConfirm] = useState(false);
-  const [speechConfirmHasLocalCopy, setSpeechConfirmHasLocalCopy] = useState(false);
   const [showWindowsGpuGuide, setShowWindowsGpuGuide] = useState(false);
   const [showAiModelHelp, setShowAiModelHelp] = useState(false);
   const [modelsReferenceOpen, setModelsReferenceOpen] = useState(false);
@@ -482,34 +479,6 @@ export function DesktopSettingsSection({
 
   const cancelGpsEnable = (): void => {
     setShowGpsConfirm(false);
-  };
-
-  const handleSpeechToggle = (next: boolean): void => {
-    if (next && !speechSettings.enabled) {
-      setSpeechConfirmHasLocalCopy(false);
-      setShowSpeechConfirm(true);
-      void window.desktopApi.getSpeechModelCacheStatus().then((status) => {
-        setSpeechConfirmHasLocalCopy(status.hasLocalCopy);
-      }).catch(() => {
-        setSpeechConfirmHasLocalCopy(false);
-      });
-      return;
-    }
-    setShowSpeechConfirm(false);
-    updateSpeechSetting("enabled", next);
-  };
-
-  const confirmSpeechDownload = (forceRefresh: boolean): void => {
-    setShowSpeechConfirm(false);
-    updateSpeechSetting("enabled", true);
-    void window.desktopApi.pipelines.enqueueBundle({
-      kind: "single-job",
-      payload: {
-        pipelineId: "speech-model-init",
-        displayName: "Video speech model",
-        params: { forceRefresh },
-      },
-    });
   };
 
   const ensureOrientationModel = (): void => {
@@ -1912,47 +1881,35 @@ export function DesktopSettingsSection({
             checked={speechSettings.enabled}
             checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
-            onChange={handleSpeechToggle}
+            onChange={(next) => {
+              updateSpeechSetting("enabled", next);
+              if (!next) updateSpeechSetting("indexForSearch", false);
+            }}
           />
-          {showSpeechConfirm ? (
-            <div className="rounded-md border border-amber-700/60 border-l-4 border-l-primary/70 bg-amber-950/40 p-3">
-              <p className="m-0 text-sm font-medium text-amber-200">
-                {speechConfirmHasLocalCopy
-                  ? UI_TEXT.speechToTextLocalCopyTitle
-                  : UI_TEXT.speechToTextConfirmTitle}
-              </p>
-              <p className="m-0 mt-1 text-sm text-amber-200/80">
-                {speechConfirmHasLocalCopy
-                  ? UI_TEXT.speechToTextLocalCopyMessage
-                  : UI_TEXT.speechToTextConfirmMessage}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="inline-flex h-8 items-center rounded-md bg-amber-700 px-3 text-sm text-white hover:bg-amber-600"
-                  onClick={() => confirmSpeechDownload(false)}
-                >
-                  {speechConfirmHasLocalCopy ? "Use local copy" : "Download"}
-                </button>
-                {speechConfirmHasLocalCopy ? (
-                  <button
-                    type="button"
-                    className="inline-flex h-8 items-center rounded-md border border-amber-700/70 px-3 text-sm text-amber-100 hover:bg-amber-900/40"
-                    onClick={() => confirmSpeechDownload(true)}
-                  >
-                    Download again
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm"
-                  onClick={() => setShowSpeechConfirm(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          ) : null}
+          <SettingsModelLocalCopy
+            kind="speech"
+            onDownload={(forceRefresh) => {
+              void enqueueSpeechModelDownload(forceRefresh);
+            }}
+          />
+          <SettingsCheckboxField
+            title={UI_TEXT.speechTextEmbedTitle}
+            description={UI_TEXT.speechTextEmbedDescription}
+            checked={speechSettings.enabled && speechSettings.indexForSearch}
+            disabled={!speechSettings.enabled}
+            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            surfaceVariant="accent-stripe"
+            onChange={(next) => {
+              if (!speechSettings.enabled) return;
+              updateSpeechSetting("indexForSearch", next);
+            }}
+          />
+          <SettingsModelLocalCopy
+            kind="text-embedding"
+            onDownload={(forceRefresh) => {
+              void enqueueTextEmbeddingModelDownload(forceRefresh);
+            }}
+          />
           <div className={cn(settingsCustomOptionSurfaceClass("accent-stripe"), "border-l-primary/70")}>
             <label className="grid gap-1 text-sm text-foreground" htmlFor="speech-language">
               <span className="text-base font-medium">{UI_TEXT.speechLanguage}</span>

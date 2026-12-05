@@ -15,11 +15,12 @@ describe("buildProductWelcomeDeck", () => {
   it("variant a uses catalog slide ids", () => {
     const ids = buildProductWelcomeDeck("a").slides.map((s) => s.id);
     expect(ids[0]).toBe("welcome-features");
+    expect(ids).toContain("video-speech-to-text");
     expect(ids).toContain("people-faces-core");
   });
 
   it("variant sizes differ for comparison", () => {
-    expect(productWelcomeSlideCount("a")).toBe(10);
+    expect(productWelcomeSlideCount("a")).toBe(11);
     expect(productWelcomeSlideCount("b")).toBe(4);
     expect(productWelcomeSlideCount("c")).toBe(9);
   });

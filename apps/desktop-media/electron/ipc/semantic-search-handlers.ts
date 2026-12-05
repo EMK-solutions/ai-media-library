@@ -17,11 +17,12 @@ import {
 import {
   embedImageDirect,
   embedTextDirect,
-  embedTextForDocument,
   probeTextEmbeddingReady,
   probeVisionEmbeddingReady,
   warmupVisionPipeline,
 } from "../nomic-vision-embedder";
+import { embedMultilingualDocument, embedMultilingualQuery, isMultilingualTextModelReady } from "../text-embedding/qwen3-text-embedder";
+import { TEXT_EMBEDDING_MODEL_ID } from "../text-embedding/text-model-manifest";
 import { buildCaptionText } from "../db/media-analysis";
 import {
   clearVectorCache,
@@ -41,7 +42,17 @@ import {
   listVideosMatchingPersonTags,
   mergePersonMatchingVideosIntoSearchResults,
 } from "../db/person-matching-videos";
+import { DEFAULT_LIBRARY_ID } from "../db/folder-analysis-status";
 import { searchByKeyword, type KeywordSearchFilters } from "../db/keyword-search";
+import { mergeDescriptionRows, normalizeSearchMediaKind, searchListsForKind } from "../db/search-media-kind";
+import {
+  mergeSpeechOrder,
+  queryTokenInTranscript,
+  resolveSpeechDisplay,
+  transcriptSnippet,
+} from "../db/search-speech-rank";
+import { getCachedSpeechVector, searchSpeechChunks } from "../db/speech-chunk-search";
+import { loadSpeechTranscripts } from "../db/speech-transcript-lookup";
 import { fuseWithRRF, toRankedList } from "../db/search-fusion";
 import { analyzeSearchQuery, type QueryAnalysis } from "../query-understanding";
 import { reRankByKeywordCoverage, type ReRankedRow } from "../db/keyword-reranker";
@@ -242,6 +253,7 @@ export function registerSemanticSearchHandlers(): void {
         keywordMatchThresholdVlm?: number;
         keywordMatchThresholdDescription?: number;
         signalMode?: SemanticSearchSignalMode;
+        mediaKind?: "all" | "image" | "video";
       },
     ) => {
       const query = request.query?.trim();
@@ -312,8 +324,14 @@ export function registerSemanticSearchHandlers(): void {
           `[semantic-search][main][query-analysis] text passed to embedTextDirect: ${JSON.stringify(embeddingQuery)} (user query was: ${JSON.stringify(query)})`,
         );
       }
-      const queryVector = await embedTextDirect(embeddingQuery);
-      logVerbose(`[semantic-search][main][+${Date.now() - searchT0}ms] embedTextDirect done`);
+      const mediaKind = normalizeSearchMediaKind(request.mediaKind);
+      const lists = searchListsForKind(mediaKind, signalMode);
+      const textReady = (lists.description || lists.speech) && isMultilingualTextModelReady();
+      const [queryVector, textQueryVector] = await Promise.all([
+        lists.vision || lists.description ? embedTextDirect(embeddingQuery) : Promise.resolve(null),
+        textReady ? embedMultilingualQuery(query) : Promise.resolve(null),
+      ]);
+      logVerbose(`[semantic-search][main][+${Date.now() - searchT0}ms] query embeddings done`);
 
       const hasPersonFilter = request.personTagIds && request.personTagIds.length > 0;
       const wantUnconfirmed = hasPersonFilter && request.includeUnconfirmedFaces === true;
@@ -364,14 +382,62 @@ export function registerSemanticSearchHandlers(): void {
       const effectiveLimit = Math.max(1, request.limit ?? 100);
       const candidateCount = Math.max(effectiveLimit, 100);
 
-      // Run vector, keyword, and description vector searches in parallel
-      const [vectorRows, keywordRows, descriptionRows] = await Promise.all([
-        searchByVector(queryVector, filters, candidateCount),
-        Promise.resolve(searchByKeyword(searchQuery, kwFilters, candidateCount)),
-        searchByDescriptionVector(queryVector, filters, candidateCount),
-      ]);
+      const [vectorRows, keywordRows, legacyDescriptionRows, multilingualDescriptionRows, speechHits] =
+        await Promise.all([
+          lists.vision && queryVector
+            ? searchByVector(queryVector, filters, candidateCount)
+            : Promise.resolve([]),
+          Promise.resolve(lists.speech || lists.description || lists.vision
+            ? searchByKeyword(searchQuery, kwFilters, candidateCount)
+            : []),
+          lists.description && queryVector
+            ? searchByDescriptionVector(queryVector, filters, candidateCount)
+            : Promise.resolve([]),
+          lists.description && textQueryVector
+            ? searchByDescriptionVector(
+                textQueryVector,
+                filters,
+                candidateCount,
+                DEFAULT_LIBRARY_ID,
+                TEXT_EMBEDDING_MODEL_ID,
+              )
+            : Promise.resolve([]),
+          lists.speech && textQueryVector
+            ? searchSpeechChunks(textQueryVector, filters, candidateCount, TEXT_EMBEDDING_MODEL_ID)
+            : Promise.resolve([]),
+        ]);
+      const descriptionRows = mergeDescriptionRows(legacyDescriptionRows, multilingualDescriptionRows);
+      const speechTranscripts = lists.speech
+        ? loadSpeechTranscripts(keywordRows.map((row) => row.mediaItemId))
+        : [];
+      const ftsSpeech = speechTranscripts.filter((row) => queryTokenInTranscript(searchQuery, row.transcript));
+      const speechOrder = mergeSpeechOrder(
+        speechHits.map((hit) => hit.mediaItemId),
+        ftsSpeech.map((row) => row.mediaItemId),
+      );
+      const speechById = new Map<string, {
+        similarity?: number;
+        snippet: string;
+        startMs: number | null;
+        match: "semantic" | "keyword";
+      }>();
+      for (const hit of speechHits) {
+        speechById.set(hit.mediaItemId, {
+          similarity: hit.score,
+          snippet: hit.snippet,
+          startMs: hit.startMs,
+          match: "semantic",
+        });
+      }
+      for (const row of ftsSpeech) {
+        const exactSnippet = transcriptSnippet(row.transcript, searchQuery);
+        speechById.set(
+          row.mediaItemId,
+          resolveSpeechDisplay(searchQuery, speechById.get(row.mediaItemId), exactSnippet),
+        );
+      }
       logVerbose(
-        `[semantic-search][main][+${Date.now() - searchT0}ms] vision=${vectorRows.length} keyword=${keywordRows.length} description=${descriptionRows.length}`,
+        `[semantic-search][main][+${Date.now() - searchT0}ms] vision=${vectorRows.length} keyword=${keywordRows.length} description=${descriptionRows.length} speech=${speechOrder.length}`,
       );
 
       const vlmScoreById = new Map(vectorRows.map((r) => [r.mediaItemId, r.score]));
@@ -380,24 +446,16 @@ export function registerSemanticSearchHandlers(): void {
         keywordRows.map((r) => [r.mediaItemId, r.bm25Score]),
       );
 
-      // Build metadata lookup from all result sets
       const metadataMap = new Map<string, SemanticSearchRow>();
-      for (const row of vectorRows) {
-        metadataMap.set(row.mediaItemId, row);
-      }
-      for (const row of descriptionRows) {
-        if (!metadataMap.has(row.mediaItemId)) {
-          metadataMap.set(row.mediaItemId, row);
-        }
+      for (const row of [...vectorRows, ...descriptionRows, ...speechHits, ...ftsSpeech]) {
+        if (!metadataMap.has(row.mediaItemId)) metadataMap.set(row.mediaItemId, row);
       }
 
-      // RRF: one or both of vision (VLM) + AI description ranks (keyword run kept for summary / diagnostics).
-      const rankedLists =
-        signalMode === "hybrid"
-          ? [toRankedList(vectorRows), toRankedList(descriptionRows)]
-          : signalMode === "vlm-only"
-            ? [toRankedList(vectorRows)]
-            : [toRankedList(descriptionRows)];
+      const rankedLists = [
+        lists.vision ? toRankedList(vectorRows) : [],
+        lists.description ? toRankedList(descriptionRows) : [],
+        lists.speech ? speechOrder.map((mediaItemId, index) => ({ mediaItemId, rank: index + 1 })) : [],
+      ].filter((list) => list.length > 0);
       const fused = fuseWithRRF(rankedLists, 60, effectiveLimit);
 
       let rows: SemanticSearchRow[] = [];
@@ -450,6 +508,9 @@ export function registerSemanticSearchHandlers(): void {
           );
         }
 
+        const textKeywordVectors = isMultilingualTextModelReady()
+          ? await Promise.all(queryAnalysis.keywords.map((keyword) => embedMultilingualQuery(keyword)))
+          : [];
         const reRanked = await reRankByKeywordCoverage(
           rows,
           queryAnalysis.keywords,
@@ -459,6 +520,15 @@ export function registerSemanticSearchHandlers(): void {
             vlmThreshold: keywordMatchThresholdVlm,
             descriptionThreshold: keywordMatchThresholdDescription,
             hitSignalMode: signalMode,
+            textKeywordVectors: textKeywordVectors.map((vector) => new Float32Array(vector)),
+            getExtraTextVectors: (mediaItemId) => {
+              const vectors: Float32Array[] = [];
+              const caption = getCachedDescriptionVector(mediaItemId, TEXT_EMBEDDING_MODEL_ID);
+              const speech = getCachedSpeechVector(mediaItemId);
+              if (caption) vectors.push(caption);
+              if (speech) vectors.push(speech);
+              return vectors;
+            },
           },
         );
         logVerbose(
@@ -486,7 +556,7 @@ export function registerSemanticSearchHandlers(): void {
         rows = reRanked;
       }
 
-      if (hasPersonFilter) {
+      if (hasPersonFilter && mediaKind !== "image") {
         const videoHits = listVideosMatchingPersonTags(filters);
         rows = mergePersonMatchingVideosIntoSearchResults(rows, videoHits);
       }
@@ -538,6 +608,10 @@ export function registerSemanticSearchHandlers(): void {
           url: pathToFileURL(row.path).toString(),
           vlmSimilarity: vlmScoreById.get(row.mediaItemId),
           descriptionSimilarity: descriptionScoreById.get(row.mediaItemId),
+          speechSimilarity: speechById.get(row.mediaItemId)?.similarity,
+          speechSnippet: speechById.get(row.mediaItemId)?.snippet,
+          speechStartMs: speechById.get(row.mediaItemId)?.startMs ?? null,
+          speechMatch: speechById.get(row.mediaItemId)?.match,
         })),
         queryAnalysis,
       };
@@ -620,7 +694,7 @@ async function runDescEmbedBackfill(
              AND me.embedding_type = 'text'
              AND me.model_version = ?
          )`,
-    ).all(libraryId, ...folderParams, libraryId, MULTIMODAL_EMBED_MODEL) as Array<{
+    ).all(libraryId, ...folderParams, libraryId, TEXT_EMBEDDING_MODEL_ID) as Array<{
       id: string;
       ai_metadata: string;
     }>;
@@ -650,12 +724,12 @@ async function runDescEmbedBackfill(
         if (!captionText) {
           skipped += 1;
         } else {
-          const vector = await embedTextForDocument(captionText, abort.signal);
+          const vector = await embedMultilingualDocument(captionText, abort.signal);
           vectorStore.upsertEmbedding({
             mediaItemId: row.id,
             embeddingType: "text",
             embeddingSource: "ai_metadata",
-            modelVersion: MULTIMODAL_EMBED_MODEL,
+            modelVersion: TEXT_EMBEDDING_MODEL_ID,
             vector,
           });
           indexed += 1;

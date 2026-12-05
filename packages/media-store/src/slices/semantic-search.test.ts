@@ -20,4 +20,11 @@ describe("SemanticSearchSlice signal mode", () => {
     store.getState().setSemanticSearchSignalMode("description-only");
     expect(store.getState().semanticSearchSignalMode).toBe("description-only");
   });
+
+  it("defaults media kind to all and updates it", () => {
+    const store = createTestStore();
+    expect(store.getState().semanticMediaKind).toBe("all");
+    store.getState().setSemanticMediaKind("video");
+    expect(store.getState().semanticMediaKind).toBe("video");
+  });
 });

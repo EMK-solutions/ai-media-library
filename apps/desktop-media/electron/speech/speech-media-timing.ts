@@ -1,3 +1,7 @@
+function isEmbeddingStep(extra: Record<string, unknown>): boolean {
+  return extra.speechStep === "embed" || extra.speechStep === "embed-loading";
+}
+
 /** Cumulative audio seconds for a video speech-to-text run. */
 
 export interface SpeechMediaTimingDetails {
@@ -18,7 +22,7 @@ export function speechProgressDetails(
     ...counts,
     ...timing.details(),
     ...extra,
-    ...(timing.hasRateStarted()
+    ...(timing.hasRateStarted() || isEmbeddingStep(extra)
       ? {}
       : { loadingModel: loadingModelId, loadingModelSlow: true }),
   };

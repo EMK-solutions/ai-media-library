@@ -6,7 +6,7 @@ import { expect, test } from "./fixtures/app-fixture";
 import { clickSidebarLibraryRoot, mainDesktopSidebar } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 
-test.use({ e2eSpeechModelStub: true });
+test.use({ e2eSpeechModelStub: true, e2eTextEmbedStub: true, e2eTextEmbedCached: true });
 
 interface SpeechProbe {
   text?: string;
@@ -43,31 +43,49 @@ async function openFolderSummary(mainWindow: Page, folder: string): Promise<void
       .getByRole("button", { name: "AI analysis dashboard", exact: true })
       .click();
   }
-  await expect(mainWindow.getByRole("heading", { name: "Video speech to text" })).toBeVisible({ timeout: 20_000 });
+  await expect(mainWindow.getByRole("heading", { name: /analysis summary/i })).toBeVisible({ timeout: 20_000 });
+}
+
+async function playSpeechFromFolderMenu(mainWindow: Page, folder: string): Promise<void> {
+  const normalized = path.normalize(folder);
+  const byPath = mainDesktopSidebar(mainWindow).getByRole("button", { name: normalized, exact: true });
+  const folderButton = (await byPath.count()) > 0
+    ? byPath
+    : mainDesktopSidebar(mainWindow).getByRole("button", { name: path.basename(folder), exact: true });
+  await folderButton.click({ button: "right" });
+  await mainWindow
+    .locator("[data-sidebar-tree-menu]")
+    .getByRole("button", { name: "Start video speech to text" })
+    .click();
 }
 
 async function enableSpeechModel(mainWindow: Page): Promise<void> {
   await openSpeechSettings(mainWindow);
   const checkbox = mainWindow.getByRole("checkbox", { name: /Enable video speech to text/i });
-  await checkbox.click();
-  await mainWindow.getByRole("button", { name: "Download", exact: true }).click();
+  if (!(await checkbox.isChecked())) await checkbox.click();
   await expect(checkbox).toBeChecked();
+  await mainWindow.getByRole("group", { name: "Whisper large-v3-turbo" }).getByRole("button", { name: "Download", exact: true }).click();
   const queue = mainWindow.getByLabel("Pipeline queue");
   await expect(queue).toContainText("Completed (1)", { timeout: 20_000 });
   await queue.getByRole("button", { name: /Completed/ }).click();
-  await expect(mainWindow.getByRole("heading", { name: "Video speech model" })).toBeVisible();
+  await expect(
+    mainWindow.getByRole("heading", { name: "AI model download - Video speech (Whisper large-v3-turbo)" }),
+  ).toBeVisible();
 }
 
 test.describe("Video speech model download", () => {
-  test("cancel leaves speech to text off", async ({ mainWindow }) => {
+  test("turning the option on does not download the model", async ({ mainWindow }) => {
     await openSpeechSettings(mainWindow);
     const checkbox = mainWindow.getByRole("checkbox", { name: /Enable video speech to text/i });
+    const speech = mainWindow.getByRole("group", { name: "Whisper large-v3-turbo" });
     await expect(checkbox).not.toBeChecked();
     await expect(mainWindow.locator("#speech-language")).toHaveValue("auto");
+    await expect(speech).toContainText("Whisper large-v3-turbo is not downloaded yet");
     await checkbox.click();
-    await expect(mainWindow.getByText("Download speech model?", { exact: true })).toBeVisible();
-    await expect(mainWindow.getByText(/approximately 600 MB/i)).toBeVisible();
-    await mainWindow.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(checkbox).toBeChecked();
+    await expect(mainWindow.getByText("Download speech model?", { exact: true })).toHaveCount(0);
+    await expect(mainWindow.getByRole("heading", { name: /AI model download/ })).toHaveCount(0);
+    await checkbox.click();
     await expect(checkbox).not.toBeChecked();
   });
 
@@ -102,22 +120,232 @@ test.describe("Video speech model download", () => {
 test.describe("Video speech model local copy", () => {
   test.use({ e2eSpeechModelCached: true });
 
-  test("offers use local copy and download again", async ({ mainWindow }) => {
+  test("shows the local copy and can download it again", async ({ mainWindow }) => {
     await openSpeechSettings(mainWindow);
-    await mainWindow.getByRole("checkbox", { name: /Enable video speech to text/i }).click();
-    await expect(mainWindow.getByText("Use local speech model?", { exact: true })).toBeVisible();
-    await expect(mainWindow.getByRole("button", { name: "Use local copy", exact: true })).toBeVisible();
-    await expect(mainWindow.getByRole("button", { name: "Download again", exact: true })).toBeVisible();
-    await mainWindow.getByRole("button", { name: "Use local copy", exact: true }).click();
+    const speech = mainWindow.getByRole("group", { name: "Whisper large-v3-turbo" });
+    const checkbox = mainWindow.getByRole("checkbox", { name: /Enable video speech to text/i });
+    await expect(speech).toContainText("Whisper large-v3-turbo is on this computer.");
+    await expect(speech.getByRole("button", { name: "Download again", exact: true })).toBeVisible();
+    await expect(speech.getByRole("button", { name: "Delete local copy", exact: true })).toBeVisible();
+    await checkbox.click();
+    await expect(checkbox).toBeChecked();
+    await expect(mainWindow.getByText("Use local speech model?", { exact: true })).toHaveCount(0);
+    await speech.getByRole("button", { name: "Download again", exact: true }).click();
     const queue = mainWindow.getByLabel("Pipeline queue");
     await expect(queue).toContainText("Completed (1)", { timeout: 20_000 });
     await queue.getByRole("button", { name: /Completed/ }).click();
-    await expect(mainWindow.getByRole("heading", { name: "Video speech model" })).toBeVisible();
+    await expect(
+      mainWindow.getByRole("heading", { name: "AI model download - Video speech (Whisper large-v3-turbo)" }),
+    ).toBeVisible();
+    await expect(checkbox).toBeChecked();
+  });
+
+  test("delete local copy keeps the option on and offers download", async ({ mainWindow }) => {
+    await openSpeechSettings(mainWindow);
+    const speech = mainWindow.getByRole("group", { name: "Whisper large-v3-turbo" });
+    const checkbox = mainWindow.getByRole("checkbox", { name: /Enable video speech to text/i });
+    await checkbox.click();
+    await speech.getByRole("button", { name: "Delete local copy", exact: true }).click();
+    await expect(speech).toContainText("Whisper large-v3-turbo is not downloaded yet");
+    await expect(speech.getByRole("button", { name: "Download", exact: true })).toBeVisible();
+    await expect(speech.getByRole("button", { name: "Delete local copy", exact: true })).toHaveCount(0);
+    await expect(checkbox).toBeChecked();
+  });
+});
+
+test.describe("Text embedding model local copy", () => {
+  test("follows video speech and still lets you delete the model", async ({ mainWindow }) => {
+    await openSpeechSettings(mainWindow);
+    const text = mainWindow.getByRole("group", { name: "Qwen3-Embedding-0.6B" });
+    const speech = mainWindow.getByRole("checkbox", { name: /Enable video speech to text/i });
+    const embedding = mainWindow.getByRole("checkbox", { name: /Text embedding for AI search/i });
+    await expect(speech).not.toBeChecked();
+    await expect(embedding).toBeDisabled();
+    await expect(embedding).not.toBeChecked();
+    await expect(text.getByRole("button", { name: "Delete local copy", exact: true })).toBeEnabled();
+
+    await speech.click();
+    await expect(embedding).toBeEnabled();
+    await expect(embedding).toBeChecked();
+    await text.getByRole("button", { name: "Delete local copy", exact: true }).click();
+    await expect(text).toContainText("Qwen3-Embedding-0.6B is not downloaded yet");
+    await expect(text.getByRole("button", { name: "Download", exact: true })).toBeEnabled();
+    await expect(embedding).toBeChecked();
+
+    await speech.click();
+    await expect(speech).not.toBeChecked();
+    await expect(embedding).toBeDisabled();
+    await expect(embedding).not.toBeChecked();
+    await expect(text.getByRole("button", { name: "Download", exact: true })).toBeEnabled();
+  });
+});
+
+test.describe("Play asks again after the text model is deleted", () => {
+  test.use({ e2eSpeechModelCached: true });
+
+  test("folder Play asks only for the missing text model while the dashboard card stays hidden", async ({ electronApp, mainWindow }) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "emk-speech-text-missing-"));
+    fs.writeFileSync(path.join(folder, "clip.mp4"), "video");
+    await mainWindow.evaluate(() => {
+      // @ts-expect-error test probe
+      window.__speechDownloadIds = [];
+      // @ts-expect-error test probe
+      window.__speechDownloadUnsub = window.desktopApi.pipelines.onJobProgress((event) => {
+        // @ts-expect-error test probe
+        window.__speechDownloadIds.push(event.pipelineId);
+      });
+    });
+    try {
+      await openSpeechSettings(mainWindow);
+      const text = mainWindow.getByRole("group", { name: "Qwen3-Embedding-0.6B" });
+      await text.getByRole("button", { name: "Delete local copy", exact: true }).click();
+      await expect(text).toContainText("Qwen3-Embedding-0.6B is not downloaded yet");
+
+      await mainWindow.getByRole("navigation").getByText("Folders", { exact: true }).click();
+      await mockFolderDialog(electronApp, folder);
+      await mainWindow.getByRole("button", { name: "Add library folder" }).click();
+      await clickSidebarLibraryRoot(mainWindow, folder);
+      await openFolderSummary(mainWindow, folder);
+      await expect(mainWindow.getByRole("heading", { name: "Video speech to text" })).toHaveCount(0);
+      await playSpeechFromFolderMenu(mainWindow, folder);
+      const dialog = mainWindow.getByRole("dialog", { name: "Download models for video speech?" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByText("Search embedding", { exact: true })).toBeVisible();
+      await expect(dialog.getByText("Speech to text", { exact: true })).toHaveCount(0);
+      await expect(dialog.getByRole("checkbox", { name: "Skip search embedding" })).toHaveCount(0);
+      await expect(dialog.getByRole("button", { name: "Continue", exact: true })).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Download", exact: true }).click();
+      await expect.poll(async () => {
+        return mainWindow.evaluate(() => {
+          // @ts-expect-error test probe
+          return ((window.__speechDownloadIds ?? []) as string[]).includes("text-embedding-model-init");
+        });
+      }).toBe(true);
+      const ids = await mainWindow.evaluate(() => {
+        // @ts-expect-error test probe
+        return (window.__speechDownloadIds ?? []) as string[];
+      });
+      expect(ids).toContain("text-embedding-model-init");
+      expect(ids).not.toContain("speech-model-init");
+    } finally {
+      await mainWindow.evaluate(() => {
+        // @ts-expect-error test probe
+        window.__speechDownloadUnsub?.();
+      });
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+});
+
+test.describe("Video speech Play downloads models", () => {
+  test.use({ e2eTextEmbedCached: false });
+
+  test("Play confirms both downloads, More info opens the speech slide, then transcription starts", async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "emk-speech-play-download-"));
+    const videoPath = path.join(folder, "clip.mp4");
+    fs.writeFileSync(videoPath, "video");
+    await mainWindow.evaluate(() => {
+      // @ts-expect-error test probe
+      window.__speechDownloadIds = [];
+      // @ts-expect-error test probe
+      window.__speechDownloadUnsub = window.desktopApi.pipelines.onJobProgress((event) => {
+        if (event.progress.phase !== "downloading" && event.progress.phase !== "ready") return;
+        // @ts-expect-error test probe
+        window.__speechDownloadIds.push(`${event.pipelineId}:${event.progress.phase}`);
+      });
+    });
+    try {
+      await mockFolderDialog(electronApp, folder);
+      await mainWindow.getByRole("button", { name: "Add library folder" }).click();
+      await clickSidebarLibraryRoot(mainWindow, folder);
+      await openFolderSummary(mainWindow, folder);
+      await expect(mainWindow.getByRole("heading", { name: "Video speech to text" })).toHaveCount(0);
+      await playSpeechFromFolderMenu(mainWindow, folder);
+      const dialog = mainWindow.getByRole("dialog", { name: "Download models for video speech?" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByText(/Speech to text/)).toBeVisible();
+      await expect(dialog.getByText(/Search embedding/)).toBeVisible();
+      await expect(dialog.getByText(/About 600 MB/).first()).toBeVisible();
+      await dialog.getByRole("button", { name: "More info", exact: true }).click();
+      const info = mainWindow.getByRole("dialog", { name: "Video speech to text" });
+      await expect(info.getByRole("heading", { name: "Spoken words become text" })).toBeVisible();
+      await expect(info.getByText(/Searching photos by how they look stays in English/)).toBeVisible();
+      await info.getByRole("button", { name: "Previous", exact: true }).click();
+      await dialog.getByRole("button", { name: "Download", exact: true }).click();
+
+      await expect.poll(async () => {
+        return mainWindow.evaluate(async (sourcePath) => {
+          const rows = await window.desktopApi.getMediaItemsByPaths([sourcePath]);
+          const metadata = rows[sourcePath]?.aiMetadata as { speech_analysis?: { text?: string } } | null;
+          return metadata?.speech_analysis?.text ?? "";
+        }, videoPath);
+      }).toBe("hello um there");
+
+      const phases = await mainWindow.evaluate(() => {
+        // @ts-expect-error test probe
+        return (window.__speechDownloadIds ?? []) as string[];
+      });
+      expect(phases).toContain("speech-model-init:downloading");
+      expect(phases).toContain("speech-model-init:ready");
+      expect(phases).toContain("text-embedding-model-init:downloading");
+      expect(phases).toContain("text-embedding-model-init:ready");
+    } finally {
+      await mainWindow.evaluate(() => {
+        // @ts-expect-error test probe
+        window.__speechDownloadUnsub?.();
+      });
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  test("Play can skip the search embedding download", async ({ electronApp, mainWindow }) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "emk-speech-play-skip-"));
+    fs.writeFileSync(path.join(folder, "clip.mp4"), "video");
+    await mainWindow.evaluate(() => {
+      // @ts-expect-error test probe
+      window.__speechDownloadIds = [];
+      // @ts-expect-error test probe
+      window.__speechDownloadUnsub = window.desktopApi.pipelines.onJobProgress((event) => {
+        // @ts-expect-error test probe
+        window.__speechDownloadIds.push(event.pipelineId);
+      });
+    });
+    try {
+      await mockFolderDialog(electronApp, folder);
+      await mainWindow.getByRole("button", { name: "Add library folder" }).click();
+      await clickSidebarLibraryRoot(mainWindow, folder);
+      await openFolderSummary(mainWindow, folder);
+      await playSpeechFromFolderMenu(mainWindow, folder);
+      const dialog = mainWindow.getByRole("dialog", { name: "Download models for video speech?" });
+      await dialog.getByRole("checkbox", { name: "Skip search embedding" }).check();
+      await dialog.getByRole("button", { name: "Download", exact: true }).click();
+      await expect.poll(async () => {
+        return mainWindow.evaluate(() => {
+          // @ts-expect-error test probe
+          return ((window.__speechDownloadIds ?? []) as string[]).includes("video-speech-to-text");
+        });
+      }).toBe(true);
+      const ids = await mainWindow.evaluate(() => {
+        // @ts-expect-error test probe
+        return (window.__speechDownloadIds ?? []) as string[];
+      });
+      expect(ids).toContain("speech-model-init");
+      expect(ids).not.toContain("text-embedding-model-init");
+    } finally {
+      await mainWindow.evaluate(() => {
+        // @ts-expect-error test probe
+        window.__speechDownloadUnsub?.();
+      });
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
 
 test.describe("Video speech to text pipeline", () => {
-  test("play stays disabled until the model is ready, then transcribes only videos", async ({
+  test("play asks for a missing speech model, then transcribes only videos", async ({
     electronApp,
     mainWindow,
   }) => {
@@ -131,12 +359,16 @@ test.describe("Video speech to text pipeline", () => {
       await mainWindow.getByRole("button", { name: "Add library folder" }).click();
       await clickSidebarLibraryRoot(mainWindow, folder);
       await openFolderSummary(mainWindow, folder);
-      const play = mainWindow.getByRole("button", { name: "Run Video speech to text" });
-      await expect(play).toBeDisabled();
+      await expect(mainWindow.getByRole("heading", { name: "Video speech to text" })).toHaveCount(0);
+      await playSpeechFromFolderMenu(mainWindow, folder);
+      await expect(mainWindow.getByRole("dialog", { name: "Download models for video speech?" })).toBeVisible();
+      await expect(mainWindow.getByText(/About 600 MB/)).toBeVisible();
+      await mainWindow.getByRole("button", { name: "Cancel", exact: true }).click();
 
       await enableSpeechModel(mainWindow);
       await mainWindow.getByRole("navigation").getByText("Folders", { exact: true }).click();
       await openFolderSummary(mainWindow, folder);
+      const play = mainWindow.getByRole("button", { name: "Run Video speech to text" });
       await expect(play).toBeEnabled({ timeout: 15_000 });
       await collapseBackgroundOperations(mainWindow);
       await play.click();
@@ -356,8 +588,16 @@ test.describe("Video speech to text progress and cancel", () => {
         await expand.click();
       }
       const queue = mainWindow.getByLabel("Pipeline queue");
-      await expect(queue.getByText(/Processing: (first|second)-talk\.mp4/)).toBeVisible({ timeout: 20_000 });
-      await expect(queue.getByText(/Loading speech model large-v3-turbo-q5_0/)).toBeVisible();
+      await expect(queue.getByText(/Loading speech model large-v3-turbo-q5_0/)).toBeVisible({ timeout: 20_000 });
+      const currentFile = await mainWindow.evaluate(async () => {
+        const snapshot = await window.desktopApi.pipelines.getSnapshot();
+        const job = snapshot.running
+          .flatMap((bundle) => bundle.jobs)
+          .find((item) => item.pipelineId === "video-speech-to-text");
+        const details = job?.progress.details as { currentFile?: string } | undefined;
+        return details?.currentFile ?? "";
+      });
+      expect(currentFile).toMatch(/(first|second)-talk\.mp4/);
 
       const cancelledAt = Date.now();
       await queue.getByRole("button", { name: /^Cancel .*speech/i }).click();

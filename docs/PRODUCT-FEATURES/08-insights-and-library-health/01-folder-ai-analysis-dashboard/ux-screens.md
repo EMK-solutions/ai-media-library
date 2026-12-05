@@ -6,12 +6,12 @@ Screens for [F-08-01](README.md).
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Summary dashboard | Folder ⋮ **AI analysis dashboard**; Insights hub; empty-folder auto-open; Analysis strip **Analysis** | Title, path, **Updated … ago** when the summary is stored, Refresh, Close; Images/Videos; File scan and metadata; Images and videos: Face detection and recognition; Images: pipeline cards; Videos: speech to text, without voice, language count and top three languages; auto-open checkbox | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
+| Summary dashboard | Folder ⋮ **AI analysis dashboard**; Insights hub; empty-folder auto-open; Analysis strip **Analysis** | Title, path, **Updated … ago** when the summary is stored, Refresh, Close; Images/Videos; File scan and metadata; Images and videos: Face detection and recognition; Images: pipeline cards; Videos: speech to text, without voice, language count, and in details two equal columns titled Analysis summary and Top languages (top five, count and share of videos with voice and a language); auto-open checkbox | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
 | Summary shell | Same | Tabs, sticky header, geo download dialog | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryView.tsx` |
 | Subfolders → AI analysis pipelines | **Subfolders** tab | Rows: Total with sub-folders, This folder without sub-folders, one recursive row per immediate child | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryTable.tsx` |
 | Subfolders → Quick folder scan | Nested tab under Subfolders | New / Modified / Removed / Moved / Folders with media / Scan status | `apps/desktop-media/src/renderer/components/DesktopFolderQuickScanSummaryTable.tsx` |
 | Face detection tab | **Face detection** | Media counts and face status split into Images and Videos; faces found/tagged, suggested matches, and people-per-image stay image-only | `apps/desktop-media/src/renderer/components/DesktopFolderFaceSummaryTable.tsx` |
-| Speech to text tab | **Speech to text** | Videos, transcription status, transcribed count with without-voice, distinct languages and the top three names | `apps/desktop-media/src/renderer/components/DesktopFolderSpeechSummaryTable.tsx` |
+| Speech to text tab | **Speech to text** | Videos, transcription percent without a count after it, search-index percent of videos with voice, transcribed count with without-voice, distinct languages and the leading names. Amber and red percents have no status icon. | `apps/desktop-media/src/renderer/components/DesktopFolderSpeechSummaryTable.tsx` |
 | Geo-location tab | **Geo-location** | GPS Location extracted, Files with GPS, Location from file path by LLM | `apps/desktop-media/src/renderer/components/DesktopFolderGeoSummaryTable.tsx` |
 | Insights library pick hub | Insights child rows when >1 root, or after Back from a single-root open | Title, root cards (short name + full path) | `apps/desktop-media/src/renderer/components/insights/desktop-insight-library-pick-hub.tsx` |
 | Pipeline explainer | Info control on a card | Short slides (face, rotation, folder scan, geo) | `apps/desktop-media/src/renderer/components/folder-ai-summary/PipelineOnboardingModal.tsx` |
@@ -46,7 +46,7 @@ Screens for [F-08-01](README.md).
   Images and Videos and share a top row. The card color defaults to balanced: green or red only when
   both columns agree, otherwise amber. The title row has an expand control left of the settings icon.
   One click toggles Details and Summary. Details is the default and shows the With faces lines. Summary hides them.
-  The settings menu offers Info and the card color. The choices are saved with app settings and kept on the next launch.
+  The settings menu offers Info and Card status color. The choices are saved with app settings and kept on the next launch.
   The Settings screen has no control for them.
   The Face detection tab uses the same image/video split for every row
   (with subfolders, without subfolders, and each child). Sub-folders stay collapsed until opened, and

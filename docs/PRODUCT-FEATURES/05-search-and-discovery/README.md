@@ -15,9 +15,10 @@ last_reviewed: 2026-08-26
 This is the fastest AI payoff in the product, and step 3 of the
 [recommended setup path](../JOURNEYS.md#j-x1--recommended-setup-path-first-library). After a
 folder has been catalogued, **Index images for AI search** builds a visual index so the user can
-type "boat at sunset" or "birthday cake" and get ranked photos — without waiting for the slow
-per-image analysis pass. Results appear in the same grid and list used for browsing, and open in
-the same viewer.
+type "boat at sunset" or "birthday cake" and get ranked photos. After a video has a transcript,
+**Index speech for search** makes the spoken words searchable in the same panel, including
+languages other than English. Results appear in the same grid and list used for browsing, and
+open in the same viewer. A spoken hit seeks the video to that moment.
 
 A second matching signal — comparing the query with AI-written titles and descriptions — arrives
 later, once [AI image analysis](../03-ai-image-analysis/README.md) has run. The two lists are

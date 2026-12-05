@@ -38,6 +38,8 @@ function insertVideo(options: {
   failedAt?: string | null;
   language?: string | null;
   mediaKind?: "video" | "image";
+  /** Voice plus non-empty text. Silent files can still store a language and must stay out of the language list. */
+  spoken?: boolean;
 }): void {
   const now = "2026-01-01T00:00:00.000Z";
   const dir = options.relativeDir ? `${FOLDER}\\${options.relativeDir}` : FOLDER;
@@ -48,8 +50,8 @@ function insertVideo(options: {
       `INSERT INTO media_items (
         id, library_id, source_path, filename, media_kind,
         speech_analysis_processed_at, speech_analysis_failed_at, speech_detected_language,
-        created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ai_metadata, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       options.id,
@@ -60,6 +62,9 @@ function insertVideo(options: {
       options.processedAt ?? null,
       options.failedAt ?? null,
       options.language ?? null,
+      options.spoken
+        ? JSON.stringify({ speech_analysis: { has_speech: true, text: "hello there" } })
+        : null,
       now,
       now,
     );
@@ -83,10 +88,10 @@ describe.skipIf(!HAS_SQLITE)("speech detected language coverage", () => {
   });
 
   it("counts distinct languages and keeps the most common codes first", () => {
-    insertVideo({ id: "en-1", name: "a.mp4", processedAt: "2026-02-01T00:00:00.000Z", language: "en" });
-    insertVideo({ id: "en-2", name: "b.mp4", processedAt: "2026-02-01T00:00:00.000Z", language: "en" });
-    insertVideo({ id: "fr-1", name: "c.mp4", processedAt: "2026-02-01T00:00:00.000Z", language: "fr" });
-    insertVideo({ id: "silent", name: "d.mp4", processedAt: "2026-02-01T00:00:00.000Z", language: null });
+    insertVideo({ id: "en-1", name: "a.mp4", processedAt: "2026-02-01T00:00:00.000Z", language: "en", spoken: true });
+    insertVideo({ id: "en-2", name: "b.mp4", processedAt: "2026-02-01T00:00:00.000Z", language: "en", spoken: true });
+    insertVideo({ id: "fr-1", name: "c.mp4", processedAt: "2026-02-01T00:00:00.000Z", language: "fr", spoken: true });
+    insertVideo({ id: "silent", name: "d.mp4", processedAt: "2026-02-01T00:00:00.000Z", language: "tr" });
     insertVideo({
       id: "failed",
       name: "e.mp4",
@@ -101,6 +106,7 @@ describe.skipIf(!HAS_SQLITE)("speech detected language coverage", () => {
       relativeDir: "nested",
       processedAt: "2026-02-01T00:00:00.000Z",
       language: "es",
+      spoken: true,
     });
 
     const direct = coverage.getFolderSpeechCoverage({ folderPath: FOLDER, recursive: false });
@@ -120,6 +126,41 @@ describe.skipIf(!HAS_SQLITE)("speech detected language coverage", () => {
       { code: "es", count: 1 },
       { code: "fr", count: 1 },
     ]);
+    expect(direct.speechMissingSearchCount).toBe(0);
+  });
+
+  it("counts spoken videos that have no search embedding and skips silent videos", () => {
+    insertVideo({ id: "said", name: "said.mp4", processedAt: "2026-02-01T00:00:00.000Z", language: "en" });
+    insertVideo({ id: "quiet", name: "quiet.mp4", processedAt: "2026-02-01T00:00:00.000Z", language: null });
+    const db = client.getDesktopDatabase();
+    db.prepare(`UPDATE media_items SET ai_metadata = ? WHERE id = ?`).run(
+      JSON.stringify({ speech_analysis: { has_speech: true, text: "hello there" } }),
+      "said",
+    );
+    db.prepare(`UPDATE media_items SET ai_metadata = ? WHERE id = ?`).run(
+      JSON.stringify({ speech_analysis: { has_speech: false, text: "" } }),
+      "quiet",
+    );
+    expect(coverage.getFolderSpeechCoverage({ folderPath: FOLDER, recursive: true }).speechMissingSearchCount).toBe(1);
+    db.prepare(
+      `INSERT INTO media_speech_chunks (
+        id, library_id, media_item_id, part, chunk_index, start_ms, end_ms, text, vector_json, model_version, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      "chunk-1",
+      LIBRARY_ID,
+      "said",
+      "speech",
+      0,
+      0,
+      1000,
+      "hello there",
+      "[]",
+      "Qwen/Qwen3-Embedding-0.6B",
+      "2026-02-01T00:00:00.000Z",
+      "2026-02-01T00:00:00.000Z",
+    );
+    expect(coverage.getFolderSpeechCoverage({ folderPath: FOLDER, recursive: true }).speechMissingSearchCount).toBe(0);
   });
 
   it("writes the language column on success and clears it when a later run fails", () => {

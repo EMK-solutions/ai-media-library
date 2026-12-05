@@ -3,6 +3,7 @@ import type { JobSpec } from "./pipeline-scheduler";
 import type { GpsGeocodeOutput, GpsGeocodeParams } from "./definitions/gps-geocode";
 import type { PathRuleExtractionParams } from "./definitions/path-rule-extraction";
 import type { GeocoderInitOutput } from "./definitions/geocoder-init";
+import { speechRunPreset } from "./speech-run-preset";
 
 /**
  * Args common to most presets.
@@ -138,6 +139,7 @@ export function registerAllPresets(): void {
   pipelinePresetRegistry.register(geoOnlyPreset as PipelinePreset);
   pipelinePresetRegistry.register(pathRuleOnlyPreset as PipelinePreset);
   pipelinePresetRegistry.register(pathAndGeoPreset as PipelinePreset);
+  pipelinePresetRegistry.register(speechRunPreset);
 }
 
 /**

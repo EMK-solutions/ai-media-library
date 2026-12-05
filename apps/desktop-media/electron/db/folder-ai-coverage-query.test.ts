@@ -324,6 +324,7 @@ describe("getFolderAiCoverage", () => {
       totalImages: 2,
       label: "done",
       videosWithoutVoiceCount: 1,
+      speechMissingSearchCount: 0,
       languageCount: 0,
       topLanguages: [],
     });
@@ -351,6 +352,9 @@ describe("getFolderAiCoverage", () => {
       { code: "en", count: 2 },
       { code: "fr", count: 1 },
     ]);
+    const languageCall = getCalls.find((call) => call.sql.includes("speech_detected_language"));
+    expect(languageCall?.sql).toContain("$.speech_analysis.has_speech");
+    expect(languageCall?.sql).toContain("$.speech_analysis.text");
   });
 
   it("labels a pipeline not_done when every attempted file failed", () => {

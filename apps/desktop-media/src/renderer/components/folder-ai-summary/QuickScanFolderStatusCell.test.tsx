@@ -41,6 +41,7 @@ describe("QuickScanFolderStatusCell", () => {
       </table>,
     );
     expect(container.textContent).toContain("99%");
+    expect(container.querySelector("svg")).toBeNull();
   });
 
   it("renders red 0% when no folders have a scan record yet", () => {

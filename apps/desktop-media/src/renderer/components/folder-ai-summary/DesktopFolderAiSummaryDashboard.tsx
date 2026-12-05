@@ -1,4 +1,4 @@
-import { AudioLines, Brain, Camera, RotateCw, Search, Video } from "lucide-react";
+import { Brain, Camera, RotateCw, Search, Video } from "lucide-react";
 import type { ReactElement } from "react";
 import type { FolderAiCoverageReport, FolderAiSummaryOverview, ScanFolderMetadataScope } from "../../../shared/ipc";
 import type { FaceDetectionMediaScope } from "../../lib/face-detection-run-scope";
@@ -12,10 +12,9 @@ import type { SummaryPipelineKind } from "../../types/folder-ai-summary-types";
 import { LastDataScanCard, SummaryMediaCountCard } from "./SummaryMediaCountCard";
 import { SummaryGeoLocationCard } from "./SummaryGeoLocationCard";
 import { FaceDetectionSummaryCard } from "./FaceDetectionSummaryCard";
-import { speechCoverageMetricItems } from "./speech-coverage-items";
+import { SpeechSummaryCard } from "./SpeechSummaryCard";
 import { SummaryPipelineCard } from "./SummaryPipelineCard";
 import { SummarySettingsCheckbox } from "./SummarySettingsCheckbox";
-import { useSpeechModelReady } from "../../hooks/use-speech-model-ready";
 import { pendingGeoCoverage, pendingOverview, pendingPipeline } from "./summary-card-formatters";
 
 const pendingCoverage: FolderAiCoverageReport = {
@@ -115,7 +114,6 @@ export function DesktopFolderAiSummaryDashboard({
   const dateFormat = useDesktopStore((state) => state.mediaViewerSettings.dateFormat);
   const pipelineRunning = useDesktopStore((state) => state.pipelineRunning);
   const pipelineQueued = useDesktopStore((state) => state.pipelineQueued);
-  const speechModelReady = useSpeechModelReady();
   const visible = { ...DEFAULT_FOLDER_AI_SUMMARY_CARD_VISIBILITY, ...cardVisibility };
   const showImagePipelineSection = visible.semantic || visible.photo || visible.rotation;
   const speechCoverage = coverage.speech ?? pendingPipeline;
@@ -258,25 +256,14 @@ export function DesktopFolderAiSummaryDashboard({
       ) : null}
 
       {visible.speech ? (
-        <section className="flex flex-col gap-3">
-          <h3 className="m-0 text-sm font-semibold text-muted-foreground">Videos</h3>
-          <SummaryCardGroup>
-            <SummaryPipelineCard
-              icon={AudioLines}
-              title="Video speech to text"
-              pipeline={speechCoverage}
-              actionPipeline="speech"
-              loading={coverageLoading}
-              actionPending={actionPendingPipeline === "speech"}
-              queueStatus={queueStatusFor("speech")}
-              onRunPipeline={onRunPipeline}
-              playDisabled={!speechModelReady}
-              playDisabledTitle={UI_TEXT.speechToTextModelNotReady}
-              completedLabel="Transcribed"
-              extraItems={speechCoverageMetricItems(speechCoverage)}
-            />
-          </SummaryCardGroup>
-        </section>
+        <SpeechSummaryCard
+          pipeline={speechCoverage}
+          loading={coverageLoading}
+          actionPending={actionPendingPipeline === "speech" || actionPendingPipeline === "speech-index"}
+          queueStatus={queueStatusFor("speech")}
+          onRunPipeline={onRunPipeline}
+          onInfoClick={showInfoIcons && onOpenPipelineInfo ? () => onOpenPipelineInfo("speech") : undefined}
+        />
       ) : null}
 
       <div className="pt-1">

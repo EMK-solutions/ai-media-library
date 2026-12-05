@@ -20,6 +20,8 @@ export interface OpenViewerOptions {
   itemListOverride?: ViewerItemListEntry[] | null;
   /** True only when opening viewer from folder thumbnail click on video. */
   autoPlayInitialVideo?: boolean;
+  /** When set, the opened video seeks here once metadata has loaded. */
+  initialVideoTimeSec?: number | null;
 }
 
 export interface ViewerSlice {
@@ -31,6 +33,7 @@ export interface ViewerSlice {
   viewerSelectedFaceIndex: number | null;
   viewerItemsOverride: ViewerItemListEntry[] | null;
   viewerAutoPlayInitialVideo: boolean;
+  viewerInitialVideoTimeSec: number | null;
 
   openViewer: (index: number, source: ViewerSource, options?: OpenViewerOptions) => void;
   closeViewer: () => void;
@@ -50,6 +53,7 @@ export const createViewerSlice: StateCreator<ViewerSlice, [["zustand/immer", nev
   viewerSelectedFaceIndex: null,
   viewerItemsOverride: null,
   viewerAutoPlayInitialVideo: false,
+  viewerInitialVideoTimeSec: null,
 
   openViewer: (index, source, options) =>
     set((state) => {
@@ -63,6 +67,10 @@ export const createViewerSlice: StateCreator<ViewerSlice, [["zustand/immer", nev
         state.viewerItemsOverride = null;
       }
       state.viewerAutoPlayInitialVideo = Boolean(options?.autoPlayInitialVideo);
+      state.viewerInitialVideoTimeSec =
+        typeof options?.initialVideoTimeSec === "number" && options.initialVideoTimeSec > 0
+          ? options.initialVideoTimeSec
+          : null;
       if (options?.showInfoPanel !== undefined) {
         state.viewerShowInfoPanel = options.showInfoPanel;
       } else {
@@ -79,6 +87,7 @@ export const createViewerSlice: StateCreator<ViewerSlice, [["zustand/immer", nev
       state.viewerActiveInfoTab = null;
       state.viewerItemsOverride = null;
       state.viewerAutoPlayInitialVideo = false;
+      state.viewerInitialVideoTimeSec = null;
     }),
 
   setViewerCurrentIndex: (index) =>

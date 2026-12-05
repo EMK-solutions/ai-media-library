@@ -12,6 +12,7 @@ import { getDesktopDatabase } from "./client";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 import { getFolderGeoCoverage } from "./folder-geo-coverage";
 import { MULTIMODAL_EMBED_MODEL } from "../semantic-embeddings";
+import { TEXT_EMBEDDING_MODEL_ID } from "../text-embedding/text-model-manifest";
 
 export type { FolderAiCoverageReport } from "../../src/shared/ipc";
 
@@ -59,6 +60,7 @@ function toPipelineCounts(
     | "imagesWithTaggedFacesCount"
     | "imagesWithSuggestedFacesCount"
     | "videosWithoutVoiceCount"
+    | "speechMissingSearchCount"
     | "languageCount"
     | "topLanguages"
   >,
@@ -442,9 +444,17 @@ interface SpeechCoverageScope {
 
 const SPEECH_SUCCESS_SQL = `mi.speech_analysis_processed_at IS NOT NULL AND (mi.speech_analysis_failed_at IS NULL OR mi.speech_analysis_processed_at > mi.speech_analysis_failed_at)`;
 
+/** Successful transcript with voice. A stored language on a silent file stays out of this set. */
+const SPEECH_WITH_VOICE_SQL = `${SPEECH_SUCCESS_SQL}
+  AND NOT (
+    json_extract(mi.ai_metadata, '$.speech_analysis.has_speech') = 0
+    OR TRIM(COALESCE(json_extract(mi.ai_metadata, '$.speech_analysis.text'), '')) = ''
+  )`;
+
 function emptySpeechCounts(): FolderAiPipelineCounts {
   return toPipelineCounts(0, 0, 0, undefined, {
     videosWithoutVoiceCount: 0,
+    speechMissingSearchCount: 0,
     languageCount: 0,
     topLanguages: [],
   });
@@ -492,7 +502,17 @@ function querySpeechCoverage(
           json_extract(mi.ai_metadata, '$.speech_analysis.has_speech') = 0
           OR TRIM(COALESCE(json_extract(mi.ai_metadata, '$.speech_analysis.text'), '')) = ''
         )
-        THEN 1 ELSE 0 END) AS speech_without_voice
+        THEN 1 ELSE 0 END) AS speech_without_voice,
+      SUM(CASE WHEN ${SPEECH_SUCCESS_SQL}
+        AND json_extract(mi.ai_metadata, '$.speech_analysis.has_speech') = 1
+        AND TRIM(COALESCE(json_extract(mi.ai_metadata, '$.speech_analysis.text'), '')) != ''
+        AND NOT EXISTS (
+          SELECT 1 FROM media_speech_chunks c
+          WHERE c.media_item_id = mi.id
+            AND c.library_id = mi.library_id
+            AND c.model_version = ?
+        )
+        THEN 1 ELSE 0 END) AS speech_missing_search
     FROM media_items mi
     WHERE mi.library_id = ?
       AND mi.deleted_at IS NULL
@@ -500,11 +520,12 @@ function querySpeechCoverage(
       AND mi.source_path LIKE ? ESCAPE '~'
       ${scope.depthClause}
   `;
-  const row = db.prepare(sql).get(...speechScopeArgs(scope)) as {
+  const row = db.prepare(sql).get(TEXT_EMBEDDING_MODEL_ID, ...speechScopeArgs(scope)) as {
     total: number | null;
     speech_done: number | null;
     speech_failed: number | null;
     speech_without_voice: number | null;
+    speech_missing_search: number | null;
   };
   return toPipelineCounts(
     Number(row?.speech_done ?? 0),
@@ -513,6 +534,7 @@ function querySpeechCoverage(
     undefined,
     {
       videosWithoutVoiceCount: Number(row?.speech_without_voice ?? 0),
+      speechMissingSearchCount: Number(row?.speech_missing_search ?? 0),
       languageCount: 0,
       topLanguages: [],
     },
@@ -544,9 +566,9 @@ function querySpeechLanguages(
       AND ${scope.videoPred}
       AND mi.source_path LIKE ? ESCAPE '~'
       ${scope.depthClause}
-      AND ${SPEECH_SUCCESS_SQL}
+      AND ${SPEECH_WITH_VOICE_SQL}
       AND mi.speech_detected_language IS NOT NULL
-      AND mi.speech_detected_language != ''
+      AND TRIM(mi.speech_detected_language) != ''
     GROUP BY mi.speech_detected_language
     ORDER BY cnt DESC, lang ASC
   `;

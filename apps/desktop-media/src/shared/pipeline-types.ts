@@ -39,7 +39,9 @@ export type PipelineId =
   | "folder-duplicate-scan"
   | "duplicate-marked-files-delete"
   | "speech-model-init"
-  | "video-speech-to-text";
+  | "text-embedding-model-init"
+  | "video-speech-to-text"
+  | "speech-search-index";
 
 /**
  * Lifecycle state of a single job inside a bundle.

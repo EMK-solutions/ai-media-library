@@ -52,6 +52,10 @@ While currently desktop-only, it is built with the possibility to extend to mult
 - Repository default license: `MIT`, i.e. open source and free to use and modify.
 - AI models and especially model weights are licensed by their original authors and are not automatically covered by the app code license.
 - Some AI models are open source, but limited to non-commercial / research-only usage.
+- Models this app downloads for you:
+  - Face and vision models, including Nomic embeddings for photo search (photo visual search is English-oriented). See [AI models & licenses](docs/PRODUCT-FEATURES/12-onboarding-and-help/03-ai-models-and-licenses.md).
+  - Video speech to text: Whisper large-v3-turbo via whisper.cpp, about 600 MB, [MIT](https://github.com/ggml-org/whisper.cpp/blob/master/LICENSE).
+  - Multilingual text search: Qwen3-Embedding-0.6B, about 600 MB, [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0). Used for spoken words and AI descriptions. Photo visual search stays on Nomic.
 - More details in /apps/desktop-media/LICENSE
 
 ## Limitations & Transparency

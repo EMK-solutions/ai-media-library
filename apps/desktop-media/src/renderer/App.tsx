@@ -100,6 +100,7 @@ export function App(): ReactElement {
   const viewerCurrentIndex = useDesktopStore((s) => s.viewerCurrentIndex);
   const viewerShowInfoPanel = useDesktopStore((s) => s.viewerShowInfoPanel);
   const viewerAutoPlayInitialVideo = useDesktopStore((s) => s.viewerAutoPlayInitialVideo);
+  const viewerInitialVideoTimeSec = useDesktopStore((s) => s.viewerInitialVideoTimeSec);
   const aiStatus = useDesktopStore((s) => s.aiStatus);
   const aiJobId = useDesktopStore((s) => s.aiJobId);
   const aiSelectedModel = useDesktopStore((s) => s.aiSelectedModel);
@@ -990,6 +991,7 @@ export function App(): ReactElement {
         infoPanelOpen={viewerShowInfoPanel}
         onInfoPanelOpenChange={(open) => store.getState().setViewerShowInfoPanel(open)}
         autoPlayInitialVideo={viewerAutoPlayInitialVideo && mediaViewerSettings.autoPlayVideoOnOpen}
+        initialVideoTimeSec={viewerInitialVideoTimeSec}
         autoPlayVideoOnSelection={mediaViewerSettings.autoPlayVideoOnOpen}
         skipVideosInSlideshow={mediaViewerSettings.skipVideosInSlideshow}
       />

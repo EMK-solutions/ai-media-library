@@ -10,6 +10,7 @@ export function SummaryStatusLines({
   completedLabel = "Analyzed",
   issueLabel,
   tone = "neutral",
+  itemsBeforeFailed = [],
   extraItems = [],
   fitContent = false,
 }: {
@@ -17,6 +18,8 @@ export function SummaryStatusLines({
   completedLabel?: string;
   issueLabel?: string;
   tone?: SummaryStatusTone;
+  /** Shown after the analyzed line and before Failed. */
+  itemsBeforeFailed?: SummaryMetricGridItem[];
   extraItems?: SummaryMetricGridItem[];
   /** Keep label and value next to each other instead of stretching across the parent. */
   fitContent?: boolean;
@@ -38,6 +41,7 @@ export function SummaryStatusLines({
   if (hasMedia && showAnalyzedLine) {
     items.push({ label: completedLabel, value: formatGroupedInt(done) });
   }
+  items.push(...itemsBeforeFailed);
   if (pipeline.failedCount > 0) {
     items.push({ label: "Failed", value: formatGroupedInt(pipeline.failedCount), valueClassName: failedToneClass });
   }

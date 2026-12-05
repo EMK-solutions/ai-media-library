@@ -239,6 +239,9 @@ export const IPC_CHANNELS = {
   pathAnalysisProgress: "media:path-analysis-progress",
   getGeocoderCacheStatus: "media:get-geocoder-cache-status",
   getSpeechModelCacheStatus: "media:get-speech-model-cache-status",
+  deleteSpeechModelLocalCopy: "media:delete-speech-model-local-copy",
+  getTextEmbeddingModelCacheStatus: "media:get-text-embedding-model-cache-status",
+  deleteTextEmbeddingModelLocalCopy: "media:delete-text-embedding-model-local-copy",
   getGpsGeocodePendingCount: "media:get-gps-geocode-pending-count",
   initGeocoder: "media:init-geocoder",
   geocoderInitProgress: "media:geocoder-init-progress",
@@ -866,8 +869,10 @@ export const DEFAULT_WRONG_IMAGE_ROTATION_DETECTION_SETTINGS: WrongImageRotation
 };
 
 export interface SpeechAnalysisSettings {
-  /** When true, the speech model may be used. Turning this on starts the model download. */
+  /** When true, video speech to text may run. Turning this on does not download the model. */
   enabled: boolean;
+  /** When true, each new transcript is embedded for multilingual AI search. Turning this on does not download the model. */
+  indexForSearch: boolean;
   /** whisper.cpp language: `auto` detects and transcribes in that language, or a code such as `en`, `fr`, `ru`. */
   language: string;
   /** Persist per-word timestamps. Off by default because long videos grow large. */
@@ -886,6 +891,7 @@ export const DEFAULT_SPEECH_FILLER_WORDS = "um, uh, er, ah, hmm, like, you know,
 
 export const DEFAULT_SPEECH_ANALYSIS_SETTINGS: SpeechAnalysisSettings = {
   enabled: false,
+  indexForSearch: true,
   language: "auto",
   wordTimestamps: false,
   includeSilenceSpans: true,
@@ -1170,6 +1176,8 @@ export interface FolderAiPipelineCounts {
   imagesWithSuggestedFacesCount?: number;
   /** Videos transcribed successfully with no speech text. */
   videosWithoutVoiceCount?: number;
+  /** Transcribed videos that have speech and no search embedding yet. Videos with no voice are not included. */
+  speechMissingSearchCount?: number;
   /** Distinct whisper language codes on successful transcriptions. */
   languageCount?: number;
   /** Languages ordered by video count, then code. The UI shows the first three. */
@@ -2060,6 +2068,10 @@ export interface SpeechModelCacheStatus {
   hasLocalCopy: boolean;
 }
 
+export interface TextEmbeddingModelCacheStatus {
+  hasLocalCopy: boolean;
+}
+
 export interface DesktopPersonTag {
   id: string;
   label: string;
@@ -2645,6 +2657,8 @@ export interface DesktopApi {
     keywordMatchThresholdDescription?: number;
     /** Rank / fuse / gate by VLM + description (default), VLM only, or description only. */
     signalMode?: SemanticSearchSignalMode;
+    /** all, photos only, or videos only. Defaults to all. */
+    mediaKind?: "all" | "image" | "video";
   }) => Promise<{
     results: Array<{
       mediaItemId: string;
@@ -2657,6 +2671,12 @@ export interface DesktopApi {
       vlmSimilarity?: number;
       /** Cosine similarity vs AI text embedding; undefined if not in description candidate set. */
       descriptionSimilarity?: number;
+      /** Cosine similarity vs the best spoken chunk or summary. */
+      speechSimilarity?: number;
+      speechSnippet?: string;
+      /** Milliseconds into the video. Null when the winning row is a summary or an exact-word hit. */
+      speechStartMs?: number | null;
+      speechMatch?: "semantic" | "keyword";
       city: string | null;
       country: string | null;
       peopleDetected: number | null;
@@ -2855,6 +2875,9 @@ export interface DesktopApi {
   onPathAnalysisProgress: (listener: PathAnalysisProgressListener) => () => void;
   getGeocoderCacheStatus: () => Promise<GeocoderCacheStatus>;
   getSpeechModelCacheStatus: () => Promise<SpeechModelCacheStatus>;
+  deleteSpeechModelLocalCopy: () => Promise<SpeechModelCacheStatus>;
+  getTextEmbeddingModelCacheStatus: () => Promise<TextEmbeddingModelCacheStatus>;
+  deleteTextEmbeddingModelLocalCopy: () => Promise<TextEmbeddingModelCacheStatus>;
   /** Items under folderPath that have GPS coords but still need reverse-geocoding into catalog fields. */
   getGpsGeocodePendingCount: (request: { folderPath: string; recursive?: boolean }) => Promise<number>;
   initGeocoder: (options?: { forceRefresh?: boolean }) => Promise<void>;

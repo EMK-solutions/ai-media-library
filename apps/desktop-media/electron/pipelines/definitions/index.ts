@@ -27,7 +27,9 @@ import { pathLlmAnalysisDefinition } from "./path-llm-analysis";
 import { duplicateMarkedFilesDeleteDefinition } from "./duplicate-marked-files-delete";
 import { folderDuplicateScanDefinition } from "./folder-duplicate-scan";
 import { speechModelInitDefinition } from "./speech-model-init";
+import { textEmbeddingModelInitDefinition } from "./text-embedding-model-init";
 import { videoSpeechToTextDefinition } from "./video-speech-to-text";
+import { speechSearchIndexDefinition } from "./speech-search-index";
 import { registerAllPresets } from "../presets";
 
 /**
@@ -55,7 +57,9 @@ export function registerAllPipelineDefinitions(): void {
   pipelineRegistry.register(folderDuplicateScanDefinition);
   pipelineRegistry.register(duplicateMarkedFilesDeleteDefinition);
   pipelineRegistry.register(speechModelInitDefinition);
+  pipelineRegistry.register(textEmbeddingModelInitDefinition);
   pipelineRegistry.register(videoSpeechToTextDefinition);
+  pipelineRegistry.register(speechSearchIndexDefinition);
 
   // Presets are registered alongside definitions so callers see a populated
   // preset registry by the time the IPC handler accepts requests.

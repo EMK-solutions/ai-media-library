@@ -74,8 +74,10 @@ export function getFtsFieldsFromAiMetadata(
 
 function speechTextFromMetadata(norm: ReturnType<typeof normalizeMetadata>): string {
   const speech = norm.speech_analysis;
-  if (!speech || typeof speech.text !== "string") return "";
-  return speech.text.trim();
+  if (!speech) return "";
+  const text = typeof speech.text === "string" ? speech.text.trim() : "";
+  const summary = typeof speech.summary === "string" ? speech.summary.trim() : "";
+  return [text, summary].filter((part) => part.length > 0).join("\n");
 }
 
 function aiLocationToFtsString(loc: unknown): string {

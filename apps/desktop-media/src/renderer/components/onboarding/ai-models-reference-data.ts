@@ -33,6 +33,16 @@ export const AI_MODEL_REFERENCE_ROWS: readonly AiModelReferenceRow[] = [
     licenseUrl: "https://www.nomic.ai/gpt4all",
   },
   {
+    purpose: "Video speech to text",
+    nameOrFamily: "Whisper large-v3-turbo (whisper.cpp)",
+    licenseUrl: "https://github.com/ggml-org/whisper.cpp/blob/master/LICENSE",
+  },
+  {
+    purpose: "Multilingual text search",
+    nameOrFamily: "Qwen3-Embedding-0.6B",
+    licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
+  },
+  {
     purpose: "Analysis and data extraction (via Ollama)",
     nameOrFamily: "User-selected (e.g. Qwen3.5 vision)",
     licenseUrl: "https://github.com/QwenLM/Qwen/blob/main/LICENSE",

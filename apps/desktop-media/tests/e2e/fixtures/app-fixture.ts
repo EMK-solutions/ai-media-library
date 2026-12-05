@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test as base, type ElectronApplication, type Page, _electron as electron } from "@playwright/test";
+import { startModelDownloadServer } from "./model-download-server";
 import { startMockOllamaServer, type MockOllamaConfig } from "./mock-ollama";
 
 const MAIN_JS = path.resolve(__dirname, "../../../dist-electron/main.js");
@@ -82,6 +83,15 @@ interface AppOptions {
   e2eSpeechModelStub?: boolean;
   /** Pre-seed stub speech model files so settings offer Use local copy. */
   e2eSpeechModelCached?: boolean;
+  /** Skip the real Qwen download and write stub files from the text-model pipeline. */
+  e2eTextEmbedStub?: boolean;
+  /** Pre-seed stub Qwen files so the speech Play button does not ask for that download. */
+  e2eTextEmbedCached?: boolean;
+  /**
+   * Serve tiny model files over HTTP and point the real Whisper and Qwen download URLs at them.
+   * Leaves the download stub flags off so the pipeline uses the normal HTTP download.
+   */
+  e2eHttpModelDownload?: boolean;
   /** Per-video delay for the stubbed transcript, so specs can observe running state and cancel. */
   e2eSpeechStubDelayMs?: number;
   /** Force model download failure path for ensureDetectorModel in test mode. */
@@ -120,6 +130,9 @@ export const test = base.extend<AppFixtures & AppOptions>({
   e2eGeocoderCachedData: [false, { option: true }],
   e2eSpeechModelStub: [false, { option: true }],
   e2eSpeechModelCached: [false, { option: true }],
+  e2eTextEmbedStub: [false, { option: true }],
+  e2eTextEmbedCached: [false, { option: true }],
+  e2eHttpModelDownload: [false, { option: true }],
   e2eSpeechStubDelayMs: [0, { option: true }],
   e2eFailFaceModelDownload: [false, { option: true }],
   e2eVideoFaceStub: [false, { option: true }],
@@ -135,6 +148,9 @@ export const test = base.extend<AppFixtures & AppOptions>({
       e2eGeocoderCachedData,
       e2eSpeechModelStub,
       e2eSpeechModelCached,
+      e2eTextEmbedStub,
+      e2eTextEmbedCached,
+      e2eHttpModelDownload,
       e2eSpeechStubDelayMs,
       e2eFailFaceModelDownload,
       e2eVideoFaceStub,
@@ -158,6 +174,23 @@ export const test = base.extend<AppFixtures & AppOptions>({
       fs.writeFileSync(path.join(speechDir, "ggml-large-v3-turbo-q5_0.bin"), "stub-model");
       fs.writeFileSync(path.join(speechDir, "ggml-silero-v6.2.0.bin"), "stub-vad");
     }
+    if (e2eTextEmbedCached) {
+      const textDir = path.join(
+        runtimeRootPath,
+        "ai-models",
+        "huggingface",
+        "models",
+        "onnx-community",
+        "Qwen3-Embedding-0.6B-ONNX",
+        "onnx",
+      );
+      fs.mkdirSync(textDir, { recursive: true });
+      const modelRoot = path.dirname(textDir);
+      fs.writeFileSync(path.join(modelRoot, "config.json"), "stub");
+      fs.writeFileSync(path.join(modelRoot, "tokenizer_config.json"), "stub");
+      fs.writeFileSync(path.join(modelRoot, "tokenizer.json"), "stub");
+      fs.writeFileSync(path.join(textDir, "model_quantized.onnx"), "stub");
+    }
     if (e2eGeocoderCachedData) {
       const citiesDir = path.join(runtimeRootPath, "geonames", "cities1000");
       const admin1Dir = path.join(runtimeRootPath, "geonames", "admin1_codes");
@@ -170,6 +203,11 @@ export const test = base.extend<AppFixtures & AppOptions>({
       fs.writeFileSync(path.join(admin2Dir, "admin2CodesASCII_2026-04-24.txt"), "admin2");
     }
     const ollama = await startMockOllamaServer(ollamaMock);
+    const modelServer = e2eHttpModelDownload ? await startModelDownloadServer() : null;
+    const whisperBinaryPlaceholder = path.join(runtimeRootPath, "whisper-cli-placeholder.bin");
+    if (modelServer) {
+      fs.writeFileSync(whisperBinaryPlaceholder, "placeholder-whisper");
+    }
     const app = await electron.launch({
       executablePath: resolveElectronExecutablePath(),
       args: [MAIN_JS],
@@ -187,6 +225,15 @@ export const test = base.extend<AppFixtures & AppOptions>({
         ...(e2eFilenameInAnalysisPrompt ? { EMK_E2E_ANALYSIS_APPENDED_BASENAME: "1" } : {}),
         ...(e2eGeocoderStub ? { EMK_E2E_GEOCODER_STUB: "1" } : {}),
         ...(e2eSpeechModelStub ? { EMK_E2E_SPEECH_MODEL_STUB: "1" } : {}),
+        ...(e2eTextEmbedStub ? { EMK_E2E_TEXT_EMBED_STUB: "1" } : {}),
+        ...(modelServer
+          ? {
+              EMK_TEXT_MODEL_DOWNLOAD_BASE: `${modelServer.origin}/qwen`,
+              EMK_SPEECH_MODEL_URL: `${modelServer.origin}/whisper-model.bin`,
+              EMK_SPEECH_VAD_URL: `${modelServer.origin}/whisper-vad.bin`,
+              WHISPER_CPP_PATH: whisperBinaryPlaceholder,
+            }
+          : {}),
         ...(e2eSpeechStubDelayMs > 0 ? { EMK_E2E_SPEECH_STUB_DELAY_MS: String(e2eSpeechStubDelayMs) } : {}),
         ...(e2eFailFaceModelDownload ? { EMK_E2E_FAIL_FACE_MODEL_DOWNLOAD: "1" } : {}),
         ...(e2eVideoFaceStub ? { EMK_E2E_VIDEO_FACE_STUB: "1" } : {}),
@@ -198,6 +245,7 @@ export const test = base.extend<AppFixtures & AppOptions>({
     } finally {
       await app.close();
       await ollama.close();
+      if (modelServer) await modelServer.close();
       fs.rmSync(userDataPath, { recursive: true, force: true });
       if (!e2eRuntimeRootPath) {
         fs.rmSync(runtimeRootPath, { recursive: true, force: true });

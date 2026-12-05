@@ -86,6 +86,7 @@ export function useSemanticHandlers(opts: {
           advancedSearch: shouldAnalyzeQuery,
           translateToEnglish,
           queryAnalysisModel: currentState.aiImageSearchSettings.searchPromptTranslationModel,
+          mediaKind: currentState.semanticMediaKind,
           signalMode,
           vlmSimilarityThreshold: currentState.aiImageSearchSettings.hideResultsBelowVlmSimilarity,
           descriptionSimilarityThreshold:
@@ -132,6 +133,10 @@ export function useSemanticHandlers(opts: {
             score: r.score,
             vlmSimilarity: r.vlmSimilarity,
             descriptionSimilarity: r.descriptionSimilarity,
+            speechSimilarity: r.speechSimilarity,
+            speechSnippet: r.speechSnippet,
+            speechStartMs: r.speechStartMs,
+            speechMatch: r.speechMatch,
             peopleDetected: r.peopleDetected,
             city: r.city,
             country: r.country,

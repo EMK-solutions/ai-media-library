@@ -7,7 +7,14 @@ import {
   type SetStateAction,
 } from "react";
 import type { DescEmbedBackfillProgressEvent } from "../../shared/ipc";
+import type { EnqueueRejection } from "../../shared/pipeline-types";
 import type { DescEmbedBackfillState } from "../components/DesktopProgressDock";
+
+function enqueueRejectionMessage(rejection: EnqueueRejection): string {
+  if (rejection.kind === "validation-failed") return rejection.issues;
+  if (rejection.kind === "unknown-pipeline") return `Unknown pipeline: ${rejection.pipelineId}`;
+  return rejection.reason;
+}
 
 const INITIAL_DESC_EMBED_BACKFILL: DescEmbedBackfillState = {
   status: "idle",
@@ -96,41 +103,28 @@ export function useDescEmbedBackfill(
 
   const handleIndexDescEmbeddings = useCallback(
     async (folderPath: string, recursive: boolean): Promise<void> => {
-      setDescEmbedBackfill((prev) => ({
-        ...prev,
-        status: "running",
-        jobId: null,
-        processed: 0,
-        total: 0,
-        indexed: 0,
-        skipped: 0,
-        failed: 0,
-        error: null,
-        panelVisible: true,
-      }));
       setProgressPanelCollapsed(false);
-      try {
-        const result = await window.desktopApi.indexDescriptionEmbeddings({
-          folderPath,
-          recursive,
-        });
-        setDescEmbedBackfill((prev) => ({ ...prev, jobId: result.jobId }));
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Description embedding failed.";
-        setDescEmbedBackfill((prev) => ({
-          ...prev,
-          status: "failed",
-          error: message,
-        }));
+      const result = await window.desktopApi.pipelines.enqueueBundle({
+        kind: "single-job",
+        payload: {
+          pipelineId: "desc-embedding-backfill",
+          displayName: "Backfill description embeddings",
+          params: { folderPath, recursive },
+        },
+      });
+      if (!result.ok) {
+        if (result.rejection.kind === "duplicate-active-job") return;
+        throw new Error(enqueueRejectionMessage(result.rejection) || "Could not start description embedding.");
       }
+      jobIdRef.current = result.bundleId;
     },
     [setProgressPanelCollapsed],
   );
 
   const handleCancelDescEmbedBackfill = useCallback(async (): Promise<void> => {
-    const jobId = jobIdRef.current;
-    if (!jobId) return;
-    await window.desktopApi.cancelDescEmbedBackfill(jobId);
+    const bundleId = jobIdRef.current;
+    if (!bundleId) return;
+    await window.desktopApi.pipelines.cancelBundle(bundleId);
   }, []);
 
   return {

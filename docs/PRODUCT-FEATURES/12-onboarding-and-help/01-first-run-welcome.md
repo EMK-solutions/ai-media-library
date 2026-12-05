@@ -117,11 +117,12 @@ just reread the deck.
 3. Software and AI models (link: Models list)
 4. People and faces
 5. Search in plain language
-6. Ollama — local AI on this PC (link: ollama.com/download)
-7. Geolocation, dates, and straightening
-8. AI image analysis
-9. Smart albums (early stage)
-10. Next steps
+6. Video speech to text
+7. Ollama — local AI on this PC (link: ollama.com/download)
+8. Geolocation, dates, and straightening
+9. AI image analysis
+10. Smart albums (early stage)
+11. Next steps
 
 Defined in `apps/desktop-media/src/renderer/components/onboarding/guided-slide-catalog.ts`
 (`PRODUCT_WELCOME_SLIDE_ORDER`).
@@ -186,7 +187,7 @@ documented in types and **not wired**.
 | Type | Test | Covers |
 |---|---|---|
 | E2E | `apps/desktop-media/tests/e2e/product-welcome-first-launch.spec.ts` | Heading and “Contextual image search” before a library is added (`e2eAllowAutoProductIntro`) |
-| Unit | `apps/desktop-media/src/renderer/components/onboarding/product-welcome-content.test.ts` | Title, category, variant a ids, counts 10 / 4 / 9 |
+| Unit | `apps/desktop-media/src/renderer/components/onboarding/product-welcome-content.test.ts` | Title, category, variant a ids, counts 11 / 4 / 9 |
 | Unit | `guided-experience-actions.test.ts` | Complete flag, idempotency |
 
 **Coverage gaps:** Settings preview vs complete; skip flag behaviour; schema re-prompt.

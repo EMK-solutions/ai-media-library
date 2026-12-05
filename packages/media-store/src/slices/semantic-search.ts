@@ -3,6 +3,8 @@ import type { SemanticSearchFilters, SemanticSearchResult, SemanticIndexItem, Pr
 
 export type SemanticSearchScope = "global" | "selected" | "recursive";
 
+export type SemanticSearchMediaKind = "all" | "image" | "video";
+
 /** How VLM (image) vs AI-description embeddings combine in AI image search (desktop). */
 export type SemanticSearchSignalMode = "hybrid" | "vlm-only" | "description-only";
 
@@ -21,6 +23,7 @@ export interface SemanticSearchSlice {
   semanticIncludeUnconfirmedFaces: boolean;
   semanticTranslateToEnglish: boolean;
   semanticSearchSignalMode: SemanticSearchSignalMode;
+  semanticMediaKind: SemanticSearchMediaKind;
 
   semanticIndexJobId: string | null;
   semanticIndexStatus: TaskStatus;
@@ -49,6 +52,7 @@ export interface SemanticSearchSlice {
   setSemanticIncludeUnconfirmedFaces: (include: boolean) => void;
   setSemanticTranslateToEnglish: (on: boolean) => void;
   setSemanticSearchSignalMode: (mode: SemanticSearchSignalMode) => void;
+  setSemanticMediaKind: (kind: SemanticSearchMediaKind) => void;
 }
 
 export const createSemanticSearchSlice: StateCreator<SemanticSearchSlice, [["zustand/immer", never]]> = (set) => ({
@@ -64,6 +68,7 @@ export const createSemanticSearchSlice: StateCreator<SemanticSearchSlice, [["zus
   semanticIncludeUnconfirmedFaces: true,
   semanticTranslateToEnglish: false,
   semanticSearchSignalMode: "hybrid",
+  semanticMediaKind: "all",
 
   semanticIndexJobId: null,
   semanticIndexStatus: "idle",
@@ -157,5 +162,9 @@ export const createSemanticSearchSlice: StateCreator<SemanticSearchSlice, [["zus
   setSemanticSearchSignalMode: (mode) =>
     set((state) => {
       state.semanticSearchSignalMode = mode;
+    }),
+  setSemanticMediaKind: (kind) =>
+    set((state) => {
+      state.semanticMediaKind = kind;
     }),
 });

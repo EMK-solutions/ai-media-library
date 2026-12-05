@@ -3,7 +3,7 @@ id: F-05-02
 module: 05-search-and-discovery
 title: Search indexing
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-05
 source_of_truth:
   - apps/desktop-media/src/renderer/components/FolderAnalysisMenuSection.tsx
   - apps/desktop-media/electron/ipc/semantic-search-handlers.ts
@@ -44,7 +44,7 @@ that embedding; a temporary backfill IPC exists for the gap.
 - **As someone watching the machine** I want progress and a way to stop,
   **so that** indexing does not lock me in.
 
-Not for: indexing videos, or turning titles into searchable text (that is image analysis).
+Not for: indexing the picture inside a video. Spoken search is a separate job, **Index speech for search**, after transcription. Turning titles into searchable text is image analysis.
 
 ## 3. Scope
 
@@ -53,7 +53,9 @@ Not for: indexing videos, or turning titles into searchable text (that is image 
 - Starting, cancelling and watching **Index images for AI search**
 - Missing-only vs override-existing, include sub-folders
 - What gets stored (image embeddings) and that only images are processed
-- Description embeddings: when they are created today, and the temporary backfill channel
+- Description embeddings: stored with the multilingual text model (Qwen3-Embedding-0.6B). Older Nomic text rows stay searchable until a multilingual row exists, then the newer row is preferred
+- Spoken search index: transcript chunks (about 40 seconds or 120 words, one-segment overlap) and a reserved summary row with no timestamp, in `media_speech_chunks`. The summary pipeline is not shipped. Video speech to text embeds each finished video before the next one when **Text embedding for AI search** is on and the model is already downloaded. A separate **Index speech for search** job remains the catch-up.
+- Model download for the multilingual text model uses the pipeline queue progress bar (byte progress, then load)
 
 **Out of scope**
 
@@ -144,13 +146,13 @@ the menu, matching the recommended order (index, then faces, then image analysis
 
 | ID | Rule | Why it exists | Defined in |
 |---|---|---|---|
-| BR-1 | Only image files are indexed, not videos. | The vision embedder consumes still images. | `semantic-index.ts`; `semantic-search-handlers.ts` |
+| BR-1 | The visual index covers image files, not videos. | The vision embedder consumes still images. Videos are searched from transcripts. | `semantic-index.ts`; `speech-search-index.ts` |
 | BR-2 | Default run mode is **missing**: skip paths that already have a ready image embedding for the current model. | Re-runs stay cheap. | `IndexFolderSemanticRequest` `mode`; menu **Override existing** maps to `all` |
 | BR-3 | Include sub-folders defaults on for the menu. | Typical libraries nest event folders. | `FolderAnalysisMenuSection.tsx` |
 | BR-4 | Only one visual-index job runs at a time. | GPU/ONNX warmup and embedding are a single pipeline. | `semantic-search-handlers.ts` |
 | BR-5 | Before embedding, the job ensures catalog metadata for the file and may run wrong-rotation detection. | Search should see the same orientation and catalog facts as the rest of the app. | `runSemanticIndexJob` in `semantic-search-handlers.ts` |
 | BR-6 | Image embeddings are stored separately from description (text) embeddings so one job cannot overwrite the other. | Vision index and caption index are independent. | `media_embeddings` via vector store; `embedding_type` `image` vs `text` |
-| BR-7 | Query text is embedded with a `search_query:` prefix; stored captions use `search_document:`. | Asymmetric retrieval in the Nomic text space. | `apps/desktop-media/electron/nomic-vision-embedder.ts` |
+| BR-7 | Photo visual queries use a Nomic `search_query:` prefix. Descriptions, spoken chunks, and summaries use Qwen3-Embedding-0.6B. Documents are raw text; queries use the Qwen retrieval instruction. | Vision stays in the English Nomic image/text space. Transcripts stay in their original language. | `nomic-vision-embedder.ts`; `text-model-manifest.ts` |
 | BR-8 | Description backfill only processes catalogued images that already have AI metadata and lack a text embedding for the current model. | Idempotent migration, not a substitute for analysis. | `media:index-description-embeddings` handler |
 
 ## 8. Settings & defaults

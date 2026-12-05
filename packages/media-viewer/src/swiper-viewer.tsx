@@ -156,6 +156,8 @@ interface MediaSwiperViewerProps<TItem extends MediaSwiperViewerItem> {
   /** When set with `onInfoPanelOpenChange`, info panel visibility is controlled by the parent. */
   infoPanelOpen?: boolean;
   onInfoPanelOpenChange?: (open: boolean) => void;
+  /** When set, seek the opened video to this offset in seconds once. */
+  initialVideoTimeSec?: number | null;
   /** When true, auto-start playback only for the initially opened video slide. */
   autoPlayInitialVideo?: boolean;
   /** When true, selecting a video slide (thumb/nav) auto-starts playback. */
@@ -189,6 +191,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
   infoPanelOpen: controlledInfoOpen,
   onInfoPanelOpenChange,
   autoPlayInitialVideo = false,
+  initialVideoTimeSec = null,
   autoPlayVideoOnSelection = false,
   skipVideosInSlideshow = false,
   allowTouchMove = true,
@@ -229,6 +232,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
   const mediaVideoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const userPausedItemIdRef = useRef<string | null>(null);
   const initialVideoAutoPlayAttemptedRef = useRef(false);
+  const speechSeekAppliedRef = useRef(false);
   const slideshowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const upsertImageNaturalSize = (itemId: string, width: number, height: number) => {
     if (!width || !height) {
@@ -268,6 +272,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
         setInternalShowInfoPanel(false);
       }
       initialVideoAutoPlayAttemptedRef.current = false;
+      speechSeekAppliedRef.current = false;
       return;
     }
     if (autoStartSlideshow) {
@@ -704,6 +709,15 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                             event.currentTarget.pause();
                           }}
                           onLoadedMetadata={(event) => {
+                            if (
+                              !speechSeekAppliedRef.current &&
+                              typeof initialVideoTimeSec === "number" &&
+                              initialVideoTimeSec > 0 &&
+                              index === currentIndex
+                            ) {
+                              speechSeekAppliedRef.current = true;
+                              event.currentTarget.currentTime = initialVideoTimeSec;
+                            }
                             if (suppressCarouselRef.current || userPausedItemIdRef.current === item.id) {
                               return;
                             }
