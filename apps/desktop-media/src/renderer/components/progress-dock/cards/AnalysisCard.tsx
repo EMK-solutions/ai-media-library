@@ -44,8 +44,8 @@ export function AnalysisCard({
   const shouldShowProgress = isAnalyzing || analysisEta.analysisItems.length > 0;
   const progressPercent = analysisEta.analysisProgressPercent;
   const statsText = `Processed: ${formatCountRatio(analysisEta.analysisProcessed, analysisEta.analysisTotal)}${progressClauseSeparator}Analyzed: ${formatCount(foundCount)}${
-    analysisEta.analysisCounts.skipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(analysisEta.analysisCounts.skipped)}` : ""
-  }${analysisEta.analysisCounts.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(analysisEta.analysisCounts.failed)}` : ""}${
+    analysisEta.analysisCounts.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(analysisEta.analysisCounts.failed)}` : ""
+  }${
     analysisEta.analysisCounts.cancelled > 0 ? `${progressClauseSeparator}Cancelled: ${formatCount(analysisEta.analysisCounts.cancelled)}` : ""
   }`;
   const rightText = analysisEta.analysisTimeLeftText

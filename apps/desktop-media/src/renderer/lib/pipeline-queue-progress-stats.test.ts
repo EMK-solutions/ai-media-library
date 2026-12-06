@@ -48,7 +48,7 @@ describe("buildPipelineQueueStatsText", () => {
     ).toBe("Processed: 2 / 10");
   });
 
-  it("shows skipped only when items were previously processed outside this run", () => {
+  it("hides already-processed files from the progress line", () => {
     expect(
       buildPipelineQueueStatsText(
         jobView({
@@ -58,10 +58,10 @@ describe("buildPipelineQueueStatsText", () => {
           details: { skipped: 90 },
         }),
       ),
-    ).toBe("Processed: 2 / 10   |   Skipped: 90");
+    ).toBe("Processed: 2 / 10");
   });
 
-  it("shows skipped from start even when processed is zero", () => {
+  it("hides already-processed files even when this run has not started", () => {
     expect(
       buildPipelineQueueStatsText(
         jobView({
@@ -71,7 +71,7 @@ describe("buildPipelineQueueStatsText", () => {
           details: { skipped: 88 },
         }),
       ),
-    ).toBe("Processed: 0 / 12   |   Skipped: 88");
+    ).toBe("Processed: 0 / 12");
   });
 
   it("shows image-only face progress without a raw face-instance count", () => {
@@ -115,7 +115,7 @@ describe("buildPipelineQueueStatsText", () => {
     ).toBe("Processed: 3 / 8   |   with faces: 2   |   2 / 4   |   with faces: 1");
   });
 
-  it("shows rotation-specific counts without adding skipped to processed", () => {
+  it("shows rotation-specific counts without a skipped clause", () => {
     expect(
       buildPipelineQueueStatsText(
         jobView({
@@ -125,7 +125,7 @@ describe("buildPipelineQueueStatsText", () => {
           details: { wronglyRotated: 2, skipped: 94, failed: 1 },
         }),
       ),
-    ).toBe("Processed: 4 / 6   |   Wrongly rotated: 2   |   Skipped: 94   |   Failed: 1");
+    ).toBe("Processed: 4 / 6   |   Wrongly rotated: 2   |   Failed: 1");
   });
 
   it("shows the text-model download message instead of a file count", () => {
@@ -153,7 +153,7 @@ describe("buildPipelineQueueStatsText", () => {
           details: { skipped: 4, failed: 0 },
         }),
       ),
-    ).toBe("Videos: 21 / 1'271   |   Skipped: 4");
+    ).toBe("Videos: 21 / 1'271");
   });
 });
 

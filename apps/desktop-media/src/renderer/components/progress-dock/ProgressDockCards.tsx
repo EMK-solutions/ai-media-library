@@ -145,7 +145,6 @@ export function ProgressDockCards({
           imageRotationProcessed={d.imageRotationProcessed}
           imageRotationTotal={d.imageRotationTotal}
           imageRotationWronglyRotated={d.imageRotationWronglyRotated}
-          imageRotationSkipped={d.imageRotationSkipped}
           imageRotationFailed={d.imageRotationFailed}
           imageRotationFolderPath={d.imageRotationFolderPath}
           imageRotationError={d.imageRotationError}

@@ -3,7 +3,7 @@ id: F-03-01
 module: 03-ai-image-analysis
 title: AI image analysis
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-06
 source_of_truth:
   - apps/desktop-media/electron/pipelines/definitions/photo-analysis.ts
   - apps/desktop-media/electron/photo-analysis.ts
@@ -135,8 +135,9 @@ quick filters, to description-based search, and — for bills — to the Documen
 scan.
 
 1. The user starts **Image AI analysis** again with **Override existing** unchecked.
-2. Images that already have a successful analysis are counted as **Skipped** and never sent to
-   the model.
+2. Images that already have a successful analysis are left out of the progress total and never
+   sent to the model. The progress line shows work done in this run against images still to
+   analyse.
 3. Images that previously failed are included, but placed at the end of the queue so the new
    ones are done first.
 

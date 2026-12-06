@@ -81,7 +81,6 @@ export function useDesktopProgressDockState({
   const imageRotationProcessed = useDesktopStore((s) => s.imageRotationProcessed);
   const imageRotationTotal = useDesktopStore((s) => s.imageRotationTotal);
   const imageRotationWronglyRotated = useDesktopStore((s) => s.imageRotationWronglyRotated);
-  const imageRotationSkipped = useDesktopStore((s) => s.imageRotationSkipped);
   const imageRotationFailed = useDesktopStore((s) => s.imageRotationFailed);
   const imageRotationFolderPath = useDesktopStore((s) => s.imageRotationFolderPath);
   const imageRotationError = useDesktopStore((s) => s.imageRotationError);
@@ -284,7 +283,6 @@ export function useDesktopProgressDockState({
     imageRotationProcessed,
     imageRotationTotal,
     imageRotationWronglyRotated,
-    imageRotationSkipped,
     imageRotationFailed,
     imageRotationFolderPath,
     imageRotationError,

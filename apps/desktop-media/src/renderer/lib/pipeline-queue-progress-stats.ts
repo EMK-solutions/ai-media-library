@@ -55,9 +55,8 @@ export function buildPipelineQueueStatsText(job: JobView): string {
     ? formatCountRatio(job.progress.processed, job.progress.total)
     : `${formatCount(job.progress.processed)} / ?`;
   const extra = pipelineMetricText(job.pipelineId, job.progress.details);
-  const skipped = numberDetail(job.progress.details, "skipped");
   const failed = failedCountForJob(job);
-  return `${countLabel}: ${processed}${extra ? `${progressClauseSeparator}${extra}` : ""}${skipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(skipped)}` : ""}${failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(failed)}` : ""}`;
+  return `${countLabel}: ${processed}${extra ? `${progressClauseSeparator}${extra}` : ""}${failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(failed)}` : ""}`;
 }
 
 export function buildFaceDetectionStatsText(
@@ -68,17 +67,15 @@ export function buildFaceDetectionStatsText(
   return formatFaceDetectionStatsText(details, processed, total);
 }
 
-/** Skipped and failed clauses, without the separator, so the dock can pad the pipe. */
+/** Failed clauses, without the separator, so the dock can pad the pipe. */
 export function faceDetectionExtraClauses(job: JobView): string[] {
-  const skipped = numberDetail(job.progress.details, "skipped");
   const failed = failedCountForJob(job);
   const clauses: string[] = [];
-  if (skipped > 0) clauses.push(`Skipped: ${formatCount(skipped)}`);
   if (failed > 0) clauses.push(`Failed: ${formatCount(failed)}`);
   return clauses;
 }
 
-/** Skipped and failed clauses shared by the face-detection string line. */
+/** Failed clauses shared by the face-detection string line. */
 export function faceDetectionStatsSuffix(job: JobView): string {
   return faceDetectionExtraClauses(job).map((clause) => `${progressClauseSeparator}${clause}`).join("");
 }

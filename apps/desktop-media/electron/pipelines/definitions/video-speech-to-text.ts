@@ -115,15 +115,15 @@ export const videoSpeechToTextDefinition: PipelineDefinition<VideoSpeechToTextPa
     ): void => {
       ctx.report({
         type: "item-updated",
-        ...(processed != null ? { processed, total: videos.length } : {}),
+        ...(processed != null ? { processed, total: pending.length } : {}),
         message,
         details: speechProgressDetails(counts(), timing, { speechStep: "transcribe", ...extra }, SPEECH_MODEL_ID),
       });
     };
     ctx.report({
       type: "started",
-      total: videos.length,
-      message: skipped > 0 ? `Skipping ${skipped} already transcribed videos` : "Transcribing videos",
+      total: pending.length,
+      message: `Transcribing ${pending.length} videos`,
       details: { ...counts(), ...timing.details() },
     });
     for (let index = 0; index < pending.length; index += 1) {
@@ -173,7 +173,7 @@ export const videoSpeechToTextDefinition: PipelineDefinition<VideoSpeechToTextPa
         timing.finishCurrent();
         completed += 1;
         if (!analysis.has_speech) withoutVoice += 1;
-        report(path.basename(video.path), { path: video.path, currentFile: video.path }, skipped + completed + failed);
+        report(path.basename(video.path), { path: video.path, currentFile: video.path }, completed + failed);
       } catch (error) {
         if (ctx.signal.aborted) break;
         timing.finishCurrent();
@@ -181,7 +181,7 @@ export const videoSpeechToTextDefinition: PipelineDefinition<VideoSpeechToTextPa
         const message = error instanceof Error ? error.message : "Speech transcription failed";
         console.error("[speech] failed", video.path, message);
         markSpeechAnalysisFailed(video.path, message);
-        report(message, { path: video.path, currentFile: video.path, error: message }, skipped + completed + failed);
+        report(message, { path: video.path, currentFile: video.path, error: message }, completed + failed);
       }
     }
     return { total: videos.length, completed, failed, skipped, withoutVoice };

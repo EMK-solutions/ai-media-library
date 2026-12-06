@@ -44,8 +44,6 @@ export function FaceDetectionCard({
     faceEta.faceTotal,
   );
   const statsText = `${statsCore}${
-    faceEta.faceCounts.skipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(faceEta.faceCounts.skipped)}` : ""
-  }${
     faceEta.faceCounts.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(faceEta.faceCounts.failed)}` : ""
   }${
     faceEta.faceCounts.cancelled > 0 ? `${progressClauseSeparator}Cancelled: ${formatCount(faceEta.faceCounts.cancelled)}` : ""
