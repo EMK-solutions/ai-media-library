@@ -3,7 +3,7 @@ id: F-09-02
 module: 09-background-processing
 title: Progress dock
 status: shipped
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-06
 source_of_truth:
   - apps/desktop-media/src/renderer/components/DesktopProgressDock.tsx
   - apps/desktop-media/src/renderer/components/progress-dock/
@@ -128,7 +128,7 @@ treat `packages/media-store` `BottomPanel` as the shipped UI.
 - Dismissed recent bundle ids stay dismissed for the session (`dismissedRecentBundleIds`).
 - `aria-label` of the dock is **Background operations**.
 - Face-detection queue cards count the tree before detection. The folder step reads **Counting images and videos. Folders: X / Y**.
-  A mixed run uses two bars. The line above the image bar is `Images X / Y | with faces: A | Skipped: N`. The line above the video bar is `Videos X / Y | with faces: B`. Each pipe has three characters of padding on both sides. The old combined **Processed** line is hidden while both bars are showing.
+  A mixed run uses two bars. The line above the image bar is `Images X / Y | with faces: A`. The line above the video bar is `Videos X / Y | with faces: B`. **Failed** is appended when files fail. Each pipe has three characters of padding on both sides. The old combined **Processed** line is hidden while both bars are showing. Progress lines do not show **Skipped**. The ratio is work finished in this run versus work still to do. Files already processed before the run are left out of that total.
   A photo-only or video-only run keeps one bar and the **Processed** line: photo icon `X / Y | with faces: A`, or the video group alone.
   Other pipeline **Processed** lines use the same pipe between clauses, for example folder tree scan `Processed: X / Y | New: N | Updated: N`. The pipe is its own element with padding of three characters on each side, because the UI collapses repeated spaces in a text line down to one.
   The dock does not show a raw detected-face total.
@@ -136,7 +136,7 @@ treat `packages/media-store` `BottomPanel` as the shipped UI.
   A running queue card shows **Running** and **Time left** on two rows under the right side of the bar. **Running** counts from the job start. **Time left** counts down between progress updates.
 - A running queue card never fills its primary bar to 100%. While the job is still running and the count is already `total / total`, the bar shows 99%. The bar reaches 100% only on the **Completed** card.
 - The file line is `Processing: <file name>`. For a face-detection video, once sampled frames are known, it adds the finished-frame share, for example `Processing: holiday.mp4 (20%)`. The line stays present while the next file is already named, so the card does not collapse between files. It disappears only when the pipeline stops reporting a current file.
-- Video speech to text uses that same file line, but the percent is Whisper's chunk progress, not a frame counter. See BR-6. A short clip with no **(N%)** while it runs is expected.
+- Video speech to text uses that same file line, but the percent is Whisper's chunk progress, not a frame counter. See BR-6. A short clip with no **(N%)** while it runs is expected. The job bar counts only videos that still need transcription.
 - After face-detection files are done, a second bar can show post-processing that is not part of the current file. **Embedding remaining faces** counts source images that still need an embedding (`3 / 40`, one tick per image). **Refreshing people suggestions** then reuses that bar and counts person tags (`2 / 15`). The primary bar stays at 99% until the job finishes. Time left follows the second bar. If neither step has work, the second bar never appears.
 
 ## 7. Business rules
@@ -148,7 +148,7 @@ treat `packages/media-store` `BottomPanel` as the shipped UI.
 | BR-3 | Starting user-owned jobs expands the dock. | The user just asked for work and should see it. | Various `setProgressPanelCollapsed(false)` handlers |
 | BR-4 | Queue UI shows at most three recent bundles even though the scheduler keeps 20. | Keep the completed list short. | `PipelineQueueCards.tsx` |
 | BR-5 | A running card shows **Processing: &lt;file name&gt;** when the pipeline reports `details.currentFile` (AI image analysis, face detection, AI search index, video speech to text). Face-detection videos append **(N%)** from sampled frames. While a heavy model is loading (`details.loadingModel` and `loadingModelSlow`), the card hides file counts, the current file, **Running**, and **Time left**, and shows **Loading {model}** under the bar plus **It may take about a minute**. A light load omits the minute line. After the model is ready, file rows return. Speech file percent is BR-6. **Time left** for speech follows audio length, not the video count. A running primary bar never shows 100%. | Per-file work can take minutes; the user needs to see it is not stuck, and a full bar means the job is finished. A heavy model load has no file to name yet. | `PipelineBundleCard.tsx`, `pipeline-progress-copy.ts`, `running-queue-progress-percent.ts`, `pipeline-time-estimate.ts` |
-| BR-6 | Video speech to text shows two steps on the current file. Step 1 is **Transcribing: file (N%)** when `whisper-cli` prints a progress line. A short clip often jumps to **100%** when that file’s audio finishes. Step 2 then replaces that line with **Embedding for search: file (loading model)** and **Embedding for search: file (chunk/total)** while Qwen3-Embedding stores the transcript. **100%** is the end of transcription, not the end of the file. The job bar stays a count of videos. Model downloads use the title **AI model download - Video speech (Whisper large-v3-turbo)** or **AI model download - Text embedding (Qwen3-Embedding-0.6B)**. | Whisper has no finer progress inside one chunk, and search embedding is a separate step on the same file. Naming the model in the download title tells speech and text embedding apart. | `run-whisper-cli.ts`, `video-speech-to-text.ts`, `speech-file-progress.ts`, `ai-model-download-labels.ts` |
+| BR-6 | Video speech to text shows two steps on the current file. Step 1 is **Transcribing: file (N%)** when `whisper-cli` prints a progress line. A short clip often jumps to **100%** when that file’s audio finishes. Step 2 then replaces that line with **Embedding for search: file (loading model)** and **Embedding for search: file (chunk/total)** while Qwen3-Embedding stores the transcript. **100%** is the end of transcription, not the end of the file. The job bar counts videos that still need transcription. Model downloads use the title **AI model download - Video speech (Whisper large-v3-turbo)** or **AI model download - Text embedding (Qwen3-Embedding-0.6B)**. | Whisper has no finer progress inside one chunk, and search embedding is a separate step on the same file. Naming the model in the download title tells speech and text embedding apart. | `run-whisper-cli.ts`, `video-speech-to-text.ts`, `speech-file-progress.ts`, `ai-model-download-labels.ts` |
 
 ## 8. Settings & defaults
 

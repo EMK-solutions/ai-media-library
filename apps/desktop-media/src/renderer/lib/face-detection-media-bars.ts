@@ -13,12 +13,8 @@ export function faceDetectionMediaBars(details: unknown): FaceDetectionMediaBars
   if (isCounting(details)) return null;
   const groups = faceDetectionStatGroups(details);
   if (!groups.images || !groups.videos) return null;
-  const skipped = detailNumber(details, "skipped");
   const failed = detailNumber(details, "failed");
-  const extras = joinProgressClauses([
-    `Skipped: ${formatCount(skipped)}`,
-    failed > 0 ? `Failed: ${formatCount(failed)}` : "",
-  ]);
+  const extras = failed > 0 ? `Failed: ${formatCount(failed)}` : "";
   return {
     imagePercent: phasePercent(groups.images.processed, groups.images.total, groups.videos.processed === 0),
     videoPercent: phasePercent(groups.videos.processed, groups.videos.total, groups.images.processed >= groups.images.total),

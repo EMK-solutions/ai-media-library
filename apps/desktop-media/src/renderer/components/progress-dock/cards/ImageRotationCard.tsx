@@ -12,7 +12,6 @@ interface ImageRotationCardProps {
   imageRotationProcessed: number;
   imageRotationTotal: number;
   imageRotationWronglyRotated: number;
-  imageRotationSkipped: number;
   imageRotationFailed: number;
   imageRotationFolderPath: string | null;
   imageRotationError: string | null;
@@ -26,7 +25,6 @@ export function ImageRotationCard({
   imageRotationProcessed,
   imageRotationTotal,
   imageRotationWronglyRotated,
-  imageRotationSkipped,
   imageRotationFailed,
   imageRotationFolderPath,
   imageRotationError,
@@ -41,8 +39,8 @@ export function ImageRotationCard({
     imageRotationProcessed,
     imageRotationTotal,
   )}${progressClauseSeparator}Wrongly rotated: ${formatCount(imageRotationWronglyRotated)}${
-    imageRotationSkipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(imageRotationSkipped)}` : ""
-  }${imageRotationFailed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(imageRotationFailed)}` : ""}`;
+    imageRotationFailed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(imageRotationFailed)}` : ""
+  }`;
 
   return (
     <ProgressCardBody

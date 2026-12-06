@@ -58,13 +58,13 @@ describe("faceDetectionMediaBars", () => {
     expect(faceDetectionMediaBars(mixedDetails)).toEqual({
       imagePercent: 38,
       videoPercent: 25,
-      imageLabel: "Images 3 / 8   |   with faces: 2   |   Skipped: 0",
+      imageLabel: "Images 3 / 8   |   with faces: 2",
       videoLabel: "Videos 1 / 4   |   with faces: 0",
     });
     expect(faceDetectionMediaBars({ imageProcessed: 0, imageTotal: 4, videoTotal: 0 })).toBeNull();
     expect(
       faceDetectionMediaBars({ ...mixedDetails, skipped: 3, failed: 1 })?.imageLabel,
-    ).toBe("Images 3 / 8   |   with faces: 2   |   Skipped: 3   |   Failed: 1");
+    ).toBe("Images 3 / 8   |   with faces: 2   |   Failed: 1");
   });
 
   it("keeps a finished image bar full while videos have not started", () => {

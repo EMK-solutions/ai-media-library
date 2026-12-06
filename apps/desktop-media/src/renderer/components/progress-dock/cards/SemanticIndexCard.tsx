@@ -42,11 +42,10 @@ export function SemanticIndexCard({
         : "";
   const shouldShowProgress = isSemanticIndexing || semanticIndexEta.semanticIndexItems.length > 0;
   const progressPercent = semanticIndexEta.semanticIndexProgressPercent;
-  const skippedCount = 0;
   const statsText = `Processed: ${formatCountRatio(
     semanticIndexEta.semanticIndexProcessed,
     semanticIndexEta.semanticIndexTotal,
-  )}${progressClauseSeparator}Embedded: ${formatCount(foundCount)}${skippedCount > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(skippedCount)}` : ""}${
+  )}${progressClauseSeparator}Embedded: ${formatCount(foundCount)}${
     semanticIndexEta.semanticIndexCounts.failed > 0
       ? `${progressClauseSeparator}Failed: ${formatCount(semanticIndexEta.semanticIndexCounts.failed)}`
       : ""

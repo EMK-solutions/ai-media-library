@@ -32,8 +32,8 @@ export function DescEmbedBackfillCard({
     descEmbedBackfill.processed,
     descEmbedBackfill.total,
   )}${progressClauseSeparator}Embedded: ${formatCount(descEmbedBackfill.indexed)}${
-    descEmbedBackfill.skipped > 0 ? `${progressClauseSeparator}Skipped: ${formatCount(descEmbedBackfill.skipped)}` : ""
-  }${descEmbedBackfill.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(descEmbedBackfill.failed)}` : ""}${
+    descEmbedBackfill.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(descEmbedBackfill.failed)}` : ""
+  }${
     descEmbedBackfill.status === "completed" ? `${progressClauseSeparator}Done` : ""
   }${descEmbedBackfill.status === "cancelled" ? `${progressClauseSeparator}Cancelled` : ""}`;
   const rightText = descEmbedTimeLeftText
