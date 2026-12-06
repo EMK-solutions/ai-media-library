@@ -2,14 +2,13 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
   type ReactElement,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronRight, Loader, Loader2, MoreVertical, Pause, Play, Square } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, MoreVertical, Square } from "lucide-react";
 import {
   DEFAULT_PHOTO_ANALYSIS_SETTINGS,
   type FolderAiSidebarRollup,
@@ -18,14 +17,12 @@ import {
   type FolderNode,
   type PhotoPendingFolderIconTint,
 } from "../../shared/ipc";
-import { FolderAnalysisMenuSection } from "./FolderAnalysisMenuSection";
+import { SidebarTreeFolderMenu } from "./SidebarTreeFolderMenu";
 import { SpeechMenuDownloadHost } from "./folder-ai-summary/speech-menu-download-host";
-import { SidebarTreeFolderActionRow } from "./SidebarTreeFolderActionRow";
-import { UI_TEXT } from "../lib/ui-text";
-import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 import { cn } from "../lib/cn";
 import { photoPendingTintToSquareClass } from "../lib/photo-pending-folder-tint";
 import { useDesktopStore } from "../stores/desktop-store";
+import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 
 let _openMenuPath: string | null = null;
 let _openMenuAnchor: { x: number; y: number } | null = null;
@@ -343,21 +340,12 @@ function TreeNode({
       s.photoAnalysisSettings.folderIconWhenPhotoAnalysisPending ??
       DEFAULT_PHOTO_ANALYSIS_SETTINGS.folderIconWhenPhotoAnalysisPending,
   );
-  const [scanMenuOpen, setScanMenuOpen] = useState(false);
   const [scanIncludeSubfolders, setScanIncludeSubfolders] = useState(true);
-  const [duplicateScanMenuOpen, setDuplicateScanMenuOpen] = useState(false);
   const [duplicateIncludeSubfolders, setDuplicateIncludeSubfolders] = useState(true);
   const menuOpen = useIsMenuOpen(folderPath);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const globalAnchor = useMenuAnchor();
   const [menuPosition, setMenuPosition] = useState<{ left: number; top: number } | null>(null);
-
-  useEffect(() => {
-    if (!menuOpen) {
-      setScanMenuOpen(false);
-      setDuplicateScanMenuOpen(false);
-    }
-  }, [menuOpen]);
 
   const closeMenu = useCallback(() => setOpenMenu(null, null), []);
 
@@ -526,147 +514,36 @@ function TreeNode({
             </button>
             {menuOpen && menuPosition
               ? createPortal(
-                  <div
-                    ref={menuRef}
-                    className="z-[1000] grid min-w-[260px] gap-1.5 rounded-lg border border-border bg-card p-2"
-                    data-sidebar-tree-menu
+                  <SidebarTreeFolderMenu
+                    menuRef={menuRef}
                     style={{
                       position: "fixed",
                       left: menuPosition.left,
                       top: menuPosition.top,
                       right: "auto",
                     }}
-                  >
-                    <SidebarTreeFolderActionRow
-                      accordionOpen={scanMenuOpen}
-                      onToggleAccordion={() => setScanMenuOpen((v) => !v)}
-                      label={UI_TEXT.scanForFileChanges}
-                      runDisabled={!folderPath}
-                      runTitle={isMetadataScanRunning ? UI_TEXT.cancelScan : "Start metadata scan"}
-                      onRun={() => {
-                        if (isMetadataScanRunning) {
-                          onCancelMetadataScan();
-                        } else {
-                          onScanForFileChanges(folderPath, scanIncludeSubfolders);
-                          closeMenu();
-                        }
-                      }}
-                      runControl={
-                        isMetadataScanRunning ? (
-                          <>
-                            <Loader size={14} className="animate-spin" aria-hidden="true" />
-                            <Pause size={14} aria-hidden="true" />
-                          </>
-                        ) : (
-                          <Play size={14} aria-hidden="true" />
-                        )
-                      }
-                      accordionContent={
-                        scanMenuOpen ? (
-                          <div className="ml-3 grid gap-1.5 border-l border-border pl-3">
-                            <label className="flex min-h-8 items-center justify-between gap-2 text-[13px] leading-snug text-muted-foreground">
-                              <span>Include sub-folders</span>
-                              <input
-                                type="checkbox"
-                                data-testid="sidebar-metadata-scan-include-subfolders"
-                                className="h-4 w-4 min-w-0 cursor-pointer accent-indigo-500"
-                                checked={scanIncludeSubfolders}
-                                disabled={isMetadataScanRunning}
-                                onChange={(event) => setScanIncludeSubfolders(event.target.checked)}
-                              />
-                            </label>
-                          </div>
-                        ) : null
-                      }
-                    />
-                    <div className="box-border flex min-h-[34px] w-full items-center px-2.5 py-2 text-left text-sm leading-snug">
-                      <button
-                        type="button"
-                        className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 px-0.5 text-left font-inherit leading-snug text-inherit shadow-none"
-                        onClick={() => {
-                          onOpenFolderAiSummary(folderPath);
-                          closeMenu();
-                        }}
-                      >
-                        <span className="h-0 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>{UI_TEXT.folderAiAnalysisSummary}</span>
-                      </button>
-                    </div>
-                    {onCheckDuplicateFiles ? (
-                      <SidebarTreeFolderActionRow
-                        accordionOpen={duplicateScanMenuOpen}
-                        onToggleAccordion={() => setDuplicateScanMenuOpen((open) => !open)}
-                        label={UI_TEXT.checkDuplicateFiles}
-                        runDisabled={!folderPath}
-                        runTitle="Run duplicate check"
-                        onRun={() => {
-                          onCheckDuplicateFiles(folderPath, duplicateIncludeSubfolders);
-                          closeMenu();
-                        }}
-                        runControl={<Play size={14} aria-hidden="true" />}
-                        accordionContent={
-                          duplicateScanMenuOpen ? (
-                            <div className="ml-3 grid gap-1.5 border-l border-border pl-3">
-                              <label className="flex min-h-8 items-center justify-between gap-2 text-[13px] leading-snug text-muted-foreground">
-                                <span>Include sub-folders</span>
-                                <input
-                                  type="checkbox"
-                                  className="h-4 w-4 min-w-0 cursor-pointer accent-indigo-500"
-                                  checked={duplicateIncludeSubfolders}
-                                  onChange={(event) => setDuplicateIncludeSubfolders(event.target.checked)}
-                                />
-                              </label>
-                            </div>
-                          ) : null
-                        }
-                      />
-                    ) : null}
-                    <FolderAnalysisMenuSection
-                      targetFolderPath={folderPath}
-                      onAnalyzePhotos={(path, recursive, overrideExisting) => {
-                        onAnalyzePhotos(path, recursive, overrideExisting);
-                        closeMenu();
-                      }}
-                      onCancelAnalysis={() => {
-                        onCancelAnalysis();
-                        closeMenu();
-                      }}
-                      onDetectFaces={(path, recursive, overrideExisting, scope) => {
-                        onDetectFaces(path, recursive, overrideExisting, scope);
-                        closeMenu();
-                      }}
-                      onCancelFaceDetection={() => {
-                        onCancelFaceDetection();
-                        closeMenu();
-                      }}
-                      onIndexSemantic={(path, recursive, overrideExisting) => {
-                        onIndexSemantic(path, recursive, overrideExisting);
-                        closeMenu();
-                      }}
-                      onCancelSemanticIndex={() => {
-                        onCancelSemanticIndex();
-                        closeMenu();
-                      }}
-                      onAnalyzeFolderPathMetadata={onAnalyzeFolderPathMetadata}
-                      onCancelPathAnalysis={onCancelPathAnalysis}
-                    />
-                    {isLibraryRoot ? (
-                      <div className="border-t border-border pt-1.5">
-                        <div className="box-border flex min-h-[34px] w-full items-center px-2.5 py-2 text-left text-sm leading-snug">
-                          <button
-                            type="button"
-                            className="w-full cursor-pointer border-0 bg-transparent p-0 px-0.5 text-left font-inherit leading-snug text-inherit shadow-none"
-                            onClick={() => {
-                              onRemoveLibrary(folderPath);
-                              closeMenu();
-                            }}
-                          >
-                            Remove (does not delete)
-                          </button>
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>,
+                    folderPath={folderPath}
+                    isLibraryRoot={isLibraryRoot}
+                    isMetadataScanRunning={isMetadataScanRunning}
+                    scanIncludeSubfolders={scanIncludeSubfolders}
+                    onScanIncludeSubfoldersChange={setScanIncludeSubfolders}
+                    duplicateIncludeSubfolders={duplicateIncludeSubfolders}
+                    onDuplicateIncludeSubfoldersChange={setDuplicateIncludeSubfolders}
+                    onClose={closeMenu}
+                    onOpenFolderAiSummary={onOpenFolderAiSummary}
+                    onScanForFileChanges={onScanForFileChanges}
+                    onCancelMetadataScan={onCancelMetadataScan}
+                    onRemoveLibrary={onRemoveLibrary}
+                    onAnalyzePhotos={onAnalyzePhotos}
+                    onCancelAnalysis={onCancelAnalysis}
+                    onDetectFaces={onDetectFaces}
+                    onCancelFaceDetection={onCancelFaceDetection}
+                    onIndexSemantic={onIndexSemantic}
+                    onCancelSemanticIndex={onCancelSemanticIndex}
+                    onAnalyzeFolderPathMetadata={onAnalyzeFolderPathMetadata}
+                    onCancelPathAnalysis={onCancelPathAnalysis}
+                    onCheckDuplicateFiles={onCheckDuplicateFiles}
+                  />,
                   document.body,
                 )
               : null}

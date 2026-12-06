@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ScanFolderMetadataScope } from "../../../shared/ipc";
 import { cn } from "../../lib/cn";
-import { summaryCardPopoverClass } from "./summary-card-popover";
+import { PopoverMenu, PopoverMenuItem, PopoverMenuLabel } from "../popover-menu";
 import { UI_TEXT } from "../../lib/ui-text";
 
 export function FolderTreeScanPlayMenu({
@@ -68,45 +68,25 @@ export function FolderTreeScanPlayMenu({
         )}
       </button>
       {open ? (
-        <div
-          role="menu"
-          aria-label={UI_TEXT.folderAiSummaryFolderScanMenuTitle}
-          className={cn(summaryCardPopoverClass, "min-w-[280px]")}
-        >
-          <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {UI_TEXT.folderAiSummaryFolderScanMenuTitle}
-          </div>
-          <button
-            type="button"
-            role="menuitem"
+        <PopoverMenu anchored label={UI_TEXT.folderAiSummaryFolderScanMenuTitle} className="min-w-[280px]">
+          <PopoverMenuLabel emphasis>{UI_TEXT.folderAiSummaryFolderScanMenuTitle}</PopoverMenuLabel>
+          <PopoverMenuItem
+            label={UI_TEXT.folderAiSummaryFolderScanOnlyChanges}
+            description={UI_TEXT.folderAiSummaryFolderScanOnlyChangesHint}
             disabled={catchUpDisabled}
-            className={cn(
-              "flex w-full flex-col border-0 bg-transparent px-3 py-2 text-left",
-              catchUpDisabled
-                ? "cursor-not-allowed opacity-50"
-                : "cursor-pointer hover:bg-accent hover:text-accent-foreground",
-            )}
             onClick={() => {
-              if (catchUpDisabled) return;
               onChoose("incremental");
               setOpen(false);
             }}
-          >
-            <span className="text-sm text-foreground">{UI_TEXT.folderAiSummaryFolderScanOnlyChanges}</span>
-            <span className="text-xs text-muted-foreground">{UI_TEXT.folderAiSummaryFolderScanOnlyChangesHint}</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="flex w-full cursor-pointer border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          />
+          <PopoverMenuItem
+            label={UI_TEXT.folderAiSummaryFolderScanFullTree}
             onClick={() => {
               onChoose("full");
               setOpen(false);
             }}
-          >
-            {UI_TEXT.folderAiSummaryFolderScanFullTree}
-          </button>
-        </div>
+          />
+        </PopoverMenu>
       ) : null}
     </div>
   );

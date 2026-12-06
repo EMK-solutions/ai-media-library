@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { FaceDetectionMediaScope } from "../../lib/face-detection-run-scope";
 import { cn } from "../../lib/cn";
-import { summaryCardPopoverClass } from "./summary-card-popover";
+import { PopoverMenu, PopoverMenuItem, PopoverMenuLabel } from "../popover-menu";
 import { UI_TEXT } from "../../lib/ui-text";
 import type { SummaryStatusTone } from "./summary-card-types";
 
@@ -75,18 +75,12 @@ export function FaceDetectionPlayMenu({
         )}
       </button>
       {open ? (
-        <div
-          role="menu"
-          aria-label={UI_TEXT.faceDetectionPlayMenuTitle}
-          className={cn(summaryCardPopoverClass, "min-w-[220px]")}
-        >
-          <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {UI_TEXT.faceDetectionPlayMenuTitle}
-          </div>
-          <MenuItem label={UI_TEXT.faceDetectionImagesOnly} onChoose={() => choose("images")} />
-          <MenuItem label={UI_TEXT.faceDetectionImagesAndVideos} onChoose={() => choose("both")} />
-          <MenuItem label={UI_TEXT.faceDetectionVideosOnly} onChoose={() => choose("videos")} />
-        </div>
+        <PopoverMenu anchored label={UI_TEXT.faceDetectionPlayMenuTitle} className="min-w-[220px]">
+          <PopoverMenuLabel emphasis>{UI_TEXT.faceDetectionPlayMenuTitle}</PopoverMenuLabel>
+          <PopoverMenuItem label={UI_TEXT.faceDetectionImagesOnly} onClick={() => choose("images")} />
+          <PopoverMenuItem label={UI_TEXT.faceDetectionImagesAndVideos} onClick={() => choose("both")} />
+          <PopoverMenuItem label={UI_TEXT.faceDetectionVideosOnly} onClick={() => choose("videos")} />
+        </PopoverMenu>
       ) : null}
     </div>
   );
@@ -95,17 +89,4 @@ export function FaceDetectionPlayMenu({
     onChoose(scope);
     setOpen(false);
   }
-}
-
-function MenuItem({ label, onChoose }: { label: string; onChoose: () => void }): ReactElement {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      className="flex w-full cursor-pointer border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-      onClick={onChoose}
-    >
-      {label}
-    </button>
-  );
 }

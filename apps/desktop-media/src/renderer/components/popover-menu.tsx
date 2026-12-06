@@ -1,0 +1,173 @@
+import { Check, Square } from "lucide-react";
+import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { cn } from "../lib/cn";
+
+export const POPOVER_MENU_ICON_SIZE = 25;
+export const POPOVER_MENU_CHECK_ICON_SIZE = 16;
+
+/** Visual shell shared by folder menus and dashboard card menus. */
+export const popoverMenuClass =
+  "overflow-hidden rounded-xl border border-border bg-popover py-1 text-popover-foreground shadow-md";
+
+/** Same shell, anchored under a card icon button. */
+export const popoverMenuAnchoredClass = cn(popoverMenuClass, "absolute right-0 top-full z-50 mt-1");
+
+const itemClass =
+  "flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-foreground";
+
+const iconBoxClass = "inline-flex h-[25px] w-[25px] shrink-0 items-center justify-center";
+
+export function PopoverMenu({
+  label,
+  children,
+  className,
+  anchored = false,
+  menuRef,
+  style,
+  sidebarTreeMenu = false,
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+  anchored?: boolean;
+  menuRef?: Ref<HTMLDivElement | null>;
+  style?: CSSProperties;
+  sidebarTreeMenu?: boolean;
+}): ReactElement {
+  return (
+    <div
+      ref={menuRef}
+      role="menu"
+      aria-label={label}
+      className={cn(anchored ? popoverMenuAnchoredClass : popoverMenuClass, className)}
+      style={style}
+      data-sidebar-tree-menu={sidebarTreeMenu ? "" : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function PopoverMenuItem({
+  label,
+  onClick,
+  icon,
+  trailing,
+  description,
+  disabled = false,
+  title,
+}: {
+  label: string;
+  onClick: () => void;
+  icon?: ReactNode;
+  trailing?: ReactNode;
+  description?: string;
+  disabled?: boolean;
+  title?: string;
+}): ReactElement {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      className={itemClass}
+      disabled={disabled}
+      title={title}
+      onClick={() => {
+        if (!disabled) onClick();
+      }}
+    >
+      {icon ? <span className={iconBoxClass}>{icon}</span> : null}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span>{label}</span>
+        {description ? <span className="text-xs text-muted-foreground">{description}</span> : null}
+      </span>
+      {trailing ? <span className={iconBoxClass}>{trailing}</span> : null}
+    </button>
+  );
+}
+
+export function PopoverMenuCheckbox({
+  label,
+  checked,
+  disabled = false,
+  onChange,
+  testId,
+}: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+  testId?: string;
+}): ReactElement {
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={checked}
+      data-testid={testId}
+      className={itemClass}
+      disabled={disabled}
+      onClick={() => {
+        if (!disabled) onChange(!checked);
+      }}
+    >
+      <span className={iconBoxClass}>
+        {checked ? (
+          <Check size={POPOVER_MENU_CHECK_ICON_SIZE} aria-hidden="true" />
+        ) : (
+          <Square size={POPOVER_MENU_CHECK_ICON_SIZE} aria-hidden="true" />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">{label}</span>
+    </button>
+  );
+}
+
+export function PopoverMenuRadio({
+  label,
+  selected,
+  onChoose,
+}: {
+  label: string;
+  selected: boolean;
+  onChoose: () => void;
+}): ReactElement {
+  return (
+    <button
+      type="button"
+      role="menuitemradio"
+      aria-checked={selected}
+      className={itemClass}
+      onClick={onChoose}
+    >
+      <span className={iconBoxClass}>
+        {selected ? <Check size={POPOVER_MENU_CHECK_ICON_SIZE} aria-hidden="true" /> : null}
+      </span>
+      {label}
+    </button>
+  );
+}
+
+export function PopoverMenuSeparator({ className }: { className?: string } = {}): ReactElement {
+  return <div role="separator" className={cn("my-1 border-t border-border", className)} />;
+}
+
+export function PopoverMenuLabel({
+  children,
+  emphasis = false,
+}: {
+  children: ReactNode;
+  emphasis?: boolean;
+}): ReactElement {
+  return (
+    <div
+      className={
+        emphasis
+          ? "px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          : "px-3 py-1 text-xs text-muted-foreground"
+      }
+    >
+      {children}
+    </div>
+  );
+}

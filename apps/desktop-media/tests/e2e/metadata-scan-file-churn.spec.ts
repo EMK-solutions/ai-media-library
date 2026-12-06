@@ -122,7 +122,7 @@ async function runRecursiveMetadataScan(
     const row = rootButton.locator("..").locator("..");
     await row.hover();
     await row.getByRole("button", { name: "More", exact: true }).click();
-    await mainWindow.getByRole("button", { name: UI_TEXT.scanForFileChanges }).click({ force: true });
+    await mainWindow.getByRole("menuitem", { name: UI_TEXT.folderMenuScan }).click({ force: true });
     await expect(mainWindow.getByTestId("sidebar-metadata-scan-include-subfolders")).toBeVisible({
       timeout: 10_000,
     });

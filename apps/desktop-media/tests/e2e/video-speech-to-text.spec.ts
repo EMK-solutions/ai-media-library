@@ -40,7 +40,7 @@ async function openFolderSummary(mainWindow: Page, folder: string): Promise<void
     await folderButton.click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")
-      .getByRole("button", { name: "AI analysis dashboard", exact: true })
+      .getByRole("menuitem", { name: "Dashboard", exact: true })
       .click();
   }
   await expect(mainWindow.getByRole("heading", { name: /analysis summary/i })).toBeVisible({ timeout: 20_000 });
@@ -53,10 +53,10 @@ async function playSpeechFromFolderMenu(mainWindow: Page, folder: string): Promi
     ? byPath
     : mainDesktopSidebar(mainWindow).getByRole("button", { name: path.basename(folder), exact: true });
   await folderButton.click({ button: "right" });
-  await mainWindow
-    .locator("[data-sidebar-tree-menu]")
-    .getByRole("button", { name: "Start video speech to text" })
-    .click();
+  const folderMenu = mainWindow.locator("[data-sidebar-tree-menu]");
+  await folderMenu.getByRole("menuitem", { name: "AI analysis", exact: true }).click();
+  await folderMenu.getByRole("menuitem", { name: "Video speech to text", exact: true }).click();
+  await folderMenu.getByRole("menuitem", { name: "Start", exact: true }).click();
 }
 
 async function enableSpeechModel(mainWindow: Page): Promise<void> {
@@ -483,7 +483,10 @@ test.describe("Video speech to text pipeline", () => {
       });
       const folderButton = mainWindow.getByRole("complementary").getByRole("button", { name: path.normalize(folder), exact: true });
       await folderButton.click({ button: "right" });
-      await mainWindow.locator("[data-sidebar-tree-menu]").getByRole("button", { name: "Start video speech to text" }).click();
+      const folderMenu = mainWindow.locator("[data-sidebar-tree-menu]");
+      await folderMenu.getByRole("menuitem", { name: "AI analysis", exact: true }).click();
+      await folderMenu.getByRole("menuitem", { name: "Video speech to text", exact: true }).click();
+      await folderMenu.getByRole("menuitem", { name: "Start", exact: true }).click();
       await expect.poll(async () => {
         return mainWindow.evaluate(() => {
           // @ts-expect-error test probe

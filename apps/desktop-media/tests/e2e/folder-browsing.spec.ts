@@ -92,7 +92,10 @@ test.describe("Folder browsing", () => {
     await sidebar
       .getByRole("button", { name: normalizedTemp, exact: true })
       .click({ button: "right" });
-    await mainWindow.getByRole("button", { name: "Remove (does not delete)" }).click();
+    await mainWindow
+      .locator("[data-sidebar-tree-menu]")
+      .getByRole("menuitem", { name: "Remove (does not delete)" })
+      .click();
 
     await expect(sidebar.getByRole("button", { name: normalizedTemp, exact: true })).toBeHidden({
       timeout: 5_000,

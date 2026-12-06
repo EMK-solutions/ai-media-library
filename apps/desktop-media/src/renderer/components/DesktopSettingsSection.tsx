@@ -142,7 +142,7 @@ const UI_TEXT = {
   defaultAiRatingTitle: "Default AI rating",
   excludedImageCategoriesTitle: "Exclude image categories in smart albums",
   emptyFolderAiSummaryTitle: "On empty folder selection show AI analysis status summary for subfolders",
-  emptyFolderAiSummaryDescription: `When the folder you select has no images or videos in it directly but it contains sub-folders, open the AI analysis dashboard in the main pane—the same view as “AI analysis dashboard” on the folder’s right-click menu. It shows a table with face detection, Analysis and data extraction, and AI search index status for this folder and all sub-folders (large trees may take a few seconds the first time). If the folder has no sub-folders, this summary is not shown.`,
+  emptyFolderAiSummaryDescription: `When the folder you select has no images or videos in it directly but it contains sub-folders, open the AI analysis dashboard in the main pane—the same view as “Dashboard” on the folder’s right-click menu. It shows a table with face detection, Analysis and data extraction, and AI search index status for this folder and all sub-folders (large trees may take a few seconds the first time). If the folder has no sub-folders, this summary is not shown.`,
   folderAiSummaryCacheTtlTitle: "Dashboard summary data refresh",
   folderAiSummaryCacheTtlDescription:
     "How often the AI analysis dashboard recalculates the summary it shows for a folder. Opening the same folder again shows the last summary until this time passes. Refresh always recalculates. A finished folder scan or AI job recalculates the folders it changed.",
