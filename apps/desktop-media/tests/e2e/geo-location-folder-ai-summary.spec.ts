@@ -66,7 +66,7 @@ async function openFolderAiSummary(mainWindow: Page, folderButtonName: string): 
   await mainWindow.getByRole("button", { name: folderButtonName, exact: true }).click({ button: "right" });
   await mainWindow
     .locator("[data-sidebar-tree-menu]")
-    .getByRole("button", { name: "AI analysis dashboard", exact: true })
+    .getByRole("menuitem", { name: "Dashboard", exact: true })
     .click({ force: true });
   // Flat libraries use "Folder analysis summary"; trees with subfolders use "Folder tree analysis summary".
   const folderOnlyHeading = mainWindow.getByRole("heading", { name: "Folder analysis summary" });

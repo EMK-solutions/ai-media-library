@@ -46,7 +46,7 @@ async function startManualMetadataScanFromRootMenu(
   const row = rootButton.locator("..").locator("..");
   await row.hover();
   await row.getByRole("button", { name: "More", exact: true }).click();
-  await mainWindow.getByRole("button", { name: "Scan for file changes", exact: true }).click();
+  await mainWindow.getByRole("menuitem", { name: "Scan for changes", exact: true }).click();
   const includeSubfolders = mainWindow.getByTestId("sidebar-metadata-scan-include-subfolders");
   await expect(includeSubfolders).toBeVisible();
   await includeSubfolders.check();

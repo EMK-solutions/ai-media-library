@@ -78,7 +78,7 @@ describe("FaceDetectionSummaryCard settings menu", () => {
     const balanced = screen.getByRole("menuitemradio", { name: "Balanced" });
     const worst = screen.getByRole("menuitemradio", { name: "Worst status" });
     expect(info.querySelector("svg")).toHaveAttribute("width", "25");
-    expect(balanced.querySelector("svg")).toHaveAttribute("width", "25");
+    expect(balanced.querySelector("svg")).toHaveAttribute("width", "16");
     expect(worst.querySelector("svg")).toBeNull();
 
     fireEvent.click(info);
@@ -111,7 +111,7 @@ describe("FaceDetectionSummaryCard settings menu", () => {
     expect(screen.getByText("Details level")).toBeVisible();
     expect(screen.getByText("Card status color")).toBeVisible();
     expect(summary).toHaveAttribute("aria-checked", "true");
-    expect(summary.querySelector("svg")).toHaveAttribute("width", "25");
+    expect(summary.querySelector("svg")).toHaveAttribute("width", "16");
     expect(details).toHaveAttribute("aria-checked", "false");
 
     fireEvent.click(details);

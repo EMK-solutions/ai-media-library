@@ -2,7 +2,7 @@ import { Hourglass, Loader2, Play } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { cn } from "../../lib/cn";
 import { UI_TEXT } from "../../lib/ui-text";
-import { summaryCardPopoverClass } from "./summary-card-popover";
+import { PopoverMenu, PopoverMenuItem } from "../popover-menu";
 import type { SummaryStatusTone } from "./summary-card-types";
 
 export function SpeechPlayMenu({
@@ -75,10 +75,10 @@ export function SpeechPlayMenu({
         )}
       </button>
       {open ? (
-        <div role="menu" aria-label={UI_TEXT.folderAiSummarySpeechPlayMenu} className={cn(summaryCardPopoverClass, "min-w-[240px]")}>
-          <MenuItem label={UI_TEXT.folderAiSummarySpeechPlaySpeech} onChoose={chooseSpeech} />
-          <MenuItem label={UI_TEXT.folderAiSummarySpeechPlayAddSearch} onChoose={chooseSearch} />
-        </div>
+        <PopoverMenu anchored label={UI_TEXT.folderAiSummarySpeechPlayMenu} className="min-w-[240px]">
+          <PopoverMenuItem label={UI_TEXT.folderAiSummarySpeechPlaySpeech} onClick={chooseSpeech} />
+          <PopoverMenuItem label={UI_TEXT.folderAiSummarySpeechPlayAddSearch} onClick={chooseSearch} />
+        </PopoverMenu>
       ) : null}
     </div>
   );
@@ -92,17 +92,4 @@ export function SpeechPlayMenu({
     setOpen(false);
     onAddToSearch();
   }
-}
-
-function MenuItem({ label, onChoose }: { label: string; onChoose: () => void }): ReactElement {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      className="flex w-full cursor-pointer border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-      onClick={onChoose}
-    >
-      {label}
-    </button>
-  );
 }

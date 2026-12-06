@@ -1,14 +1,18 @@
-import { Check, Info, Settings, Square } from "lucide-react";
+import { Info, Settings } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { UI_TEXT } from "../../lib/ui-text";
-import { cn } from "../../lib/cn";
 import { summaryCardActionButtonClass } from "./SummaryActionCard";
-import { summaryCardPopoverClass } from "./summary-card-popover";
+import {
+  POPOVER_MENU_ICON_SIZE,
+  PopoverMenu,
+  PopoverMenuCheckbox,
+  PopoverMenuItem,
+  PopoverMenuLabel,
+  PopoverMenuRadio,
+  PopoverMenuSeparator,
+} from "../popover-menu";
 import type { SummaryCardDetailLevel } from "../../../shared/ipc";
 import type { SummaryCardToneMode } from "./summary-card-formatters";
-
-const MENU_ICON_SIZE = 25;
-const MENU_ICON_BOX = "inline-flex h-[25px] w-[25px] shrink-0 items-center justify-center";
 
 const COLOR_OPTIONS: Array<{ value: SummaryCardToneMode; label: string }> = [
   { value: "balanced", label: UI_TEXT.summaryCardColorBalanced },
@@ -20,31 +24,6 @@ const DETAIL_OPTIONS: Array<{ value: SummaryCardDetailLevel; label: string }> = 
   { value: "summary", label: UI_TEXT.summaryCardDetailSummary },
   { value: "details", label: UI_TEXT.summaryCardDetailDetails },
 ];
-
-function MenuChoice({
-  label,
-  selected,
-  onChoose,
-}: {
-  label: string;
-  selected: boolean;
-  onChoose: () => void;
-}): ReactElement {
-  return (
-    <button
-      type="button"
-      role="menuitemradio"
-      aria-checked={selected}
-      className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-      onClick={onChoose}
-    >
-      <span className={MENU_ICON_BOX}>
-        {selected ? <Check size={MENU_ICON_SIZE} aria-hidden="true" /> : null}
-      </span>
-      {label}
-    </button>
-  );
-}
 
 export function SummaryCardSettingsMenu({
   toneMode,
@@ -94,56 +73,33 @@ export function SummaryCardSettingsMenu({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <Settings size={MENU_ICON_SIZE} aria-hidden="true" />
+        <Settings size={POPOVER_MENU_ICON_SIZE} aria-hidden="true" />
       </button>
       {open ? (
-        <div
-          role="menu"
-          aria-label={UI_TEXT.summaryCardSettings}
-          className={cn(summaryCardPopoverClass, "min-w-[280px]")}
-        >
+        <PopoverMenu anchored label={UI_TEXT.summaryCardSettings} className="min-w-[280px]">
           {onInfoClick ? (
-            <button
-              type="button"
-              role="menuitem"
-              className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+            <PopoverMenuItem
+              label={UI_TEXT.summaryCardSettingsInfo}
+              icon={<Info size={POPOVER_MENU_ICON_SIZE} aria-hidden="true" />}
               onClick={() => {
                 onInfoClick();
                 setOpen(false);
               }}
-            >
-              <span className={MENU_ICON_BOX}>
-                <Info size={MENU_ICON_SIZE} aria-hidden="true" />
-              </span>
-              {UI_TEXT.summaryCardSettingsInfo}
-            </button>
+            />
           ) : null}
-          {onInfoClick && (toggle || onDetailLevelChange || onToneModeChange) ? (
-            <div role="separator" className="my-1 border-t border-border" />
-          ) : null}
+          {onInfoClick && (toggle || onDetailLevelChange || onToneModeChange) ? <PopoverMenuSeparator /> : null}
           {toggle ? (
-            <button
-              type="button"
-              role="menuitemcheckbox"
-              aria-checked={toggle.checked}
-              className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-              onClick={() => toggle.onChange(!toggle.checked)}
-            >
-              <span className={MENU_ICON_BOX}>
-                {toggle.checked ? (
-                  <Check size={MENU_ICON_SIZE} aria-hidden="true" />
-                ) : (
-                  <Square size={MENU_ICON_SIZE} aria-hidden="true" />
-                )}
-              </span>
-              {toggle.label}
-            </button>
+            <PopoverMenuCheckbox
+              label={toggle.label}
+              checked={toggle.checked}
+              onChange={toggle.onChange}
+            />
           ) : null}
           {onDetailLevelChange && detailLevel ? (
             <>
-              <div className="px-3 py-1 text-xs text-muted-foreground">{UI_TEXT.summaryCardDetailLevel}</div>
+              <PopoverMenuLabel>{UI_TEXT.summaryCardDetailLevel}</PopoverMenuLabel>
               {DETAIL_OPTIONS.map((option) => (
-                <MenuChoice
+                <PopoverMenuRadio
                   key={option.value}
                   label={option.label}
                   selected={option.value === detailLevel}
@@ -157,10 +113,10 @@ export function SummaryCardSettingsMenu({
           ) : null}
           {onToneModeChange && toneMode ? (
             <>
-              {onDetailLevelChange ? <div role="separator" className="my-1 border-t border-border" /> : null}
-              <div className="px-3 py-1 text-xs text-muted-foreground">{UI_TEXT.summaryCardColor}</div>
+              {onDetailLevelChange ? <PopoverMenuSeparator /> : null}
+              <PopoverMenuLabel>{UI_TEXT.summaryCardColor}</PopoverMenuLabel>
               {COLOR_OPTIONS.map((option) => (
-                <MenuChoice
+                <PopoverMenuRadio
                   key={option.value}
                   label={option.label}
                   selected={option.value === toneMode}
@@ -172,7 +128,7 @@ export function SummaryCardSettingsMenu({
               ))}
             </>
           ) : null}
-        </div>
+        </PopoverMenu>
       ) : null}
     </div>
   );

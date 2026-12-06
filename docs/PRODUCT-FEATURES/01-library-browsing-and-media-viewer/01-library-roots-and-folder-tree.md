@@ -160,8 +160,8 @@ archive, as described in step 1 of [`../JOURNEYS.md`](../JOURNEYS.md).
 2. Hovering it gives a sentence describing the state of the whole subtree, for example
    "Subtree: face, photo AI, and search index complete for all images" or "Subtree: face and
    search index complete; image analysis still pending".
-3. The user opens the folder menu on a row that is not complete and starts the pipeline that is
-   missing, or opens **Folder AI analysis summary** for the detailed breakdown.
+3. The user opens the folder menu on a row that is not complete and starts the pipeline from
+   **AI analysis**, or opens **Dashboard** for the detailed breakdown.
 
 **Outcome:** the user can target work at the folders that need it instead of re-running
 everything.
@@ -198,7 +198,7 @@ everything.
 |---|---|---|---|
 | Folders sidebar section | Default section on launch, or clicking **Folders** | Section header with **+** when roots exist, scrollable tree | `apps/desktop-media/src/renderer/components/DesktopAppSidebar.tsx` |
 | Folder tree | Inside the Folders section | One row per folder: chevron, status icon, label, hover menu button | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
-| Folder row menu | Right-click a row, or click its menu button | Scan for file changes (with **Include sub-folders**), Folder AI analysis summary, Check duplicate files, the AI pipeline section, and **Remove (does not delete)** on roots | `apps/desktop-media/src/renderer/components/SidebarTree.tsx`, `SidebarTreeFolderActionRow.tsx`, `FolderAnalysisMenuSection.tsx` |
+| Folder row menu | Right-click a row, or click its menu button | **Dashboard**, **Scan for changes**, **AI analysis**, and **Find duplicates**. Scan and duplicates open a second page with **Back**. **AI analysis** opens a job list, and each job opens a third page. **Remove (does not delete)** is on roots only. | `apps/desktop-media/src/renderer/components/SidebarTreeFolderMenu.tsx` |
 | Empty sidebar | No library roots added yet | Single amber-outlined **Add library folder** button | `apps/desktop-media/src/renderer/components/DesktopFoldersSidebarPanel.tsx` |
 
 **States**

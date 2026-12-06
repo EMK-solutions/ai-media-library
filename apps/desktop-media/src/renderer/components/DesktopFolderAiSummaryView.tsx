@@ -74,7 +74,7 @@ interface DesktopFolderAiSummaryViewProps {
     scope?: FaceDetectionRunScope,
   ) => Promise<void> | void;
   onRunPhotoPipeline?: (folderPath: string, recursive: boolean, overrideExisting: boolean) => Promise<void> | void;
-  /** Same as sidebar row menu "AI analysis dashboard" for the given path. */
+  /** Same as sidebar row menu "Dashboard" for the given path. */
   onOpenFolderSummary?: (folderPath: string) => void;
   onOpenRotationReview?: (folderPath: string, includeSubfolders: boolean) => void;
 }
