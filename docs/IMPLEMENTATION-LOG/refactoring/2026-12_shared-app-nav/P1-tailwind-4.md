@@ -95,7 +95,7 @@ All of them stay. None breaks a layout.
 - **`outline` with `outline-2`** on focus-visible links: v4 orders them correctly.
 - **`max-w-screen-2xl`**, `!flex`, `ring-offset-*`, `[&_input]:placeholder:*`: v4 still emits the same result.
 - **Inputs.** v4 makes inputs transparent. Every text input and select already sets a background. Only checkboxes and radios do not, and they ignore it.
-- **TV page.** `tv.html` and `src/tv-client` import no stylesheet.
+- **TV page.** `src/tv-client` imports no stylesheet of the app. The built `tv.html` still links one shared chunk, `assets/swiper-viewer-<hash>.css` (Swiper and viewer styles). That chunk must stay free of Tailwind output.
 - **Vite config.** `@tailwindcss/vite` is ESM-only with the same export shape as `@vitejs/plugin-react`, which already loads. No rename to `.mts`.
 
 ### Visual comparison method
@@ -217,7 +217,7 @@ The old config stays for this one step through `@config`, so each commit builds 
 - Acceptance: the check command passes, `pnpm install --frozen-lockfile` passes, `pnpm-lock.yaml` has no `tailwindcss@3`, `autoprefixer` or `tailwindcss-animate`. The built `dist-renderer/tv.html` has the same stylesheet links as noted in P1.1. By hand: `pnpm dev` starts, and changing a class in a component updates the window without a restart.
 - Parallel: no
 
-### [ ] P1.3 Move the theme into CSS
+### [x] P1.3 Move the theme into CSS
 
 - Files:
   - `apps/desktop-media/src/renderer/styles.css` (change): as in Design. Remove the `@config` line.

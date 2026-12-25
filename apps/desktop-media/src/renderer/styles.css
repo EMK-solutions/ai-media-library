@@ -1,7 +1,12 @@
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
-@config "../../tailwind.config.ts";
 
+@source "../";
+@source "../../../../packages/media-viewer/src";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Theme values. Change the look here. */
 :root {
   color-scheme: dark;
   font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -28,13 +33,71 @@
   --success: 142 64% 45%;
   --success-foreground: 0 0% 98%;
   --warning: 38 92% 50%;
+  --radius: 0.5rem;
+  --ai-search-panel: #151d2e;
+  --ai-search-control: #1d2940;
+  --ai-search-border: #2a3550;
+  --ai-search-text: #e8eefc;
+  --ai-search-muted: #9fb0d4;
+  --ai-search-accent: #6e9fff;
+}
+
+/* Shared tokens. Same names as @emk/ui-kit/theme.css; P4 replaces this block with that import. */
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+/* Desktop-only tokens. */
+@theme inline {
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-warning: hsl(var(--warning));
+  --color-ai-search-panel: var(--ai-search-panel);
+  --color-ai-search-control: var(--ai-search-control);
+  --color-ai-search-border: var(--ai-search-border);
+  --color-ai-search-text: var(--ai-search-text);
+  --color-ai-search-muted: var(--ai-search-muted);
+  --color-ai-search-accent: var(--ai-search-accent);
 }
 
 @layer base {
   *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: hsl(var(--border));
+  }
+
+  [type="search"] {
+    appearance: textfield;
+    outline-offset: -2px;
   }
 
   body {
@@ -44,7 +107,14 @@
   button {
     @apply cursor-pointer rounded-md border border-input bg-secondary px-2.5 py-1.5 text-inherit;
   }
+}
 
+/*
+ * In the utilities layer on purpose: in Tailwind 4 every utility beats the base layer,
+ * so a disabled button with `cursor-pointer` or its own opacity would not look disabled.
+ * Here the rule still wins over single utilities and still loses to `disabled:*`.
+ */
+@layer utilities {
   button:disabled {
     @apply cursor-not-allowed opacity-55;
   }
