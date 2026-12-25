@@ -318,7 +318,7 @@ P2 adds no single-instance lock. Today a user can open the app twice, and a lock
   - Packaged Windows build (`pnpm run dist:win`, then the app in `release/artifacts/win-unpacked` with `EMK_DESKTOP_USER_DATA_PATH` and `EMK_DESKTOP_RUNTIME_ROOT_PATH` set to temp folders): switch both ways, and once during a scan with `{ stopRunningWork: true }`. Exactly one app runs afterwards, and no `exiftool` or `whisper-cli` process stays behind.
 - Parallel: no
 
-### [ ] P2.4 Renderer actions
+### [x] P2.4 Renderer actions
 
 - Files: `src/renderer/actions/library-profile-actions.ts` (create), in the style of `tv-broadcast-actions.ts`: `type LibraryProfilesApi = Pick<DesktopApi, "libraryProfiles">` and one function per operation, with the API as first parameter: `listLibraries`, `createLibrary(api, name)`, `renameLibrary(api, libraryId, name)`, `removeLibrary(api, libraryId)`, `restoreLibrary(api, libraryId, name?)`, `switchLibrary(api, libraryId, options?)`, `reopenLibrary`. Each returns the result unchanged. Comment on `switchLibrary` and `reopenLibrary`: the app exits after `ok: true`.
 - Tests: `library-profile-actions.test.ts`: each action passes its arguments and returns the result, failures included.
@@ -401,3 +401,12 @@ No step was added or dropped. These details differ:
 ## Review
 
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
+
+**Packaged Windows check of P2.3, 2026-12-26** (unpacked build of 568f0a6, temp folders, both test variables set to prove that they are ignored).
+
+- Switching there and back restarts in about 2 s with exactly one app running. Folders and albums stay apart.
+- During a metadata scan, the switch is refused without `stopRunningWork` and works with it.
+- Six ratings followed at once by a switch: all five real JPEG files had the rating afterwards. The sixth test image is a PNG named `.jpg`, which ExifTool never writes. No ExifTool process and no temp file stayed behind.
+- After closing the window, no process is left.
+- Not checked: `whisper-cli` during a switch, the installed NSIS app, a pending update, AppImage.
+
