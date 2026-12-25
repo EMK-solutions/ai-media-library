@@ -10,7 +10,7 @@ Rules to follow: [CLAUDE.md](/CLAUDE.md) (file size limits, no `any`, explicit r
 
 All paths below are relative to `apps/desktop-media/` unless they start with `docs/`.
 
-How the code works today:
+How the code worked before this phase:
 
 - `electron/main.ts` sets `userData`, then `runDesktopLaunch` creates the window, registers IPC, shows the window, and only then opens the database.
 - The renderer calls `getSettings` 50 ms after mount and may auto-save from 120 ms after mount. Both can happen before the database is open. An auto-save always sends the whole `AppSettings` object, including `libraryRoots`.
@@ -25,7 +25,7 @@ How the code works today:
 ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron.exe node_modules/vitest/vitest.mjs run electron/startup electron/storage.test.ts
 ```
 
-The output must show no skipped tests.
+The output must show no skipped tests, except the file link test in `atomic-file.test.ts`, which runs on Linux only.
 
 ## Design
 
@@ -95,7 +95,7 @@ export async function keepDamagedFile(filePath: string): Promise<void>;
 
 Creates the parent folder, writes `<filePath>.<pid>.<uuid>.tmp`, flushes it with `sync()`, closes it, and renames it over the target. `EPERM`, `EACCES` and `EBUSY` from the rename are retried after 20, 40, 80 and 160 ms, because virus scanners on Windows hold files briefly. On final failure it deletes the temp file and throws; the old target stays as it was. The third parameter exists for tests.
 
-A link is kept: `realpath` gives its target, and the temp file and the rename happen there. When the file does not exist, the given path is used, so a link whose target is missing is replaced. Any other `realpath` error is thrown.
+A link is kept: when `lstat` finds a symbolic link, `realpath` gives its target, and the temp file and the rename happen there. When the file does not exist, the given path is used, so a link whose target is missing is replaced. Any other `lstat` or `realpath` error is thrown. A normal file does not depend on `realpath`.
 
 ### `electron/library-profiles/library-files.ts`
 
@@ -232,7 +232,7 @@ export function isActiveLibraryRootsProtected(): boolean;
 export function __resetActiveLibraryForTesting(): void;
 ```
 
-- `resolveActiveLibrary` never throws. An unexpected error becomes `failed` with reason `unreadable`. A failure is logged with `console.error`. After a success, later calls return the same object. After a failure, a later call tries again (P3 needs that).
+- `resolveActiveLibrary` never throws. An unexpected error becomes `failed` with reason `unreadable`. A failure is logged with `console.error`. After a success, later calls return the same object. After a failure, a later call tries again. P3 does not use this: "Try again" restarts the app.
 - `getActiveLibrary()` is `null` until resolved. **`null` means the default library everywhere**, which keeps tests and scripts that pass a temp folder working.
 - `getActiveLibraryDataDir(userDataPath)` returns `userDataPath` for `null`, `dataDir` when resolved, and throws the failure message when resolving failed.
 - Resolving fails with reason `damaged` when two listed libraries, removed ones included, use the same folder, or when the active library's folder cannot be used on the running OS:
@@ -260,10 +260,11 @@ export function __resetActiveLibraryForTesting(): void;
 | missing | `[]` | writes it |
 | valid | its roots | replaces it when the roots differ |
 | damaged | `[]`, with a warning | renames it with `keepDamagedFile`, then writes. If the rename fails, the save fails |
+| valid, but read as damaged earlier in this run and not replaced since | its roots | nowhere until the app restarts ("protected"), unless the roots are equal |
 | I/O error after the retries of `FILE_RETRY_DELAYS_MS` | `[]`, with a warning | nowhere until the app restarts ("protected") |
 | version above 1 | `[]`, with a warning | nowhere until the app restarts ("protected") |
 
-A later good read does not lift the protection, because the renderer keeps the folders of its first read and saves them again. The read right before a save follows the same table.
+A later good read does not lift the protection, because the renderer keeps the folders of its first read and saves them again. The read right before a save follows the same table. Once protected, the file is read without retries.
 
 ### Order at startup
 
@@ -429,6 +430,17 @@ Decisions by the lead under the user's auto-approved mode. They enforce the appr
 - Files: `registry.ts` is at its size limit, so split it by concern. No source file over 150 lines.
 - Parallel: no
 
+### [x] P1.fix2 Follow-up to review round 2
+
+1. A damaged `library-settings.json` that reads as valid later in the same run is not overwritten: the save calls `protectActiveLibraryRoots()` instead. The memory of the damaged read is cleared after a successful replace.
+2. The test "saves nothing when a damaged list cannot be kept" rejects only renames to `.damaged-`.
+3. New registry tests: a failed `.damaged-` rename and a failed `.bak` rename (source `primary`) leave the files unchanged; an I/O error while listing library folders stops the update.
+4. `writeFileAtomic` calls `lstat` first and `realpath` only for a symbolic link, so normal saves do not depend on `realpath`.
+5. When the roots are already protected, they are read once without retries.
+
+- Tests: one regression test per behaviour change, failing without it.
+- Parallel: no
+
 ## Risks and edge cases
 
 - **Failed default library.** Today an auto-save while the database is broken still writes the roots. From P1.4 on it does not. This is the only intended behaviour change for existing installs.
@@ -467,3 +479,13 @@ No step was added, dropped or changed in scope. These details differ:
 | 6 | nit | An absolute path from another OS becomes relative | P1.fix |
 | 7 | nit | A symlinked settings file is replaced | P1.fix |
 
+**Round 2** (b1c487e..44bf9b7). No blocking findings. All seven points of round 1 are closed.
+
+| Kind | Finding | Result |
+|---|---|---|
+| plan | "Try again" without a restart could empty folder lists | Master plan P3.3 now says it restarts the app |
+| nit 1 | A damaged folder list repaired while the app runs is overwritten | P1.fix2 |
+| nit 2, 3 | Tests that miss write-order and stop-on-error mistakes | P1.fix2 |
+| nit 4 | `realpath` runs on every save | P1.fix2 |
+| nit 5 | Two spellings of a server folder count as two folders | Left open. Needs custom locations, which are out of scope |
+| nit 6 | An unreadable folder list slows every settings read | P1.fix2 |

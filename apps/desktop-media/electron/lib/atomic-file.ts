@@ -40,7 +40,9 @@ async function writeAndFlush(filePath: string, contents: string): Promise<void> 
 /** The real file behind a link, so that a rename does not replace the link. A missing file is its own target. */
 async function resolveLinkTarget(filePath: string): Promise<string> {
   try {
-    return await fs.realpath(filePath);
+    // Not every drive supports realpath, so only a link depends on it.
+    const stats = await fs.lstat(filePath);
+    return stats.isSymbolicLink() ? await fs.realpath(filePath) : filePath;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return filePath;

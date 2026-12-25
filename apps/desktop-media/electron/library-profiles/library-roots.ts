@@ -5,6 +5,7 @@ import {
   getActiveLibraryOpenState,
   isActiveLibraryRootsProtected,
   protectActiveLibraryRoots,
+  type ActiveLibraryState,
 } from "./active-library";
 import { LIBRARY_SETTINGS_FILE_NAME } from "./library-files";
 import {
@@ -12,6 +13,9 @@ import {
   replaceLibraryRootsFile,
   type LibraryRootsFileRead,
 } from "./library-settings-file";
+
+/** Libraries whose folder list was read as damaged, so the renderer holds an empty list, until a save replaced it. */
+const librariesWithDamagedList = new WeakSet<ActiveLibraryState>();
 
 /** Where a save puts `libraryRoots`. "shared" is `media-settings.json`; "keep" leaves the stored roots alone. */
 export type LibraryRootsTarget =
@@ -44,8 +48,13 @@ export function getLibraryRootsWriteTarget(): LibraryRootsTarget {
 
 /** The read, with a warning for each problem. A file that must not be replaced is protected from now on. */
 async function readRootsAndProtect(filePath: string): Promise<LibraryRootsFileRead> {
-  const read = await readLibraryRootsFile(filePath);
+  // Once protected, the list is not saved in this run, so waiting for a lock to end is not worth it.
+  const read = await readLibraryRootsFile(filePath, isActiveLibraryRootsProtected() ? [] : undefined);
   if (read.status === "damaged") {
+    const active = getActiveLibrary();
+    if (active !== null) {
+      librariesWithDamagedList.add(active);
+    }
     console.warn(`[libraries] The folder list is damaged: ${filePath}. The next save keeps a copy of it.`);
   } else if (read.status === "unreadable" || read.status === "newer-version") {
     if (!isActiveLibraryRootsProtected()) {
@@ -75,7 +84,7 @@ export async function readActiveLibraryRoots(sharedRoots: string[]): Promise<str
   return read.status === "ok" ? read.roots : [];
 }
 
-/** Writes nothing when the roots are equal, or when the stored ones cannot be read. */
+/** Writes nothing when the roots are equal, when the stored ones cannot be read, or when they were repaired meanwhile. */
 export async function writeLibraryRootsFile(filePath: string, roots: string[]): Promise<void> {
   const stored = await readRootsAndProtect(filePath);
   if (stored.status === "unreadable" || stored.status === "newer-version") {
@@ -85,7 +94,19 @@ export async function writeLibraryRootsFile(filePath: string, roots: string[]): 
     stored.status === "ok" &&
     stored.roots.length === roots.length &&
     stored.roots.every((root, index) => root === roots[index]);
-  if (!isEqual) {
-    await replaceLibraryRootsFile(filePath, roots, stored.status === "damaged");
+  if (isEqual) {
+    return;
+  }
+  const active = getActiveLibrary();
+  if (stored.status === "ok" && active !== null && librariesWithDamagedList.has(active)) {
+    console.warn(
+      `[libraries] The damaged folder list was repaired: ${filePath}. Changes to it are not saved until the app restarts.`,
+    );
+    protectActiveLibraryRoots();
+    return;
+  }
+  await replaceLibraryRootsFile(filePath, roots, stored.status === "damaged");
+  if (active !== null) {
+    librariesWithDamagedList.delete(active);
   }
 }

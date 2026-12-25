@@ -208,13 +208,56 @@ describe("settings with a second library", () => {
       expect(readSharedFile().sidebarCollapsed).toBe(true);
     });
 
+    it("does not overwrite a damaged list that was repaired in the meantime", async () => {
+      activateLibrary("second", "open");
+      const repaired = fs.readFileSync(ownFile);
+      fs.writeFileSync(ownFile, "{ damaged");
+      const rendererSettings = await readSettings(userDataPath);
+      fs.writeFileSync(ownFile, repaired);
+
+      await writeSettings(userDataPath, { ...rendererSettings, sidebarCollapsed: true });
+      await writeSettings(userDataPath, { ...rendererSettings, sidebarCollapsed: true });
+
+      expect(rendererSettings.libraryRoots).toEqual([]);
+      expect(fs.readFileSync(ownFile).equals(repaired)).toBe(true);
+      expect(readSharedFile().sidebarCollapsed).toBe(true);
+    });
+
+    it("saves normally again after a damaged list was replaced", async () => {
+      activateLibrary("second", "open");
+      fs.writeFileSync(ownFile, "{ damaged");
+      await readSettings(userDataPath);
+
+      await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_A }));
+      await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
+
+      expect((await readSettings(userDataPath)).libraryRoots).toEqual(ROOTS_B);
+    });
+
+    it("does not retry a read once the list is protected", async () => {
+      activateLibrary("second", "open");
+      failReads(ownFile, 100);
+      const countReads = (): number =>
+        vi.mocked(fsPromises.readFile).mock.calls.filter(([file]) => file === ownFile).length;
+
+      await readSettings(userDataPath);
+      expect(countReads()).toBe(5);
+      await readSettings(userDataPath);
+      expect(countReads()).toBe(6);
+    });
+
     it("saves nothing when a damaged list cannot be kept", async () => {
       activateLibrary("second", "open");
       fs.writeFileSync(ownFile, "{ damaged");
       const sharedBefore = fs.readFileSync(settingsPath);
-      vi.spyOn(fsPromises, "rename").mockRejectedValue(
-        Object.assign(new Error("ENOSPC"), { code: "ENOSPC" }),
-      );
+      const rename = fsPromises.rename;
+      // Other renames work, so the save would replace the file if it ignored the failure.
+      vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
+        if (String(to).includes(".damaged-")) {
+          throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
+        }
+        await rename(from, to);
+      });
 
       const save = writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
 

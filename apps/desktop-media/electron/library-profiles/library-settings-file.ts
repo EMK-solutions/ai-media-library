@@ -12,7 +12,7 @@ export type LibraryRootsFileRead =
   | { status: "unreadable"; detail: string };
 
 /** `null` for a missing file. Any other error may be a short lock, so the read is tried again. */
-async function readTextWithRetry(filePath: string): Promise<string | null> {
+async function readTextWithRetry(filePath: string, retryDelaysMs: readonly number[]): Promise<string | null> {
   for (let attempt = 0; ; attempt += 1) {
     try {
       return await fs.readFile(filePath, "utf-8");
@@ -20,7 +20,7 @@ async function readTextWithRetry(filePath: string): Promise<string | null> {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         return null;
       }
-      const delayMs = FILE_RETRY_DELAYS_MS[attempt];
+      const delayMs = retryDelaysMs[attempt];
       if (delayMs === undefined) {
         throw error;
       }
@@ -48,9 +48,12 @@ function parseLibraryRoots(text: string): LibraryRootsFileRead {
 }
 
 /** Never throws. */
-export async function readLibraryRootsFile(filePath: string): Promise<LibraryRootsFileRead> {
+export async function readLibraryRootsFile(
+  filePath: string,
+  retryDelaysMs: readonly number[] = FILE_RETRY_DELAYS_MS,
+): Promise<LibraryRootsFileRead> {
   try {
-    const text = await readTextWithRetry(filePath);
+    const text = await readTextWithRetry(filePath, retryDelaysMs);
     return text === null ? { status: "missing" } : parseLibraryRoots(text);
   } catch (error) {
     return { status: "unreadable", detail: error instanceof Error ? error.message : String(error) };

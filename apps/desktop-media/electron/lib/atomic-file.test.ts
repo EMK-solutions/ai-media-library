@@ -1,3 +1,4 @@
+import type { Stats } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -21,13 +22,18 @@ function errorWithCode(code: string): NodeJS.ErrnoException {
   return Object.assign(new Error(code), { code });
 }
 
+/** Creating a file link needs extra rights on Windows, so tests pretend that every file is one. */
+function simulateLinks(): void {
+  vi.spyOn(fs, "lstat").mockResolvedValue({ isSymbolicLink: () => true } as Stats);
+}
+
 describe("writeFileAtomic", () => {
-  // Creating a file link needs extra rights on Windows, so the link is simulated here.
   it("writes to the target of a link and next to it", async () => {
     const linkTarget = path.join(tempDir, "real", "data.json");
     await fs.mkdir(path.dirname(linkTarget));
     await fs.writeFile(linkTarget, "old");
     await fs.writeFile(target, "link");
+    simulateLinks();
     vi.spyOn(fs, "realpath").mockResolvedValue(linkTarget);
     const rename = vi.fn<typeof fs.rename>(fs.rename);
     await writeFileAtomic(target, "new", rename);
@@ -38,10 +44,19 @@ describe("writeFileAtomic", () => {
 
   it("writes nothing when the link target cannot be determined", async () => {
     await fs.writeFile(target, "old");
+    simulateLinks();
     vi.spyOn(fs, "realpath").mockRejectedValue(errorWithCode("EACCES"));
     await expect(writeFileAtomic(target, "new")).rejects.toMatchObject({ code: "EACCES" });
     expect(await fs.readFile(target, "utf-8")).toBe("old");
     expect(await fs.readdir(tempDir)).toEqual(["data.json"]);
+  });
+
+  it("does not need realpath for a normal file", async () => {
+    await fs.writeFile(target, "old");
+    const realpath = vi.spyOn(fs, "realpath").mockRejectedValue(errorWithCode("EACCES"));
+    await writeFileAtomic(target, "new");
+    expect(realpath).not.toHaveBeenCalled();
+    expect(await fs.readFile(target, "utf-8")).toBe("new");
   });
 
   it.runIf(process.platform === "linux")("keeps a real link and replaces a broken one", async () => {

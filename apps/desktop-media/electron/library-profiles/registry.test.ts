@@ -64,6 +64,14 @@ function damagedCopies(): string[] {
   return fs.readdirSync(userDataPath).filter((name) => name.includes(".damaged-"));
 }
 
+/** Renames to a path that starts like this fail. All others work. */
+function failRenamesTo(pathStart: string): void {
+  vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
+    if (String(to).startsWith(pathStart)) throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
+    fs.renameSync(from, to);
+  });
+}
+
 describe("readLibraryRegistry", () => {
   it("is missing without any file", () => {
     expect(readLibraryRegistry(userDataPath)).toEqual({ status: "missing" });
@@ -180,15 +188,40 @@ describe("updateLibraryRegistry", () => {
 
   it("saves the list when only its first backup fails", async () => {
 
-    const saved = await updateLibraryRegistry(userDataPath, (registry) => {
-      vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
-        if (to === backupPath) throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
-        fs.renameSync(from, to);
-      });
-      return addLibrary(registry, "new");
-    });
+    failRenamesTo(backupPath);
+    const saved = await updateLibraryRegistry(userDataPath, (registry) => addLibrary(registry, "new"));
     expect(readLibraryRegistry(userDataPath)).toMatchObject({ registry: saved, source: "primary" });
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(backupPath), expect.anything());
+  });
+
+  it("changes nothing when a damaged list cannot be kept", async () => {
+    writeFiles(DAMAGED, VALID_BACKUP);
+    failRenamesTo(`${primaryPath}.damaged-`);
+    const update = updateLibraryRegistry(userDataPath, (registry) => addLibrary(registry, "new"));
+    await expect(update).rejects.toMatchObject({ code: "ENOSPC" });
+    expect(read(primaryPath)).toBe(DAMAGED);
+    expect(read(backupPath)).toBe(VALID_BACKUP);
+    expect(fs.readdirSync(userDataPath).sort()).toEqual(["libraries.json", "libraries.json.bak"]);
+  });
+
+  it("changes nothing when the previous list cannot be backed up", async () => {
+    writeFiles(VALID_PRIMARY, VALID_BACKUP);
+    failRenamesTo(backupPath);
+    const update = updateLibraryRegistry(userDataPath, (registry) => addLibrary(registry, "new"));
+    await expect(update).rejects.toMatchObject({ code: "ENOSPC" });
+    expect(read(primaryPath)).toBe(VALID_PRIMARY);
+    expect(read(backupPath)).toBe(VALID_BACKUP);
+    expect(fs.readdirSync(userDataPath).sort()).toEqual(["libraries.json", "libraries.json.bak"]);
+  });
+
+  it("creates no list when the library folders cannot be listed", async () => {
+    const readdir = vi.spyOn(fs, "readdirSync").mockImplementation(() => {
+      throw Object.assign(new Error("EACCES"), { code: "EACCES" });
+    });
+    const update = updateLibraryRegistry(userDataPath, (registry) => addLibrary(registry, "new"));
+    await expect(update).rejects.toMatchObject({ code: "EACCES" });
+    readdir.mockRestore();
+    expect(fs.readdirSync(userDataPath)).toEqual([]);
   });
 
   it("adds back library folders when both list files are gone", async () => {
