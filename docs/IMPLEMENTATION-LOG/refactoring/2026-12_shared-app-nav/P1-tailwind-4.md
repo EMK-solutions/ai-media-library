@@ -262,7 +262,7 @@ Leave `mt-1` on the label in `semantic-search-person-groups-bar.tsx`: the margin
 - Acceptance: the check command passes. A search of the two source folders finds no `outline-none`, no `backdrop-blur-sm`, and exactly one `shadow-sm`. The number of `rounded` classes is unchanged.
 - Parallel: no
 
-### [ ] P1.5 Find and fix breakage, update the docs
+### [x] P1.5 Find and fix breakage, update the docs
 
 The comparison finds candidates. It does not have to reach zero differences.
 

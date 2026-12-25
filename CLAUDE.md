@@ -13,7 +13,7 @@ Keep both in sync; this file is the canonical reference.
 
 | App / Package                  | Stack                                               | Purpose                                                  |
 | ------------------------------ | --------------------------------------------------- | -------------------------------------------------------- |
-| `apps/desktop-media`           | Electron, Vite, React 19, Tailwind, SQLite, Zustand | Desktop media library with local AI                      |
+| `apps/desktop-media`           | Electron, Vite, React 19, Tailwind CSS 4, SQLite, Zustand | Desktop media library with local AI                      |
 | `packages/media-metadata-core` | TypeScript only                                     | Metadata types, EXIF/XMP helpers, thumbnail filter logic |
 | `packages/media-store`         | Zustand 5, Immer                                    | Shared state slices for media apps                       |
 | `packages/media-viewer`        | React (no Next.js deps)                             | Shared UI components for media apps                      |
@@ -147,12 +147,13 @@ When adding a new provider, implement the shared interface and register it in th
 
 ## Styling
 
-- **Tailwind CSS** is the primary styling method for the desktop renderer.
+- **Tailwind CSS 4** is the primary styling method for the desktop renderer.
 - Use standard theme colors: `primary`, `secondary`, `background`, `foreground`, `muted`, `accent`, `destructive`.
-- Dark mode via `darkMode: ["class"]` with `class="dark"` on `<html>`.
+- Theme values are in `:root` of `src/renderer/styles.css`, and the `@theme inline` blocks there map them to classes.
+- Dark mode via `@custom-variant dark` with `class="dark"` on `<html>`.
 - `@emk/media-viewer` must NOT use `lucide-react`, `next/image`, or shadcn. Use inline SVGs.
 - Desktop renderer uses `src/renderer/lib/cn.ts` (`clsx` + `tailwind-merge`) for conditional classes.
-- Do not add new BEM-style class blocks to `styles.css`; keep it for `@tailwind` layers, tokens, and unavoidable resets.
+- Do not add new BEM-style class blocks to `styles.css`; keep it for `@import`, `@source`, `@theme`, theme values, and unavoidable resets.
 
 ---
 
