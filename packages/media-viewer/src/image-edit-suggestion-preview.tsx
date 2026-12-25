@@ -12,6 +12,14 @@ import type {
   PreviewTransform,
   RotationReviewSaveSelection,
 } from "./image-edit-suggestions-types";
+import {
+  primaryButtonClass,
+  quietToggleClass,
+  secondaryButtonClass,
+  selectedToggleClass,
+  smallIconToggleClass,
+  smallToggleClass,
+} from "./ui-classes";
 
 interface PreviewState {
   status: "idle" | "loading" | "ready" | "failed";
@@ -38,7 +46,7 @@ const UI_TEXT = {
 
 function RotateCwIcon(): ReactElement {
   return (
-    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg className="size-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M21 12a9 9 0 1 1-2.64-6.36L21 8.25M21 3v5.25h-5.25"
         stroke="currentColor"
@@ -52,7 +60,7 @@ function RotateCwIcon(): ReactElement {
 
 function FlipVerticalIcon(): ReactElement {
   return (
-    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg className="size-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M12 3v18M4 8l8-5 8 5M4 16l8 5 8-5"
         stroke="currentColor"
@@ -66,7 +74,7 @@ function FlipVerticalIcon(): ReactElement {
 
 function CheckStatusIcon(): ReactElement {
   return (
-    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <svg className="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
       <path
         d="M16.25 5.75 8.5 13.5 4.75 9.75"
         stroke="currentColor"
@@ -232,18 +240,14 @@ export function SuggestionPreview({
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border bg-card p-2.5">
+    <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <h4 className="m-0 text-sm font-semibold text-foreground">{UI_TEXT.suggestedLabel}</h4>
+        <h4 className="m-0 text-sm font-semibold leading-6">{UI_TEXT.suggestedLabel}</h4>
         {hasRotateSuggestion ? (
           <>
             <button
               type="button"
-              className={
-                rotateEnabled
-                  ? "rounded-full border border-success bg-success/20 px-2 py-0.5 text-[11px] text-success-foreground"
-                  : "rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-muted-foreground"
-              }
+              className={`${smallToggleClass} ${rotateEnabled ? selectedToggleClass : quietToggleClass}`}
               onClick={() => setRotateEnabled((current) => !current)}
               title={rotateEnabled ? "Disable rotate" : "Enable rotate"}
             >
@@ -251,7 +255,7 @@ export function SuggestionPreview({
             </button>
             <button
               type="button"
-              className="inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-border bg-muted p-0 text-muted-foreground"
+              className={`${smallIconToggleClass} ${quietToggleClass}`}
               onClick={handleRotateClockwise}
               title={UI_TEXT.rotateClockwise}
               aria-label={UI_TEXT.rotateClockwise}
@@ -260,11 +264,7 @@ export function SuggestionPreview({
             </button>
             <button
               type="button"
-              className={
-                flipVerticalEnabled
-                  ? "inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-success bg-success/20 p-0 text-success-foreground"
-                  : "inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-border bg-muted p-0 text-muted-foreground"
-              }
+              className={`${smallIconToggleClass} ${flipVerticalEnabled ? selectedToggleClass : quietToggleClass}`}
               onClick={() => setFlipVerticalEnabled((current) => !current)}
               title={UI_TEXT.flipVertical}
               aria-label={UI_TEXT.flipVertical}
@@ -276,11 +276,7 @@ export function SuggestionPreview({
         {hasCropSuggestion ? (
           <button
             type="button"
-            className={
-              cropEnabled
-                ? "rounded-full border border-success bg-success/20 px-2 py-0.5 text-[11px] text-success-foreground"
-                : "rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-muted-foreground"
-            }
+            className={`${smallToggleClass} ${cropEnabled ? selectedToggleClass : quietToggleClass}`}
             onClick={() => setCropEnabled((current) => !current)}
             title={cropEnabled ? "Disable crop" : "Enable crop"}
           >
@@ -300,12 +296,12 @@ export function SuggestionPreview({
         </div>
       ) : previewState.status === "loading" ? (
         <div
-          className="flex min-h-56 flex-col items-center justify-center gap-3.5 rounded-md border border-dashed border-border bg-background p-6 text-base font-semibold text-foreground"
+          className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border p-6 text-sm text-muted-foreground"
           role="status"
           aria-live="polite"
         >
           <div
-            className="h-14 w-14 animate-spin rounded-full border-4 border-border border-t-success"
+            className="size-6 animate-spin rounded-full border-2 border-border border-t-primary"
             aria-hidden="true"
           />
           <span>Generating preview...</span>
@@ -325,7 +321,7 @@ export function SuggestionPreview({
               </div>
             ) : confirmedStatus === "discarded" ? (
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" disabled>
+                <button type="button" className={secondaryButtonClass} disabled>
                   {UI_TEXT.discard}
                 </button>
                 <span className="text-sm text-success">
@@ -336,7 +332,7 @@ export function SuggestionPreview({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="whitespace-nowrap"
+                  className={primaryButtonClass}
                   disabled={
                     previewState.status !== "ready" ||
                     effectiveRotation === null ||
@@ -347,7 +343,12 @@ export function SuggestionPreview({
                 >
                   {saving ? UI_TEXT.saving : UI_TEXT.save}
                 </button>
-                <button type="button" disabled={saving || discarding} onClick={onRotationDiscard}>
+                <button
+                  type="button"
+                  className={secondaryButtonClass}
+                  disabled={saving || discarding}
+                  onClick={onRotationDiscard}
+                >
                   {discarding ? UI_TEXT.discarding : UI_TEXT.discard}
                 </button>
               </div>

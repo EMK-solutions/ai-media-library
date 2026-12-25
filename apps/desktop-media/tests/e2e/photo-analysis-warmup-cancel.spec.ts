@@ -27,12 +27,9 @@ test("cancel during warmup resets running menu state", async ({ electronApp, mai
   await aiRow.locator('button.face-detect-play-btn[title="Start Analysis and data extraction"]').click();
 
   // Warmup should be visible in background operations (model name is included in copy).
-  await expect(mainWindow.getByText(/Loading AI model .+ - it may take 1-2min/)).toBeVisible({
-    timeout: 10_000,
-  });
-
   const pipelineQueue = mainWindow.getByLabel("Pipeline queue");
-  await expect(pipelineQueue).toBeVisible({ timeout: 10_000 });
+  await expect(pipelineQueue.getByText(/^Loading AI model \S+/)).toBeVisible({ timeout: 10_000 });
+  await expect(pipelineQueue.getByText("It may take about a minute", { exact: true })).toBeVisible();
   await pipelineQueue.getByRole("button", { name: /Cancel Analysis and data extraction/ }).click();
 
   // Reopen menu and ensure action is no longer stuck in running mode.

@@ -3,29 +3,17 @@ import { formatCoveragePercent, formatGroupedInt } from "../../lib/folder-ai-sum
 import { selectSpeechTopLanguages, speechLanguageLabel } from "../../lib/speech-language-label";
 import { UI_TEXT } from "../../lib/ui-text";
 import type { SummaryMetricGridItem } from "./SummaryMetricGrid";
-import { toneText } from "./summary-card-formatters";
-import type { SummaryStatusTone } from "./summary-card-types";
 
 /** Languages listed in the speech card's details column, after the noise cut. */
 export const SPEECH_TOP_LANGUAGE_LIMIT = 5;
 
-/**
- * Same rule as pipeline cards: red when none of the work is done, amber when some remains.
- * Here the work is transcribed videos that have voice. Red means every one of them is missing
- * from search. Any video already in search turns the line amber.
- */
-export function missingSearchLineTone(missing: number, voiced: number): Extract<SummaryStatusTone, "amber" | "red"> {
-  if (voiced <= 0 || missing >= voiced) return "red";
-  return "amber";
-}
-
 /** Placed above Failed. Hidden when every spoken video is already in search. */
-export function speechMissingSearchItem(pipeline: FolderAiPipelineCounts): SummaryMetricGridItem | null {
+export function speechMissingSearchItem(
+  pipeline: FolderAiPipelineCounts,
+  toneClass = "text-warning",
+): SummaryMetricGridItem | null {
   const missingSearch = pipeline.speechMissingSearchCount ?? 0;
   if (missingSearch <= 0) return null;
-  const withoutVoice = pipeline.videosWithoutVoiceCount ?? 0;
-  const withVoice = Math.max(0, pipeline.doneCount - withoutVoice);
-  const toneClass = toneText(missingSearchLineTone(missingSearch, withVoice));
   return {
     label: UI_TEXT.folderAiSummarySpeechMissingSearch,
     value: formatGroupedInt(missingSearch),

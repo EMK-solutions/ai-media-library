@@ -2,8 +2,9 @@ import type { AiAnalysisSlice } from "@emk/media-store";
 import type { ReactElement } from "react";
 import type { AnalysisEtaState } from "../../../hooks/use-eta-tracking";
 import { UI_TEXT } from "../../../lib/ui-text";
-import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
+import { failedClause, formatCount, formatCountRatio, joinProgressClauses } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { ProgressCardBody } from "./ProgressCardBody";
 
@@ -43,11 +44,13 @@ export function AnalysisCard({
         : "";
   const shouldShowProgress = isAnalyzing || analysisEta.analysisItems.length > 0;
   const progressPercent = analysisEta.analysisProgressPercent;
-  const statsText = `Processed: ${formatCountRatio(analysisEta.analysisProcessed, analysisEta.analysisTotal)}${progressClauseSeparator}Analyzed: ${formatCount(foundCount)}${
-    analysisEta.analysisCounts.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(analysisEta.analysisCounts.failed)}` : ""
-  }${
-    analysisEta.analysisCounts.cancelled > 0 ? `${progressClauseSeparator}Cancelled: ${formatCount(analysisEta.analysisCounts.cancelled)}` : ""
-  }`;
+  const { failed, cancelled } = analysisEta.analysisCounts;
+  const statsText = joinProgressClauses([
+    `Processed: ${formatCountRatio(analysisEta.analysisProcessed, analysisEta.analysisTotal)}`,
+    `Analyzed: ${formatCount(foundCount)}`,
+    failedClause(failed),
+    cancelled > 0 ? `Cancelled: ${formatCount(cancelled)}` : "",
+  ]);
   const rightText = analysisEta.analysisTimeLeftText
     ? `${UI_TEXT.analysisTimeLeftLabel}: ${analysisEta.analysisTimeLeftText}`
     : null;
@@ -72,6 +75,12 @@ export function AnalysisCard({
       }
       progressPercent={progressPercent}
       ariaLabel="Local AI analysis progress"
+      status={dockCardStatus({
+        running: isAnalyzing,
+        jobError: aiError,
+        files: { failed, total: analysisEta.analysisTotal },
+        stoppedEarly: cancelled > 0 || analysisEta.analysisProcessed < analysisEta.analysisTotal,
+      })}
       statsText={statsText}
       rightText={rightText}
       error={aiError}

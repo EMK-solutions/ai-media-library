@@ -1,13 +1,24 @@
 import type { ReactElement } from "react";
 import { Eye } from "lucide-react";
 import type { FolderAiCoverageReport, FolderAiPipelineKind } from "../../shared/ipc";
-import { cn } from "../lib/cn";
 import { folderDisplayNameFromPath, formatGroupedInt } from "../lib/folder-ai-summary-formatters";
 import { UI_TEXT } from "../lib/ui-text";
 import type { SummaryPipelineKind } from "../types/folder-ai-summary-types";
 import { CellSpinner } from "./desktop-folder-face-summary-table-cells";
 import { PipelineStatusCell } from "./DesktopFolderAiPipelineStatusCell";
-import { PendingSpinner } from "./folder-ai-summary/SummaryStatusPrimitives";
+import {
+  SummaryFolderName,
+  SummarySubfoldersBand,
+  SummaryTableMessages,
+  summaryTableCellClass,
+  summaryTableHeadClass,
+  summaryTableNumberHeadClass,
+} from "./folder-ai-summary/SummaryTableParts";
+import { buttonClass } from "./ui/button-class";
+import { dataTableClass, dataTableFrameClass, dataTableRowClass } from "./ui/data-table";
+
+/** Columns after the folder name. */
+const PENDING_COLUMNS = ["images", "semantic", "face", "photo", "rotation"] as const;
 
 interface SummaryRowProps {
   label: string;
@@ -41,48 +52,22 @@ function SummaryRow({
   onOpenFailedList,
   onOpenWronglyRotatedImages,
 }: SummaryRowProps): ReactElement {
-  const folderCell =
-    subfolderPath && onSubfolderClick ? (
-      <button
-        type="button"
-        className="m-0 cursor-pointer border-0 bg-transparent p-0 text-left font-inherit font-medium text-primary underline decoration-primary/45 underline-offset-2 shadow-none hover:decoration-primary focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--ring))]"
-        onClick={() => onSubfolderClick(subfolderPath)}
-        title={UI_TEXT.folderAiAnalysisSummary}
-        aria-label={`${UI_TEXT.folderAiAnalysisSummary}: ${label}`}
-      >
-        {label}
-      </button>
-    ) : (
-      label
-    );
+  const folderCell = (
+    <td className={summaryTableCellClass({ last: noBottomBorder, folder: true })}>
+      <SummaryFolderName label={label} folderPath={subfolderPath} onOpen={onSubfolderClick} />
+    </td>
+  );
+  const cellClass = summaryTableCellClass({ last: noBottomBorder });
 
   if (!coverage) {
     return (
-      <tr className={highlighted ? "bg-primary/12" : undefined}>
-        <td
-          className={cn(
-            "border-b border-border px-3 py-2.5 text-left align-top font-medium",
-            noBottomBorder && "border-b-0",
-            highlighted && "text-sm font-semibold",
-          )}
-        >
-          {folderCell}
-        </td>
-        <td className={cn("border-b border-border px-3 py-2.5 align-top", noBottomBorder && "border-b-0")}>
-          <CellSpinner />
-        </td>
-        <td className={cn("border-b border-border px-3 py-2.5 align-top", noBottomBorder && "border-b-0")}>
-          <CellSpinner />
-        </td>
-        <td className={cn("border-b border-border px-3 py-2.5 align-top", noBottomBorder && "border-b-0")}>
-          <CellSpinner />
-        </td>
-        <td className={cn("border-b border-border px-3 py-2.5 align-top", noBottomBorder && "border-b-0")}>
-          <CellSpinner />
-        </td>
-        <td className={cn("border-b border-border px-3 py-2.5 align-top", noBottomBorder && "border-b-0")}>
-          <CellSpinner />
-        </td>
+      <tr className={dataTableRowClass({ selected: highlighted })}>
+        {folderCell}
+        {PENDING_COLUMNS.map((column) => (
+          <td key={column} className={cellClass}>
+            <CellSpinner />
+          </td>
+        ))}
       </tr>
     );
   }
@@ -95,14 +80,12 @@ function SummaryRow({
   const wronglyRotatedCount = coverage.rotation.issueCount ?? 0;
 
   return (
-    <tr className={highlighted ? "bg-primary/12" : undefined}>
-      <td className={cn("border-b border-border px-3 py-2.5 text-left align-top font-medium", noBottomBorder && "border-b-0", highlighted && "text-sm font-semibold")}>
-        {folderCell}
+    <tr className={dataTableRowClass({ selected: highlighted })}>
+      {folderCell}
+      <td className={summaryTableCellClass({ last: noBottomBorder, number: true })}>
+        {formatGroupedInt(coverage.totalImages)}
       </td>
-      <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
-        <span className="font-semibold text-foreground">{formatGroupedInt(coverage.totalImages)}</span>
-      </td>
-      <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
+      <td className={cellClass}>
         <PipelineStatusCell
           pipeline={coverage.semantic}
           actionPipeline={showPipelineActions ? "semantic" : undefined}
@@ -111,7 +94,7 @@ function SummaryRow({
           onOpenFailedList={coverage.semantic.failedCount > 0 ? failedHandler("semantic") : undefined}
         />
       </td>
-      <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
+      <td className={cellClass}>
         <PipelineStatusCell
           pipeline={coverage.face}
           actionPipeline={showPipelineActions ? "face" : undefined}
@@ -120,7 +103,7 @@ function SummaryRow({
           onOpenFailedList={coverage.face.failedCount > 0 ? failedHandler("face") : undefined}
         />
       </td>
-      <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
+      <td className={cellClass}>
         <PipelineStatusCell
           pipeline={coverage.photo}
           actionPipeline={showPipelineActions ? "photo" : undefined}
@@ -129,27 +112,27 @@ function SummaryRow({
           onOpenFailedList={coverage.photo.failedCount > 0 ? failedHandler("photo") : undefined}
         />
       </td>
-      <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
+      <td className={cellClass}>
         <PipelineStatusCell
           pipeline={coverage.rotation}
           actionPipeline={showPipelineActions ? "rotation" : undefined}
           onRunPipeline={onRunPipeline}
           actionPending={actionPendingPipeline === "rotation"}
-          betweenStatusAndFailed={
+          belowStatus={
             wronglyRotatedCount > 0 ? (
-              <span className="inline-flex items-center gap-1.5 text-[11px] leading-snug text-foreground">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-foreground">
                 <span>
                   {UI_TEXT.folderAiSummaryWronglyRotatedCountPrefix}: {formatGroupedInt(wronglyRotatedCount)}
                 </span>
                 {onOpenWronglyRotatedImages ? (
                   <button
                     type="button"
-                    className="m-0 inline-flex h-5 w-5 items-center justify-center rounded border border-border bg-transparent p-0 text-muted-foreground shadow-none hover:text-foreground"
+                    className={buttonClass({ variant: "ghost", size: "iconSm" })}
                     title={UI_TEXT.folderAiSummaryRotationReviewOpen}
                     aria-label={`${UI_TEXT.folderAiSummaryRotationReviewOpen}: ${label}`}
                     onClick={() => onOpenWronglyRotatedImages(coverage.folderPath)}
                   >
-                    <Eye size={12} aria-hidden="true" />
+                    <Eye size={14} aria-hidden="true" />
                   </button>
                 ) : null}
               </span>
@@ -181,9 +164,6 @@ interface DesktopFolderAiSummaryTableProps {
   onOpenWronglyRotatedImages?: (folderPath: string) => void;
 }
 
-const headerClass =
-  "sticky z-[2] border-b border-border bg-[#151d2e] px-3 py-2.5 text-left text-sm font-semibold tracking-wide text-foreground shadow-[0_1px_0_#2a3040] [top:calc(var(--folder-ai-sticky-stack-offset,88px)_-_1px)]";
-
 export function DesktopFolderAiSummaryTable({
   folderPath,
   selectedWithSubfolders,
@@ -199,27 +179,21 @@ export function DesktopFolderAiSummaryTable({
 }: DesktopFolderAiSummaryTableProps): ReactElement {
   return (
     <div className="flex flex-col gap-3 pb-10">
-      {streamError ? <p className="m-0 text-sm text-red-400">{streamError}</p> : null}
-      {streamRowsIncomplete ? (
-        <div
-          className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm text-muted-foreground"
-          aria-live="polite"
-        >
-          <PendingSpinner className="h-4 w-4 shrink-0" />
-          <span>{UI_TEXT.folderAiPipelineTableComputing}</span>
-        </div>
-      ) : null}
+      <SummaryTableMessages
+        error={streamError}
+        computingText={streamRowsIncomplete ? UI_TEXT.folderAiPipelineTableComputing : null}
+      />
 
-      <div className="min-w-fit overflow-clip rounded-[10px] border border-border bg-card">
-      <table className="w-full border-collapse text-[15px]">
+      <div className={dataTableFrameClass}>
+      <table className={dataTableClass}>
         <thead>
           <tr>
-            <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnFolder}</th>
-            <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnImages}</th>
-            <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnSemantic}</th>
-            <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnFace}</th>
-            <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnPhoto}</th>
-            <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnRotationAnalysis}</th>
+            <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnFolder}</th>
+            <th className={summaryTableNumberHeadClass}>{UI_TEXT.folderAiSummaryColumnImages}</th>
+            <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnSemantic}</th>
+            <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnFace}</th>
+            <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnPhoto}</th>
+            <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnRotationAnalysis}</th>
           </tr>
         </thead>
         <tbody>
@@ -243,14 +217,7 @@ export function DesktopFolderAiSummaryTable({
                 onOpenFailedList={onOpenFailedList}
                 onOpenWronglyRotatedImages={onOpenWronglyRotatedImages}
               />
-              <tr>
-                <td className="h-6 border-0 border-x-0 border-y-0 bg-transparent p-0" colSpan={6} aria-hidden="true" />
-              </tr>
-              <tr>
-                <td className="border-b border-border bg-[#151d2e] px-3 py-2.5 text-left text-sm font-semibold uppercase tracking-wide text-foreground" colSpan={6}>
-                  {UI_TEXT.folderAiSummarySubfolders}
-                </td>
-              </tr>
+              <SummarySubfoldersBand colSpan={6} />
               {subfolders.map((row) => (
                 <SummaryRow
                   key={row.folderPath}

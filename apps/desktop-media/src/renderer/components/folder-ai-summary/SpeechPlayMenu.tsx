@@ -1,19 +1,15 @@
-import { Hourglass, Loader2, Play } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
-import { cn } from "../../lib/cn";
 import { UI_TEXT } from "../../lib/ui-text";
 import { PopoverMenu, PopoverMenuItem } from "../popover-menu";
-import type { SummaryStatusTone } from "./summary-card-types";
+import { JobActionButton, jobActionState } from "./JobActionButton";
 
 export function SpeechPlayMenu({
-  tone,
   disabled,
   pending,
   queued,
   onSpeechToText,
   onAddToSearch,
 }: {
-  tone: SummaryStatusTone;
   disabled: boolean;
   pending: boolean;
   queued: boolean;
@@ -22,14 +18,6 @@ export function SpeechPlayMenu({
 }): ReactElement {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const color =
-    tone === "amber"
-      ? "text-warning"
-      : tone === "red"
-        ? "text-destructive"
-        : tone === "green"
-          ? "text-muted-foreground hover:text-success"
-          : "text-muted-foreground hover:text-foreground";
 
   useEffect(() => {
     if (!open) return;
@@ -49,33 +37,17 @@ export function SpeechPlayMenu({
   }, [open]);
 
   return (
-    <div className="relative flex shrink-0" ref={wrapRef}>
-      <button
-        type="button"
-        className={cn(
-          "inline-flex h-10 w-10 shrink-0 appearance-none items-center justify-center border-0 bg-transparent p-0 shadow-none outline-hidden ring-0 transition-transform duration-150 ease-out hover:scale-125 disabled:cursor-not-allowed disabled:opacity-50",
-          color,
-        )}
+    <div className="flex shrink-0" ref={wrapRef}>
+      <JobActionButton
+        ariaLabel={UI_TEXT.folderAiSummarySpeechPlayMenu}
         title={UI_TEXT.folderAiSummarySpeechPlayMenu}
-        aria-label={UI_TEXT.folderAiSummarySpeechPlayMenu}
-        aria-haspopup="menu"
-        aria-expanded={open}
+        state={jobActionState({ pending, queued })}
         disabled={disabled}
-        onClick={() => {
-          if (disabled) return;
-          setOpen((value) => !value);
-        }}
-      >
-        {pending ? (
-          <Loader2 size={25} className="animate-spin" aria-hidden="true" />
-        ) : queued ? (
-          <Hourglass size={25} aria-hidden="true" />
-        ) : (
-          <Play size={25} aria-hidden="true" />
-        )}
-      </button>
+        menuOpen={open}
+        onClick={() => setOpen((value) => !value)}
+      />
       {open ? (
-        <PopoverMenu anchored label={UI_TEXT.folderAiSummarySpeechPlayMenu} className="min-w-[240px]">
+        <PopoverMenu anchored="start" label={UI_TEXT.folderAiSummarySpeechPlayMenu} className="min-w-[240px]">
           <PopoverMenuItem label={UI_TEXT.folderAiSummarySpeechPlaySpeech} onClick={chooseSpeech} />
           <PopoverMenuItem label={UI_TEXT.folderAiSummarySpeechPlayAddSearch} onClick={chooseSearch} />
         </PopoverMenu>

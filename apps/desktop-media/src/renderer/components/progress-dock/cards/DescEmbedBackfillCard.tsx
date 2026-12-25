@@ -1,7 +1,8 @@
 import type { ReactElement } from "react";
 import { UI_TEXT } from "../../../lib/ui-text";
-import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
+import { failedClause, formatCount, formatCountRatio, joinProgressClauses } from "../../../lib/progress-stats-format";
 import type { DescEmbedBackfillState } from "../types";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { useProgressEta } from "./use-progress-eta";
 import { ProgressCardBody } from "./ProgressCardBody";
@@ -28,14 +29,14 @@ export function DescEmbedBackfillCard({
     total: descEmbedBackfill.total,
   });
   const progressPercent = descEmbedProgressPercent;
-  const statsText = `Processed: ${formatCountRatio(
-    descEmbedBackfill.processed,
-    descEmbedBackfill.total,
-  )}${progressClauseSeparator}Embedded: ${formatCount(descEmbedBackfill.indexed)}${
-    descEmbedBackfill.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(descEmbedBackfill.failed)}` : ""
-  }${
-    descEmbedBackfill.status === "completed" ? `${progressClauseSeparator}Done` : ""
-  }${descEmbedBackfill.status === "cancelled" ? `${progressClauseSeparator}Cancelled` : ""}`;
+  const { failed, total, status } = descEmbedBackfill;
+  const statsText = joinProgressClauses([
+    `Processed: ${formatCountRatio(descEmbedBackfill.processed, total)}`,
+    `Embedded: ${formatCount(descEmbedBackfill.indexed)}`,
+    failedClause(failed),
+    status === "completed" ? "Done" : "",
+    status === "cancelled" ? "Cancelled" : "",
+  ]);
   const rightText = descEmbedTimeLeftText
     ? `${UI_TEXT.analysisTimeLeftLabel}: ${descEmbedTimeLeftText}`
     : null;
@@ -58,6 +59,12 @@ export function DescEmbedBackfillCard({
       }
       progressPercent={progressPercent}
       ariaLabel="Description embedding progress"
+      status={dockCardStatus({
+        running: descEmbedRunning,
+        jobError: descEmbedBackfill.error,
+        files: { failed, total },
+        stoppedEarly: status === "cancelled",
+      })}
       statsText={statsText}
       rightText={rightText}
       error={descEmbedBackfill.error}

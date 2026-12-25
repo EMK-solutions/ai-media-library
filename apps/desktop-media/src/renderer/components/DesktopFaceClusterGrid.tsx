@@ -11,12 +11,10 @@ import {
   ChevronDown,
   ChevronRight,
   Loader2,
-  RefreshCw,
   Sparkles,
   UserPlus,
   Users,
   X,
-  HelpCircle,
 } from "lucide-react";
 import type { PeopleWorkspaceOpenFacePhotoFn } from "@emk/media-viewer";
 import type {
@@ -29,7 +27,13 @@ import type {
 } from "../../shared/ipc";
 import { PeoplePaginationBar } from "./people-pagination-bar";
 import { useDesktopStore, useDesktopStoreApi } from "../stores/desktop-store";
+import { buttonClass } from "./ui/button-class";
+import { HelpButton } from "./ui/help-button";
 import { Input } from "./ui/input";
+import { Notice } from "./ui/notice";
+import { PageHeader } from "./ui/page-header";
+import { RefreshButton } from "./ui/refresh-button";
+import { cn } from "../lib/cn";
 import { FaceSelectionFooter } from "./FaceSelectionFooter";
 import { FaceThumbWithPreview } from "./FaceThumbWithPreview";
 import { chunkArray } from "./face-cluster-utils";
@@ -77,6 +81,7 @@ const UI_TEXT = {
   helpAria: "People & faces overview",
   empty: "No face clusters found. Run face detection with embeddings first, then click \"Find groups\".",
   members: "faces",
+  assignTo: "Assign to",
   nameGroup: "Name this person",
   assigning: "Assigning...",
   createAndAssign: "Create & assign",
@@ -777,80 +782,54 @@ export function DesktopFaceClusterGrid({
   const similarityLowPctLabel = formatSimilarityPercent(similarityLowBand);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-8">
-      <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-3xl font-bold md:text-4xl">{UI_TEXT.title}</h1>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:px-8">
+      <PageHeader
+        title={UI_TEXT.title}
+        titleAccessory={<HelpButton label={UI_TEXT.helpAria} onClick={onOpenPeopleModuleHelp} />}
+        description={UI_TEXT.description}
+        actions={
+          <>
             <button
               type="button"
-              onClick={() => {
-                onOpenPeopleModuleHelp();
-              }}
-              className="inline-flex size-[33px] shrink-0 items-center justify-center rounded-full border border-border p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label={UI_TEXT.helpAria}
-              title={UI_TEXT.helpAria}
+              onClick={() => void handleRunClustering()}
+              disabled={isClusteringRunning || isLoading}
+              className={buttonClass({ variant: "primary" })}
             >
-              <HelpCircle className="size-[29px]" aria-hidden />
+              {isClusteringRunning ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  Grouping...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="size-4" aria-hidden />
+                  {UI_TEXT.runClustering}
+                </>
+              )}
             </button>
-          </div>
-          <p className="max-w-3xl text-sm text-muted-foreground md:text-base">
-            {UI_TEXT.description}
-          </p>
-        </div>
-        <div className="flex gap-2 md:pt-1">
-          <button
-            type="button"
-            onClick={() => void handleRunClustering()}
-            disabled={isClusteringRunning || isLoading}
-            className="inline-flex h-9 items-center justify-center rounded-md border border-primary bg-primary/10 px-3 text-sm text-primary"
-          >
-            {isClusteringRunning ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin" />
-                Grouping...
-              </>
-            ) : (
-              <>
-                <Sparkles className="mr-2 size-4" />
-                {UI_TEXT.runClustering}
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setClusterListPage(0);
-              void loadClusters(0);
-            }}
-            disabled={isLoading || isClusteringRunning}
-            title={UI_TEXT.refreshAriaLabel}
-            aria-label={UI_TEXT.refreshAriaLabel}
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-          >
-            {isLoading ? (
-              <Loader2 className="size-8 animate-spin" aria-hidden />
-            ) : (
-              <RefreshCw className="size-8" aria-hidden />
-            )}
-          </button>
-        </div>
-      </header>
+            <RefreshButton
+              label={UI_TEXT.refreshAriaLabel}
+              busy={isLoading}
+              disabled={isLoading || isClusteringRunning}
+              onClick={() => {
+                setClusterListPage(0);
+                void loadClusters(0);
+              }}
+            />
+          </>
+        }
+      />
 
-      {errorMessage ? (
-        <p className="rounded-md border border-destructive/60 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {errorMessage}
-        </p>
-      ) : null}
+      {errorMessage ? <Notice tone="failed">{errorMessage}</Notice> : null}
 
       {isEmptyBusy ? (
-        <div className="rounded-xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-          <Loader2 className="mx-auto mb-3 size-10 animate-spin text-primary" />
+        <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center">
+          <Loader2 className="mx-auto mb-2 size-6 animate-spin text-primary" />
           <p className="text-sm text-muted-foreground">Finding face groups...</p>
         </div>
       ) : clusters.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-          <Users className="mx-auto mb-3 size-10 text-muted-foreground/60" />
+        <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center">
+          <Users className="mx-auto mb-2 size-6 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">{UI_TEXT.empty}</p>
         </div>
       ) : (
@@ -922,12 +901,13 @@ export function DesktopFaceClusterGrid({
             return (
               <div
                 key={cluster.clusterId}
-                className="rounded-xl border border-border bg-card shadow-xs"
+                className="rounded-lg border border-border bg-card"
               >
                 <div
-                  className={`flex cursor-pointer items-center gap-4 border border-transparent p-4 transition-colors duration-150 hover:border-border hover:bg-muted/50 ${
-                    expanded ? "rounded-t-xl" : "rounded-xl"
-                  }`}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-4 p-3 transition-colors hover:bg-accent",
+                    expanded ? "rounded-t-lg" : "rounded-lg",
+                  )}
                   onClick={() => void handleExpandCluster(cluster)}
                 >
                   {representativeFace ? (
@@ -945,14 +925,14 @@ export function DesktopFaceClusterGrid({
                         }
                       />
                       {repSimilarityPercent ? (
-                        <div className="mt-1 w-32 text-center text-[11px] text-muted-foreground">
+                        <div className="mt-1 w-32 text-center text-xs text-muted-foreground">
                           {repSimilarityPercent}
                         </div>
                       ) : null}
                     </div>
                   ) : (
                     <div className="flex size-32 shrink-0 items-center justify-center rounded-lg bg-muted">
-                      <Users className="size-8 text-muted-foreground/60" />
+                      <Users className="size-6 text-muted-foreground" />
                     </div>
                   )}
 
@@ -1021,10 +1001,10 @@ export function DesktopFaceClusterGrid({
                           type="button"
                           onClick={() => void handleCreateAndAssign(cluster.clusterId)}
                           disabled={isAssigning || !newTagLabel.trim()}
-                          className="inline-flex h-8 items-center rounded-md border border-primary bg-primary/10 px-3 text-xs text-primary disabled:opacity-50"
+                          className={buttonClass({ className: "text-primary" })}
                         >
                           {isAssigning ? (
-                            <Loader2 className="size-3 animate-spin" />
+                            <Loader2 className="size-4 animate-spin" />
                           ) : (
                             UI_TEXT.createAndAssign
                           )}
@@ -1032,7 +1012,7 @@ export function DesktopFaceClusterGrid({
                         <button
                           type="button"
                           onClick={() => setNamingClusterId(null)}
-                          className="inline-flex h-8 items-center rounded-md border border-border px-2 text-xs"
+                          className={buttonClass()}
                         >
                           Cancel
                         </button>
@@ -1041,11 +1021,11 @@ export function DesktopFaceClusterGrid({
                       <>
                         {personTags.length > 0 ? (
                           <select
-                            className={`h-8 rounded-md border bg-background px-2 text-xs ${
-                              expanded && !selectedTargetTagId
-                                ? "border-amber-500 ring-1 ring-amber-500/40"
-                                : "border-border"
-                            }`}
+                            aria-label={UI_TEXT.assignTo}
+                            className={cn(
+                              "h-8 max-w-48 rounded-md border bg-background px-2 text-sm",
+                              expanded && !selectedTargetTagId ? "border-warning" : "border-input",
+                            )}
                             value={selectedTargetTagId}
                             disabled={isAssigning}
                             onChange={(event) => {
@@ -1056,7 +1036,7 @@ export function DesktopFaceClusterGrid({
                               }));
                             }}
                           >
-                            <option value="">Assign to...</option>
+                            <option value="">{UI_TEXT.assignTo}...</option>
                             {personTags.map((tag) => (
                               <option key={tag.id} value={tag.id}>
                                 {tag.label}
@@ -1074,7 +1054,7 @@ export function DesktopFaceClusterGrid({
                               }));
                             }}
                             disabled={isAssigning}
-                            className="inline-flex h-8 items-center rounded-md border border-primary bg-primary/10 px-3 text-xs text-primary hover:bg-primary/20 disabled:opacity-50"
+                            className={buttonClass({ className: "text-primary" })}
                           >
                             Use: {suggestion.tagLabel}
                           </button>
@@ -1084,13 +1064,9 @@ export function DesktopFaceClusterGrid({
                             type="button"
                             onClick={() => handleStartNaming(cluster.clusterId)}
                             disabled={isAssigning}
-                            className={`inline-flex h-8 items-center gap-1 rounded-md border px-3 text-xs hover:bg-muted ${
-                              expanded
-                                ? "border-amber-500 ring-1 ring-amber-500/40"
-                                : "border-border"
-                            }`}
+                            className={buttonClass({ className: expanded ? "border-warning" : undefined })}
                           >
-                            <UserPlus className="size-3" />
+                            <UserPlus className="size-4" aria-hidden />
                             {UI_TEXT.nameGroup}
                           </button>
                         ) : null}
@@ -1103,7 +1079,7 @@ export function DesktopFaceClusterGrid({
                 </div>
 
                 {expanded ? (
-                  <div className="border-t border-border px-4 pb-4 pt-3">
+                  <div className="border-t border-border p-3">
                     <div className="space-y-4">
                       {(() => {
                         const faceIdsForGrid = displayFaceIds;
@@ -1151,11 +1127,8 @@ export function DesktopFaceClusterGrid({
                                         void loadClusterMemberPage(cluster, 0);
                                       }
                                     }}
-                                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
-                                      memberFilter === mode
-                                        ? "border-primary bg-primary/10 text-primary"
-                                        : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-                                    }`}
+                                    className={buttonClass({ size: "sm", selected: memberFilter === mode })}
+                                    aria-pressed={memberFilter === mode}
                                   >
                                     {label}
                                   </button>
@@ -1164,7 +1137,7 @@ export function DesktopFaceClusterGrid({
                             ) : null}
                             {showFilteredLoading ? (
                               <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-                                <Loader2 className="size-5 animate-spin shrink-0" aria-hidden />
+                                <Loader2 className="size-4 animate-spin shrink-0" aria-hidden />
                                 Loading filtered faces…
                               </div>
                             ) : null}
@@ -1201,15 +1174,15 @@ export function DesktopFaceClusterGrid({
                                         assignableRowFaceIds.length === 0 ||
                                         !selectedTargetTagId
                                       }
-                                      className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-primary/60 bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50"
+                                      className={buttonClass({ size: "icon", className: "text-primary" })}
                                       aria-label="Accept row"
                                       title="Accept row"
                                     >
                                       {pendingAcceptRow?.clusterId === cluster.clusterId &&
                                       pendingAcceptRow.rowIndex === rowIndex ? (
-                                        <Loader2 className="size-5 animate-spin" aria-hidden />
+                                        <Loader2 className="size-4 animate-spin" aria-hidden />
                                       ) : (
-                                        <Check className="size-5" />
+                                        <Check className="size-4" />
                                       )}
                                     </button>
                                     <button
@@ -1228,17 +1201,13 @@ export function DesktopFaceClusterGrid({
                                         });
                                       }}
                                       disabled={isAssigning}
-                                      className={`inline-flex h-9 w-9 items-center justify-center rounded-md border hover:bg-muted disabled:opacity-50 ${
-                                        allDeclined
-                                          ? "border-destructive bg-destructive/15 text-destructive hover:bg-destructive/25"
-                                          : "border-border text-muted-foreground"
-                                      }`}
+                                      className={buttonClass({ variant: "ghost", size: "icon", selected: allDeclined })}
                                       aria-label={
                                         allDeclined ? "Undo hide for row" : "Hide row from accept"
                                       }
                                       title={allDeclined ? "Undo hide for row" : "Hide row from accept"}
                                     >
-                                      <X className="size-5" />
+                                      <X className="size-4" />
                                     </button>
                                   </div>
                                   <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">

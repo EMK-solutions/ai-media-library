@@ -2,6 +2,7 @@
 
 import { useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { MediaItemStarRating } from "./media-item-star-rating";
+import { useFocusWithin } from "./use-focus-within";
 
 export interface MediaItemListRowProps {
   title: string;
@@ -36,10 +37,11 @@ const styles: Record<string, CSSProperties> = {
     borderColor: "hsl(var(--border))",
     cursor: "pointer",
     transition: "background-color 160ms ease",
-    backgroundColor: "transparent",
+    backgroundColor: "hsl(var(--card))",
+    overflow: "hidden",
   },
   rowHover: {
-    backgroundColor: "hsl(var(--muted) / 0.45)",
+    backgroundColor: "hsl(var(--accent))",
   },
   body: {
     flex: 1,
@@ -50,7 +52,7 @@ const styles: Record<string, CSSProperties> = {
   },
   title: {
     margin: 0,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: 600,
     color: "hsl(var(--foreground))",
     overflow: "hidden",
@@ -67,7 +69,6 @@ const styles: Record<string, CSSProperties> = {
     margin: 0,
     fontSize: 12,
     color: "hsl(var(--muted-foreground))",
-    opacity: 0.92,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
@@ -96,7 +97,8 @@ export function MediaItemListRow({
   const rowRef = useRef<HTMLElement | null>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [ratingFocused, setRatingFocused] = useState(false);
-  const showActions = isHovered || forceShowActions;
+  const { focusWithin: actionsFocused, focusProps: actionsFocusProps } = useFocusWithin();
+  const showActions = isHovered || forceShowActions || actionsFocused;
   const ratingExpanded = Boolean(onStarRatingChange) && (isHovered || ratingFocused);
 
   const collapseRatingChrome = (): void => {
@@ -156,6 +158,7 @@ export function MediaItemListRow({
       </div>
       {actions ? (
         <div
+          {...actionsFocusProps}
           style={{
             ...styles.actions,
             opacity: showActions ? 1 : 0,

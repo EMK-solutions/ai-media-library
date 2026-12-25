@@ -57,7 +57,7 @@ export function MainAppSidebar({
           <div
             className={joinClasses(
               "flex w-full min-w-0 items-stretch overflow-hidden rounded-md border text-base",
-              isActive ? "border-primary bg-primary/10 text-foreground" : "border-border",
+              isActive ? "border-transparent bg-tint text-foreground" : "border-border",
             )}
           >
             <button
@@ -67,7 +67,7 @@ export function MainAppSidebar({
               aria-label={section.label}
               aria-expanded={isExpanded}
               className={joinClasses(
-                "inline-flex h-10 min-w-0 flex-1 items-center border-0 bg-transparent px-3 text-left text-inherit shadow-none outline-hidden",
+                "inline-flex h-10 min-w-0 flex-1 items-center border-0 bg-transparent px-3 text-left text-base text-inherit shadow-none focus-visible:-outline-offset-2",
                 "justify-start",
               )}
             >
@@ -77,10 +77,7 @@ export function MainAppSidebar({
               {section.label}
             </button>
             <div
-              className={joinClasses(
-                "flex shrink-0 items-stretch border-l [&:empty]:hidden",
-                isActive ? "border-primary/30" : "border-border/60",
-              )}
+              className="flex shrink-0 items-stretch border-l border-border [&:empty]:hidden"
             >
               {section.headerTrailing}
             </div>
@@ -95,7 +92,7 @@ export function MainAppSidebar({
             className={joinClasses(
               "inline-flex h-10 w-full items-center rounded-md border px-3 text-base",
               collapsed ? "justify-center" : "justify-start",
-              isActive ? "border-primary bg-primary/10 text-foreground" : "border-border",
+              isActive ? "border-transparent bg-tint text-foreground" : "border-border",
             )}
           >
             <span className={collapsed ? "" : "mr-2"} aria-hidden="true">
@@ -128,7 +125,7 @@ export function MainAppSidebar({
         title={collapseTitle}
         aria-label={collapseTitle}
         className={joinClasses(
-          "inline-flex h-9 w-full items-center border-0 bg-transparent p-0 text-foreground shadow-none outline-hidden",
+          "inline-flex h-9 w-full items-center border-0 bg-transparent p-0 text-foreground shadow-none",
           collapsed ? "justify-center" : "justify-start",
         )}
       >

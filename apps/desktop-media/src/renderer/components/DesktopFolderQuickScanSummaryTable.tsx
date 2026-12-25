@@ -1,11 +1,16 @@
 import type { ReactElement } from "react";
 import type { FolderTreeQuickScanBreakdown, FolderTreeQuickScanSubfolderStats } from "../../shared/ipc";
 import { folderDisplayNameFromPath, formatGroupedInt } from "../lib/folder-ai-summary-formatters";
+import { cn } from "../lib/cn";
 import { UI_TEXT } from "../lib/ui-text";
 import { QuickScanFolderStatusCell } from "./folder-ai-summary/QuickScanFolderStatusCell";
-
-const headerClass =
-  "sticky z-[2] border-b border-border bg-[#151d2e] px-3 py-2.5 text-left text-sm font-semibold tracking-wide text-foreground shadow-[0_1px_0_#2a3040] [top:calc(var(--folder-ai-sticky-stack-offset,88px)_-_1px)]";
+import {
+  SummarySubfoldersBand,
+  summaryTableCellClass,
+  summaryTableHeadClass,
+  summaryTableNumberHeadClass,
+} from "./folder-ai-summary/SummaryTableParts";
+import { dataTableClass, dataTableFrameClass, dataTableRowClass } from "./ui/data-table";
 
 function OptionalCountCell(props: {
   value: number;
@@ -13,12 +18,10 @@ function OptionalCountCell(props: {
   noBottomBorder?: boolean;
 }): ReactElement {
   const { value, amber, noBottomBorder } = props;
-  const tdClass = `border-b border-border px-3 py-2.5 align-top tabular-nums ${noBottomBorder ? "border-b-0" : ""}`;
-  if (value === 0) {
-    return <td className={tdClass} />;
-  }
   return (
-    <td className={`${tdClass} ${amber ? "text-amber-400" : ""}`}>{formatGroupedInt(value)}</td>
+    <td className={cn(summaryTableCellClass({ last: noBottomBorder, number: true }), amber && "text-warning")}>
+      {value === 0 ? null : formatGroupedInt(value)}
+    </td>
   );
 }
 
@@ -58,52 +61,38 @@ export function DesktopFolderQuickScanSummaryTable({
 }: DesktopFolderQuickScanSummaryTableProps): ReactElement {
   return (
     <div className="flex flex-col gap-3 pb-10">
-      <div className="min-w-fit overflow-clip rounded-[10px] border border-border bg-card">
-        <table className="w-full border-collapse text-[15px]">
+      <div className={dataTableFrameClass}>
+        <table className={dataTableClass}>
           <thead>
             <tr>
-              <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnFolder}</th>
-              <th className={headerClass}>{UI_TEXT.folderAiSummaryQuickScanColScanStatus}</th>
-              <th className={headerClass}>{UI_TEXT.folderAiSummaryQuickScanColNew}</th>
-              <th className={headerClass}>{UI_TEXT.folderAiSummaryQuickScanColModified}</th>
-              <th className={headerClass}>{UI_TEXT.folderAiSummaryQuickScanColDeleted}</th>
-              <th className={headerClass}>{UI_TEXT.folderAiSummaryQuickScanColMoved}</th>
-              <th className={headerClass}>{UI_TEXT.folderAiSummaryQuickScanColMediaFolders}</th>
+              <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnFolder}</th>
+              <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryQuickScanColScanStatus}</th>
+              <th className={summaryTableNumberHeadClass}>{UI_TEXT.folderAiSummaryQuickScanColNew}</th>
+              <th className={summaryTableNumberHeadClass}>{UI_TEXT.folderAiSummaryQuickScanColModified}</th>
+              <th className={summaryTableNumberHeadClass}>{UI_TEXT.folderAiSummaryQuickScanColDeleted}</th>
+              <th className={summaryTableNumberHeadClass}>{UI_TEXT.folderAiSummaryQuickScanColMoved}</th>
+              <th className={summaryTableNumberHeadClass}>{UI_TEXT.folderAiSummaryQuickScanColMediaFolders}</th>
             </tr>
           </thead>
           <tbody>
             {hasSubfolders && breakdown.subfolders.length > 0 ? (
               <>
-                <tr className="bg-primary/12">
-                  <td className="border-b border-border px-3 py-2.5 text-left align-top text-sm font-semibold">
+                <tr className={dataTableRowClass({ selected: true })}>
+                  <td className={summaryTableCellClass({ folder: true })}>
                     {UI_TEXT.folderAiSummaryThisFolder}
                   </td>
                   <DataCells stats={breakdown.selectedTree} />
                 </tr>
-                <tr>
-                  <td className="border-b border-border px-3 py-2.5 text-left align-top font-medium">
+                <tr className={dataTableRowClass()}>
+                  <td className={summaryTableCellClass({ folder: true })}>
                     {UI_TEXT.folderAiSummaryThisFolderDirectOnly}
                   </td>
                   <DataCells stats={breakdown.selectedDirectOnly} />
                 </tr>
-                <tr>
-                  <td className="h-6 border-0 bg-transparent p-0" colSpan={7} aria-hidden="true" />
-                </tr>
-                <tr>
-                  <td
-                    className="border-b border-border bg-[#151d2e] px-3 py-2.5 text-left text-sm font-semibold uppercase tracking-wide text-foreground"
-                    colSpan={7}
-                  >
-                    {UI_TEXT.folderAiSummarySubfolders}
-                  </td>
-                </tr>
+                <SummarySubfoldersBand colSpan={7} />
                 {breakdown.subfolders.map((row, index) => (
-                  <tr key={row.folderPath}>
-                    <td
-                      className={`border-b border-border px-3 py-2.5 text-left align-top font-medium ${
-                        index === breakdown.subfolders.length - 1 ? "border-b-0" : ""
-                      }`}
-                    >
+                  <tr key={row.folderPath} className={dataTableRowClass()}>
+                    <td className={summaryTableCellClass({ last: index === breakdown.subfolders.length - 1, folder: true })}>
                       {row.name}
                     </td>
                     <DataCells
@@ -114,8 +103,8 @@ export function DesktopFolderQuickScanSummaryTable({
                 ))}
               </>
             ) : (
-              <tr>
-                <td className="border-b border-border px-3 py-2.5 text-left align-top font-medium">{folderDisplayNameFromPath(folderPath)}</td>
+              <tr className={dataTableRowClass()}>
+                <td className={summaryTableCellClass({ last: true, folder: true })}>{folderDisplayNameFromPath(folderPath)}</td>
                 <DataCells stats={breakdown.selectedDirectOnly} noBottomBorder />
               </tr>
             )}

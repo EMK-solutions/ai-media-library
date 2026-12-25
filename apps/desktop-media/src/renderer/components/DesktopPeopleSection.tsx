@@ -5,6 +5,7 @@ import { DesktopPeopleTagsListTab } from "./DesktopPeopleTagsListTab";
 import { DesktopPeopleWorkspace } from "./DesktopPeopleWorkspace";
 import { DesktopFaceClusterGrid } from "./DesktopFaceClusterGrid";
 import { DesktopPeopleGroupsTab } from "./DesktopPeopleGroupsTab";
+import { TabList, tabPanelProps } from "./ui/tab-list";
 import { GuidedSlideModal } from "./guided-content/guided-slide-modal";
 import { AiModelsReferenceSheet } from "./onboarding/ai-models-reference-sheet";
 import {
@@ -19,12 +20,15 @@ import {
 
 type PeopleTab = PeopleModuleTab;
 
-const TAB_LABELS: Record<PeopleTab, string> = {
-  people: "People",
-  tagged: "Tagged faces",
-  untagged: "Untagged faces",
-  groups: "People groups",
-};
+const TAB_LIST_LABEL = "People views";
+const PANEL_ID = "people-panel";
+
+const PEOPLE_TABS: ReadonlyArray<{ id: PeopleTab; label: string }> = [
+  { id: "people", label: "People" },
+  { id: "groups", label: "People groups" },
+  { id: "tagged", label: "Tagged faces" },
+  { id: "untagged", label: "Untagged faces" },
+];
 
 export function DesktopPeopleSection({
   onOpenFacePhoto,
@@ -64,31 +68,20 @@ export function DesktopPeopleSection({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex border-b border-border px-4 pt-2 md:px-8">
-        {(["people", "groups", "tagged", "untagged"] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => {
-              if (tab === "untagged") {
-                untaggedTabLog('Tab button click "Untagged faces" (before setState)');
-              }
-              setActiveTab(tab);
-            }}
-            className={`relative px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === tab
-                ? "text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {TAB_LABELS[tab]}
-            {activeTab === tab ? (
-              <span className="absolute inset-x-0 -bottom-px h-0.5 bg-primary" />
-            ) : null}
-          </button>
-        ))}
-      </div>
-      <div className="flex-1 overflow-y-auto">
+      <TabList
+        label={TAB_LIST_LABEL}
+        tabs={PEOPLE_TABS}
+        activeId={activeTab}
+        panelId={PANEL_ID}
+        onChange={(tab) => {
+          if (tab === "untagged") {
+            untaggedTabLog('Tab button click "Untagged faces" (before setState)');
+          }
+          setActiveTab(tab);
+        }}
+        className="px-4 pt-1 md:px-8"
+      />
+      <div {...tabPanelProps(PANEL_ID, activeTab)} className="flex-1 overflow-y-auto">
         {activeTab === "people" ? (
           <DesktopPeopleTagsListTab onOpenPeopleModuleHelp={() => openPeopleModuleHelp("people")} />
         ) : activeTab === "tagged" ? (

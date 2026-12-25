@@ -4,10 +4,10 @@ import { UI_TEXT } from "../../lib/ui-text";
 
 function insightsSubRowClassName(selected: boolean): string {
   return cn(
-    "block w-full truncate rounded-md border text-left text-sm font-normal shadow-none outline-hidden hover:bg-muted",
+    "block w-full truncate rounded-md border text-left text-sm font-normal shadow-none hover:bg-muted focus-visible:-outline-offset-2",
     "py-1.5 pl-7 pr-5",
     selected
-      ? "border-primary bg-primary/10 text-foreground hover:bg-primary/10"
+      ? "border-transparent bg-tint text-foreground hover:bg-tint"
       : "border-transparent bg-transparent text-foreground",
   );
 }

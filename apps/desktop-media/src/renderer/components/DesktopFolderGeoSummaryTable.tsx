@@ -4,7 +4,6 @@ import type {
   FolderGeoMediaCoverage,
   FolderGeoPathLlmCoverage,
 } from "../../shared/ipc";
-import { cn } from "../lib/cn";
 import {
   folderDisplayNameFromPath,
   formatCoveragePercent,
@@ -12,11 +11,21 @@ import {
   locationDetailsAsPipeline,
 } from "../lib/folder-ai-summary-formatters";
 import { UI_TEXT } from "../lib/ui-text";
-import { CellSpinner } from "./desktop-folder-face-summary-table-cells";
+import { pipelineWorkStatus, workStatusTextClass } from "../lib/work-status";
+import { CellSpinner, TableCellEmDash } from "./desktop-folder-face-summary-table-cells";
 import { PipelineStatusCell } from "./DesktopFolderAiPipelineStatusCell";
-import { statusTone, toneText } from "./folder-ai-summary/summary-card-formatters";
-import type { SummaryStatusTone } from "./folder-ai-summary/summary-card-types";
-import { PendingSpinner } from "./folder-ai-summary/SummaryStatusPrimitives";
+import {
+  SummaryFolderName,
+  SummarySubfoldersBand,
+  SummaryTableMessages,
+  summaryTableCellClass,
+  summaryTableHeadClass,
+} from "./folder-ai-summary/SummaryTableParts";
+import { dataTableClass, dataTableFrameClass, dataTableRowClass } from "./ui/data-table";
+import { ProgressBar } from "./ui/progress-bar";
+
+/** The track of the shared bar is not visible on the tint of the first row. */
+const TRACK_CLASS = "bg-muted-foreground/25";
 
 interface DesktopFolderGeoSummaryTableProps {
   /** Root folder path; used for single-folder layout label while coverage is loading. */
@@ -29,50 +38,38 @@ interface DesktopFolderGeoSummaryTableProps {
   onOpenFolderSummary?: (folderPath: string) => void;
 }
 
-const headerClass =
-  "sticky z-[2] border-b border-border bg-[#151d2e] px-3 py-2.5 text-left text-sm font-semibold tracking-wide text-foreground shadow-[0_1px_0_#2a3040] [top:calc(var(--folder-ai-sticky-stack-offset,88px)_-_1px)]";
-
-function CoverageBar({
+function CoverageRow({
   title,
   doneCount,
   total,
-  countToneClassName,
+  countClassName,
 }: {
   title: string;
   doneCount: number;
   total: number;
-  /** When `doneCount > 0`, matches “GPS Location extracted” (red / amber / green / neutral). */
-  countToneClassName: string;
+  /** Color of the count, the same as the status in the location column. */
+  countClassName: string;
 }): ReactElement {
-  const countClass = doneCount > 0 ? countToneClassName : "text-muted-foreground";
-  if (total === 0) {
-    return (
-      <div>
-        <div className="mb-1 font-semibold text-muted-foreground">{title} —</div>
-      </div>
-    );
-  }
-  if (doneCount === 0) {
-    return (
-      <div>
-        <div className="mb-1 font-semibold text-muted-foreground">
-          {title} <span className={countClass}>0</span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-          <div className="h-full rounded-full bg-muted-foreground" style={{ width: "0%" }} />
-        </div>
-      </div>
-    );
-  }
+  if (total === 0) return <div className="text-muted-foreground">{title} —</div>;
   return (
-    <div>
-      <div className="mb-1 font-semibold text-muted-foreground">
-        {title} {formatCoveragePercent(doneCount, total)}{" "}
-        <span className={countClass}>({formatGroupedInt(doneCount)})</span>
+    <div className="flex flex-col gap-1.5">
+      <div className="text-muted-foreground">
+        {title}{" "}
+        {doneCount === 0 ? (
+          "0"
+        ) : (
+          <>
+            {formatCoveragePercent(doneCount, total)}{" "}
+            <span className={countClassName}>({formatGroupedInt(doneCount)})</span>
+          </>
+        )}
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-        <div className="h-full rounded-full bg-muted-foreground" style={{ width: `${Math.min(100, (doneCount / total) * 100)}%` }} />
-      </div>
+      <ProgressBar
+        percent={(doneCount / total) * 100}
+        label={`${title}: ${UI_TEXT.folderAiSummaryColumnFilesGps}`}
+        status="empty"
+        className={TRACK_CLASS}
+      />
     </div>
   );
 }
@@ -80,75 +77,54 @@ function CoverageBar({
 function FileGpsCoverageCell({
   images,
   videos,
-  locationStatusTone,
+  countClassName,
 }: {
   images: FolderGeoMediaCoverage;
   videos: FolderGeoMediaCoverage;
-  locationStatusTone: SummaryStatusTone;
+  countClassName: string;
 }): ReactElement {
-  if (images.total + videos.total === 0) {
-    return <span className="text-muted-foreground">—</span>;
-  }
-  const countToneClassName = toneText(locationStatusTone);
+  if (images.total + videos.total === 0) return <TableCellEmDash />;
   return (
-    <div className="min-w-[220px] space-y-2 text-sm">
-      <CoverageBar title="Images" doneCount={images.withGpsCount} total={images.total} countToneClassName={countToneClassName} />
-      <CoverageBar title="Videos" doneCount={videos.withGpsCount} total={videos.total} countToneClassName={countToneClassName} />
+    <div className="flex min-w-48 max-w-80 flex-col gap-2">
+      <CoverageRow
+        title={UI_TEXT.folderAiSummaryColumnImages}
+        doneCount={images.withGpsCount}
+        total={images.total}
+        countClassName={countClassName}
+      />
+      <CoverageRow
+        title={UI_TEXT.folderAiSummaryColumnVideos}
+        doneCount={videos.withGpsCount}
+        total={videos.total}
+        countClassName={countClassName}
+      />
     </div>
   );
 }
 
 function PathLlmCoverageCell({ detail }: { detail: FolderGeoPathLlmCoverage | undefined }): ReactElement {
   const totalImages = detail?.totalImages ?? 0;
-  const doneCount = detail?.doneCount ?? 0;
-  const filesWithCountry = detail?.filesWithCountry ?? 0;
-  const filesWithArea = detail?.filesWithArea ?? 0;
-  const filesWithCity = detail?.filesWithCity ?? 0;
+  if (!detail || totalImages === 0) return <TableCellEmDash />;
+  const { doneCount, filesWithCountry, filesWithArea, filesWithCity } = detail;
   const hasLocationBreakdown = filesWithCountry + filesWithArea + filesWithCity > 0;
-  if (totalImages === 0) {
-    return <span className="text-muted-foreground">—</span>;
-  }
   return (
-    <div className="min-w-[190px] text-sm">
-      <div className="mb-1 font-semibold text-muted-foreground">
-        {doneCount === 0 ? "0" : (
-          <>
-            {formatCoveragePercent(doneCount, totalImages)} ({formatGroupedInt(doneCount)})
-          </>
-        )}
+    <div className="flex min-w-48 max-w-80 flex-col gap-1.5 text-muted-foreground">
+      <div>
+        {doneCount === 0 ? "0" : `${formatCoveragePercent(doneCount, totalImages)} (${formatGroupedInt(doneCount)})`}
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-        <div className="h-full rounded-full bg-muted-foreground" style={{ width: `${Math.min(100, (doneCount / totalImages) * 100)}%` }} />
-      </div>
+      <ProgressBar
+        percent={(doneCount / totalImages) * 100}
+        label={UI_TEXT.folderAiSummaryColumnPathLlmLocationDetails}
+        status="empty"
+        className={TRACK_CLASS}
+      />
       {hasLocationBreakdown ? (
-        <div className="mt-1.5 text-xs text-muted-foreground">
-          Files with Country: {formatGroupedInt(filesWithCountry)}, Area: {formatGroupedInt(filesWithArea)}, City: {formatGroupedInt(filesWithCity)}
+        <div className="text-xs">
+          Files with Country: {formatGroupedInt(filesWithCountry)}, Area: {formatGroupedInt(filesWithArea)}, City:{" "}
+          {formatGroupedInt(filesWithCity)}
         </div>
       ) : null}
     </div>
-  );
-}
-
-function FolderCell({
-  label,
-  subfolderPath,
-  onSubfolderClick,
-}: {
-  label: string;
-  subfolderPath?: string;
-  onSubfolderClick?: (folderPath: string) => void;
-}): ReactElement {
-  if (!subfolderPath || !onSubfolderClick) return <>{label}</>;
-  return (
-    <button
-      type="button"
-      className="m-0 cursor-pointer border-0 bg-transparent p-0 text-left font-inherit font-medium text-primary underline decoration-primary/45 underline-offset-2 shadow-none hover:decoration-primary focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--ring))]"
-      onClick={() => onSubfolderClick(subfolderPath)}
-      title={UI_TEXT.folderAiAnalysisSummary}
-      aria-label={`${UI_TEXT.folderAiAnalysisSummary}: ${label}`}
-    >
-      {label}
-    </button>
   );
 }
 
@@ -167,45 +143,29 @@ function GeoRow({
   subfolderPath?: string;
   onSubfolderClick?: (folderPath: string) => void;
 }): ReactElement {
-  if (!coverage) {
-    return (
-      <tr className={highlighted ? "bg-primary/12" : undefined}>
-        <td className={cn("border-b border-border px-3 py-2.5 text-left align-top font-medium", noBottomBorder && "border-b-0", highlighted && "text-sm font-semibold")}>
-          <FolderCell label={label} subfolderPath={subfolderPath} onSubfolderClick={onSubfolderClick} />
-        </td>
-        <td className={cn("border-b border-border px-3 py-2.5 align-top", noBottomBorder && "border-b-0")}>
-          <CellSpinner />
-        </td>
-        <td className={cn("border-b border-border px-3 py-2.5 align-top", noBottomBorder && "border-b-0")}>
-          <CellSpinner />
-        </td>
-        <td className={cn("border-b border-border px-3 py-2.5 align-top", noBottomBorder && "border-b-0")}>
-          <CellSpinner />
-        </td>
-      </tr>
-    );
-  }
-
-  const locationPipeline = locationDetailsAsPipeline(coverage.geo.locationDetails);
-  const locationStatusTone = statusTone(locationPipeline);
-
+  const cellClass = summaryTableCellClass({ last: noBottomBorder });
+  const locationPipeline = coverage ? locationDetailsAsPipeline(coverage.geo.locationDetails) : null;
   return (
-    <tr className={highlighted ? "bg-primary/12" : undefined}>
-      <td className={cn("border-b border-border px-3 py-2.5 text-left align-top font-medium", noBottomBorder && "border-b-0", highlighted && "text-sm font-semibold")}>
-        <FolderCell label={label} subfolderPath={subfolderPath} onSubfolderClick={onSubfolderClick} />
+    <tr className={dataTableRowClass({ selected: highlighted })}>
+      <td className={summaryTableCellClass({ last: noBottomBorder, folder: true })}>
+        <SummaryFolderName label={label} folderPath={subfolderPath} onOpen={onSubfolderClick} />
       </td>
-      <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
-        <PipelineStatusCell pipeline={locationPipeline} />
+      <td className={cellClass}>
+        {locationPipeline ? <PipelineStatusCell pipeline={locationPipeline} /> : <CellSpinner />}
       </td>
-      <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
-        <FileGpsCoverageCell
-          images={coverage.geo.images}
-          videos={coverage.geo.videos}
-          locationStatusTone={locationStatusTone}
-        />
+      <td className={cellClass}>
+        {coverage && locationPipeline ? (
+          <FileGpsCoverageCell
+            images={coverage.geo.images}
+            videos={coverage.geo.videos}
+            countClassName={workStatusTextClass(pipelineWorkStatus(locationPipeline))}
+          />
+        ) : (
+          <CellSpinner />
+        )}
       </td>
-      <td className={cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0")}>
-        <PathLlmCoverageCell detail={coverage.geo.pathLlmLocationDetails} />
+      <td className={cellClass}>
+        {coverage ? <PathLlmCoverageCell detail={coverage.geo.pathLlmLocationDetails} /> : <CellSpinner />}
       </td>
     </tr>
   );
@@ -223,25 +183,19 @@ export function DesktopFolderGeoSummaryTable({
   const hasSubfolders = subfolders.length > 0;
   return (
     <div className="flex flex-col gap-3 pb-10">
-      {streamError ? <p className="m-0 text-sm text-red-400">{streamError}</p> : null}
-      {streamRowsIncomplete ? (
-        <div
-          className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm text-muted-foreground"
-          aria-live="polite"
-        >
-          <PendingSpinner className="h-4 w-4 shrink-0" />
-          <span>{UI_TEXT.folderAiPipelineTableComputing}</span>
-        </div>
-      ) : null}
+      <SummaryTableMessages
+        error={streamError}
+        computingText={streamRowsIncomplete ? UI_TEXT.folderAiPipelineTableComputing : null}
+      />
 
-      <div className="min-w-fit overflow-clip rounded-[10px] border border-border bg-card">
-      <table className="w-full border-collapse text-[15px]">
+      <div className={dataTableFrameClass}>
+      <table className={dataTableClass}>
         <thead>
           <tr>
-            <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnFolder}</th>
-            <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnLocationDetails}</th>
-            <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnFilesGps}</th>
-            <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnPathLlmLocationDetails}</th>
+            <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnFolder}</th>
+            <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnLocationDetails}</th>
+            <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnFilesGps}</th>
+            <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnPathLlmLocationDetails}</th>
           </tr>
         </thead>
         <tbody>
@@ -249,14 +203,7 @@ export function DesktopFolderGeoSummaryTable({
             <>
               <GeoRow label={UI_TEXT.folderAiSummaryThisFolder} coverage={selectedWithSubfolders} highlighted />
               <GeoRow label={UI_TEXT.folderAiSummaryThisFolderDirectOnly} coverage={selectedDirectOnly} />
-              <tr>
-                <td className="h-6 border-0 border-x-0 border-y-0 bg-transparent p-0" colSpan={4} aria-hidden="true" />
-              </tr>
-              <tr>
-                <td className="border-b border-border bg-[#151d2e] px-3 py-2.5 text-left text-sm font-semibold uppercase tracking-wide text-foreground" colSpan={4}>
-                  {UI_TEXT.folderAiSummarySubfolders}
-                </td>
-              </tr>
+              <SummarySubfoldersBand colSpan={4} />
               {subfolders.map((row) => (
                 <GeoRow
                   key={row.folderPath}

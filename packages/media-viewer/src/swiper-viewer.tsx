@@ -28,7 +28,7 @@ import {
   IconChevronRight,
 } from "./viewer-icons";
 import {
-  themeBg,
+  viewerBg,
   DEFAULT_MAX_IMAGE_UPSCALE_FACTOR,
   DEFAULT_COVER_ASPECT_MISMATCH_THRESHOLD,
   THUMB_DIMENSIONS,
@@ -52,15 +52,26 @@ const MAIN_SLIDE_MEDIA_DISTANCE = 2;
 /** Thumb rail: eager-load video preview for neighbors of the active slide; others use intersection lazy-load. */
 const THUMB_STRIP_VIDEO_PRIORITY_DISTANCE = 6;
 
+/** Tailwind classes, without effect on the TV page. The focus mark lies on the control, not on a light photo. */
+const CONTROL_CLASS = "enabled:hover:!bg-accent focus-visible:-outline-offset-2";
+/** The strip cuts off what lies outside, so its padding makes room for the ring of the active photo. */
+const THUMBS_RAIL_CLASS = "!p-1.5";
+const THUMBS_SWIPER_CLASS = "!p-1";
+const ACTIVE_THUMB_CLASS = "outline-2 outline-offset-2 outline-solid outline-highlight";
+/** Thicker than the ring of the active photo, and without its gap. */
+const FOCUSED_THUMB_CLASS =
+  "has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-0 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-ring";
+
 const stripVideoPlaceholderStyle: CSSProperties = {
   width: "100%",
   height: "100%",
   objectFit: "cover",
-  background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+  background:
+    "linear-gradient(135deg, hsl(var(--accent, 222.2 47.4% 11.2%)) 0%, hsl(var(--accent, 217.2 32.6% 17.5%)) 100%)",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  color: "#e2e8f0",
+  color: "hsl(var(--muted-foreground, 214.3 31.8% 91.4%))",
   fontSize: 11,
 };
 
@@ -125,12 +136,12 @@ function LazyStripVideoThumb({ src, thumbStyle, highPriority }: LazyStripVideoTh
           width: 18,
           height: 18,
           borderRadius: 999,
-          background: "rgba(15, 23, 42, 0.82)",
-          border: "1px solid rgba(148, 163, 184, 0.5)",
+          background: "hsl(var(--sidebar-background, 222.2 47.4% 11.2%) / 0.82)",
+          border: "1px solid hsl(var(--border, 215 20.2% 65.1% / 0.5))",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#f8fafc",
+          color: "hsl(var(--foreground, 210 40% 98%))",
         }}
       >
         <svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true">
@@ -508,7 +519,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
         }}
       >
         {!hideThumbs && (
-          <div style={styles.thumbsRail}>
+          <div style={styles.thumbsRail} className={THUMBS_RAIL_CLASS}>
             <Swiper
               modules={[Thumbs, FreeMode, Mousewheel]}
               onSwiper={setThumbsSwiper}
@@ -520,6 +531,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
               allowTouchMove={allowTouchMove}
               watchSlidesProgress={true}
               style={{ height: "100%" }}
+              className={THUMBS_SWIPER_CLASS}
             >
               {resolvedItems.map((item, index) => {
                 const stripNeighbor =
@@ -528,6 +540,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                 return (
                   <SwiperSlide
                     key={`${item.id}-thumb`}
+                    className={isActive ? `${ACTIVE_THUMB_CLASS} ${FOCUSED_THUMB_CLASS}` : FOCUSED_THUMB_CLASS}
                     style={{
                       ...styles.thumbSlide,
                       ...(isActive ? styles.thumbSlideActive : {}),
@@ -579,6 +592,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                   <button
                     type="button"
                     style={styles.button}
+                    className={CONTROL_CLASS}
                     onClick={handleSlideshowToggle}
                     title={isSlideshowPlaying ? "Pause slideshow" : "Play slideshow"}
                     aria-label={isSlideshowPlaying ? "Pause slideshow" : "Play slideshow"}
@@ -589,6 +603,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                     <button
                       type="button"
                       style={styles.button}
+                      className={CONTROL_CLASS}
                       title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
                       aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
                       onClick={() => {
@@ -612,6 +627,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                       <button
                         type="button"
                         style={styles.button}
+                        className={CONTROL_CLASS}
                         onClick={toggleInfoPanel}
                         title="Show info"
                         aria-label="Show info"
@@ -620,7 +636,14 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                       </button>
                     ) : null}
                     {showCloseButton ? (
-                      <button type="button" style={styles.button} onClick={onClose} title="Close viewer" aria-label="Close viewer">
+                      <button
+                        type="button"
+                        style={styles.button}
+                        className={CONTROL_CLASS}
+                        onClick={onClose}
+                        title="Close viewer"
+                        aria-label="Close viewer"
+                      >
                         <IconX />
                       </button>
                     ) : null}
@@ -633,6 +656,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                   <button
                     type="button"
                     style={{ ...styles.navButton, ...styles.navLeft }}
+                    className={CONTROL_CLASS}
                     onClick={() => handleNavigate("prev")}
                     disabled={!canGoPrev}
                     title="Previous item"
@@ -643,6 +667,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                   <button
                     type="button"
                     style={{ ...styles.navButton, ...styles.navRight }}
+                    className={CONTROL_CLASS}
                     onClick={() => handleNavigate("next")}
                     disabled={!canGoNext}
                     title="Next item"
@@ -672,7 +697,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
               pauseAllVideos();
               onIndexChange(swiper.activeIndex);
             }}
-            style={{ width: "100%", height: "100%", background: themeBg }}
+            style={{ width: "100%", height: "100%", background: viewerBg }}
           >
             {resolvedItems.map((item, index) => {
               const loadMainMedia = Math.abs(index - currentIndex) <= MAIN_SLIDE_MEDIA_DISTANCE;
@@ -681,7 +706,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                 return (
                   <SwiperSlide
                     key={`${item.id}-main`}
-                    style={{ width: "100%", height: "100%", background: themeBg }}
+                    style={{ width: "100%", height: "100%", background: viewerBg }}
                     className="!flex !items-center !justify-center"
                   >
                     <div style={styles.mainImageWrap}>
@@ -743,7 +768,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            color: "#64748b",
+                            color: "hsl(var(--muted-foreground, 215.4 16.3% 46.9%))",
                             fontSize: 14,
                           }}
                           aria-hidden
@@ -768,7 +793,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
               return (
                 <SwiperSlide
                   key={`${item.id}-main`}
-                  style={{ width: "100%", height: "100%", background: themeBg }}
+                  style={{ width: "100%", height: "100%", background: viewerBg }}
                   className="!flex !items-center !justify-center"
                 >
                   <div style={styles.mainImageWrap}>
@@ -806,7 +831,7 @@ export function MediaSwiperViewer<TItem extends MediaSwiperViewerItem>({
                           maxHeight: "100%",
                           width: "100%",
                           height: "100%",
-                          background: themeBg,
+                          background: viewerBg,
                         }}
                         aria-hidden
                       />

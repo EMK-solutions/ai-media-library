@@ -36,33 +36,31 @@ const badgeOnPhotoStyle: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 4,
-  fontSize: 13,
+  fontSize: 12,
   fontWeight: 600,
   lineHeight: 1,
   padding: "3px 7px",
   borderRadius: 6,
-  backgroundColor: "rgba(2, 6, 23, 0.72)",
-  backdropFilter: "blur(6px)",
+  backgroundColor: "hsl(var(--sidebar-background, 228.6 84% 4.9%) / 0.75)",
 };
 
 const badgeOnCardStyle: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 4,
-  fontSize: 13,
+  fontSize: 12,
   fontWeight: 600,
   lineHeight: 1,
   padding: "3px 7px",
   borderRadius: 6,
-  backgroundColor: "hsl(var(--muted) / 0.45)",
-  border: "1px solid hsl(var(--border) / 0.6)",
+  backgroundColor: "hsl(var(--muted))",
 };
 
 function starEmptyStroke(tone: MediaItemStarRatingTone): string {
   if (tone === "onPhoto") {
-    return "rgba(248, 250, 252, 0.45)";
+    return "hsl(var(--foreground, 210 40% 98%) / 0.7)";
   }
-  return "hsl(var(--muted-foreground) / 0.55)";
+  return "hsl(var(--muted-foreground))";
 }
 
 function IconStar(props: {
@@ -258,7 +256,7 @@ export function MediaItemStarRating({
   if (expanded && interactive && onChange) {
     const expandedBoxStyle: CSSProperties =
       tone === "onCard"
-        ? { ...badgeOnCardStyle, backdropFilter: "none", gap: 2, padding: "2px 4px" }
+        ? { ...badgeOnCardStyle, gap: 2, padding: "2px 4px" }
         : { ...badgeOnPhotoStyle, gap: 2, padding: "2px 4px" };
     const showClearControl = hasStarRatingToClear(starRating, showRejectedIndicator);
 
@@ -304,7 +302,7 @@ export function MediaItemStarRating({
             onChange(0);
           }}
         >
-          <IconUnset size={18} stroke={tone === "onPhoto" ? "rgba(248,250,252,0.9)" : "hsl(var(--foreground))"} />
+          <IconUnset size={18} stroke={tone === "onPhoto" ? "hsl(var(--foreground, 210 40% 98%))" : "hsl(var(--foreground))"} />
         </button>
         <div style={{ ...rowStyle, gap: 2 }}>
           {[1, 2, 3, 4, 5].map((n) => (
@@ -344,7 +342,7 @@ export function MediaItemStarRating({
   }
 
   if (rejected) {
-    const fg = tone === "onPhoto" ? "#fca5a5" : "hsl(var(--destructive))";
+    const fg = "hsl(var(--destructive-text, 0 93.5% 81.8%))";
     const box = tone === "onPhoto" ? badgeOnPhotoStyle : badgeOnCardStyle;
     return (
       <div style={box} onClick={(e) => e.stopPropagation()} aria-label="Rejected">
@@ -358,7 +356,7 @@ export function MediaItemStarRating({
     return (
       <div style={box} onClick={(e) => e.stopPropagation()} aria-label={`Rating ${count} of 5`}>
         <IconStar variant="full" emptyStroke={emptyStroke} size={14} />
-        <span style={{ color: tone === "onPhoto" ? "#f8fafc" : "hsl(var(--foreground))" }}>{count}</span>
+        <span style={{ color: "hsl(var(--foreground, 210 40% 98%))" }}>{count}</span>
       </div>
     );
   }

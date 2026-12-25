@@ -39,6 +39,8 @@ describe("MainAppSidebar", () => {
 
     expect(screen.getByText("Album content").parentElement).not.toHaveClass("border");
     expect(screen.getByText("Album content").closest(".space-y-1")).toHaveClass("mb-4");
+    expect(screen.getByRole("button", { name: "Albums" })).toHaveClass("bg-tint");
+    expect(screen.getByRole("button", { name: "People" })).not.toHaveClass("bg-tint");
   });
 
   it("does not render expanded content spacing in collapsed mode", () => {

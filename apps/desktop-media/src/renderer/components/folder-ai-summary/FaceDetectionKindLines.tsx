@@ -1,4 +1,5 @@
 import { Camera, Video } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { ReactElement } from "react";
 import type { FolderAiCoverageReport, FolderAiPipelineCounts, SummaryCardDetailLevel } from "../../../shared/ipc";
 import {
@@ -10,10 +11,11 @@ import {
 } from "../../lib/face-kind-coverage";
 import { formatCoveragePercent, formatGroupedInt } from "../../lib/folder-ai-summary-formatters";
 import { UI_TEXT } from "../../lib/ui-text";
+import { pipelineWorkStatus, workStatusLabel } from "../../lib/work-status";
+import { ProgressBar } from "../ui/progress-bar";
 import type { SummaryMetricGridItem } from "./SummaryMetricGrid";
-import { SummaryStatusGlyph } from "./SummaryStatusGlyph";
 import { SummaryStatusLines } from "./SummaryStatusLines";
-import { statusTone, toneText } from "./summary-card-formatters";
+import { WorkStatusWord } from "./WorkStatusWord";
 
 function faceKindExtraItems(pipeline: FolderAiPipelineCounts): SummaryMetricGridItem[] {
   if (!showImageFaceDetails(pipeline)) return [];
@@ -37,55 +39,46 @@ function faceKindExtraItems(pipeline: FolderAiPipelineCounts): SummaryMetricGrid
   ];
 }
 
-function completedCaption(pipeline: FolderAiPipelineCounts): string | undefined {
-  const tone = statusTone(pipeline);
-  if (tone === "amber" && pipeline.totalImages > 0 && pipeline.doneCount > 0) {
-    return formatGroupedInt(pipeline.doneCount);
-  }
-  return undefined;
-}
-
-/** Photo mark shown above the image status, in that column's color. */
-export function FaceImageStatusMark({ pipeline }: { pipeline: FolderAiPipelineCounts }): ReactElement {
-  return (
-    <Camera size={28} className={toneText(statusTone(pipeline))} aria-hidden="true" />
-  );
-}
-
-function KindDetails({
+function KindColumn({
+  icon: Icon,
   label,
   pipeline,
   extraItems,
   dashTitle,
 }: {
+  icon: LucideIcon;
   label: string;
   pipeline: FolderAiPipelineCounts;
   extraItems?: SummaryMetricGridItem[];
   dashTitle?: string;
 }): ReactElement {
+  const status = pipelineWorkStatus(pipeline);
+  const processed = Math.min(pipeline.doneCount + pipeline.failedCount, pipeline.totalImages);
   return (
-    <div className="flex min-w-0 flex-col items-start" role="group" aria-label={label}>
-      <span className="mb-2 flex h-7 items-center text-sm font-medium text-foreground">{label}</span>
-      {pipeline.totalImages <= 0 ? (
-        <span className="text-muted-foreground" title={dashTitle}>
-          {FACE_KIND_ABSENT_MARK}
-        </span>
+    <div className="flex min-w-0 flex-col gap-2" role="group" aria-label={label}>
+      <div className="flex items-center gap-2">
+        <Icon size={16} className="shrink-0" aria-hidden="true" />
+        <span className="text-sm font-medium text-foreground">{label}</span>
+        {status === "empty" ? null : (
+          <WorkStatusWord
+            status={status}
+            label={workStatusLabel(status, { percent: formatCoveragePercent(processed, pipeline.totalImages) })}
+            failedCount={pipeline.failedCount}
+          />
+        )}
+      </div>
+      {status === "empty" ? (
+        <span title={dashTitle}>{FACE_KIND_ABSENT_MARK}</span>
       ) : (
-        <SummaryStatusLines pipeline={pipeline} extraItems={extraItems} tone={statusTone(pipeline)} fitContent />
+        <>
+          <ProgressBar
+            percent={(processed / pipeline.totalImages) * 100}
+            label={`${label} progress`}
+            status={status}
+          />
+          <SummaryStatusLines pipeline={pipeline} extraItems={extraItems} status={status} />
+        </>
       )}
-    </div>
-  );
-}
-
-function VideoStatusColumn({ pipeline }: { pipeline: FolderAiPipelineCounts }): ReactElement {
-  const caption = completedCaption(pipeline);
-  return (
-    <div className="flex flex-col items-center gap-1" role="group" aria-label="Video status">
-      <Video size={28} className={toneText(statusTone(pipeline))} aria-hidden="true" />
-      <SummaryStatusGlyph pipeline={pipeline} />
-      {caption != null ? (
-        <div className="max-w-[220px] text-center text-xs leading-tight text-muted-foreground">{caption}</div>
-      ) : null}
     </div>
   );
 }
@@ -105,14 +98,15 @@ export function FaceDetectionKindLines({
   const extraItems = (pipeline: FolderAiPipelineCounts): SummaryMetricGridItem[] | undefined =>
     detailLevel === "details" ? faceKindExtraItems(pipeline) : undefined;
   return (
-    <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-6">
-      <KindDetails
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] items-start gap-x-8 gap-y-4">
+      <KindColumn
+        icon={Camera}
         label={UI_TEXT.folderAiSummaryColumnImages}
         pipeline={kinds.images}
         extraItems={extraItems(kinds.images)}
       />
-      <VideoStatusColumn pipeline={videos} />
-      <KindDetails
+      <KindColumn
+        icon={Video}
         label={UI_TEXT.folderAiSummaryColumnVideos}
         pipeline={videos}
         extraItems={extraItems(videos)}

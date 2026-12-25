@@ -3,8 +3,14 @@ import type { DragEvent, MutableRefObject } from "react";
 /** Semi-transparent drag preview (browser default is often ~35–45% and reads as “nearly invisible”). */
 export const REORDER_DRAG_PREVIEW_OPACITY = 0.78;
 
-const PREVIEW_BORDER_CSS = "3px solid #ffffff";
+const PREVIEW_BORDER_CSS = "3px solid hsl(var(--foreground, 0 0% 100%))";
 const BORDER_LINE_WIDTH = 3;
+
+/** A canvas cannot read CSS variables, so the value is looked up. */
+function previewBorderColor(): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue("--foreground").trim();
+  return `hsl(${value || "0 0% 100%"})`;
+}
 
 function trySetDragImageFromDecodedImage(
   dataTransfer: DataTransfer,
@@ -28,7 +34,7 @@ function trySetDragImageFromDecodedImage(
   ctx.globalAlpha = REORDER_DRAG_PREVIEW_OPACITY;
   ctx.drawImage(sourceImg, 0, 0, width, height);
   ctx.globalAlpha = 1;
-  ctx.strokeStyle = "#ffffff";
+  ctx.strokeStyle = previewBorderColor();
   ctx.lineWidth = BORDER_LINE_WIDTH;
   ctx.strokeRect(
     BORDER_LINE_WIDTH / 2,
@@ -54,7 +60,7 @@ export interface ReorderDragPreviewFallback {
 }
 
 /**
- * Custom drag image: semi-transparent + white border. Uses a canvas when the card’s
+ * Custom drag image: semi-transparent with a light border. Uses a canvas when the card’s
  * {@link HTMLImageElement} is decoded (reliable in Chromium/Electron); otherwise a DOM ghost.
  *
  * **Important:** Thumbnail `<img>` / `<video>` must use `draggable={false}` when the card is
@@ -98,7 +104,7 @@ export function installReorderDragPreview(
   ghost.style.boxSizing = "border-box";
   ghost.style.pointerEvents = "none";
   ghost.style.zIndex = "2147483647";
-  ghost.style.backgroundColor = "#0f172a";
+  ghost.style.backgroundColor = "hsl(var(--card, 222.2 47.4% 11.2%))";
 
   const sourceVideo = card.querySelector("video");
   if (sourceImg?.src) {
@@ -139,7 +145,7 @@ export function installReorderDragPreview(
     ghost.style.display = "flex";
     ghost.style.alignItems = "center";
     ghost.style.justifyContent = "center";
-    ghost.style.color = "#e2e8f0";
+    ghost.style.color = "hsl(var(--foreground, 214.3 31.8% 91.4%))";
     ghost.style.fontSize = "14px";
     ghost.textContent = fallback?.mediaType === "video" ? "Video" : "Preview unavailable";
   }

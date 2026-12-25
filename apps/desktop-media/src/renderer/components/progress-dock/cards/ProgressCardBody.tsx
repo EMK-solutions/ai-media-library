@@ -1,4 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
+import type { WorkStatus } from "../../../lib/work-status";
+import { Notice } from "../../ui/notice";
+import { ProgressBar } from "../../ui/progress-bar";
 import { ProgressClauseText } from "../ProgressClauseText";
 
 interface ProgressCardBodyProps {
@@ -9,11 +12,12 @@ interface ProgressCardBodyProps {
   statsText: ReactNode;
   rightText?: ReactNode;
   error?: string | null;
+  /** Color of the bars: blue while running, green when done, amber when stopped early, red when failed. */
+  status?: WorkStatus;
   showProgress?: boolean;
   secondaryBarPercent?: number | null;
   secondaryBarLabel?: ReactNode;
   secondaryBarAriaLabel?: string;
-  secondaryBarClassName?: string;
   /** Shown above the primary bar, used when a second bar needs the first one labeled. */
   primaryBarLabel?: ReactNode;
   footer?: ReactNode;
@@ -31,57 +35,38 @@ export function ProgressCardBody({
   secondaryBarPercent,
   secondaryBarLabel,
   secondaryBarAriaLabel,
-  secondaryBarClassName,
+  status = "inProgress",
   primaryBarLabel,
   footer,
 }: ProgressCardBodyProps): ReactElement {
-  const clampedPercent = Math.min(100, Math.max(0, progressPercent));
-  const visiblePercent = clampedPercent > 0 && clampedPercent < 2 ? 2 : clampedPercent;
   return (
-    <section className="m-0 rounded-lg border border-border px-2.5 py-2">
+    <section className="m-0 rounded-lg border border-border bg-card px-3 py-2">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="m-0 flex min-w-0 flex-1 items-center gap-1.5 text-base">{title}</h2>
+        <h2 className="m-0 flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold">{title}</h2>
         {action ? <div className="flex items-center gap-2">{action}</div> : null}
       </div>
       {error ? (
-        <div className="mt-2 rounded-lg border border-red-900/60 bg-red-950/40 px-2.5 py-2 text-sm text-red-200">
+        <Notice tone="failed" className="mt-2">
           {error}
-        </div>
+        </Notice>
       ) : null}
       {showProgress ? (
-        <div className="mt-2 flex flex-col gap-2 overflow-auto">
-          {primaryBarLabel ? (
-            <div className="text-xs text-muted-foreground">
-              <ProgressClauseText text={primaryBarLabel} />
-            </div>
-          ) : null}
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#20293d]" aria-label={ariaLabel}>
-            <div
-              className="h-full bg-[#79d7a4] transition-[width] duration-100 ease-linear"
-              style={{ width: `${visiblePercent}%` }}
-            />
-          </div>
+        <div className="mt-1.5 flex flex-col gap-1.5">
+          {primaryBarLabel ? <BarLabel text={primaryBarLabel} /> : null}
+          <ProgressBar percent={progressPercent} label={ariaLabel} status={status} />
           {secondaryBarPercent != null ? (
-            <div className="flex flex-col gap-1">
-              {secondaryBarLabel ? (
-                <div className="text-xs text-muted-foreground">
-                  <ProgressClauseText text={secondaryBarLabel} />
-                </div>
-              ) : null}
-              <div
-                className="h-2 w-full overflow-hidden rounded-full bg-[#20293d]"
-                aria-label={secondaryBarAriaLabel ?? "Secondary progress"}
-              >
-                <div
-                  className={secondaryBarClassName ?? "h-full bg-sky-400 transition-[width] duration-100 ease-linear"}
-                  style={{ width: `${Math.min(100, Math.max(0, secondaryBarPercent))}%` }}
-                />
-              </div>
-            </div>
+            <>
+              {secondaryBarLabel ? <BarLabel text={secondaryBarLabel} /> : null}
+              <ProgressBar
+                percent={secondaryBarPercent}
+                label={secondaryBarAriaLabel ?? "Secondary progress"}
+                status={status}
+              />
+            </>
           ) : null}
           <div className="text-sm text-muted-foreground">
-            <div className="flex items-center justify-between gap-2">
-              <span>
+            <div className="flex items-start justify-between gap-2">
+              <span className="min-w-0">
                 <ProgressClauseText text={statsText} />
               </span>
               {rightText ? <span className="shrink-0">{rightText}</span> : null}
@@ -91,5 +76,13 @@ export function ProgressCardBody({
         </div>
       ) : null}
     </section>
+  );
+}
+
+function BarLabel({ text }: { text: ReactNode }): ReactElement {
+  return (
+    <div className="text-xs text-muted-foreground">
+      <ProgressClauseText text={text} />
+    </div>
   );
 }

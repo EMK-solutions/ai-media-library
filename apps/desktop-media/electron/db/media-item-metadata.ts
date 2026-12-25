@@ -191,8 +191,12 @@ export async function upsertMediaItemFromFilePath(params: {
    * still merge AI metadata from the hash-matched row when present.
    */
   const itemId = existingByPath?.id ?? randomUUID();
+  // Read again: an AI job can have saved its result for this file while the metadata was read above.
+  const currentRow = db
+    .prepare(`SELECT ai_metadata FROM media_items WHERE library_id = ? AND source_path = ? LIMIT 1`)
+    .get(libraryId, filePath) as { ai_metadata: string | null } | undefined;
   const nextAiMetadata = buildDesktopAiMetadata(
-    existing?.ai_metadata ?? null,
+    currentRow?.ai_metadata ?? existing?.ai_metadata ?? null,
     metadata,
     now,
     filePath,

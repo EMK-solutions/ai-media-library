@@ -2,30 +2,19 @@ import path from "node:path";
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import type { PipelineQueueSnapshot } from "../../src/shared/pipeline-types";
 import { expect, test } from "../e2e/fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainDesktopSidebar } from "../e2e/fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot } from "../e2e/fixtures/desktop-sidebar";
 import { E2E_PHOTOS_DIR, openE2ePhotoLibrary, openFirstPhotoInViewer } from "../e2e/fixtures/e2e-photos-library";
-import { captureScreen, VISUAL_VIEWPORT } from "../e2e/fixtures/visual-capture";
+import {
+  capture,
+  dismissScanCard,
+  mainPanel,
+  openAllDetails,
+  prepareWindow,
+  sidebarButton,
+  waitForPipelineStrip,
+} from "./capture-helpers";
 
-function requiredOutDir(): string {
-  const value = process.env.EMK_VISUAL_OUT_DIR?.trim();
-  if (!value) throw new Error("Set EMK_VISUAL_OUT_DIR to an absolute folder path");
-  return value;
-}
-
-const outDir = requiredOutDir();
 const PERSON = "Alex Sample";
-
-function capture(page: Page, name: string, options?: { tall?: boolean }): Promise<void> {
-  return captureScreen(page, outDir, name, options);
-}
-
-function sidebarButton(page: Page, name: string): Locator {
-  return mainDesktopSidebar(page).getByRole("button", { name, exact: true });
-}
-
-function mainPanel(page: Page): Locator {
-  return page.locator("main.main-panel");
-}
 
 async function openScannedPhotoLibrary(electronApp: ElectronApplication, page: Page): Promise<void> {
   await openE2ePhotoLibrary(electronApp, page);
@@ -43,25 +32,6 @@ async function openScannedPhotoLibrary(electronApp: ElectronApplication, page: P
   await dismissScanCard(page);
 }
 
-/**
- * The progress dock keeps the scan card only when that scan changed the catalog, and which scan
- * does so differs between runs. Screen 33 covers the dock, so the card is closed here.
- */
-async function dismissScanCard(page: Page): Promise<void> {
-  await page.waitForTimeout(1_000);
-  const close = page.getByRole("button", { name: "Close metadata scan status" });
-  if (await close.isVisible()) await close.click();
-  await expect(page.getByRole("region", { name: "Background operations idle" })).toBeAttached();
-}
-
-/** The status chips above the grid are neutral until the coverage query returns. */
-async function waitForPipelineStrip(page: Page): Promise<void> {
-  const strip = mainPanel(page).locator("[aria-busy]", { hasText: "Dashboard" });
-  await strip.getByRole("button", { name: "Refresh" }).click();
-  await expect(strip).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
-  await expect(strip.locator(".text-destructive").first()).toBeVisible({ timeout: 60_000 });
-}
-
 async function openRootFolderMenu(page: Page): Promise<Locator> {
   await sidebarButton(page, path.normalize(E2E_PHOTOS_DIR)).click({ button: "right" });
   const menu = page.locator("[data-sidebar-tree-menu][role='menu']").first();
@@ -69,21 +39,9 @@ async function openRootFolderMenu(page: Page): Promise<Locator> {
   return menu;
 }
 
-async function openAllDetails(scope: Locator): Promise<void> {
-  await scope.locator("details").evaluateAll((elements) => {
-    for (const element of elements) (element as HTMLDetailsElement).open = true;
-  });
-}
-
 test.beforeEach(async ({ mainWindow }) => {
   test.setTimeout(600_000);
-  await mainWindow.setViewportSize(VISUAL_VIEWPORT);
-  // The app reads its settings 50ms after start and then replaces the library list with the stored
-  // one, so a folder added before that disappears again. The second read returns after the app's.
-  await mainWindow.waitForTimeout(500);
-  await mainWindow.evaluate(async () => {
-    await window.desktopApi.getSettings();
-  });
+  await prepareWindow(mainWindow);
 });
 
 test.describe("first launch", () => {
@@ -130,6 +88,14 @@ test("folders and viewer", async ({ electronApp, mainWindow }) => {
   await capture(mainWindow, "09-sidebar-collapsed");
   await mainWindow.getByRole("button", { name: "Expand", exact: true }).click();
 
+  await mainPanel(mainWindow).locator("img[alt]").first().hover({ force: true });
+  await mainPanel(mainWindow).getByTitle("Open media item actions").first().click();
+  const photoMenu = mainWindow.getByRole("menu").filter({ hasText: "Albums" });
+  await photoMenu.getByText("Albums", { exact: true }).click();
+  await expect(photoMenu.getByRole("textbox")).toBeVisible();
+  await capture(mainWindow, "66-photo-menu");
+  await mainWindow.keyboard.press("Escape");
+
   await openFirstPhotoInViewer(mainWindow);
   await capture(mainWindow, "10-viewer");
 
@@ -138,7 +104,7 @@ test("folders and viewer", async ({ electronApp, mainWindow }) => {
   await openAllDetails(mainWindow.locator("body"));
   await capture(mainWindow, "11-viewer-info");
 
-  await mainWindow.getByRole("button", { name: "Face tags", exact: true }).click();
+  await mainWindow.getByRole("tab", { name: "Face tags", exact: true }).click();
   await capture(mainWindow, "12-viewer-face-tags");
 });
 
@@ -195,7 +161,7 @@ test("people", async ({ electronApp, mainWindow }) => {
 
   // The delete button only exists while the row is being edited.
   await mainWindow.getByRole("button", { name: `Delete person: ${PERSON}` }).click();
-  const dialog = mainWindow.locator("div.fixed").filter({ hasText: "This removes the person" });
+  const dialog = mainWindow.getByRole("dialog", { name: "Delete Alex Sample ?" });
   await expect(dialog).toBeVisible();
   await capture(mainWindow, "21-people-delete-dialog");
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -207,7 +173,7 @@ test("people", async ({ electronApp, mainWindow }) => {
     ["24-people-groups", "People groups"],
   ] as const;
   for (const [name, tab] of tabs) {
-    await mainPanel(mainWindow).getByRole("button", { name: tab, exact: true }).click();
+    await mainPanel(mainWindow).getByRole("tab", { name: tab, exact: true }).click();
     await expect(mainPanel(mainWindow).locator(".animate-spin")).toHaveCount(0, { timeout: 60_000 });
     await capture(mainWindow, name);
   }

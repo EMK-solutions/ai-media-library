@@ -57,7 +57,7 @@ function fileBasenamesDifferCaseInsensitive(a: string, b: string): boolean {
 function renderThumbnail(imageUrl: string | undefined, title: string, mediaType: "image" | "video"): ReactElement {
   if (!imageUrl) {
     return (
-      <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded bg-muted text-center text-xs text-muted-foreground">
+      <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-md bg-muted text-center text-xs text-muted-foreground">
         Preview unavailable
       </div>
     );
@@ -65,7 +65,7 @@ function renderThumbnail(imageUrl: string | undefined, title: string, mediaType:
   if (mediaType === "video") {
     return (
       <video
-        className="h-36 w-36 shrink-0 rounded object-cover"
+        className="h-36 w-36 shrink-0 rounded-md object-cover"
         src={imageUrl}
         muted
         preload="metadata"
@@ -75,7 +75,7 @@ function renderThumbnail(imageUrl: string | undefined, title: string, mediaType:
   }
   return (
     <img
-      className="h-36 w-36 shrink-0 rounded object-cover"
+      className="h-36 w-36 shrink-0 rounded-md object-cover"
       src={imageUrl}
       alt={title}
       loading="lazy"
@@ -101,8 +101,7 @@ function ToDeleteCheckbox({
       role="checkbox"
       aria-checked={checked}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left select-none",
-        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "inline-flex items-center gap-2 border-0 p-0 text-left select-none hover:bg-transparent",
         className,
       )}
       onClick={() => {
@@ -111,10 +110,10 @@ function ToDeleteCheckbox({
     >
       <span
         className={cn(
-          "flex size-7 shrink-0 items-center justify-center rounded-md border-2 transition-colors",
+          "flex size-5 shrink-0 items-center justify-center rounded border transition-colors",
           checked
             ? "border-destructive bg-destructive text-destructive-foreground"
-            : "border-border bg-background",
+            : "border-input bg-background",
         )}
         aria-hidden="true"
       >
@@ -176,7 +175,7 @@ function DuplicateSideBlock({
         className={cn(
           "break-all text-sm",
           nameDiffers
-            ? "font-medium text-amber-600 dark:text-amber-400"
+            ? "font-medium text-warning"
             : variant === "duplicate"
               ? "text-muted-foreground"
               : "text-foreground",
@@ -186,13 +185,13 @@ function DuplicateSideBlock({
         {fileName}
       </p>
       {nameDiffers ? (
-        <p className="text-xs font-medium text-amber-600 dark:text-amber-400">Different file name</p>
+        <p className="text-xs font-medium text-warning">Different file name</p>
       ) : null}
       {folderLine ? (
         <p
           className={cn(
             "mt-1 break-all text-sm",
-            variant === "duplicate" ? "font-semibold text-foreground" : "text-muted-foreground",
+            variant === "duplicate" ? "font-medium text-foreground" : "text-muted-foreground",
           )}
           title={folderLine}
         >
@@ -203,7 +202,7 @@ function DuplicateSideBlock({
         {formatByteSize(byteSize)} · {rowDisplayDateOnly(photoTakenAt, photoTakenPrecision, fileMtimeMs, dateFormat)}
       </p>
       {showWeakDuplicateNote ? (
-        <p className="mt-3 text-xs font-medium leading-snug text-amber-600 dark:text-amber-400">
+        <p className="mt-2 text-xs font-medium leading-snug text-warning">
           Duplicate based on file name, size and date. No content hash data
         </p>
       ) : null}
@@ -211,7 +210,7 @@ function DuplicateSideBlock({
         checked={checked}
         markKey={markKey}
         onToggle={onToggleMark}
-        className={showWeakDuplicateNote ? "mt-3" : "mt-5"}
+        className={showWeakDuplicateNote ? "mt-2" : "mt-3"}
       />
     </div>
   );
@@ -280,7 +279,7 @@ export function DuplicateResultRow({
   return (
     <div
       className={cn(
-        "grid gap-3 rounded-lg border border-border bg-card/40 p-3",
+        "grid gap-3 rounded-lg border border-border bg-card p-3",
         "grid-cols-[144px_1fr_1fr] max-lg:grid-cols-1 max-lg:gap-4",
       )}
     >
@@ -319,7 +318,7 @@ export function DuplicateResultRow({
         ) : (
           <ul className="space-y-4">
             {row.duplicates.map((dup) => (
-              <li key={dup.mediaItemId} className="rounded-md border border-border/60 bg-muted/20 p-2">
+              <li key={dup.mediaItemId} className="rounded-md border border-border bg-background p-2">
                 <DuplicateEntryBlock
                   dup={dup}
                   dateFormat={dateFormat}

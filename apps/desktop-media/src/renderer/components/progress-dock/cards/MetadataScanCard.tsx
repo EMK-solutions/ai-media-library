@@ -2,9 +2,10 @@ import { Loader2 } from "lucide-react";
 import type { ReactElement } from "react";
 import type { MetadataProgressState } from "../../../hooks/use-eta-tracking";
 import { UI_TEXT } from "../../../lib/ui-text";
-import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
+import { failedClause, formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import type { MetadataScanPhase } from "../../../../shared/ipc";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { useProgressEta } from "./use-progress-eta";
 import { ProgressCardBody } from "./ProgressCardBody";
@@ -73,6 +74,7 @@ export function MetadataScanCard({
     metadataProgress.metadataScanScope === "incremental" && metadataProgress.metadataUnstampedFolderCount > 0
       ? `${formatCount(metadataProgress.metadataFoldersScanned)} ${UI_TEXT.metadataScanFoldersScanned}`
       : "";
+  const failedText = failedClause(metadataProgress.metadataCounts.failed);
   const statsText =
     isMetadataScanning && (metadataPhase === "preparing" || metadataPhase === "large-files" || metadataPhase === "hashing-large")
       ? `${metadataProgress.metadataProgressLabel} ${formatCountRatio(metadataPhaseProcessed, metadataPhaseTotal)}`
@@ -80,7 +82,7 @@ export function MetadataScanCard({
         ? `${metadataProgress.metadataProgressLabel} ${formatCountRatio(metadataPhaseProcessed, metadataPhaseTotal)}${progressClauseSeparator}With GPS: ${formatCount(metadataProgress.metadataGeoDataUpdated)}`
         : isMetadataScanning && metadataPhase === "finalizing"
           ? `${metadataProgress.metadataProgressLabel} ${formatCountRatio(metadataPhaseProcessed, metadataPhaseTotal)}`
-          : `${metadataProgress.metadataProgressLabel ? `${metadataProgress.metadataProgressLabel} ` : ""}Processed: ${formatCountRatio(metadataProgress.metadataProcessed, metadataProgress.metadataTotal)}${progressClauseSeparator}New: ${formatCount(metadataProgress.metadataCounts.created)}${progressClauseSeparator}Updated: ${formatCount(metadataProgress.metadataCounts.updated)}${metadataProgress.metadataCounts.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(metadataProgress.metadataCounts.failed)}` : ""}${metadataProgress.metadataGpsGeocodingEnabled && metadataPhase !== "geocoding" ? `${progressClauseSeparator}With GPS: ${formatCount(metadataProgress.metadataGeoDataUpdated)}` : ""}`;
+          : `${metadataProgress.metadataProgressLabel ? `${metadataProgress.metadataProgressLabel} ` : ""}Processed: ${formatCountRatio(metadataProgress.metadataProcessed, metadataProgress.metadataTotal)}${progressClauseSeparator}New: ${formatCount(metadataProgress.metadataCounts.created)}${progressClauseSeparator}Updated: ${formatCount(metadataProgress.metadataCounts.updated)}${failedText ? `${progressClauseSeparator}${failedText}` : ""}${metadataProgress.metadataGpsGeocodingEnabled && metadataPhase !== "geocoding" ? `${progressClauseSeparator}With GPS: ${formatCount(metadataProgress.metadataGeoDataUpdated)}` : ""}`;
   const statsWithCatchUp = unstampedFolderLine
     ? `${statsText}${progressClauseSeparator}${unstampedFolderLine}`
     : statsText;
@@ -133,6 +135,14 @@ export function MetadataScanCard({
               ? UI_TEXT.metadataScanFinalizing
             : "Metadata scan progress"
       }
+      status={dockCardStatus({
+        running: isMetadataScanning,
+        jobError: null,
+        files: { failed: metadataProgress.metadataCounts.failed, total: metadataProgress.metadataTotal },
+        stoppedEarly:
+          metadataProgress.metadataCounts.cancelled > 0 ||
+          metadataProgress.metadataProcessed < metadataProgress.metadataTotal,
+      })}
       statsText={statsWithCatchUp}
       rightText={rightText}
       showProgress={isMetadataScanning || metadataProgress.metadataTotal > 0}

@@ -27,7 +27,9 @@ import { PeoplePaginationBar } from "./people-pagination-bar";
 import { SemanticSearchPersonTagsBar } from "./semantic-search-person-tags-bar";
 import type { PersonTagListMeta } from "../lib/tagged-faces-tab-visible-tags";
 import type { PersonGroupListMeta } from "../lib/semantic-search-person-groups-visible";
+import { buttonClass } from "./ui/button-class";
 import { Input } from "./ui/input";
+import { Notice } from "./ui/notice";
 import { useDesktopStore, useDesktopStoreApi } from "../stores/desktop-store";
 import type { AlbumWorkspaceMode } from "../types/app-types";
 import { DesktopAlbumCard } from "./DesktopAlbumCard";
@@ -790,49 +792,47 @@ export function DesktopAlbumsWorkspace({
         {!showingSmart && !showingDetail && !showingCreate ? (
           <>
             {searchControlsOpen && !isAlbumLibraryEmpty ? (
-              <section className="relative shrink-0 border-b border-ai-search-border bg-ai-search-panel px-4 py-2.5 pr-[4.75rem] text-ai-search-text">
+              <section className="relative shrink-0 border-b border-border bg-card px-4 py-3 pr-16">
                 <button
                   type="button"
-                  className="absolute right-4 top-2.5 inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-ai-search-border bg-ai-search-control text-ai-search-text hover:bg-ai-search-control/80"
+                  className={buttonClass({ variant: "ghost", size: "icon", className: "absolute right-4 top-3" })}
                   onClick={() => onSearchControlsOpenChange(false)}
                   aria-label="Close album search filters"
                   title="Close album search filters"
                 >
                   <X size={16} aria-hidden="true" />
                 </button>
-                <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-3">
+                <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
                   <label className={`grid min-w-0 gap-1 ${ALBUM_LIST_TITLE_INPUT_MAX_CLASS}`}>
-                    <span className="text-xs font-medium text-ai-search-muted">Title</span>
+                    <span className="text-xs font-medium text-muted-foreground">Title</span>
                     <Input
                       value={titleDraft}
                       onChange={(event) => setTitleDraft(event.target.value)}
                       placeholder="Album title"
                       className={cn(
-                        "border-ai-search-border bg-ai-search-control text-ai-search-text placeholder:text-ai-search-muted/75",
-                        titleDraft.trim() || titleFilter.trim()
-                          ? albumFilterActiveInputClasses
-                          : "focus-visible:border-ai-search-accent focus-visible:ring-ai-search-accent/45",
+                        "h-8",
+                        (titleDraft.trim() || titleFilter.trim()) &&
+                          albumFilterActiveInputClasses,
                       )}
                     />
                   </label>
                   <label className={`grid min-w-0 gap-1 ${ALBUM_LIST_LOCATION_INPUT_MAX_CLASS}`}>
-                    <span className="text-xs font-medium text-ai-search-muted">Location</span>
+                    <span className="text-xs font-medium text-muted-foreground">Location</span>
                     <Input
                       value={locationDraft}
                       onChange={(event) => setLocationDraft(event.target.value)}
                       placeholder="Country, area, or city"
                       className={cn(
-                        "border-ai-search-border bg-ai-search-control text-ai-search-text placeholder:text-ai-search-muted/75",
-                        locationDraft.trim() || locationFilter.trim()
-                          ? albumFilterActiveInputClasses
-                          : "focus-visible:border-ai-search-accent focus-visible:ring-ai-search-accent/45",
+                        "h-8",
+                        (locationDraft.trim() || locationFilter.trim()) &&
+                          albumFilterActiveInputClasses,
                       )}
                     />
                   </label>
                   <div ref={albumDateRangeFieldShellRefCallback} className="flex min-w-0 flex-col gap-1">
                     <div className="flex flex-wrap items-start gap-3">
                       <label className="grid w-fit max-w-full gap-1">
-                        <span className="text-xs font-medium text-ai-search-muted">From</span>
+                        <span className="text-xs font-medium text-muted-foreground">From</span>
                         <Input
                           value={yearMonthFromDraft}
                           onChange={(event) =>
@@ -843,15 +843,14 @@ export function DesktopAlbumsWorkspace({
                           autoComplete="off"
                           spellCheck={false}
                           className={cn(
-                            `${ALBUM_YEAR_MONTH_INPUT_WIDTH_CLASS} border-ai-search-border bg-ai-search-control font-mono text-sm tabular-nums text-ai-search-text placeholder:text-ai-search-muted/75`,
-                            yearMonthFromDraft.trim() || yearMonthFromFilter.trim()
-                              ? albumFilterActiveInputClasses
-                              : "focus-visible:border-ai-search-accent focus-visible:ring-ai-search-accent/45",
+                            `${ALBUM_YEAR_MONTH_INPUT_WIDTH_CLASS} h-8 font-mono text-sm tabular-nums`,
+                            (yearMonthFromDraft.trim() || yearMonthFromFilter.trim()) &&
+                              albumFilterActiveInputClasses,
                           )}
                         />
                       </label>
                       <label className="grid w-fit max-w-full gap-1">
-                        <span className="text-xs font-medium text-ai-search-muted">To</span>
+                        <span className="text-xs font-medium text-muted-foreground">To</span>
                         <Input
                           value={yearMonthToDraft}
                           onChange={(event) =>
@@ -862,16 +861,15 @@ export function DesktopAlbumsWorkspace({
                           autoComplete="off"
                           spellCheck={false}
                           className={cn(
-                            `${ALBUM_YEAR_MONTH_INPUT_WIDTH_CLASS} border-ai-search-border bg-ai-search-control font-mono text-sm tabular-nums text-ai-search-text placeholder:text-ai-search-muted/75`,
-                            yearMonthToDraft.trim() || yearMonthToFilter.trim()
-                              ? albumFilterActiveInputClasses
-                              : "focus-visible:border-ai-search-accent focus-visible:ring-ai-search-accent/45",
+                            `${ALBUM_YEAR_MONTH_INPUT_WIDTH_CLASS} h-8 font-mono text-sm tabular-nums`,
+                            (yearMonthToDraft.trim() || yearMonthToFilter.trim()) &&
+                              albumFilterActiveInputClasses,
                           )}
                         />
                       </label>
                     </div>
                     <p
-                      className={`min-h-[1.25rem] text-xs text-ai-search-muted ${
+                      className={`min-h-[1.25rem] text-xs text-muted-foreground ${
                         showAlbumDateRangeHint ? "" : "invisible"
                       }`}
                       aria-hidden={!showAlbumDateRangeHint}
@@ -887,12 +885,12 @@ export function DesktopAlbumsWorkspace({
                     onToggleTag={togglePersonTag}
                   />
                   <label
-                    className="mt-2 flex cursor-pointer items-center gap-1.5 text-xs text-ai-search-text/80 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+                    className="mt-2 flex cursor-pointer items-center gap-1.5 justify-self-start text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55"
                     title={personTagIds.length === 0 ? "Select at least one person tag" : undefined}
                   >
                     <input
                       type="checkbox"
-                      className="cursor-pointer accent-ai-search-accent"
+                      className="cursor-pointer"
                       checked={includeUnconfirmedAlbumFaces}
                       disabled={personTagIds.length === 0}
                       onChange={(event) => setIncludeUnconfirmedAlbumFaces(event.target.checked)}
@@ -952,9 +950,9 @@ export function DesktopAlbumsWorkspace({
         ) : null}
       </div>
       {errorMessage ? (
-        <div className="mx-4 mt-3 rounded-md border border-destructive/60 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <Notice tone="failed" className="mx-4 mt-3">
           {errorMessage}
-        </div>
+        </Notice>
       ) : null}
       {showingSmart ? (
         <SmartAlbumsWorkspace
@@ -998,15 +996,6 @@ export function DesktopAlbumsWorkspace({
             (smartAlbumRootKind === "best-of-people-group" && smartAlbumPersonGroupIds.length === 0) ||
             (smartAlbumRootKind === "best-of-person-people" && smartAlbumBestOfPersonTagIds.length === 0)
           }
-          thumbScrollPaddingClass={
-            activeSmartAlbum != null
-              ? activeSmartAlbum.kind === "best-of-year" ||
-                activeSmartAlbum.kind === "best-of-people-group" ||
-                activeSmartAlbum.kind === "best-of-person-people"
-                ? "px-2 pt-2 sm:px-3"
-                : "px-4 pt-2"
-              : undefined
-          }
         />
       ) : showingCreate ? null : showingDetail ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -1028,24 +1017,24 @@ export function DesktopAlbumsWorkspace({
         <div className="min-h-0 flex-1 overflow-auto p-4">
           {isLoading ? (
             <div
-              className="flex items-center gap-2.5 text-lg font-medium text-primary"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
               role="status"
               aria-live="polite"
             >
-              <Loader2 className="size-6 shrink-0 animate-spin" strokeWidth={2.25} aria-hidden />
+              <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
               <span>Loading...</span>
             </div>
           ) : null}
           {!isLoading && isAlbumLibraryEmpty ? (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
               You have no albums yet. Enter a name above and choose Create to add your first album.
             </div>
           ) : !isLoading && albums.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
               No albums match the current filters.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {albums.map((album) => (
                 <DesktopAlbumCard
                   key={album.id}

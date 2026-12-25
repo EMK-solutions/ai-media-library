@@ -45,6 +45,7 @@ import {
 } from "../src/shared/ipc";
 import { sanitizeGuidedExperienceSettings } from "../src/shared/guided-experience-sanitize";
 import { sanitizeFolderAiSummaryCacheTtlHours } from "../src/shared/folder-ai-summary-cache";
+import { sanitizeFolderDashboardLayout } from "../src/shared/folder-dashboard-layout";
 import {
   DEFAULT_PIPELINE_CONCURRENCY,
   type PipelineConcurrencyConfig,
@@ -519,6 +520,7 @@ function sanitizeFolderScanningSettings(candidate: unknown): FolderScanningSetti
       ),
     ),
     folderAiSummaryCacheTtlHours: sanitizeFolderAiSummaryCacheTtlHours(value.folderAiSummaryCacheTtlHours),
+    folderDashboardLayout: sanitizeFolderDashboardLayout(value.folderDashboardLayout),
     quickScanMovedFileMatchMode:
       value.quickScanMovedFileMatchMode === "content-hash"
         ? "content-hash"

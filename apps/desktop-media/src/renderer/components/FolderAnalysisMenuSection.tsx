@@ -4,15 +4,15 @@ import { cn } from "../lib/cn";
 import { UI_TEXT } from "../lib/ui-text";
 import { useDesktopStore } from "../stores/desktop-store";
 import { FolderSpeechMenuRow } from "./FolderSpeechMenuRow";
+import {
+  analysisMenuCheckboxClass,
+  analysisMenuOptionClass,
+  analysisMenuOptionsClass,
+  analysisMenuRowClass,
+  analysisMenuRowLabelClass,
+  analysisMenuRunButtonClass,
+} from "./folder-analysis-menu-classes";
 import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
-
-const submenuLabelClass =
-  "flex min-h-8 items-center justify-between gap-2 text-[13px] leading-snug text-muted-foreground";
-const submenuCheckboxClass = "h-4 w-4 min-w-0 cursor-pointer accent-indigo-500";
-const playBtnClass =
-  "inline-flex items-center gap-1 rounded-md border border-border bg-transparent px-1.5 py-1 text-muted-foreground shadow-none transition-colors duration-150 hover:border-indigo-500 hover:bg-[#1e2a40] disabled:cursor-not-allowed disabled:opacity-40";
-const rowLabelBtnClass =
-  "inline-flex flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 px-0.5 text-left font-inherit text-inherit shadow-none";
 
 interface FolderAnalysisMenuSectionProps {
   targetFolderPath: string | null;
@@ -77,8 +77,8 @@ export function FolderAnalysisMenuSection({
 
   return (
     <>
-      <div className="box-border flex min-h-[34px] w-full items-center justify-between gap-2 py-2 pl-2.5 pr-0 text-left text-sm leading-snug">
-        <button type="button" className={rowLabelBtnClass} onClick={() => setSemanticMenuOpen((v) => !v)}>
+      <div className={analysisMenuRowClass}>
+        <button type="button" className={analysisMenuRowLabelClass} onClick={() => setSemanticMenuOpen((v) => !v)}>
           <ChevronRight
             size={14}
             className={cn(
@@ -91,7 +91,7 @@ export function FolderAnalysisMenuSection({
         </button>
         <button
           type="button"
-          className={cn(playBtnClass, "face-detect-play-btn")}
+          className={cn(analysisMenuRunButtonClass(isSemanticIndexing), "face-detect-play-btn")}
           disabled={!hasTargetFolder}
           title={isSemanticIndexing ? UI_TEXT.cancelSemanticIndex : "Start AI search indexing"}
           onClick={() => {
@@ -115,22 +115,22 @@ export function FolderAnalysisMenuSection({
         </button>
       </div>
       {semanticMenuOpen ? (
-        <div className="ml-3 grid gap-1.5 border-l border-border pl-3">
-          <label className={submenuLabelClass}>
+        <div className={analysisMenuOptionsClass}>
+          <label className={analysisMenuOptionClass}>
             <span>Include sub-folders</span>
             <input
               type="checkbox"
-              className={submenuCheckboxClass}
+              className={analysisMenuCheckboxClass}
               checked={semanticIncludeSubfolders}
               disabled={isSemanticIndexing}
               onChange={(e) => setSemanticIncludeSubfolders(e.target.checked)}
             />
           </label>
-          <label className={submenuLabelClass}>
+          <label className={analysisMenuOptionClass}>
             <span>Override existing</span>
             <input
               type="checkbox"
-              className={submenuCheckboxClass}
+              className={analysisMenuCheckboxClass}
               checked={semanticOverrideExisting}
               disabled={isSemanticIndexing}
               onChange={(e) => setSemanticOverrideExisting(e.target.checked)}
@@ -138,8 +138,8 @@ export function FolderAnalysisMenuSection({
           </label>
         </div>
       ) : null}
-      <div className="box-border flex min-h-[34px] w-full items-center justify-between gap-2 py-2 pl-2.5 pr-0 text-left text-sm leading-snug">
-        <button type="button" className={rowLabelBtnClass} onClick={() => setFaceMenuOpen((v) => !v)}>
+      <div className={analysisMenuRowClass}>
+        <button type="button" className={analysisMenuRowLabelClass} onClick={() => setFaceMenuOpen((v) => !v)}>
           <ChevronRight
             size={14}
             className={cn(
@@ -152,7 +152,7 @@ export function FolderAnalysisMenuSection({
         </button>
         <button
           type="button"
-          className={cn(playBtnClass, "face-detect-play-btn")}
+          className={cn(analysisMenuRunButtonClass(isDetectingFaces), "face-detect-play-btn")}
           disabled={!hasTargetFolder}
           title={isDetectingFaces ? UI_TEXT.cancelFaceDetection : "Start face detection"}
           onClick={() => {
@@ -178,32 +178,32 @@ export function FolderAnalysisMenuSection({
         </button>
       </div>
       {faceMenuOpen ? (
-        <div className="ml-3 grid gap-1.5 border-l border-border pl-3">
-          <label className={submenuLabelClass}>
+        <div className={analysisMenuOptionsClass}>
+          <label className={analysisMenuOptionClass}>
             <span>Include sub-folders</span>
             <input
               type="checkbox"
-              className={submenuCheckboxClass}
+              className={analysisMenuCheckboxClass}
               checked={faceIncludeSubfolders}
               disabled={isDetectingFaces}
               onChange={(e) => setFaceIncludeSubfolders(e.target.checked)}
             />
           </label>
-          <label className={submenuLabelClass}>
+          <label className={analysisMenuOptionClass}>
             <span>Override existing</span>
             <input
               type="checkbox"
-              className={submenuCheckboxClass}
+              className={analysisMenuCheckboxClass}
               checked={faceOverrideExisting}
               disabled={isDetectingFaces}
               onChange={(e) => setFaceOverrideExisting(e.target.checked)}
             />
           </label>
-          <label className={submenuLabelClass}>
+          <label className={analysisMenuOptionClass}>
             <span>{UI_TEXT.faceDetectionIncludeVideos}</span>
             <input
               type="checkbox"
-              className={submenuCheckboxClass}
+              className={analysisMenuCheckboxClass}
               checked={faceIncludeVideos}
               disabled={isDetectingFaces}
               onChange={(e) => setFaceIncludeVideos(e.target.checked)}
@@ -211,8 +211,8 @@ export function FolderAnalysisMenuSection({
           </label>
         </div>
       ) : null}
-      <div className="photo-ai-row box-border flex min-h-[34px] w-full items-center justify-between gap-2 py-2 pl-2.5 pr-0 text-left text-sm leading-snug">
-        <button type="button" className={rowLabelBtnClass} onClick={() => setPhotoAiMenuOpen((v) => !v)}>
+      <div className={cn("photo-ai-row", analysisMenuRowClass)}>
+        <button type="button" className={analysisMenuRowLabelClass} onClick={() => setPhotoAiMenuOpen((v) => !v)}>
           <ChevronRight
             size={14}
             className={cn(
@@ -225,7 +225,7 @@ export function FolderAnalysisMenuSection({
         </button>
         <button
           type="button"
-          className={cn(playBtnClass, "face-detect-play-btn")}
+          className={cn(analysisMenuRunButtonClass(isAnalyzing), "face-detect-play-btn")}
           disabled={!hasTargetFolder}
           title={isAnalyzing ? UI_TEXT.cancelPhotoAnalysis : "Start Analysis and data extraction"}
           onClick={() => {
@@ -249,22 +249,22 @@ export function FolderAnalysisMenuSection({
         </button>
       </div>
       {photoAiMenuOpen ? (
-        <div className="ml-3 grid gap-1.5 border-l border-border pl-3">
-          <label className={submenuLabelClass}>
+        <div className={analysisMenuOptionsClass}>
+          <label className={analysisMenuOptionClass}>
             <span>Include sub-folders</span>
             <input
               type="checkbox"
-              className={submenuCheckboxClass}
+              className={analysisMenuCheckboxClass}
               checked={aiIncludeSubfolders}
               disabled={isAnalyzing}
               onChange={(event) => setAiIncludeSubfolders(event.target.checked)}
             />
           </label>
-          <label className={submenuLabelClass}>
+          <label className={analysisMenuOptionClass}>
             <span>Override existing</span>
             <input
               type="checkbox"
-              className={submenuCheckboxClass}
+              className={analysisMenuCheckboxClass}
               checked={aiOverrideExisting}
               disabled={isAnalyzing}
               onChange={(event) => setAiOverrideExisting(event.target.checked)}
@@ -274,8 +274,8 @@ export function FolderAnalysisMenuSection({
       ) : null}
       {pathExtractionUseLlm && onAnalyzeFolderPathMetadata && onCancelPathAnalysis ? (
         <>
-          <div className="box-border flex min-h-[34px] w-full items-center justify-between gap-2 py-2 pl-2.5 pr-0 text-left text-sm leading-snug">
-            <button type="button" className={rowLabelBtnClass} onClick={() => setPathMenuOpen((v) => !v)}>
+          <div className={analysisMenuRowClass}>
+            <button type="button" className={analysisMenuRowLabelClass} onClick={() => setPathMenuOpen((v) => !v)}>
               <ChevronRight
                 size={14}
                 className={cn(
@@ -288,7 +288,7 @@ export function FolderAnalysisMenuSection({
             </button>
             <button
               type="button"
-              className={cn(playBtnClass, "face-detect-play-btn")}
+              className={cn(analysisMenuRunButtonClass(isPathAnalysisRunning), "face-detect-play-btn")}
               disabled={!hasTargetFolder}
               title={isPathAnalysisRunning ? "Cancel path metadata extraction" : "Start path metadata (LLM)"}
               onClick={() => {
@@ -312,12 +312,12 @@ export function FolderAnalysisMenuSection({
             </button>
           </div>
           {pathMenuOpen ? (
-            <div className="ml-3 grid gap-1.5 border-l border-border pl-3">
-              <label className={submenuLabelClass}>
+            <div className={analysisMenuOptionsClass}>
+              <label className={analysisMenuOptionClass}>
                 <span>Include sub-folders</span>
                 <input
                   type="checkbox"
-                  className={submenuCheckboxClass}
+                  className={analysisMenuCheckboxClass}
                   checked={pathIncludeSubfolders}
                   disabled={isPathAnalysisRunning}
                   onChange={(e) => setPathIncludeSubfolders(e.target.checked)}

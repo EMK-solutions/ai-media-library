@@ -67,7 +67,7 @@ Cross-module flows, including J-X1 step 3 and J-X2, are in [`../JOURNEYS.md`](..
 
 | Entry point | Leads to | Notes |
 |---|---|---|
-| Toolbar search icon (**Open AI image search**) | Search panel above the media pane | Toggles the panel; results replace the folder grid until cleared or a folder is selected |
+| Toolbar search icon (**Open AI search**) | Search panel above the media pane | Toggles the panel; results replace the folder grid until cleared or a folder is selected |
 | Folder ⋮ / toolbar **More actions** | **Index images for AI search** | Include sub-folders on by default; Override existing off |
 | Item ⋮ **Find similar** | Similar images workspace | Images only; videos do not show the action |
 | Settings → **AI image search** | Thresholds, translation model, experimental re-ranking | Similarity thresholds and re-ranking sit behind **Hide advanced settings** (on by default) |

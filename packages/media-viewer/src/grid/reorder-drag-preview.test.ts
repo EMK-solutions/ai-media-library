@@ -45,7 +45,7 @@ describe("installReorderDragPreview", () => {
     const ghost = document.body.querySelector("[data-emk-reorder-drag-preview]");
     expect(ghost).toBeTruthy();
     expect((ghost as HTMLElement).style.opacity).toBe(String(REORDER_DRAG_PREVIEW_OPACITY));
-    expect((ghost as HTMLElement).style.border).toContain("255");
+    expect((ghost as HTMLElement).style.border).toContain("--foreground");
 
     cleanupReorderDragPreview(ghostRef);
     expect(document.body.querySelector("[data-emk-reorder-drag-preview]")).toBeNull();

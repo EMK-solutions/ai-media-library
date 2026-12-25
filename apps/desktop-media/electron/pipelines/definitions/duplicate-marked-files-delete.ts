@@ -74,6 +74,7 @@ export const duplicateMarkedFilesDeleteDefinition: PipelineDefinition<
       phase: "completed",
       processed: ok + bad,
       total: ok + bad,
+      details: { failed: bad },
       message:
         bad === 0
           ? `Removed ${ok} file(s) from the library`

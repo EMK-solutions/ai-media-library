@@ -10,15 +10,17 @@ import { PeoplePaginationBar } from "./people-pagination-bar";
 import { PeopleTagsListAddRow } from "./PeopleTagsListAddRow";
 import { PeopleTagsListHeader } from "./PeopleTagsListHeader";
 import { PeopleTagsNameSearchHeader } from "./people-tags-name-search-header";
+import { cn } from "../lib/cn";
+import { buttonClass } from "./ui/button-class";
+import { dataTableClass, dataTableHeadCellClass } from "./ui/data-table";
+import { Notice } from "./ui/notice";
 
 const UI_TEXT = {
   noFilterMatches: "No people match the filter value",
-  description:
-    "Assigning a person tag to faces detected in images helps group photos in albums, narrow search results, and more.",
   empty:
     "No person tags yet. Add people here or in Untagged faces. You can also tag a face in the photo viewer info panel.",
   colName: "Name",
-  colBirthDate: "BIRTH DATE",
+  colBirthDate: "Birth date",
   colBirthDateHint: "YYYY-MM-DD",
   colTagged: "Tagged faces",
   colSimilar: "Similar faces",
@@ -75,7 +77,7 @@ export function DesktopPeopleTagsListTab({
 
   return (
     <div
-      className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-8"
+      className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:px-8"
       data-testid="people-tags-list-tab"
     >
       <PeopleTagsListHeader
@@ -84,72 +86,63 @@ export function DesktopPeopleTagsListTab({
         onAddPerson={openAddRow}
         onOpenPeopleModuleHelp={onOpenPeopleModuleHelp}
       />
-      <p className="max-w-3xl text-sm text-muted-foreground md:text-base">{UI_TEXT.description}</p>
 
-      {errorMessage ? (
-        <p className="rounded-md border border-destructive/60 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {errorMessage}
-        </p>
-      ) : null}
+      {errorMessage ? <Notice tone="failed">{errorMessage}</Notice> : null}
 
       {rows.length === 0 && !isLoading && !addOpen ? (
-        <div className="rounded-xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
           {UI_TEXT.empty}
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="overflow-x-auto rounded-xl border border-border bg-card">
-            <table className="w-full min-w-[860px] table-fixed border-collapse text-sm">
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+            <table className={cn(dataTableClass, "min-w-[860px] table-fixed")}>
               <colgroup>
                 <col className="w-[28%]" />
-                <col className="w-[18rem]" />
-                <col className="w-[6.5rem]" />
-                <col className="w-[7.5rem]" />
+                <col className="w-[12rem]" />
+                <col className="w-[8rem]" />
+                <col className="w-[9rem]" />
                 <col />
               </colgroup>
               <thead>
-                <tr className="border-b border-border bg-muted/40 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <tr>
                   <PeopleTagsNameSearchHeader
                     columnLabel={UI_TEXT.colName}
                     value={nameFilter}
                     onChange={setNameFilter}
                   />
-                  <th className="px-3 py-2 align-top">
-                    <div className="flex items-start gap-2">
-                      <div className="flex min-w-0 flex-col">
-                        <span>{UI_TEXT.colBirthDate}</span>
-                        <span className="text-[10px] font-normal tracking-normal text-muted-foreground/80">
-                          {UI_TEXT.colBirthDateHint}
-                        </span>
-                      </div>
+                  <th className={dataTableHeadCellClass} title={UI_TEXT.colBirthDateHint}>
+                    <div className="flex items-center gap-1.5">
+                      <span>{UI_TEXT.colBirthDate}</span>
+                      <span className="sr-only">{UI_TEXT.colBirthDateHint}</span>
                       <button
                         type="button"
                         onClick={toggleBirthDateHidden}
-                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className={buttonClass({ variant: "ghost", size: "iconSm" })}
                         aria-label={UI_TEXT.toggleBirthVisibility}
                         title={UI_TEXT.toggleBirthVisibility}
                       >
                         {birthDateHidden ? (
-                          <EyeOff className="size-6" aria-hidden />
+                          <EyeOff className="size-4" aria-hidden />
                         ) : (
-                          <Eye className="size-6" aria-hidden />
+                          <Eye className="size-4" aria-hidden />
                         )}
                       </button>
                     </div>
                   </th>
-                  <th className="px-2 py-2 text-right">{UI_TEXT.colTagged}</th>
-                  <th className="px-3 py-2 text-right">
+                  <th className={cn(dataTableHeadCellClass, "text-right")}>{UI_TEXT.colTagged}</th>
+                  <th className={cn(dataTableHeadCellClass, "text-right")}>
                     <span className="inline-flex items-center justify-end gap-2">
                       {showSimilarColumnSpinner ? (
                         <Loader2
-                          className="size-3.5 shrink-0 animate-spin text-muted-foreground"
+                          className="size-4 shrink-0 animate-spin text-muted-foreground"
                           aria-hidden
                         />
                       ) : null}
                       {UI_TEXT.colSimilar}
                     </span>
                   </th>
-                  <th className="px-3 py-2">{UI_TEXT.colGroups}</th>
+                  <th className={dataTableHeadCellClass}>{UI_TEXT.colGroups}</th>
                 </tr>
               </thead>
               <tbody>

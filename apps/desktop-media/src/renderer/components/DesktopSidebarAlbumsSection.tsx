@@ -20,11 +20,11 @@ const UI_TEXT = {
   bestOfPeopleGroup: "Best of People group",
 } as const;
 
-/** Matches active section style in `MainAppSidebar` (`border-primary` + `bg-primary/10`). */
+/** Matches active section style in `MainAppSidebar` (`bg-tint`). */
 function sidebarSelectableRowClassName(selected: boolean, paddingClass: string): string {
-  return `block w-full truncate rounded-md text-left text-sm shadow-none outline-hidden hover:bg-muted ${paddingClass} ${
+  return `block w-full truncate rounded-md text-left text-sm shadow-none hover:bg-muted focus-visible:-outline-offset-2 ${paddingClass} ${
     selected
-      ? "border border-primary bg-primary/10 text-foreground hover:bg-primary/10"
+      ? "border border-transparent bg-tint text-foreground hover:bg-tint"
       : "border border-transparent bg-transparent text-foreground"
   }`;
 }
@@ -51,7 +51,7 @@ function AlbumSectionHeader({
     <button
       type="button"
       onClick={onToggle}
-      className={`flex h-8 w-full items-center gap-1 rounded bg-transparent text-left font-semibold uppercase tracking-wide text-muted-foreground ${
+      className={`flex h-8 w-full items-center gap-1 rounded bg-transparent text-left font-semibold focus-visible:-outline-offset-2 uppercase tracking-wide text-muted-foreground ${
         nested ? "px-3 text-xs" : "px-1.5 text-sm"
       }`}
       aria-expanded={expanded}
@@ -155,7 +155,7 @@ export function DesktopSidebarAlbumsSection({
           value={titleQuery}
           onChange={(event) => setTitleQuery(event.target.value)}
           placeholder="Search albums"
-          className="h-8 text-sm"
+          className="h-8 text-sm focus-visible:-outline-offset-2"
         />
         {normalizedQuery
           ? matchingAlbums.map((album) => (

@@ -69,7 +69,7 @@ export function FaceTagSelect({
         }
       }}
     >
-      <SelectTrigger size="sm" className="min-w-[200px] justify-between">
+      <SelectTrigger size="sm" className="w-full min-w-0 max-w-64">
         <SelectValue placeholder="Assign person" />
       </SelectTrigger>
       <SelectContent

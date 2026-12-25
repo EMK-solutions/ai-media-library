@@ -3,24 +3,21 @@ import type { ReactElement, ReactNode } from "react";
 import { SummaryActionCard } from "./SummaryActionCard";
 import { SummaryCardDetailToggle } from "./SummaryCardDetailToggle";
 import { SummaryCardSettingsMenu } from "./SummaryCardSettingsMenu";
-import { SummaryCardStatusStack } from "./SummaryCardStatusStack";
 import type { SummaryCardDetailLevel } from "../../../shared/ipc";
+import type { WorkStatus } from "../../lib/work-status";
 import type { SummaryCardToneMode } from "./summary-card-formatters";
-import type { SummaryStatusTone } from "./summary-card-types";
 
 /**
- * Two-column summary card. The shell (icon, title, settings menu, play slot, and the
- * left status stack) stays the same. Callers supply the marks, statuses, and detail body,
- * so another pipeline can reuse the card with different data.
+ * Wide card for a job with two columns. It shows one status for both columns, and the settings
+ * menu says how that status is chosen. Callers supply the columns as children.
  */
 export function SplitStatusSummaryCard({
   icon,
   title,
-  tone,
+  status,
+  statusLabel,
+  failedCount,
   loading = false,
-  primaryMark,
-  primaryStatus,
-  primaryCaption,
   toneMode,
   onToneModeChange,
   detailLevel,
@@ -33,11 +30,10 @@ export function SplitStatusSummaryCard({
 }: {
   icon: LucideIcon;
   title: string;
-  tone: SummaryStatusTone;
+  status: WorkStatus;
+  statusLabel: string;
+  failedCount?: number;
   loading?: boolean;
-  primaryMark?: ReactNode;
-  primaryStatus: ReactNode;
-  primaryCaption?: ReactNode;
   toneMode: SummaryCardToneMode;
   onToneModeChange: (mode: SummaryCardToneMode) => void;
   detailLevel?: SummaryCardDetailLevel;
@@ -49,14 +45,15 @@ export function SplitStatusSummaryCard({
   actionSlot?: ReactNode;
   children?: ReactNode;
 }): ReactElement {
-  const titleClass = title.length > 18 ? "text-2xl" : "text-[1.65rem]";
   return (
     <SummaryActionCard
       icon={icon}
       title={title}
-      tone={tone}
-      titleClassName={titleClass}
-      contentAlign="start"
+      status={status}
+      statusLabel={statusLabel}
+      failedCount={failedCount}
+      loading={loading}
+      wide
       headerMode="settings"
       titleAction={
         onDetailLevelChange ? (
@@ -73,22 +70,6 @@ export function SplitStatusSummaryCard({
         />
       }
       actionSlot={actionSlot}
-      statusSlot={
-        <SummaryCardStatusStack
-          loading={loading}
-          topRow={
-            primaryMark ? (
-              <span className="flex flex-col items-center gap-1">
-                {primaryMark}
-                {primaryStatus}
-              </span>
-            ) : (
-              primaryStatus
-            )
-          }
-          bottomRow={primaryCaption}
-        />
-      }
     >
       {loading ? null : children}
     </SummaryActionCard>

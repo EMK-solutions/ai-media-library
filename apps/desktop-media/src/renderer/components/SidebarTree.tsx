@@ -8,7 +8,7 @@ import {
   type ReactElement,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronRight, Loader2, MoreVertical, Square } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, MoreVertical, Square, SquareCheck, SquareX } from "lucide-react";
 import {
   DEFAULT_PHOTO_ANALYSIS_SETTINGS,
   type FolderAiSidebarRollup,
@@ -19,8 +19,10 @@ import {
 } from "../../shared/ipc";
 import { SidebarTreeFolderMenu } from "./SidebarTreeFolderMenu";
 import { SpeechMenuDownloadHost } from "./folder-ai-summary/speech-menu-download-host";
+import { buttonClass } from "./ui/button-class";
 import { cn } from "../lib/cn";
 import { photoPendingTintToSquareClass } from "../lib/photo-pending-folder-tint";
+import { rollupWorkStatus, workStatusTextClass } from "../lib/work-status";
 import { useDesktopStore } from "../stores/desktop-store";
 import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 
@@ -188,7 +190,7 @@ function sidebarIconTitle(
     return "Loading folder AI status…";
   }
   if (sidebarRollup === "all_done") {
-    return "Subtree: faces, analysis and data extraction, and search index complete for all images";
+    return "Subtree: faces, analysis and data extraction, and search index finished. If files failed, the dashboard lists them";
   }
   if (sidebarRollup === "photo_analysis_waiting") {
     return "Subtree: faces and search index complete; analysis and data extraction still pending";
@@ -198,6 +200,9 @@ function sidebarIconTitle(
   }
   if (sidebarRollup === "not_done") {
     return "Subtree: AI pipelines not complete";
+  }
+  if (sidebarRollup === "failed") {
+    return "Subtree: all files failed in faces, analysis and data extraction, and search index";
   }
   if (sidebarRollup === "empty") {
     return "No indexed images in this subtree";
@@ -219,7 +224,7 @@ function FolderSidebarStatusIcon({
   if (analysisState === "in_progress") {
     return (
       <Loader2
-        className="block shrink-0 animate-spin text-amber-300"
+        className="block shrink-0 animate-spin text-primary"
         size={14}
         strokeWidth={2.2}
         aria-hidden="true"
@@ -230,7 +235,7 @@ function FolderSidebarStatusIcon({
   if (sidebarRollup === undefined) {
     return (
       <Loader2
-        className="block shrink-0 animate-spin text-gray-400"
+        className="block shrink-0 animate-spin text-muted-foreground"
         size={14}
         strokeWidth={2.2}
         aria-hidden="true"
@@ -238,39 +243,27 @@ function FolderSidebarStatusIcon({
     );
   }
 
-  if (sidebarRollup === "all_done") {
+  const status = rollupWorkStatus(sidebarRollup);
+  // The green setting means "same as fully complete", so that folder gets the check mark too.
+  if (status === "done" || (status === "photoWaiting" && photoPendingTint === "green")) {
     return (
-      <Square
-        className="block shrink-0 text-[hsl(var(--success))]"
-        size={14}
-        strokeWidth={2.1}
-        aria-hidden="true"
-      />
+      <SquareCheck className="block shrink-0 text-success" size={14} strokeWidth={2.1} aria-hidden="true" />
     );
   }
-  if (sidebarRollup === "photo_analysis_waiting") {
-    return (
-      <Square
-        className={cn("block shrink-0", photoPendingTintToSquareClass(photoPendingTint))}
-        size={14}
-        strokeWidth={2.1}
-        aria-hidden="true"
-      />
-    );
+  if (status === "failed") {
+    return <SquareX className="block shrink-0 text-destructive" size={14} strokeWidth={2.1} aria-hidden="true" />;
   }
-  if (sidebarRollup === "partial") {
-    return <Square className="block shrink-0 text-amber-400" size={14} strokeWidth={2.1} aria-hidden="true" />;
-  }
-  if (sidebarRollup === "not_done") {
-    return <Square className="block shrink-0 text-red-400" size={14} strokeWidth={2.1} aria-hidden="true" />;
-  }
-  if (sidebarRollup === "empty") {
-    return (
-      <Square className="block shrink-0 text-gray-500" size={14} strokeWidth={1.6} aria-hidden="true" />
-    );
-  }
-
-  return <Square className="block shrink-0 text-[#aab4cc]" size={14} strokeWidth={1.8} aria-hidden="true" />;
+  return (
+    <Square
+      className={cn(
+        "block shrink-0",
+        status === "photoWaiting" ? photoPendingTintToSquareClass(photoPendingTint) : workStatusTextClass(status),
+      )}
+      size={14}
+      strokeWidth={status === "empty" ? 1.6 : 2.1}
+      aria-hidden="true"
+    />
+  );
 }
 
 interface TreeNodeProps {
@@ -421,7 +414,7 @@ function TreeNode({
   const iconTitle = sidebarIconTitle(analysisState, sidebarRollup);
   const rowClassName = cn(
     "group relative flex w-full items-center gap-0 rounded-md py-1 pl-1 pr-0",
-    selectedFolder === folderPath && "bg-[#222a3d]",
+    selectedFolder === folderPath && "bg-tint",
   );
   const isLibraryRoot = level === 0;
   const openMenuAt = useCallback(
@@ -485,18 +478,19 @@ function TreeNode({
             className={cn(
               "sticky right-0 z-[2] flex shrink-0 items-center pl-1",
               selectedFolder === folderPath
-                ? "bg-[#222a3d]"
-                : "bg-card shadow-[-6px_0_8px_-2px_rgba(0,0,0,0.35)]",
+                ? // The tint is see-through. On top of the solid color it hides a long name below the button.
+                  "bg-sidebar bg-linear-to-r from-tint to-tint"
+                : "bg-sidebar",
               "opacity-0 pointer-events-none transition-opacity duration-[120ms] ease-in-out",
               menuOpen
                 ? "pointer-events-auto opacity-100 transition-none"
-                : "group-hover:pointer-events-auto group-hover:opacity-100",
+                : "group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100",
             )}
           >
             <button
               type="button"
               data-sidebar-tree-menu
-              className="inline-flex h-[22px] w-[22px] items-center justify-center rounded border-0 bg-transparent p-0 text-[#c5d3ef] shadow-none hover:bg-[#1f2740]"
+              className={buttonClass({ variant: "ghost", size: "iconSm", className: "focus-visible:-outline-offset-2" })}
               aria-label="More"
               title="More"
               onClick={(event) => {

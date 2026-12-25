@@ -2,48 +2,46 @@ import type { ReactElement } from "react";
 import type { FolderAiPipelineCounts } from "../../../shared/ipc";
 import { formatGroupedInt } from "../../lib/folder-ai-summary-formatters";
 import { UI_TEXT } from "../../lib/ui-text";
+import type { WorkStatus } from "../../lib/work-status";
 import { SummaryMetricGrid, type SummaryMetricGridItem } from "./SummaryMetricGrid";
-import type { SummaryStatusTone } from "./summary-card-types";
 
 export function SummaryStatusLines({
   pipeline,
   completedLabel = "Analyzed",
   issueLabel,
-  tone = "neutral",
+  status,
   itemsBeforeFailed = [],
   extraItems = [],
-  fitContent = false,
 }: {
   pipeline: FolderAiPipelineCounts;
   completedLabel?: string;
   issueLabel?: string;
-  tone?: SummaryStatusTone;
+  status: WorkStatus;
   /** Shown after the analyzed line and before Failed. */
   itemsBeforeFailed?: SummaryMetricGridItem[];
   extraItems?: SummaryMetricGridItem[];
-  /** Keep label and value next to each other instead of stretching across the parent. */
-  fitContent?: boolean;
 }): ReactElement {
   const hasMedia = pipeline.totalImages > 0;
   const issueCount = pipeline.issueCount ?? 0;
   const done = pipeline.doneCount;
   const processed = Math.min(done + pipeline.failedCount, pipeline.totalImages);
   const remaining = Math.max(pipeline.totalImages - processed, 0);
-  const showActionFirst = tone === "amber" || tone === "red";
-  const showAnalyzedLine = tone !== "red" && tone !== "amber";
-  const actionToneClass = tone === "amber" ? "text-warning" : "text-destructive";
-  const failedToneClass = tone === "green" ? "text-warning" : "text-destructive";
+  const workLeft = status === "notStarted" || status === "inProgress";
 
   const items: SummaryMetricGridItem[] = [];
-  if (hasMedia && showActionFirst && remaining > 0) {
-    items.push({ label: "To analyze", value: formatGroupedInt(remaining), valueClassName: actionToneClass });
+  if (hasMedia && workLeft && remaining > 0) {
+    items.push({ label: "To analyze", value: formatGroupedInt(remaining), valueClassName: "text-foreground" });
   }
-  if (hasMedia && showAnalyzedLine) {
+  if (hasMedia && (!workLeft || done > 0)) {
     items.push({ label: completedLabel, value: formatGroupedInt(done) });
   }
   items.push(...itemsBeforeFailed);
   if (pipeline.failedCount > 0) {
-    items.push({ label: "Failed", value: formatGroupedInt(pipeline.failedCount), valueClassName: failedToneClass });
+    items.push({
+      label: "Failed",
+      value: formatGroupedInt(pipeline.failedCount),
+      valueClassName: "text-destructive",
+    });
   }
   if (issueLabel && hasMedia) {
     items.push({
@@ -56,7 +54,7 @@ export function SummaryStatusLines({
 
   return (
     <>
-      {items.length > 0 ? <SummaryMetricGrid items={items} fitContent={fitContent} /> : null}
+      {items.length > 0 ? <SummaryMetricGrid items={items} /> : null}
       {!hasMedia ? <span>{UI_TEXT.folderAiSummaryStatusEmpty}</span> : null}
     </>
   );

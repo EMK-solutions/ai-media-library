@@ -132,6 +132,13 @@ interface AppOptions {
   e2eAllowAutoProductIntro?: boolean;
 }
 
+/** Quits the app and starts it again with the same data folders. The caller closes the new one. */
+export async function restartApp(app: ElectronApplication): Promise<ElectronApplication> {
+  const env = await app.evaluate(() => ({ ...process.env }) as Record<string, string>);
+  await app.close();
+  return electron.launch({ executablePath: resolveElectronExecutablePath(), args: [MAIN_JS], env });
+}
+
 /**
  * Shared Playwright fixture that launches the built Electron app and
  * provides the `electronApp` handle and its first `mainWindow` page.

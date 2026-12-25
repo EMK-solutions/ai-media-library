@@ -1,6 +1,7 @@
 import { type ReactElement, useState } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { formatIsoDateInput, isValidIsoDateString } from "../lib/birth-date-input";
+import { buttonClass } from "./ui/button-class";
 import { Input } from "./ui/input";
 
 const UI_TEXT = {
@@ -43,14 +44,14 @@ export function PeopleTagsListAddRow({
   };
 
   return (
-    <tr className="border-b border-border bg-muted/20">
-      <td className="px-3 py-3 align-top" colSpan={2}>
+    <tr>
+      <td className="border-b border-border px-3 py-2 align-top" colSpan={2}>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder={UI_TEXT.namePlaceholder}
-            className="h-9 min-w-[10rem] flex-1"
+            className="h-8 min-w-[10rem] flex-1"
             disabled={disabled || saving}
             autoFocus
             onKeyDown={(event) => {
@@ -70,13 +71,13 @@ export function PeopleTagsListAddRow({
             autoComplete="off"
             spellCheck={false}
             disabled={disabled || saving}
-            className="flex h-9 min-w-[9rem] rounded-md border border-input bg-background px-2 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+            className="flex h-8 w-32 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50"
           />
           <button
             type="button"
             onClick={() => void handleSave()}
             disabled={disabled || saving || !name.trim()}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-primary bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50"
+            className={buttonClass({ variant: "primary", size: "iconSm" })}
             aria-label={UI_TEXT.save}
             title={UI_TEXT.save}
           >
@@ -86,7 +87,7 @@ export function PeopleTagsListAddRow({
             type="button"
             onClick={onCancel}
             disabled={disabled || saving}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border hover:bg-muted disabled:opacity-50"
+            className={buttonClass({ variant: "ghost", size: "iconSm" })}
             aria-label={UI_TEXT.cancel}
             title={UI_TEXT.cancel}
           >
@@ -98,9 +99,9 @@ export function PeopleTagsListAddRow({
         ) : null}
         {saving ? <p className="mt-1 text-xs text-muted-foreground">{UI_TEXT.saving}</p> : null}
       </td>
-      <td className="px-3 py-3 align-top" />
-      <td className="px-3 py-3 align-top" />
-      <td className="px-3 py-3 align-top" />
+      <td className="border-b border-border px-3 py-2 align-top" />
+      <td className="border-b border-border px-3 py-2 align-top" />
+      <td className="border-b border-border px-3 py-2 align-top" />
     </tr>
   );
 }

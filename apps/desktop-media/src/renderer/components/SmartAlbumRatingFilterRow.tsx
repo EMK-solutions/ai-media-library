@@ -1,5 +1,6 @@
 import { type ReactElement } from "react";
 import { MediaItemStarRating } from "@emk/media-viewer";
+import { buttonClass } from "./ui/button-class";
 
 export type RatingOperator = "gte" | "eq";
 
@@ -31,11 +32,11 @@ export function SmartAlbumRatingFilterRow({
   onChange: (next: number | null) => void;
 }): ReactElement {
   return (
-    <div className="flex min-h-9 flex-wrap items-center gap-x-1 gap-y-1 text-ai-search-muted">
-      <span className="shrink-0 text-sm font-medium text-ai-search-text/90">{label}</span>
+    <div className="flex min-h-8 flex-wrap items-center gap-x-1 gap-y-1">
+      <span className="shrink-0 text-sm">{label}</span>
       <button
         type="button"
-        className="inline-flex h-8 min-w-7 shrink-0 items-center justify-center rounded-md border border-ai-search-border bg-ai-search-control px-0.5 text-sm font-semibold tabular-nums text-ai-search-text hover:bg-ai-search-control/80"
+        className={buttonClass({ size: "iconSm", className: "tabular-nums" })}
         onClick={() => onOperatorChange(operator === "gte" ? "eq" : "gte")}
         aria-label={`${label} operator`}
         title="Click to switch between ≥ and ="

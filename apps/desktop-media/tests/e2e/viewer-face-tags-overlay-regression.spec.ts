@@ -54,7 +54,7 @@ test.describe("Viewer face-tags overlay regression", () => {
     await mainWindow.getByRole("button", { name: "Show info" }).click();
 
     // Open Face tags tab and verify overlay exists on face image
-    await mainWindow.getByRole("button", { name: /Face tags/ }).click();
+    await mainWindow.getByRole("tab", { name: /Face tags/ }).click();
     await expect(mainWindow.getByText("No faces detected for this media item yet.")).not.toBeVisible();
     const faceOverlayRects = mainWindow.locator('div[style*="border-radius: 16"]');
     await expect(faceOverlayRects.first()).toBeVisible();

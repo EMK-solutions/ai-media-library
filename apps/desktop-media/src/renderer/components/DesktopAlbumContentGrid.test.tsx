@@ -174,7 +174,7 @@ describe("DesktopAlbumContentGrid", () => {
     });
 
     const message = screen.getByText("Please select a people group");
-    expect(message).toHaveClass("text-amber-600");
+    expect(message).toHaveClass("text-warning");
   });
 
   it("renders a no-match state when quick filters exclude all loaded items", () => {

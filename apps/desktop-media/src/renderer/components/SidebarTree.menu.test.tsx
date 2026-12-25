@@ -3,12 +3,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { FolderAiSidebarRollup } from "../../shared/ipc";
 import { DesktopStoreProvider } from "../stores/desktop-store";
+import { ConfirmActionDialog } from "./ConfirmActionDialog";
 import { SidebarTree } from "./SidebarTree";
 
 const FOLDER = "Library";
 
-function renderTree(): void {
+function renderTree(rollup?: FolderAiSidebarRollup, onSelectFolder = vi.fn()): void {
   render(
     <DesktopStoreProvider>
       <div>
@@ -18,10 +20,10 @@ function renderTree(): void {
           expanded={new Set()}
           childrenByPath={{}}
           folderAnalysisByPath={{}}
-          folderRollupByPath={{}}
+          folderRollupByPath={rollup ? { [FOLDER]: rollup } : {}}
           collapsed={false}
           onToggleExpand={vi.fn()}
-          onSelectFolder={vi.fn()}
+          onSelectFolder={onSelectFolder}
           onRemoveLibrary={vi.fn()}
           onScanForFileChanges={vi.fn()}
           onCancelMetadataScan={vi.fn()}
@@ -35,6 +37,9 @@ function renderTree(): void {
           onCheckDuplicateFiles={vi.fn()}
         />
         <button type="button">Outside the menu</button>
+        <ConfirmActionDialog open title="Download data?" confirmLabel="Download" isBusy={false} onConfirm={vi.fn()} onCancel={vi.fn()}>
+          About 2 GB.
+        </ConfirmActionDialog>
       </div>
     </DesktopStoreProvider>,
   );
@@ -43,6 +48,29 @@ function renderTree(): void {
 function openMenu(): void {
   fireEvent.contextMenu(screen.getByRole("button", { name: FOLDER }));
 }
+
+describe("SidebarTree folder status icon", () => {
+  afterEach(cleanup);
+
+  it.each<[FolderAiSidebarRollup, string, string]>([
+    ["all_done", "lucide-square-check", "text-success"],
+    ["partial", "lucide-square", "text-primary"],
+    ["not_done", "lucide-square", "text-muted-foreground"],
+    ["empty", "lucide-square", "text-muted-foreground"],
+    ["photo_analysis_waiting", "lucide-square", "text-warning"],
+    ["failed", "lucide-square-x", "text-destructive"],
+  ])("shows %s with %s in %s", (rollup, icon, color) => {
+    renderTree(rollup);
+    const svg = screen.getByRole("button", { name: FOLDER }).querySelector("svg");
+    expect(svg).toHaveClass(icon);
+    expect(svg).toHaveClass(color);
+  });
+
+  it("names failed files in the tooltip of a folder where everything failed", () => {
+    renderTree("failed");
+    expect(screen.getByTitle(/^Subtree: all files failed/)).toBeInTheDocument();
+  });
+});
 
 describe("SidebarTree folder menu dismissal", () => {
   afterEach(() => {
@@ -70,5 +98,19 @@ describe("SidebarTree folder menu dismissal", () => {
     fireEvent.pointerDown(screen.getByRole("menuitem", { name: (name: string) => name === "Start" }));
     expect(screen.getByRole("menu", { name: "Folder menu" })).toBeVisible();
     expect(screen.getByText("Settings")).toBeVisible();
+  });
+
+  it("ignores clicks in a confirm dialog: the menu stays open and no folder is selected", () => {
+    const onSelectFolder = vi.fn();
+    renderTree(undefined, onSelectFolder);
+    openMenu();
+    onSelectFolder.mockClear();
+
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    fireEvent.pointerDown(cancel);
+    fireEvent.click(cancel);
+
+    expect(screen.getByRole("menu", { name: "Folder menu" })).toBeVisible();
+    expect(onSelectFolder).not.toHaveBeenCalled();
   });
 });

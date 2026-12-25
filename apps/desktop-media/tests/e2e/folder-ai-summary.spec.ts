@@ -1,10 +1,15 @@
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import type { Locator } from "@playwright/test";
 import { test, expect } from "./fixtures/app-fixture";
 import { mainDesktopSidebar } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import {
+  E2E_JPEG_VARIANTS_BASE64,
   createMoveChurnFixture,
   removeMoveChurnFixture,
+  removeTestImageFolder,
   type MoveChurnFixture,
 } from "./fixtures/test-images";
 
@@ -39,6 +44,42 @@ async function expandBackgroundOperationsPanelIfNeeded(
   if (await expand.isVisible()) {
     await expand.click();
   }
+}
+
+/** Scrolls the page of the dashboard fully right and 200px down, then compares the title bar with the page. */
+async function expectTitleBarCoversTable(main: Locator): Promise<{ scrollLeft: number }> {
+  const heading = main.getByRole("heading", { name: "Folder tree analysis summary" });
+  const boxes = await heading.evaluate((title) => {
+    const find = (matches: (candidate: Element) => boolean): Element => {
+      let current = title.parentElement!;
+      while (!matches(current)) current = current.parentElement!;
+      return current;
+    };
+    const pane = find((element) => /auto|scroll/.test(getComputedStyle(element).overflowY));
+    pane.scrollTop = 200;
+    pane.scrollLeft = pane.scrollWidth;
+    const edges = (element: Element): { left: number; right: number; top: number; bottom: number } => {
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      return { left, right, top, bottom };
+    };
+    const paneLeft = pane.getBoundingClientRect().left;
+    return {
+      scrollTop: pane.scrollTop,
+      scrollLeft: pane.scrollLeft,
+      pane: { left: paneLeft, right: paneLeft + pane.clientWidth },
+      bar: edges(find((element) => getComputedStyle(element).position === "sticky" && element.matches(".z-20"))),
+      refresh: edges(pane.querySelector("button[aria-label='Refresh']")!),
+      head: edges(pane.querySelector("th")!),
+    };
+  });
+  expect(boxes.scrollTop).toBe(200);
+  // Half a pixel for rounding: the scroll position is a whole number of screen pixels.
+  expect(boxes.bar.left).toBeLessThanOrEqual(boxes.pane.left + 0.5);
+  expect(boxes.bar.right).toBeGreaterThanOrEqual(boxes.pane.right - 0.5);
+  expect(boxes.refresh.left).toBeGreaterThanOrEqual(boxes.pane.left);
+  expect(boxes.refresh.right).toBeLessThanOrEqual(boxes.pane.right);
+  expect(Math.abs(boxes.head.top - boxes.bar.bottom)).toBeLessThanOrEqual(1);
+  return { scrollLeft: boxes.scrollLeft };
 }
 
 test.describe("Folder AI summary", () => {
@@ -90,11 +131,11 @@ test.describe("Folder AI summary", () => {
     await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
     const folderTreeScanCard = mainWindow
       .getByRole("heading", { name: "Folder tree scan" })
-      .locator("xpath=ancestor::section[contains(@class,'border')]");
+      .locator("xpath=ancestor::section[@data-status]");
     // Fixture has direct media only under `sub-a`; scanning `sub-a` covers the only direct-media folder in the root tree.
-    await expect(folderTreeScanCard.getByText("Folders analyzed (quick scan)")).toBeVisible();
-    await expect(folderTreeScanCard).not.toContainText("Folders missing full scan");
-    await expect(folderTreeScanCard).toHaveClass(/border-success/);
+    await expect(folderTreeScanCard.getByText("Files", { exact: true })).toBeVisible();
+    await expect(folderTreeScanCard).not.toContainText("Files missing full scan");
+    await expect(folderTreeScanCard).toHaveAttribute("data-status", "done");
     await expect(folderTreeScanCard.getByText("Last file change")).toBeVisible();
     await expect(folderTreeScanCard.locator(".inline-grid").getByText(FORMATTED_VIEWER_DATE_RE)).toBeVisible();
   });
@@ -282,12 +323,19 @@ test.describe("Folder AI summary", () => {
     await expandBackgroundOperationsPanelIfNeeded(mainWindow);
     const pipelineQueue = mainWindow.getByLabel("Pipeline queue");
     await expect(pipelineQueue).toBeVisible();
-    await expect(pipelineQueue.getByRole("heading", { name: /Image rotation precheck/ })).toBeVisible({
+    await expect(pipelineQueue.getByRole("button", { name: /Cancel Image rotation precheck/ })).toBeVisible({
       timeout: 120_000,
     });
-    await expect(pipelineQueue.getByText(/Processed: \d+ \/ \d+ \| Wrongly rotated: \d+/)).toBeVisible({
-      timeout: 120_000,
-    });
+
+    // The job has two small photos and can end at any moment. Its card is then in the closed "Completed" list.
+    const card = pipelineQueue
+      .locator("section")
+      .filter({ has: mainWindow.getByRole("heading", { name: /Image rotation precheck/ }) });
+    const closedList = pipelineQueue.getByRole("button", { name: /^Completed \(/, expanded: false });
+    await expect(async () => {
+      if (await closedList.isVisible()) await closedList.click({ timeout: 1_000 });
+      await expect(card).toContainText(/Processed: \d+ \/ 2.*Wrongly rotated: \d+/, { timeout: 1_000 });
+    }).toPass({ timeout: 120_000 });
   });
 
   test("cancelling wrongly rotated images does not restart the progress card", async ({
@@ -482,5 +530,51 @@ test.describe("Folder AI summary", () => {
     await expect(main.getByText("Include subfolders")).toBeVisible({ timeout: 15_000 });
     await expect(main.getByRole("article").filter({ hasText: "stays.jpg" })).toBeVisible();
     await expect(main.getByRole("heading", { name: "Albums", exact: true })).toBeHidden();
+  });
+
+  test("title bar covers a wide table that is scrolled sideways and down", async ({ electronApp, mainWindow }) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "emk-wide-"));
+    const longName = `aa long folder name ${"x".repeat(90)}`;
+    const names = [longName, ...Array.from({ length: 20 }, (_, index) => `folder ${String(index).padStart(2, "0")}`)];
+    for (const [index, name] of names.entries()) {
+      fs.mkdirSync(path.join(root, name));
+      const image = E2E_JPEG_VARIANTS_BASE64[index % E2E_JPEG_VARIANTS_BASE64.length]!;
+      fs.writeFileSync(path.join(root, name, "photo.jpg"), Buffer.from(image, "base64"));
+    }
+    try {
+      await mainWindow.setViewportSize({ width: 1024, height: 720 });
+      await mockFolderDialog(electronApp, root);
+      await mainWindow.getByRole("button", { name: "Add library folder" }).click();
+      const rootRowButton = mainDesktopSidebar(mainWindow).getByRole("button", {
+        name: path.normalize(root),
+        exact: true,
+      });
+      await rootRowButton.click();
+      await mainWindow.evaluate(async (folderPath) => {
+        await window.desktopApi.scanFolderMetadata({ folderPath, recursive: true });
+      }, root);
+      await rootRowButton.click({ button: "right" });
+      await mainWindow
+        .locator("[data-sidebar-tree-menu]")
+        .getByRole("menuitem", { name: "Dashboard", exact: true })
+        .click();
+      await mainWindow.getByRole("tab", { name: "Subfolders", exact: true }).click();
+      const main = mainWindow.locator("main.main-panel");
+      await expect(main.locator("tbody").getByText(longName)).toBeVisible();
+      await expect(main.locator(".animate-spin")).toHaveCount(0, { timeout: 60_000 });
+
+      await expectTitleBarCoversTable(main);
+
+      // Long names wrap, so a table only scrolls sideways when the page is narrower than its columns.
+      await mainWindow.setViewportSize({ width: 860, height: 720 });
+      await mainWindow.getByRole("tab", { name: "Face detection", exact: true }).click();
+      await main.getByRole("button", { name: "Sub-folders" }).click();
+      await expect(main.locator("tbody").getByText(longName)).toBeVisible();
+      await expect(main.locator(".animate-spin")).toHaveCount(0, { timeout: 60_000 });
+      const { scrollLeft } = await expectTitleBarCoversTable(main);
+      expect(scrollLeft).toBeGreaterThan(50);
+    } finally {
+      removeTestImageFolder(root);
+    }
   });
 });

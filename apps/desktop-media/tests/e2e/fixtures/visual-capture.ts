@@ -10,7 +10,20 @@ export interface StyleSnapshotEntry {
   styles: Record<string, string>;
 }
 
-export const VISUAL_VIEWPORT = { width: 1600, height: 1000 };
+export interface ViewportSize {
+  width: number;
+  height: number;
+}
+
+export interface CaptureOptions {
+  tall?: boolean;
+  /** Wins over `tall`. */
+  size?: ViewportSize;
+}
+
+export const VISUAL_VIEWPORT: ViewportSize = { width: 1600, height: 1000 };
+/** The smallest window the design supports. */
+export const SMALL_VIEWPORT: ViewportSize = { width: 1024, height: 720 };
 const TALL_VIEWPORT = { width: 1600, height: 3000 };
 const FREEZE_CSS = "*,*::before,*::after{transition:none!important;animation:none!important}";
 const SETTLE_INTERVAL_MS = 500;
@@ -121,9 +134,9 @@ export async function captureScreen(
   page: Page,
   outDir: string,
   name: string,
-  options?: { tall?: boolean },
+  options?: CaptureOptions,
 ): Promise<void> {
-  await page.setViewportSize(options?.tall ? TALL_VIEWPORT : VISUAL_VIEWPORT);
+  await page.setViewportSize(options?.size ?? (options?.tall ? TALL_VIEWPORT : VISUAL_VIEWPORT));
   const freeze = await page.addStyleTag({ content: FREEZE_CSS });
   await page.mouse.move(0, 0);
   const snapshot = await collectSettledSnapshot(page, name);

@@ -17,14 +17,26 @@ describe("SummaryStatusLines", () => {
           totalImages: 10,
           label: "partial",
         }}
-        tone="amber"
+        status="inProgress"
       />,
     );
 
     expect(screen.getByText("To analyze")).toBeVisible();
     expect(screen.getByText("5")).toBeVisible();
     expect(screen.getByText("Failed")).toBeVisible();
-    expect(screen.getByText("2")).toBeVisible();
+    expect(screen.getByText("2")).toHaveClass("text-destructive");
+    expect(screen.getByText("Analyzed").nextElementSibling).toHaveTextContent("3");
+  });
+
+  it("shows only what is left when nothing was analyzed, without a warning color", () => {
+    render(
+      <SummaryStatusLines
+        pipeline={{ doneCount: 0, failedCount: 0, totalImages: 10, label: "not_done" }}
+        status="notStarted"
+      />,
+    );
+    expect(screen.getByText("10")).toHaveClass("text-foreground");
+    expect(screen.queryByText("Analyzed")).toBeNull();
   });
 
   it("hides to-analyze line when no items remain", () => {
@@ -36,7 +48,7 @@ describe("SummaryStatusLines", () => {
           totalImages: 10,
           label: "partial",
         }}
-        tone="amber"
+        status="done"
       />,
     );
 
@@ -53,7 +65,7 @@ describe("SummaryStatusLines", () => {
           totalImages: 10,
           label: "partial",
         }}
-        tone="amber"
+        status="inProgress"
         itemsBeforeFailed={[{ label: "Missing from search", value: "8" }]}
         extraItems={[{ label: "With voice", value: "3" }]}
       />,

@@ -72,6 +72,7 @@ export function useDesktopProgressDockState({
   const pathAnalysisStatus = useDesktopStore((s) => s.pathAnalysisStatus);
   const pathAnalysisJobId = useDesktopStore((s) => s.pathAnalysisJobId);
   const pathAnalysisProcessed = useDesktopStore((s) => s.pathAnalysisProcessed);
+  const pathAnalysisFailed = useDesktopStore((s) => s.pathAnalysisFailed);
   const pathAnalysisTotal = useDesktopStore((s) => s.pathAnalysisTotal);
   const pathAnalysisFolderPath = useDesktopStore((s) => s.pathAnalysisFolderPath);
   const pathAnalysisError = useDesktopStore((s) => s.pathAnalysisError);
@@ -256,6 +257,7 @@ export function useDesktopProgressDockState({
     metadataPhaseTotal,
     semanticIndexJobId,
     semanticIndexError,
+    semanticIndexCompleted: semanticIndexStatus === "completed",
     semanticIndexCurrentFolderPath,
     semanticIndexPhase,
     faceClusteringJobId,
@@ -275,6 +277,7 @@ export function useDesktopProgressDockState({
     similarUntaggedCountsError,
     pathAnalysisJobId,
     pathAnalysisProcessed,
+    pathAnalysisFailed,
     pathAnalysisTotal,
     pathAnalysisFolderPath,
     pathAnalysisError,

@@ -42,18 +42,10 @@ export function GuidedSlideModal({
     if (open) setIndex(safeInitial);
   }, [open, safeInitial]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") onClose();
-      if (event.key === "ArrowLeft") setIndex((current) => Math.max(0, current - 1));
-      if (event.key === "ArrowRight") setIndex((current) => Math.min(slides.length - 1, current + 1));
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose, slides.length]);
-
   if (!open || slides.length === 0) return null;
+
+  const goToPrevious = (): void => setIndex((current) => Math.max(0, current - 1));
+  const goToNext = (): void => setIndex((current) => Math.min(slides.length - 1, current + 1));
 
   const slide = slides[index] ?? slides[0];
   const headings = slideHeadings(slide, index, flowTitle, {
@@ -63,30 +55,24 @@ export function GuidedSlideModal({
   const highlightsLayout = slide.featureHighlightsLayout ?? "grid";
   const headerRailClass =
     highlightsLayout === "flow-row" ? "flex w-10 shrink-0 justify-center md:w-12" : GUIDED_SLIDE_ICON_RAIL_CLASS;
-  const isFlowRowVisualOnly =
-    highlightsLayout === "flow-row" &&
-    (slide.featureHighlights?.length ?? 0) > 0 &&
-    slide.blocks.length === 0;
-  const bodyInsetClass = isFlowRowVisualOnly ? "" : index > 0 ? "pr-12" : "";
 
   return (
     <GuidedSlidePanel
-      titleId={`guided-slide-title-${slide.id}`}
       primaryHeading={headings.primary}
       secondaryHeading={headings.secondary}
       icon={slide.icon}
       iconSize={highlightsLayout === "flow-row" ? 56 : 76}
       headerRailClass={headerRailClass}
-      bodyInsetClass={bodyInsetClass}
       onClose={onClose}
       closeLabel="Close guide"
+      onPrevious={goToPrevious}
+      onNext={goToNext}
       footer={
         <GuidedSlideNavFooter
           index={index}
           count={slides.length}
-          iconRailClass={GUIDED_SLIDE_ICON_RAIL_CLASS}
-          onPrevious={() => setIndex((current) => Math.max(0, current - 1))}
-          onNext={() => setIndex((current) => Math.min(slides.length - 1, current + 1))}
+          onPrevious={goToPrevious}
+          onNext={goToNext}
         />
       }
     >

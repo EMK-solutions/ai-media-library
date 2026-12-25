@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { buttonClass } from "../ui/button-class";
 import type { GuidedContentBlock as GuidedContentBlockModel } from "./guided-slide-types";
 
 export function GuidedContentBlockView({
@@ -17,17 +18,17 @@ export function GuidedContentBlockView({
   const showUrl = trimmedUrl.length > 0;
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-2">
       {showTitle ? (
-        <h2 className="m-0 text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{title}</h2>
+        <h2 className="m-0 text-lg font-semibold text-foreground">{title}</h2>
       ) : null}
       {showBody ? (
-        <p className="m-0 whitespace-pre-line text-lg leading-relaxed text-muted-foreground md:text-xl md:leading-relaxed">
+        <p className="m-0 whitespace-pre-line text-base leading-7 text-muted-foreground">
           {body}
         </p>
       ) : null}
       {showUrl ? (
-        <p className="m-0 text-sm leading-relaxed text-muted-foreground md:text-base">
+        <p className="m-0 text-base">
           <a
             href={trimmedUrl}
             target="_blank"
@@ -39,11 +40,11 @@ export function GuidedContentBlockView({
         </p>
       ) : null}
       {listItems != null && listItems.length > 0 ? (
-        <ul className="m-0 list-none space-y-2.5 pl-0 text-lg text-foreground md:text-xl">
+        <ul className="m-0 list-none space-y-2 pl-0 text-base leading-7 text-foreground">
           {listItems.map((item) => (
             <li
               key={item}
-              className="relative pl-8 before:absolute before:left-0 before:top-[0.55em] before:h-2 before:w-2 before:rounded-full before:bg-primary"
+              className="relative pl-5 before:absolute before:left-0 before:top-[9px] before:size-1.5 before:rounded-full before:bg-highlight"
             >
               {item}
             </li>
@@ -56,7 +57,7 @@ export function GuidedContentBlockView({
             <button
               key={link.actionId}
               type="button"
-              className="inline-flex h-9 items-center rounded-md border border-primary/40 bg-primary/10 px-3 text-sm font-medium text-primary underline-offset-2 hover:underline"
+              className={buttonClass()}
               onClick={() => onActionLink(link.actionId)}
             >
               {link.label}

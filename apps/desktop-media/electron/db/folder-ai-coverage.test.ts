@@ -96,4 +96,23 @@ describe("folderCoverageToSidebarRollup", () => {
     });
     expect(folderCoverageToSidebarRollup(r)).toBe("not_done");
   });
+
+  it("counts failed files as finished", () => {
+    const someFailed = { doneCount: 3, failedCount: 1, totalImages: 4, label: "done" as const };
+    const allFailed = { doneCount: 0, failedCount: 4, totalImages: 4, label: "not_done" as const };
+    expect(folderCoverageToSidebarRollup(report({ totalImages: 4, face: someFailed }))).toBe("all_done");
+    expect(folderCoverageToSidebarRollup(report({ totalImages: 4, photo: allFailed }))).toBe("all_done");
+    expect(
+      folderCoverageToSidebarRollup(
+        report({ totalImages: 4, face: allFailed, semantic: allFailed, photo: allFailed }),
+      ),
+    ).toBe("failed");
+  });
+
+  it("does not wait for image analysis when nothing else succeeded", () => {
+    const allFailed = { doneCount: 0, failedCount: 4, totalImages: 4, label: "not_done" as const };
+    const open = { doneCount: 0, failedCount: 0, totalImages: 4, label: "not_done" as const };
+    const r = report({ totalImages: 4, face: allFailed, semantic: allFailed, photo: open });
+    expect(folderCoverageToSidebarRollup(r)).toBe("not_done");
+  });
 });

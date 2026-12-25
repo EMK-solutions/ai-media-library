@@ -2,8 +2,9 @@ import type { SemanticSearchSlice } from "@emk/media-store";
 import type { ReactElement } from "react";
 import type { SemanticIndexEtaState } from "../../../hooks/use-eta-tracking";
 import { UI_TEXT } from "../../../lib/ui-text";
-import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
+import { failedClause, formatCount, formatCountRatio, joinProgressClauses } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { ProgressCardBody } from "./ProgressCardBody";
 
@@ -12,7 +13,9 @@ interface SemanticIndexCardProps {
   semanticIndexEta: SemanticIndexEtaState;
   isSemanticIndexing: boolean;
   semanticIndexJobId: string | null;
+  /** After a finished run this lists why single files failed. Otherwise the job itself failed. */
   semanticIndexError: string | null;
+  semanticIndexCompleted: boolean;
   semanticIndexCurrentFolderPath: string | null;
   semanticIndexPhase: SemanticSearchSlice["semanticIndexPhase"];
   onCancelSemanticIndex: () => void;
@@ -24,15 +27,16 @@ export function SemanticIndexCard({
   isSemanticIndexing,
   semanticIndexJobId,
   semanticIndexError,
+  semanticIndexCompleted,
   semanticIndexCurrentFolderPath,
   semanticIndexPhase,
   onCancelSemanticIndex,
 }: SemanticIndexCardProps): ReactElement {
+  const { failed, cancelled } = semanticIndexEta.semanticIndexCounts;
+  const jobError = semanticIndexCompleted ? null : semanticIndexError;
   const foundCount = Math.max(
     0,
-    semanticIndexEta.semanticIndexProcessed -
-      semanticIndexEta.semanticIndexCounts.failed -
-      semanticIndexEta.semanticIndexCounts.cancelled,
+    semanticIndexEta.semanticIndexProcessed - failed - cancelled,
   );
   const titlePrefix =
     isSemanticIndexing && semanticIndexPhase === "initializing-model"
@@ -42,18 +46,12 @@ export function SemanticIndexCard({
         : "";
   const shouldShowProgress = isSemanticIndexing || semanticIndexEta.semanticIndexItems.length > 0;
   const progressPercent = semanticIndexEta.semanticIndexProgressPercent;
-  const statsText = `Processed: ${formatCountRatio(
-    semanticIndexEta.semanticIndexProcessed,
-    semanticIndexEta.semanticIndexTotal,
-  )}${progressClauseSeparator}Embedded: ${formatCount(foundCount)}${
-    semanticIndexEta.semanticIndexCounts.failed > 0
-      ? `${progressClauseSeparator}Failed: ${formatCount(semanticIndexEta.semanticIndexCounts.failed)}`
-      : ""
-  }${
-    semanticIndexEta.semanticIndexCounts.cancelled > 0
-      ? `${progressClauseSeparator}Cancelled: ${formatCount(semanticIndexEta.semanticIndexCounts.cancelled)}`
-      : ""
-  }`;
+  const statsText = joinProgressClauses([
+    `Processed: ${formatCountRatio(semanticIndexEta.semanticIndexProcessed, semanticIndexEta.semanticIndexTotal)}`,
+    `Embedded: ${formatCount(foundCount)}`,
+    failedClause(failed),
+    cancelled > 0 ? `Cancelled: ${formatCount(cancelled)}` : "",
+  ]);
   const rightText = semanticIndexEta.semanticIndexTimeLeftText
     ? `${UI_TEXT.analysisTimeLeftLabel}: ${semanticIndexEta.semanticIndexTimeLeftText}`
     : null;
@@ -80,9 +78,18 @@ export function SemanticIndexCard({
       }
       progressPercent={progressPercent}
       ariaLabel="AI search indexing progress"
+      status={dockCardStatus({
+        running: isSemanticIndexing,
+        jobError,
+        files: { failed, total: semanticIndexEta.semanticIndexTotal },
+        stoppedEarly:
+          cancelled > 0 ||
+          semanticIndexEta.semanticIndexProcessed < semanticIndexEta.semanticIndexTotal,
+      })}
       statsText={statsText}
       rightText={rightText}
-      error={semanticIndexError}
+      error={jobError}
+      footer={semanticIndexCompleted ? semanticIndexError : null}
       showProgress={shouldShowProgress}
     />
   );

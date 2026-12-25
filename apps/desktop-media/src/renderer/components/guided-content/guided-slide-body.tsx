@@ -1,15 +1,14 @@
 import { Fragment, type ReactElement } from "react";
+import { buttonClass } from "../ui/button-class";
 import { GuidedContentBlockView } from "./guided-content-block";
 import type { GuidedSlideConfig } from "./guided-slide-types";
 
 /** Icon column width shared by the slide header, body, and footer. */
 export const GUIDED_SLIDE_ICON_RAIL_CLASS = "flex w-[76px] shrink-0 justify-center";
 
-export const guidedSlideButtonClass =
-  "m-0 inline-flex h-9 items-center gap-2 rounded-md border border-input bg-secondary px-3 text-sm text-foreground shadow-none";
+export const guidedSlideButtonClass = buttonClass();
 
-export const guidedSlidePrimaryButtonClass =
-  "m-0 inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-none";
+export const guidedSlidePrimaryButtonClass = buttonClass({ variant: "primary" });
 
 /** Highlights and text blocks for one catalog slide. */
 export function GuidedSlideBody({
@@ -38,7 +37,7 @@ export function GuidedSlideBody({
                       className="flex h-14 w-3 shrink-0 items-center justify-center md:h-[4.25rem] md:w-3.5"
                       aria-hidden
                     >
-                      <span className="origin-center scale-y-[2.05] text-3xl font-semibold leading-none text-primary/80 md:scale-y-[1.95] md:text-4xl">
+                      <span className="origin-center scale-y-[2.05] text-3xl font-semibold leading-none text-primary md:scale-y-[1.95] md:text-4xl">
                         &gt;
                       </span>
                     </span>
@@ -55,7 +54,7 @@ export function GuidedSlideBody({
               <Fragment key={`${row.label}-label-${hi}`}>
                 {hi > 0 ? <span className="w-3 shrink-0 md:w-3.5" aria-hidden /> : null}
                 <div className="flex min-w-0 flex-1 flex-col items-center text-center">
-                  <span className="text-base font-semibold leading-snug text-foreground md:text-xl md:leading-snug">
+                  <span className="text-base font-semibold text-foreground">
                     {row.label}
                   </span>
                 </div>
@@ -71,12 +70,12 @@ export function GuidedSlideBody({
             return (
               <div
                 key={`${row.label}-${hi}`}
-                className="flex flex-col items-center gap-2 rounded-lg border border-border/80 bg-muted/35 px-3 py-5 text-center md:gap-2.5 md:py-7"
+                className="flex flex-col items-center gap-2 rounded-lg border border-border bg-background px-3 py-5 text-center md:py-6"
               >
                 <RowIcon className="size-10 shrink-0 text-primary md:size-12" aria-hidden />
-                <span className="text-base font-semibold leading-snug text-foreground md:text-lg">{row.label}</span>
+                <span className="text-base font-semibold text-foreground">{row.label}</span>
                 {row.caption != null && row.caption.trim().length > 0 ? (
-                  <span className="text-xs leading-snug text-muted-foreground md:text-sm">{row.caption}</span>
+                  <span className="text-sm text-muted-foreground">{row.caption}</span>
                 ) : null}
               </div>
             );
@@ -86,7 +85,7 @@ export function GuidedSlideBody({
       {slide.blocks.length > 0 ? (
         <div className="flex w-full gap-3">
           <div className={iconRailClass} aria-hidden="true" />
-          <div className="flex min-w-0 flex-1 flex-col gap-10 md:gap-14">
+          <div className="flex min-w-0 flex-1 flex-col gap-8">
             {slide.blocks.map((block, blockIndex) => (
               <GuidedContentBlockView
                 key={`${slide.id}-${blockIndex}`}

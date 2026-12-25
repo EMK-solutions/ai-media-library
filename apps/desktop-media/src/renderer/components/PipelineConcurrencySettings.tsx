@@ -49,7 +49,7 @@ export function PipelineConcurrencySettings({
       className={hideAdvancedSettings ? "hidden" : undefined}
     >
       <div className="space-y-3">
-        <p className="text-sm leading-relaxed text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           How many pipelines may run in parallel within each resource group. Leave at the defaults
           unless your machine has spare GPU/CPU headroom — increasing limits can starve other apps
           and slow individual pipelines on shared hardware. Changes apply on the next scheduling

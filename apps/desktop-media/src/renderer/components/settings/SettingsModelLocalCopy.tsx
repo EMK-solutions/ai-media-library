@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { QWEN_TEXT_EMBED_LABEL, WHISPER_SPEECH_MODEL_LABEL } from "../../../shared/ai-model-download-labels";
 import { modelLocalCopyStatusLine } from "../../lib/model-local-copy-status";
 import { useDesktopStore } from "../../stores/desktop-store";
+import { buttonClass } from "../ui/button-class";
 
 type ModelKind = "speech" | "text-embedding";
 
@@ -52,13 +53,13 @@ export function SettingsModelLocalCopy({
   };
 
   return (
-    <div role="group" aria-label={modelLabel} className="rounded-md border border-border/70 bg-background/40 p-3">
+    <div role="group" aria-label={modelLabel} className="rounded-md border border-border bg-background p-3">
       <p className="m-0 text-sm text-muted-foreground">{modelLocalCopyStatusLine(modelLabel, hasLocalCopy)}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {hasLocalCopy ? (
           <button
             type="button"
-            className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm text-foreground hover:bg-accent disabled:opacity-50"
+            className={buttonClass()}
             disabled={busy}
             onClick={() => onDownload(true)}
           >
@@ -67,7 +68,7 @@ export function SettingsModelLocalCopy({
         ) : (
           <button
             type="button"
-            className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            className={buttonClass()}
             disabled={busy}
             onClick={() => onDownload(false)}
           >
@@ -77,7 +78,7 @@ export function SettingsModelLocalCopy({
         {hasLocalCopy ? (
           <button
             type="button"
-            className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm text-foreground hover:bg-accent disabled:opacity-50"
+            className={buttonClass()}
             disabled={busy}
             onClick={deleteCopy}
           >

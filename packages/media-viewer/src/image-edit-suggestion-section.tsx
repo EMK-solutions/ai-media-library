@@ -25,7 +25,7 @@ export function SuggestionSection({
   }
 
   return (
-    <section className="rounded-md border border-border bg-card p-2.5">
+    <section className="rounded-md border border-border p-2.5">
       <h4 className="m-0 text-sm font-semibold text-foreground">{title}</h4>
       <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
         {visibleItems.map(({ suggestion, index }) => {
@@ -49,8 +49,8 @@ export function SuggestionSection({
                 <span
                   className={
                     priority === "high"
-                      ? "whitespace-nowrap rounded-full border border-warning/60 bg-warning/15 px-2 py-0.5 text-[11px] text-warning"
-                      : "whitespace-nowrap rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                      ? "whitespace-nowrap rounded-full border border-warning/50 bg-warning/10 px-2 py-0.5 text-xs text-warning"
+                      : "whitespace-nowrap rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground"
                   }
                 >
                   {priority === "unknown" ? "Unspecified" : `${toHeadlineLabel(priority)} priority`}
@@ -61,7 +61,7 @@ export function SuggestionSection({
               ) : null}
               {reason ? <p className="m-0 mt-1.5 text-sm text-foreground">{reason}</p> : null}
               {previewSuggestionIndexes.has(index) ? (
-                <div className="mt-1.5 text-[11px] text-primary">{UI_TEXT.shownInPreview}</div>
+                <div className="mt-1.5 text-xs text-primary">{UI_TEXT.shownInPreview}</div>
               ) : null}
             </li>
           );

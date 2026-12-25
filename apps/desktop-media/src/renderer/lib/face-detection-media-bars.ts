@@ -1,4 +1,4 @@
-import { formatCount, formatCountRatio, joinProgressClauses } from "./progress-stats-format";
+import { failedClause, formatCount, formatCountRatio, joinProgressClauses } from "./progress-stats-format";
 import { faceDetectionStatGroups, type FaceDetectionStatGroup } from "./face-detection-progress-stats";
 
 export interface FaceDetectionMediaBars {
@@ -13,12 +13,10 @@ export function faceDetectionMediaBars(details: unknown): FaceDetectionMediaBars
   if (isCounting(details)) return null;
   const groups = faceDetectionStatGroups(details);
   if (!groups.images || !groups.videos) return null;
-  const failed = detailNumber(details, "failed");
-  const extras = failed > 0 ? `Failed: ${formatCount(failed)}` : "";
   return {
     imagePercent: phasePercent(groups.images.processed, groups.images.total, groups.videos.processed === 0),
     videoPercent: phasePercent(groups.videos.processed, groups.videos.total, groups.images.processed >= groups.images.total),
-    imageLabel: joinProgressClauses([mediaBarLabel("Images", groups.images), extras]),
+    imageLabel: joinProgressClauses([mediaBarLabel("Images", groups.images), failedClause(detailNumber(details, "failed"))]),
     videoLabel: mediaBarLabel("Videos", groups.videos),
   };
 }

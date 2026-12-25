@@ -188,7 +188,7 @@ test.describe("Rotated face similarity suggestion", () => {
       .click({ force: true });
     await expect(mainWindow.locator(".media-swiper-theme")).toBeVisible({ timeout: 10_000 });
     await mainWindow.getByRole("button", { name: "Show info" }).click();
-    await mainWindow.getByRole("button", { name: /Face tags/ }).click();
+    await mainWindow.getByRole("tab", { name: /Face tags/ }).click();
     await expect(mainWindow.getByText(new RegExp(`${result.personLabel}.*Similarity:`))).toBeVisible({
       timeout: 20_000,
     });

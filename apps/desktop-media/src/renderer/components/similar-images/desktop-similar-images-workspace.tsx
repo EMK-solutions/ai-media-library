@@ -7,52 +7,22 @@ import {
   type ReactNode,
 } from "react";
 import { ArrowLeft } from "lucide-react";
-import { MediaThumbnailGrid } from "@emk/media-viewer";
-import type { DesktopMediaItemMetadata, FindSimilarImagesResultRow } from "../../../shared/ipc";
+import type { FindSimilarImagesResultRow } from "../../../shared/ipc";
 import type { ViewerItemListEntry } from "@emk/media-store";
 import { PeoplePaginationBar } from "../people-pagination-bar";
-import { DesktopMediaItemListRow } from "../DesktopMediaItemListRow";
 import { toFileUrl } from "../face-cluster-utils";
 import { ALBUM_ITEMS_PAGE_SIZE } from "../DesktopAlbumDetailPanel";
-import { cn } from "../../lib/cn";
-import { formatImageSimilarityPercent } from "../../lib/format-image-similarity-percent";
-import { formatPhotoTakenListLabel } from "../../lib/photo-date-format";
-import { lookupMediaMetadataByItemId } from "../../lib/media-metadata-lookup";
-import { useMediaItemStarRatingChange } from "../../hooks/use-media-item-star-rating-change";
 import type { DesktopStore } from "../../stores/desktop-store";
 import { useDesktopStore } from "../../stores/desktop-store";
+import { buttonClass } from "../ui/button-class";
+import { Notice } from "../ui/notice";
+import { PageHeader } from "../ui/page-header";
+import { inferMediaTypeFromPath, SimilarImagesResults } from "./similar-images-results";
 import { SimilarImagesViewModeToggle } from "./similar-images-view-mode-toggle";
 
 export const SIMILAR_IMAGES_THRESHOLD_PERCENTS = [95, 90, 85, 80, 75, 70] as const;
 
 export const SIMILAR_IMAGES_PAGE_SIZE = ALBUM_ITEMS_PAGE_SIZE;
-
-function renderListThumbnail(imageUrl: string | null | undefined, title: string, mediaType: "image" | "video"): ReactElement {
-  if (mediaType === "video") {
-    return (
-      <video
-        className="h-36 w-36 shrink-0 rounded object-cover"
-        src={imageUrl ?? undefined}
-        muted
-        preload="metadata"
-        playsInline
-      />
-    );
-  }
-  return (
-    <img
-      className="h-36 w-36 shrink-0 rounded object-cover"
-      src={imageUrl ?? undefined}
-      alt={title}
-      loading="lazy"
-      decoding="async"
-    />
-  );
-}
-
-function inferMediaTypeFromPath(filePath: string): "image" | "video" {
-  return /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(filePath) ? "video" : "image";
-}
 
 export interface SimilarImagesSession {
   sourcePath: string;
@@ -75,18 +45,9 @@ export function DesktopSimilarImagesWorkspace({
   onMinSimilarityChange: (minSimilarity: number) => void;
 }): ReactElement {
   const viewMode = useDesktopStore((s) => s.viewMode);
-  const mediaMetadataByItemId = useDesktopStore((s) => s.mediaMetadataByItemId);
-  const dateFormat = useDesktopStore((s) => s.mediaViewerSettings.dateFormat);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<FindSimilarImagesResultRow[]>([]);
-  const commitStarRating = useMediaItemStarRatingChange();
-  const onStarRatingChangeForPath = useCallback(
-    (path: string) => (next: number) => {
-      void commitStarRating(path, next);
-    },
-    [commitStarRating],
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -169,12 +130,7 @@ export function DesktopSimilarImagesWorkspace({
       <button
         key={percent}
         type="button"
-        className={cn(
-          "rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
-          selected
-            ? "border-primary bg-primary text-primary-foreground"
-            : "border-border bg-card text-foreground hover:bg-muted",
-        )}
+        className={buttonClass({ size: "sm", selected })}
         onClick={() => onMinSimilarityChange(min)}
       >
         {percent}%
@@ -194,93 +150,49 @@ export function DesktopSimilarImagesWorkspace({
       </div>
     );
   } else if (error) {
-    body = <div className="p-6 text-sm text-destructive">{error}</div>;
+    body = <Notice tone="failed" className="m-4">{error}</Notice>;
   } else if (results.length === 0) {
     body = (
       <div className="p-6 text-sm text-muted-foreground">
         No images match this similarity level. Try a lower threshold or index more photos for AI search.
       </div>
     );
-  } else if (viewMode === "grid") {
-    body = (
-      <div className="min-h-0 min-w-0 flex-1 px-2 pb-2">
-        <MediaThumbnailGrid
-          items={pageSlice.map((row) => {
-            const meta = lookupMediaMetadataByItemId<DesktopMediaItemMetadata>(row.path, mediaMetadataByItemId);
-            const mediaType =
-              meta?.mediaKind === "video" || inferMediaTypeFromPath(row.path) === "video" ? "video" : "image";
-            return {
-              id: row.path,
-              title: row.name,
-              imageUrl: toFileUrl(row.path),
-              starRating: typeof meta?.starRating === "number" ? meta.starRating : null,
-              onStarRatingChange: onStarRatingChangeForPath(row.path),
-              starRatingShowRejected: false,
-              mediaType,
-            };
-          })}
-          onItemClick={(localIndex) => {
-            const globalIndex = safePage * SIMILAR_IMAGES_PAGE_SIZE + localIndex;
-            openViewerAtGlobalIndex(globalIndex);
-          }}
-          showActionsMenu={false}
-          priorityCount={24}
-          scrollable={false}
-        />
-      </div>
-    );
   } else {
     body = (
-      <div className="grid grid-cols-1 gap-2 overflow-visible p-4 lg:grid-cols-2 lg:gap-3">
-        {pageSlice.map((row, localIndex) => {
-          const meta = lookupMediaMetadataByItemId<DesktopMediaItemMetadata>(row.path, mediaMetadataByItemId);
-          const rowMediaType =
-            meta?.mediaKind === "video" || inferMediaTypeFromPath(row.path) === "video" ? "video" : "image";
-          const globalIndex = safePage * SIMILAR_IMAGES_PAGE_SIZE + localIndex;
-          return (
-            <DesktopMediaItemListRow
-              key={row.path}
-              title={row.name}
-              onRowClick={() => openViewerAtGlobalIndex(globalIndex)}
-              metadataLine={formatPhotoTakenListLabel(
-                meta?.photoTakenAt ?? null,
-                meta?.fileCreatedAt ?? null,
-                meta?.photoTakenPrecision ?? null,
-                dateFormat,
-              )}
-              extraLines={[`Similarity: ${formatImageSimilarityPercent(row.score)}`]}
-              filePath={row.path}
-              mediaType={rowMediaType}
-              starRating={typeof meta?.starRating === "number" ? meta.starRating : null}
-              onStarRatingChange={onStarRatingChangeForPath(row.path)}
-              starRatingShowRejected={false}
-              thumbnail={renderListThumbnail(toFileUrl(row.path), row.name, rowMediaType)}
-            />
-          );
-        })}
-      </div>
+      <SimilarImagesResults
+        rows={pageSlice}
+        viewMode={viewMode}
+        onOpen={(localIndex) => openViewerAtGlobalIndex(safePage * SIMILAR_IMAGES_PAGE_SIZE + localIndex)}
+      />
     );
   }
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
+      <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-2">
         <button
           type="button"
-          className="inline-flex size-9 items-center justify-center rounded-md border border-border hover:bg-muted"
+          className={buttonClass({ variant: "ghost", size: "icon" })}
           onClick={onClose}
           aria-label="Back"
           title="Back"
         >
           <ArrowLeft className="size-4" aria-hidden />
         </button>
-        <h2 className="text-lg font-semibold text-foreground">Similar images</h2>
-        <SimilarImagesViewModeToggle viewMode={viewMode} onViewModeChange={(mode) => store.getState().setViewMode(mode)} />
+        <PageHeader
+          level={2}
+          title="Similar images"
+          className="min-w-0 flex-1"
+          actions={
+            <SimilarImagesViewModeToggle
+              viewMode={viewMode}
+              onViewModeChange={(mode) => store.getState().setViewMode(mode)}
+            />
+          }
+        />
       </div>
-      <div className="shrink-0 border-b border-border px-4 py-3">
-        <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Similarity level
-        </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2">
+        <div className="text-sm text-muted-foreground">Similarity level</div>
         <div className="flex flex-wrap gap-2">{SIMILAR_IMAGES_THRESHOLD_PERCENTS.map(thresholdChip)}</div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">{body}</div>

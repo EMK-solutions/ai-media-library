@@ -67,6 +67,7 @@ describe("AppSlideDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "More info" }));
     const info = screen.getByRole("dialog", { name: "Video speech to text" });
+    expect(screen.getByRole("heading", { name: "Video speech to text" })).toHaveFocus();
     expect(info).toHaveTextContent("Spoken words become text");
     expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -76,5 +77,24 @@ describe("AppSlideDialog", () => {
     expect(screen.getByRole("dialog", { name: "Download models for video speech?" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
     expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
+  it("changes slides with the arrow keys and closes with Escape", () => {
+    const onClose = vi.fn();
+    render(
+      <AppSlideDialog
+        title="Download?"
+        icon={Sparkles}
+        infoSlides={[slide("speech", "Video speech to text", "Spoken words become text")]}
+        actions={[{ label: "More info", opensInfo: true }]}
+        onClose={onClose}
+      />,
+    );
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(screen.getByRole("dialog", { name: "Video speech to text" })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+    expect(screen.getByRole("dialog", { name: "Download?" })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

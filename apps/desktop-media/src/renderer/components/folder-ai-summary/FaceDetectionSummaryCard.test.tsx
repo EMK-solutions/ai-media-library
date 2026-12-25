@@ -51,11 +51,11 @@ function ModeProbe(): ReactElement {
   return <span>{mode}</span>;
 }
 
-function renderCard(onInfoClick?: () => void): void {
+function renderCard(onInfoClick?: () => void, faceKinds: FolderFaceKindCoverage = kinds): void {
   render(
     <DesktopStoreProvider>
       <FaceDetectionSummaryCard
-        coverage={coverage(kinds)}
+        coverage={coverage(faceKinds)}
         videoFileCount={3}
         onInfoClick={onInfoClick}
         onRunFaceScope={vi.fn()}
@@ -77,7 +77,7 @@ describe("FaceDetectionSummaryCard settings menu", () => {
     const info = screen.getByRole("menuitem", { name: "Info" });
     const balanced = screen.getByRole("menuitemradio", { name: "Balanced" });
     const worst = screen.getByRole("menuitemradio", { name: "Worst status" });
-    expect(info.querySelector("svg")).toHaveAttribute("width", "25");
+    expect(info.querySelector("svg")).toHaveAttribute("width", "16");
     expect(balanced.querySelector("svg")).toHaveAttribute("width", "16");
     expect(worst.querySelector("svg")).toBeNull();
 
@@ -93,12 +93,45 @@ describe("FaceDetectionSummaryCard settings menu", () => {
     expect(screen.getByText("primary")).toBeInTheDocument();
   });
 
+  it("names one status for both columns and follows the chosen rule", () => {
+    renderCard();
+    const card = screen.getByRole("heading", { name: "Face detection and recognition" }).closest("section");
+    expect(card).toHaveAttribute("data-status", "inProgress");
+    expect(screen.getByText("In progress")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Card settings" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Worst status" }));
+    expect(card).toHaveAttribute("data-status", "notStarted");
+  });
+
+  it("stays done with a red count when every video failed but the images did not", () => {
+    renderCard(undefined, {
+      images: pipeline("done", 4, 4),
+      videos: { doneCount: 0, failedCount: 3, totalImages: 3, label: "not_done" },
+      videosInScope: true,
+    });
+    const card = screen.getByRole("heading", { name: "Face detection and recognition" }).closest("section");
+    expect(card).toHaveAttribute("data-status", "done");
+    expect(screen.getByText("3 failed")).toHaveAttribute("data-failed-count");
+    expect(screen.getByRole("group", { name: "Videos" })).toHaveTextContent("All failed");
+  });
+
+  it("runs the chosen scope from a button that says Run", () => {
+    renderCard();
+    const run = screen.getByRole("button", { name: "Run face detection" });
+    expect(run).toHaveTextContent("Run");
+    expect(run).toHaveAttribute("aria-haspopup", "menu");
+    fireEvent.click(run);
+    expect(run).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("menuitem", { name: "Videos only" })).toBeVisible();
+  });
+
   it("toggles details from the title row without saving, and saves the default from the menu", () => {
     renderCard();
     expect(screen.queryByText("With faces")).toBeNull();
     expect(screen.getByTestId("detail-level")).toHaveTextContent("summary");
     const expand = screen.getByRole("button", { name: "Expand details" });
-    expect(expand.querySelector("svg")).toHaveAttribute("width", "25");
+    expect(expand.querySelector("svg")).toHaveAttribute("width", "16");
     expect(screen.getByRole("heading", { name: "Face detection and recognition" }).parentElement).toContainElement(expand);
 
     fireEvent.click(expand);
