@@ -342,7 +342,7 @@ Added step. Written and green **before** the code moves, so the same spec proves
 - Acceptance: the spec passes on the code before P3.1. `git diff` shows no change under `src/` or `electron/`.
 - Parallel: no
 
-### [ ] P3.1 Types and paths
+### [x] P3.1 Types and paths
 
 - Files: `types/navigation-types.ts` (create), `lib/navigation-path.ts` (create).
 - Tests: `lib/navigation-path.test.ts`: the path of every destination in the table. Path and back gives the same destination, for all, including all six smart kinds. Trailing slash accepted. Null for `""`, `/`, `/albums/smart/unknown`, `/insights`, `/documents`, `/folders/x`, `/albums/smart/constructor`. `currentDestination`: each main section, Documents before the main section, each Insights page, `smart-album` only when Albums is active (mode `smart` with People active gives `people`), album modes `list`, `create` and `detail` give `albums`.
