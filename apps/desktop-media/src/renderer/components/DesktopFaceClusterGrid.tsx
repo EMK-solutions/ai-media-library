@@ -81,6 +81,7 @@ const UI_TEXT = {
   helpAria: "People & faces overview",
   empty: "No face clusters found. Run face detection with embeddings first, then click \"Find groups\".",
   members: "faces",
+  assignTo: "Assign to",
   nameGroup: "Name this person",
   assigning: "Assigning...",
   createAndAssign: "Create & assign",
@@ -1020,6 +1021,7 @@ export function DesktopFaceClusterGrid({
                       <>
                         {personTags.length > 0 ? (
                           <select
+                            aria-label={UI_TEXT.assignTo}
                             className={cn(
                               "h-8 max-w-48 rounded-md border bg-background px-2 text-sm",
                               expanded && !selectedTargetTagId ? "border-warning" : "border-input",
@@ -1034,7 +1036,7 @@ export function DesktopFaceClusterGrid({
                               }));
                             }}
                           >
-                            <option value="">Assign to...</option>
+                            <option value="">{UI_TEXT.assignTo}...</option>
                             {personTags.map((tag) => (
                               <option key={tag.id} value={tag.id}>
                                 {tag.label}
@@ -1126,6 +1128,7 @@ export function DesktopFaceClusterGrid({
                                       }
                                     }}
                                     className={buttonClass({ size: "sm", selected: memberFilter === mode })}
+                                    aria-pressed={memberFilter === mode}
                                   >
                                     {label}
                                   </button>

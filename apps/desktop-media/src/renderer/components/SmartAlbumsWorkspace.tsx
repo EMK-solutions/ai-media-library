@@ -71,7 +71,6 @@ export function SmartAlbumsWorkspace({
   emptyAlbumMessage?: string;
   /** Amber copy for guided empty states (e.g. Best of People group). */
   emptyAlbumMessageEmphasis?: boolean;
-  /** Horizontal padding for thumb/list scroll area inside smart album detail (viewport-right scrollbar). */
 }): ReactElement {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">

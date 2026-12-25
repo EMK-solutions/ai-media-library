@@ -3,7 +3,7 @@ import { useEffect, useInsertionEffect, useRef, type RefObject } from "react";
 const FOCUSABLE_SELECTOR =
   'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
-/** Open dialogs, the last one is on top. Only that one handles Tab. */
+/** Open dialogs, the last one is on top. Only that one handles keys. */
 const openDialogs: HTMLElement[] = [];
 
 function keepTabInside(event: KeyboardEvent, dialog: HTMLElement): void {
@@ -29,10 +29,20 @@ function keepTabInside(event: KeyboardEvent, dialog: HTMLElement): void {
 /**
  * Keyboard focus of a modal dialog: Tab stays inside, and closing gives the focus back.
  * The element needs `tabIndex={-1}`. It gets the focus on open, unless something inside has it already.
+ * `onKeyDown` gets every other key while no dialog lies above this one.
  */
-export function useDialogFocus(open: boolean): RefObject<HTMLDivElement | null> {
+export function useDialogFocus(
+  open: boolean,
+  onKeyDown?: (event: KeyboardEvent) => void,
+): RefObject<HTMLDivElement | null> {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousRef = useRef<Element | null>(null);
+  const onKeyDownRef = useRef(onKeyDown);
+
+  // A ref keeps the order of the listeners: the key that closes the top dialog must not reach the next one.
+  useEffect(() => {
+    onKeyDownRef.current = onKeyDown;
+  });
 
   // Runs before React applies `autoFocus` inside the dialog, so this is still the element that opened it.
   useInsertionEffect(() => {
@@ -46,12 +56,14 @@ export function useDialogFocus(open: boolean): RefObject<HTMLDivElement | null> 
     openDialogs.push(dialog);
     if (!dialog.contains(document.activeElement)) dialog.focus();
 
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Tab" && openDialogs.at(-1) === dialog) keepTabInside(event, dialog);
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (openDialogs.at(-1) !== dialog) return;
+      if (event.key === "Tab") keepTabInside(event, dialog);
+      else onKeyDownRef.current?.(event);
     };
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", handleKeyDown);
       openDialogs.splice(openDialogs.indexOf(dialog), 1);
       const active = document.activeElement;
       const focusIsFree = active === null || active === document.body || dialog.contains(active);

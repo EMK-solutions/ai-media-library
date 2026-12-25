@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import type { ReactElement } from "react";
-import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
+import { failedClause, formatCount, formatCountRatio, joinProgressClauses } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
@@ -36,12 +36,11 @@ export function ImageRotationCard({
   const folderLabel = isImageRotationRunning && imageRotationFolderPath
     ? ` - ${imageRotationFolderPath.split(/[\\/]/).pop()}`
     : "";
-  const statsText = `Processed: ${formatCountRatio(
-    imageRotationProcessed,
-    imageRotationTotal,
-  )}${progressClauseSeparator}Wrongly rotated: ${formatCount(imageRotationWronglyRotated)}${
-    imageRotationFailed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(imageRotationFailed)}` : ""
-  }`;
+  const statsText = joinProgressClauses([
+    `Processed: ${formatCountRatio(imageRotationProcessed, imageRotationTotal)}`,
+    `Wrongly rotated: ${formatCount(imageRotationWronglyRotated)}`,
+    failedClause(imageRotationFailed),
+  ]);
 
   return (
     <ProgressCardBody
@@ -70,7 +69,8 @@ export function ImageRotationCard({
       ariaLabel="Image rotation progress"
       status={dockCardStatus({
         running: isImageRotationRunning,
-        error: imageRotationError,
+        jobError: imageRotationError,
+        files: { failed: imageRotationFailed, total: imageRotationTotal },
         stoppedEarly: imageRotationProcessed < imageRotationTotal,
       })}
       statsText={statsText}

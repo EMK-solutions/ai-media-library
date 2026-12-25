@@ -14,7 +14,9 @@ export function AiModelsReferenceSheet({
   open: boolean;
   onClose: () => void;
 }): ReactElement | null {
-  const dialogRef = useDialogFocus(open);
+  const dialogRef = useDialogFocus(open, (event) => {
+    if (event.key === "Escape") onClose();
+  });
   if (!open) {
     return null;
   }
@@ -45,6 +47,7 @@ export function AiModelsReferenceSheet({
             <button
               type="button"
               className={buttonClass({ variant: "ghost", size: "icon" })}
+              title="Close"
               aria-label="Close"
               onClick={onClose}
             >

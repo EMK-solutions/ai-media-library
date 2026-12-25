@@ -94,18 +94,10 @@ export function PipelineOnboardingModal({
     if (open) setIndex(initialIndex);
   }, [open, initialIndex]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") onClose();
-      if (event.key === "ArrowLeft") setIndex((current) => Math.max(0, current - 1));
-      if (event.key === "ArrowRight") setIndex((current) => Math.min(SLIDES.length - 1, current + 1));
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
   if (!open) return null;
+
+  const goToPrevious = (): void => setIndex((current) => Math.max(0, current - 1));
+  const goToNext = (): void => setIndex((current) => Math.min(SLIDES.length - 1, current + 1));
 
   const slide = SLIDES[index] ?? SLIDES[0];
 
@@ -118,12 +110,14 @@ export function PipelineOnboardingModal({
       headerRailClass={GUIDED_SLIDE_ICON_RAIL_CLASS}
       onClose={onClose}
       closeLabel="Close guide"
+      onPrevious={goToPrevious}
+      onNext={goToNext}
       footer={
         <GuidedSlideNavFooter
           index={index}
           count={SLIDES.length}
-          onPrevious={() => setIndex((current) => Math.max(0, current - 1))}
-          onNext={() => setIndex((current) => Math.min(SLIDES.length - 1, current + 1))}
+          onPrevious={goToPrevious}
+          onNext={goToNext}
         />
       }
     >

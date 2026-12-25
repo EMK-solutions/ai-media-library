@@ -89,40 +89,46 @@ export async function extractVideoFaceFrames(params: {
   }
 
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "emk-video-faces-"));
-  const pattern = path.join(tempDir, "frame_%06d.jpg");
-  const fps = Math.max(0.05, plan.fps);
-  const result = await runFfmpeg(
-    [
-      "-y",
-      "-i",
-      params.sourcePath,
-      "-vf",
-      `fps=${fps}`,
-      "-q:v",
-      "3",
-      "-frames:v",
-      String(plan.timestampsSec.length),
-      pattern,
-    ],
-    params.signal,
-  );
-  if (result.code !== 0) {
-    await fs.rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
-    throw new Error(result.stderr.trim().slice(-400) || `ffmpeg frame extract exit ${result.code}`);
+  try {
+    const pattern = path.join(tempDir, "frame_%06d.jpg");
+    const fps = Math.max(0.05, plan.fps);
+    const result = await runFfmpeg(
+      [
+        "-y",
+        "-i",
+        params.sourcePath,
+        "-vf",
+        `fps=${fps}`,
+        "-q:v",
+        "3",
+        "-frames:v",
+        String(plan.timestampsSec.length),
+        pattern,
+      ],
+      params.signal,
+    );
+    if (result.code !== 0) {
+      throw new Error(result.stderr.trim().slice(-400) || `ffmpeg frame extract exit ${result.code}`);
+    }
+
+    const names = (await fs.readdir(tempDir))
+      .filter((name) => name.toLowerCase().endsWith(".jpg"))
+      .sort();
+    const frames: ExtractedVideoFrame[] = names.map((name, index) => ({
+      filePath: path.join(tempDir, name),
+      frameIndex: index,
+      timeMs: Math.round((plan.timestampsSec[index] ?? index / fps) * 1000),
+    }));
+
+    return { frames, tempDir, durationSec };
+  } catch (error) {
+    // The caller gets the folder only with a result, so it cannot remove it after a failure.
+    await removeExtractedVideoFrames(tempDir);
+    throw error;
   }
-
-  const names = (await fs.readdir(tempDir))
-    .filter((name) => name.toLowerCase().endsWith(".jpg"))
-    .sort();
-  const frames: ExtractedVideoFrame[] = names.map((name, index) => ({
-    filePath: path.join(tempDir, name),
-    frameIndex: index,
-    timeMs: Math.round((plan.timestampsSec[index] ?? index / fps) * 1000),
-  }));
-
-  return { frames, tempDir, durationSec };
 }
 
 export async function removeExtractedVideoFrames(tempDir: string): Promise<void> {
-  await fs.rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
+  // Windows can keep the last image locked for a moment after ffmpeg was stopped.
+  await fs.rm(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => undefined);
 }

@@ -8,7 +8,7 @@ import {
 } from "../../lib/face-detection-progress-stats";
 import { progressClauseSeparator } from "../../lib/progress-stats-format";
 import { buildPipelineQueueStatsText, faceDetectionExtraClauses } from "../../lib/pipeline-queue-progress-stats";
-import { ProgressClauseDivider, ProgressClauseText } from "./ProgressClauseText";
+import { ProgressClause, ProgressClauseDivider, ProgressClauseText } from "./ProgressClauseText";
 
 export function FaceDetectionProgressStats({ job }: { job: JobView }): ReactElement {
   const groups = faceDetectionStatGroups(job.progress.details);
@@ -25,7 +25,7 @@ export function FaceDetectionProgressStats({ job }: { job: JobView }): ReactElem
       {extraClauses.map((clause) => (
         <span key={clause} className="inline-flex items-center">
           <ProgressClauseDivider />
-          <span>{clause}</span>
+          <ProgressClause text={clause} />
         </span>
       ))}
     </span>

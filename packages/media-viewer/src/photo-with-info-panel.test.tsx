@@ -41,6 +41,41 @@ describe("PhotoWithInfoPanel", () => {
     expect(screen.getByText("Meta body")).toBeInTheDocument();
   });
 
+  it("moves between the tabs with the keyboard, and does not pass the key on", () => {
+    const onWindowKeyDown = vi.fn();
+    window.addEventListener("keydown", onWindowKeyDown);
+    render(<PhotoWithInfoPanel tabs={tabs} imageUrl="https://example.com/x.jpg" />);
+    const tab = (name: string): HTMLElement => screen.getByRole("tab", { name });
+    const press = (key: string): void => {
+      fireEvent.keyDown(document.activeElement!, { key });
+    };
+    tab("Info").focus();
+    for (const [key, name] of [
+      ["ArrowRight", "Face tags"],
+      ["End", "Metadata"],
+      ["ArrowRight", "Info"],
+      ["ArrowLeft", "Metadata"],
+      ["Home", "Info"],
+    ] as const) {
+      press(key);
+      expect(tab(name)).toHaveFocus();
+      expect(tab(name)).toHaveAttribute("aria-selected", "true");
+      expect(tab(name)).toHaveAttribute("tabindex", "0");
+    }
+    expect(tab("Metadata")).toHaveAttribute("tabindex", "-1");
+    expect(onWindowKeyDown).not.toHaveBeenCalled();
+    press("Escape");
+    expect(onWindowKeyDown).toHaveBeenCalledOnce();
+    window.removeEventListener("keydown", onWindowKeyDown);
+  });
+
+  it("connects the open tab with its content", () => {
+    render(<PhotoWithInfoPanel tabs={tabs} imageUrl="https://example.com/x.jpg" />);
+    const panel = screen.getByRole("tabpanel", { name: "Info" });
+    expect(panel).toHaveTextContent("Info body");
+    expect(screen.getByRole("tab", { name: "Info" })).toHaveAttribute("aria-controls", panel.id);
+  });
+
   it("shows the count of a tab", () => {
     const counted = [tabs[0]!, { ...tabs[1]!, badgeCount: 3 }];
     render(<PhotoWithInfoPanel tabs={counted} imageUrl="https://example.com/x.jpg" />);

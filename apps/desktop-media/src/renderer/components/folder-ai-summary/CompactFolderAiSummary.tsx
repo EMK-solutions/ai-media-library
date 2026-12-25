@@ -13,11 +13,14 @@ import { DesktopFolderQuickScanSummaryTable } from "../DesktopFolderQuickScanSum
 import { DesktopFolderSpeechSummaryTable } from "../DesktopFolderSpeechSummaryTable";
 import { buttonClass } from "../ui/button-class";
 import { Notice } from "../ui/notice";
-import { TabList } from "../ui/tab-list";
+import { TabList, tabPanelProps } from "../ui/tab-list";
 import { dashboardPaneWidthClass, dashboardStickyCssVars } from "./dashboard-pane-width";
 import { DesktopFolderAiSummaryDashboard } from "./DesktopFolderAiSummaryDashboard";
 import { PendingSpinner } from "./SummaryStatusPrimitives";
 import { SummaryTitleBar } from "./SummaryTitleBar";
+
+const PANEL_ID = "folder-dashboard-panel";
+const DETAIL_PANEL_ID = "folder-dashboard-detail-panel";
 
 /** The table, or its error or spinner while it has no rows. */
 function TableFrame({
@@ -77,6 +80,7 @@ export function CompactFolderAiSummary({ model }: { model: FolderAiSummaryViewMo
               tabs={SUMMARY_TABS}
               activeId={activeTab}
               onChange={tabs.setActiveTab}
+              panelId={PANEL_ID}
             />
           ) : undefined
         }
@@ -105,47 +109,54 @@ export function CompactFolderAiSummary({ model }: { model: FolderAiSummaryViewMo
         </div>
       ) : null}
 
-      {tabsVisible && activeTab === "summary" ? (
-        <div className={cn("mt-1", dashboardPaneWidthClass)}>
-          <DesktopFolderAiSummaryDashboard {...model.dashboard} />
-        </div>
-      ) : null}
-      {tabsVisible && activeTab === "face" ? (
-        <TableFrame table={tables.face}>
-          <DesktopFolderFaceSummaryTable {...tables.face.props} />
-        </TableFrame>
-      ) : null}
-      {tabsVisible && activeTab === "speech" ? (
-        <TableFrame table={tables.speech}>
-          <DesktopFolderSpeechSummaryTable {...tables.speech.props} />
-        </TableFrame>
-      ) : null}
-      {tabsVisible && activeTab === "ai" ? (
-        <TableFrame table={tables.ai}>
-          {quickScanBreakdown ? (
-            <TabList
-              className={cn("mb-3", dashboardPaneWidthClass)}
-              label={UI_TEXT.folderAiSummaryTabAiPipelines}
-              tabs={SUBFOLDER_DETAIL_TABS}
-              activeId={tabs.subfolderDetailTab}
-              onChange={tabs.setSubfolderDetailTab}
-            />
+      {tabsVisible ? (
+        <div {...tabPanelProps(PANEL_ID, activeTab)}>
+          {activeTab === "summary" ? (
+            <div className={cn("mt-1", dashboardPaneWidthClass)}>
+              <DesktopFolderAiSummaryDashboard {...model.dashboard} />
+            </div>
           ) : null}
-          {quickScanBreakdown && tabs.subfolderDetailTab === "quick" ? (
-            <DesktopFolderQuickScanSummaryTable
-              folderPath={model.folderPath}
-              breakdown={quickScanBreakdown}
-              hasSubfolders={model.hasSubfolders}
-            />
-          ) : (
-            <DesktopFolderAiSummaryTable {...tables.ai.props} />
-          )}
-        </TableFrame>
-      ) : null}
-      {tabsVisible && activeTab === "geo" ? (
-        <TableFrame table={tables.geo}>
-          <DesktopFolderGeoSummaryTable {...tables.geo.props} />
-        </TableFrame>
+          {activeTab === "face" ? (
+            <TableFrame table={tables.face}>
+              <DesktopFolderFaceSummaryTable {...tables.face.props} />
+            </TableFrame>
+          ) : null}
+          {activeTab === "speech" ? (
+            <TableFrame table={tables.speech}>
+              <DesktopFolderSpeechSummaryTable {...tables.speech.props} />
+            </TableFrame>
+          ) : null}
+          {activeTab === "ai" ? (
+            <TableFrame table={tables.ai}>
+              {quickScanBreakdown ? (
+                <TabList
+                  className={cn("mb-3", dashboardPaneWidthClass)}
+                  label={UI_TEXT.folderAiSummaryTabAiPipelines}
+                  tabs={SUBFOLDER_DETAIL_TABS}
+                  activeId={tabs.subfolderDetailTab}
+                  onChange={tabs.setSubfolderDetailTab}
+                  panelId={DETAIL_PANEL_ID}
+                />
+              ) : null}
+              <div {...(quickScanBreakdown ? tabPanelProps(DETAIL_PANEL_ID, tabs.subfolderDetailTab) : {})}>
+                {quickScanBreakdown && tabs.subfolderDetailTab === "quick" ? (
+                  <DesktopFolderQuickScanSummaryTable
+                    folderPath={model.folderPath}
+                    breakdown={quickScanBreakdown}
+                    hasSubfolders={model.hasSubfolders}
+                  />
+                ) : (
+                  <DesktopFolderAiSummaryTable {...tables.ai.props} />
+                )}
+              </div>
+            </TableFrame>
+          ) : null}
+          {activeTab === "geo" ? (
+            <TableFrame table={tables.geo}>
+              <DesktopFolderGeoSummaryTable {...tables.geo.props} />
+            </TableFrame>
+          ) : null}
+        </div>
       ) : null}
 
       {failedList.context ? (

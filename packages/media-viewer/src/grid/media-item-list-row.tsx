@@ -2,6 +2,7 @@
 
 import { useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { MediaItemStarRating } from "./media-item-star-rating";
+import { useFocusWithin } from "./use-focus-within";
 
 export interface MediaItemListRowProps {
   title: string;
@@ -96,7 +97,8 @@ export function MediaItemListRow({
   const rowRef = useRef<HTMLElement | null>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [ratingFocused, setRatingFocused] = useState(false);
-  const showActions = isHovered || forceShowActions;
+  const { focusWithin: actionsFocused, focusProps: actionsFocusProps } = useFocusWithin();
+  const showActions = isHovered || forceShowActions || actionsFocused;
   const ratingExpanded = Boolean(onStarRatingChange) && (isHovered || ratingFocused);
 
   const collapseRatingChrome = (): void => {
@@ -156,6 +158,7 @@ export function MediaItemListRow({
       </div>
       {actions ? (
         <div
+          {...actionsFocusProps}
           style={{
             ...styles.actions,
             opacity: showActions ? 1 : 0,

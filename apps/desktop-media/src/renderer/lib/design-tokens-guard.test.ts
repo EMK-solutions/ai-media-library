@@ -13,14 +13,23 @@ const PALETTE =
 const COLOR_UTILITY =
   "bg|text|border|ring|outline|fill|stroke|from|via|to|accent|caret|decoration|divide|shadow|placeholder";
 
+const COLOR_NAME = "white|black|red|green|blue|yellow|orange|purple|pink|brown|gray|grey|silver|gold|navy|teal|cyan|magenta";
+/** `color`, `backgroundColor`, `border-left`, `boxShadow`, `fill` and the like. */
+const COLOR_PROPERTY = "color|\\w*Color|background[\\w-]*|border[\\w-]*|outline|fill|stroke|box-?shadow|text-?shadow";
+
 const RULES = {
-  "fixed color": /(?<!&)#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b|\b(?:rgb|hsl)a?\(\s*(?:var\(\s*--[\w-]+\s*,\s*)?[\d.]/i,
+  "fixed color":
+    /(?<!&)#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b|\b(?:rgb|hsl)a?\(\s*(?:var\(\s*--[\w-]+\s*,\s*)?[\d.]|\boklch\(/i,
+  "named color": new RegExp(
+    `(?<![\\w-])(?:${COLOR_PROPERTY})["']?\\s*(?::|=\\{?)\\s*(?:["'\`][^"'\`]*|[^"'\`;,{}()]*)(?<![\\w-])(?:${COLOR_NAME})(?![\\w-])`,
+    "i",
+  ),
   "palette class": new RegExp(
     `\\b[a-z]+-(?:${PALETTE})-(?:50|[1-9]00|950)\\b|\\b(?:${COLOR_UTILITY})-(?:[xytrblse]-|offset-)?(?:white|black)\\b`,
   ),
   "old search color": /\bai-search-(?:panel|control|border|text|muted|accent)\b/,
-  "outline-hidden": /\boutline-hidden\b/,
-  "one-off text size": /\btext-\[[\d.]+px\]/,
+  "removed focus mark": /\boutline-hidden\b|\bfocus(?:-visible|-within)?:!?(?:outline-none|ring-0)\b/,
+  "one-off text size": /\btext-\[[\d.]+(?:px|r?em)\]/,
   "bg-primary": /\bbg-primary(?![\w-])/,
 } as const;
 
@@ -129,8 +138,17 @@ describe("design tokens guard", () => {
     ["palette class", "text-white"],
     ["palette class", "bg-black/60"],
     ["old search color", "bg-ai-search-panel"],
-    ["outline-hidden", "focus:outline-hidden"],
+    ["fixed color", "background: oklch(0.7 0.1 250);"],
+    ["named color", `style={{ color: "white" }}`],
+    ["named color", `borderBottom: "1px solid black",`],
+    ["named color", `<path fill="red" />`],
+    ["named color", "background-color: white;"],
+    ["removed focus mark", "focus:outline-hidden"],
+    ["removed focus mark", "focus:outline-none"],
+    ["removed focus mark", "focus-visible:outline-none"],
+    ["removed focus mark", "focus:ring-0"],
     ["one-off text size", "text-[13px]"],
+    ["one-off text size", "text-[0.8rem]"],
     ["bg-primary", "bg-primary/10"],
   ])("reports %s for %s", (rule, line) => {
     const violations = findViolations(`${RENDERER}/App.tsx`, `\n${line}`);
@@ -142,6 +160,9 @@ describe("design tokens guard", () => {
     "bg-card text-foreground border-primary text-xs text-primary-foreground",
     "color: hsl(var(--highlight) / 0.14);",
     "<span>&#8230;</span>",
+    `whiteSpace: "nowrap", fill: "currentColor", background: "transparent"`,
+    `const color = status === "red" ? "text-destructive" : "text-warning";`,
+    `tabIndex={-1} className="outline-none focus-visible:-outline-offset-2"`,
     `import { passesAiImageSearchSimilarityGate } from "../lib/ai-search-similarity-gate";`,
     "whitespace-nowrap text-[var(--size)]",
   ])("accepts %s", (line) => {

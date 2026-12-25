@@ -181,7 +181,7 @@ describe("Face detection tab stacks", () => {
     expect(screen.getByText("4")).toBeVisible();
     expect(screen.getByText("3")).toBeVisible();
     expect(screen.getByTitle("Done")).toBeVisible();
-    expect(screen.getByTitle("Not done")).toBeVisible();
+    expect(screen.getByTitle("Not started")).toBeVisible();
     expect(screen.getByRole("button", { name: "Run face detection for this folder and sub-folders" })).toBeVisible();
   });
 
@@ -196,7 +196,7 @@ describe("Face detection tab stacks", () => {
     const failed = screen.getByText("1 failed");
     const videos = screen.getByRole("group", { name: "Videos" });
     expect(screen.getByRole("group", { name: "Images" })).toContainElement(failed);
-    expect(videos).toContainElement(screen.getByTitle("Not done"));
+    expect(videos).toContainElement(screen.getByTitle("Not started"));
     expect(videos).not.toContainElement(failed);
   });
 

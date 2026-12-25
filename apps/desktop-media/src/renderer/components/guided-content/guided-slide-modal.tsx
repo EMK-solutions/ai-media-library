@@ -42,18 +42,10 @@ export function GuidedSlideModal({
     if (open) setIndex(safeInitial);
   }, [open, safeInitial]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") onClose();
-      if (event.key === "ArrowLeft") setIndex((current) => Math.max(0, current - 1));
-      if (event.key === "ArrowRight") setIndex((current) => Math.min(slides.length - 1, current + 1));
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose, slides.length]);
-
   if (!open || slides.length === 0) return null;
+
+  const goToPrevious = (): void => setIndex((current) => Math.max(0, current - 1));
+  const goToNext = (): void => setIndex((current) => Math.min(slides.length - 1, current + 1));
 
   const slide = slides[index] ?? slides[0];
   const headings = slideHeadings(slide, index, flowTitle, {
@@ -73,12 +65,14 @@ export function GuidedSlideModal({
       headerRailClass={headerRailClass}
       onClose={onClose}
       closeLabel="Close guide"
+      onPrevious={goToPrevious}
+      onNext={goToNext}
       footer={
         <GuidedSlideNavFooter
           index={index}
           count={slides.length}
-          onPrevious={() => setIndex((current) => Math.max(0, current - 1))}
-          onNext={() => setIndex((current) => Math.min(slides.length - 1, current + 1))}
+          onPrevious={goToPrevious}
+          onNext={goToNext}
         />
       }
     >

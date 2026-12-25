@@ -57,11 +57,6 @@ export function FaceMediaCountStack({
   );
 }
 
-function absentTitle(total: number, dashTitle: string | undefined): string | undefined {
-  if (total > 0) return undefined;
-  return dashTitle ?? "";
-}
-
 /** One line, as high as the count line of the same media kind. */
 function StatusKind({
   label,
@@ -111,13 +106,12 @@ export function FaceDetectionStatusStack({
         <StatusKind
           label={UI_TEXT.folderAiSummaryColumnImages}
           pipeline={kinds.images}
-          emptyTitle={absentTitle(kinds.images.totalImages, undefined)}
           onOpenFailedList={kinds.images.failedCount > 0 ? onOpenFailedList : undefined}
         />
         <StatusKind
           label={UI_TEXT.folderAiSummaryColumnVideos}
           pipeline={videos}
-          emptyTitle={absentTitle(videos.totalImages, videoDashTitle)}
+          emptyTitle={videoDashTitle}
           onOpenFailedList={videos.failedCount > 0 ? onOpenFailedList : undefined}
         />
       </div>

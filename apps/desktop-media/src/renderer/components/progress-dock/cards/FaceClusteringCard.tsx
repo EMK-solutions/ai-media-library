@@ -88,7 +88,7 @@ export function FaceClusteringCard({
       ariaLabel="Face grouping progress"
       status={dockCardStatus({
         running: isFaceClusteringRunning,
-        error: faceClusteringError,
+        jobError: faceClusteringError,
         stoppedEarly: faceClusteringStatus === "cancelled",
       })}
       statsText={statsText}

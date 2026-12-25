@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { useId, useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { focusTabByKey } from "./tab-keyboard";
 import { IconX } from "./viewer-icons";
 
 export interface PhotoWithInfoTab {
@@ -120,6 +121,7 @@ export function PhotoWithInfoPanel({
   renderPhotoPane,
   onClosePanel,
 }: PhotoWithInfoPanelProps): ReactElement {
+  const panelId = useId();
   const firstTabId = tabs[0]?.id ?? "info";
   const [internalActive, setInternalActive] = useState<string>(firstTabId);
   const resolvedActiveTab = activeTabId ?? internalActive;
@@ -149,18 +151,29 @@ export function PhotoWithInfoPanel({
       </div>
       <div style={styles.sidePane}>
         <div style={styles.tabsHeader}>
-          <div role="tablist" aria-label="Info panel" style={styles.tabs}>
+          <div
+            role="tablist"
+            aria-label="Info panel"
+            style={styles.tabs}
+            onKeyDown={(event) => {
+              const next = tabs[focusTabByKey(event) ?? -1];
+              if (next) selectTab(next.id);
+            }}
+          >
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={resolvedActiveTab === tab.id}
+                id={`${panelId}-${tab.id}`}
+                aria-selected={activeTab === tab}
+                aria-controls={activeTab === tab ? panelId : undefined}
+                tabIndex={activeTab === tab ? 0 : -1}
                 className="hover:!text-foreground"
                 onClick={() => selectTab(tab.id)}
                 style={{
                   ...styles.tabButton,
-                  ...(resolvedActiveTab === tab.id ? styles.tabButtonActive : {}),
+                  ...(activeTab === tab ? styles.tabButtonActive : {}),
                 }}
               >
                 <span>{tab.label}</span>
@@ -183,7 +196,14 @@ export function PhotoWithInfoPanel({
             </button>
           ) : null}
         </div>
-        <div style={styles.content}>{activeTab?.content ?? null}</div>
+        <div
+          role="tabpanel"
+          id={panelId}
+          aria-labelledby={activeTab ? `${panelId}-${activeTab.id}` : undefined}
+          style={styles.content}
+        >
+          {activeTab?.content ?? null}
+        </div>
       </div>
     </div>
   );

@@ -52,6 +52,16 @@ describe("PipelineStatusCell", () => {
     expect(onOpen).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    [0, 0, "Not started"],
+    [4, 0, "In progress"],
+    [8, 2, "Done"],
+    [0, 10, "All failed"],
+  ])("has the visible word in the tooltip for %s done and %s failed", (doneCount, failedCount, word) => {
+    render(<PipelineStatusCell pipeline={{ doneCount, failedCount, totalImages: 10, label: "partial" }} />);
+    expect(screen.getByTitle(word)).toBeVisible();
+  });
+
   it("says when every file failed", () => {
     render(<PipelineStatusCell pipeline={{ doneCount: 0, failedCount: 2, totalImages: 2, label: "not_done" }} />);
     expect(screen.getByText("All failed")).toHaveClass("text-destructive");

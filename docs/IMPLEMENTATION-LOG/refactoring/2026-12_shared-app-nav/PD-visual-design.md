@@ -162,7 +162,7 @@ A status is never shown by color alone. There is always a word, a percent, or a 
 
 | Mark | done | in progress | not started | needs attention | failed | empty |
 |---|---|---|---|---|---|---|
-| Dot (strip) | filled green | filled blue | hollow gray | filled amber | filled red | none, "—" |
+| Dot (strip) | filled green | filled blue | hollow gray | filled amber | filled red | hollow gray, or no entry in a folder without photos |
 | Tree icon | today's check icon, green | `Square` blue | `Square` gray | – | `SquareX` red | today's thin `Square`, gray |
 
 The user setting `folderIconWhenPhotoAnalysisPending` (red, amber, green) stays with its three options. It only maps to `text-destructive`, `text-warning`, `text-success`.
@@ -191,7 +191,7 @@ Details, so nobody has to choose:
   - `selected` (toggles) overrides the colors: `border-transparent bg-tint text-primary hover:bg-tint hover:text-primary`
   - sizes: `h-8 px-3 py-0`, `h-7 px-2.5 py-0 text-xs`, `size-8 p-0`, `size-6 p-0`
   - built with `cn`, `className` last. No `outline-hidden`, no scale on hover.
-- `TabList`: `role="tablist"` with `aria-label`, buttons with `role="tab"` and `aria-selected`. Container `flex flex-wrap gap-x-5 border-b border-border`. Tab `-mb-px rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 py-2 text-sm text-muted-foreground hover:bg-transparent hover:text-foreground`, selected `border-primary font-semibold text-foreground`. Every tab stays reachable with Tab, as today. No arrow keys.
+- `TabList`: `role="tablist"` with `aria-label`, buttons with `role="tab"` and `aria-selected`. Container `flex flex-wrap gap-x-5 border-b border-border`. Tab `-mb-px rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 py-2 text-sm text-muted-foreground hover:bg-transparent hover:text-foreground`, selected `border-primary font-semibold text-foreground`. Tab stops at the active tab only. Left, Right, Home and End move to the other tabs and open them (corrected in PD.fix, before: "No arrow keys"). `panelId` and `tabPanelProps` connect the tabs with their content where both are in the same component. The info panel of the viewer works the same way.
 - `PageHeader`: `h1` (or `h2`), `m-0 min-w-0 truncate text-base font-semibold`, actions on the right, description `text-sm text-muted-foreground` below. `titleAccessory` stands beside the heading but outside it, so the help button does not change the heading text. No bottom margin, the page sets it.
 - `Notice`: `rounded-lg border px-3 py-2 text-sm text-foreground` with a 16px `TriangleAlert`. `attention`: `border-warning/50 bg-warning/10`, icon `text-warning`. `failed`: `border-destructive bg-destructive/15`, icon `text-destructive`, `role="alert"`.
 - `ProgressBar`: `role="progressbar"` with `aria-valuenow/min/max` and `aria-label`, `h-1 overflow-hidden rounded-full bg-border`, fill `workStatusFillClass(status ?? "inProgress")`, value clamped to 0..100, and at least 2% wide when above 0.
@@ -553,6 +553,16 @@ No visual change, no preview.
 - Docs: the rule and the exceptions in `apps/desktop-media/AGENTS.md`, `packages/media-viewer/AGENTS.md`, `CLAUDE.md` (Styling) and `.cursor/rules/`. The master plan's progress log is written by the lead.
 - Acceptance: check passes, the **full** `pnpm test:e2e` has no failure that is not in the list from before PD.1a, the captures equal those of PD.6, and the bundle has no `ai-search-panel`.
 - Parallel: no
+
+### [x] PD.fix Findings of the review
+
+- Dock: `dockCardStatus` and `bundleWorkStatus` get the counts of failed files. Some failed files keep a card green with a red `data-failed-count`, all failed files make it red, also when the scheduler reports "succeeded". Path analysis stores its failed files, image analysis reports them.
+- Strip: image analysis that was not started always shows the empty circle, whatever the folder icon setting says.
+- Keyboard: the "..." button of a photo appears on focus, tabs have arrow keys, only the top dialog gets Escape and the arrows, and the focus stays in a dialog when its slide changes.
+- Tooltips and names for icon buttons and fields, `aria-pressed` on toggles, tooltips of the dashboard tables use the visible word.
+- Guard: also finds `outline-none` and `ring-0` on focus, `text-[...rem]`, `oklch()` and color names in styles.
+- `extract-frames.ts` removes its temp folder also when ffmpeg is cancelled or cannot start.
+- Left for a later phase: folder tree marks that differ only by color.
 
 ## Risks and edge cases
 

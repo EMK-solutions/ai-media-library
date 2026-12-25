@@ -282,6 +282,7 @@ export function DesktopMediaItemActionsMenu({
               <span className="min-w-0 flex-1 truncate">Albums</span>
               <button
                 type="button"
+                title="Close menu"
                 aria-label="Close menu"
                 className={buttonClass({ variant: "ghost", size: "iconSm" })}
                 onClick={(event) => {

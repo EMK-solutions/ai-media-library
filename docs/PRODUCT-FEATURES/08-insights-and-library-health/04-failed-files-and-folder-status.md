@@ -49,7 +49,7 @@ long analysis backlog looks different from a folder where nothing has been start
 
 - Failed-files list for photo, face and search-index pipelines
 - Sidebar rollup squares, including the pending-analysis tint
-- Dot in the Analysis strip that follows the same tint when only image analysis is left
+- Dot in the Analysis strip that follows the same tint when only image analysis is left and has started
 
 **Out of scope**
 
@@ -148,7 +148,7 @@ files count as finished in the tree, as in the dashboard. The tree does not show
 
 | Setting (UI label) | Default | Effect | Advanced? |
 |---|---|---|---|
-| Image analysis pending — folder icon | Amber (moderate) | Sidebar square (and image analysis dot in the strip) when only image analysis is left | No |
+| Image analysis pending — folder icon | Amber (moderate) | Sidebar square when only image analysis is left, and the image analysis dot in the strip once it has started | No |
 | Red (urgent) / Green (same as fully complete) | — | Alternatives on the same control | No |
 
 `apps/desktop-media/src/shared/ipc.ts`. Green on the sidebar square *does* use the success colour;

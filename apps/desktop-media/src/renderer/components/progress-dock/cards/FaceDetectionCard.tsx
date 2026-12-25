@@ -2,7 +2,7 @@ import type { FaceServiceStatus } from "@emk/media-store";
 import type { ReactElement } from "react";
 import type { FaceEtaState } from "../../../hooks/use-eta-tracking";
 import { UI_TEXT } from "../../../lib/ui-text";
-import { formatCount, progressClauseSeparator } from "../../../lib/progress-stats-format";
+import { failedClause, formatCount, joinProgressClauses } from "../../../lib/progress-stats-format";
 import { buildFaceDetectionStatsText } from "../../../lib/pipeline-queue-progress-stats";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import { dockCardStatus } from "../../../lib/dock-card-status";
@@ -44,11 +44,12 @@ export function FaceDetectionCard({
     faceEta.faceProcessed,
     faceEta.faceTotal,
   );
-  const statsText = `${statsCore}${
-    faceEta.faceCounts.failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(faceEta.faceCounts.failed)}` : ""
-  }${
-    faceEta.faceCounts.cancelled > 0 ? `${progressClauseSeparator}Cancelled: ${formatCount(faceEta.faceCounts.cancelled)}` : ""
-  }`;
+  const { failed, cancelled } = faceEta.faceCounts;
+  const statsText = joinProgressClauses([
+    statsCore,
+    failedClause(failed),
+    cancelled > 0 ? `Cancelled: ${formatCount(cancelled)}` : "",
+  ]);
   const rightText = faceEta.faceTimeLeftText
     ? `${UI_TEXT.analysisTimeLeftLabel}: ${faceEta.faceTimeLeftText}`
     : null;
@@ -79,8 +80,10 @@ export function FaceDetectionCard({
       ariaLabel="Face detection progress"
       status={dockCardStatus({
         running: isDetectingFaces,
-        error: errorText,
-        stoppedEarly: faceEta.faceCounts.cancelled > 0 || faceEta.faceProcessed < faceEta.faceTotal,
+        // A stopped face service says nothing about a run that has ended.
+        jobError: faceError,
+        files: { failed, total: faceEta.faceTotal },
+        stoppedEarly: cancelled > 0 || faceEta.faceProcessed < faceEta.faceTotal,
       })}
       statsText={statsText}
       rightText={rightText}

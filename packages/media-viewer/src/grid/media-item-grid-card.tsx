@@ -11,6 +11,7 @@ import {
 } from "react";
 import { MediaItemStarRating } from "./media-item-star-rating";
 import { cleanupReorderDragPreview, installReorderDragPreview } from "./reorder-drag-preview";
+import { useFocusWithin } from "./use-focus-within";
 
 export interface MediaItemGridCardDragReorder {
   onDragStart: (event: DragEvent<HTMLDivElement>) => void;
@@ -143,6 +144,8 @@ export function MediaItemGridCard({
   const actionsChromeRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [ratingFocused, setRatingFocused] = useState(false);
+  const { focusWithin: actionsFocused, focusProps: actionsFocusProps } = useFocusWithin();
+  const showActions = isHovered || actionsFocused;
   const [videoVisible, setVideoVisible] = useState(priority);
   const ratingExpanded = Boolean(onStarRatingChange) && (isHovered || ratingFocused);
 
@@ -313,13 +316,14 @@ export function MediaItemGridCard({
       {actions ? (
         <div
           ref={actionsChromeRef}
+          {...actionsFocusProps}
           // A narrow card has no room for the five stars and the menu button side by side.
           className="@max-[13.25rem]:!top-10"
           style={{
             ...styles.actions,
-            opacity: isHovered ? 1 : 0,
+            opacity: showActions ? 1 : 0,
             transition: "opacity 180ms ease",
-            pointerEvents: isHovered ? "auto" : "none",
+            pointerEvents: showActions ? "auto" : "none",
           }}
         >
           {actions}

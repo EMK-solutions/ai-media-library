@@ -81,6 +81,7 @@ function MetadataTreeNode({
             type="button"
             onClick={() => onTogglePath(path)}
             className={buttonClass({ variant: "ghost", size: "iconSm" })}
+            title={expanded ? `Collapse ${label}` : `Expand ${label}`}
             aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`}
             aria-expanded={expanded}
           >

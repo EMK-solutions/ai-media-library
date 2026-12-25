@@ -44,10 +44,12 @@ export function SettingsHelpToggle({
   expanded: boolean;
   onToggle: () => void;
 }): ReactElement {
+  const label = `Toggle description for ${title}`;
   return (
     <button
       type="button"
-      aria-label={`Toggle description for ${title}`}
+      title={label}
+      aria-label={label}
       aria-expanded={expanded}
       className={joinClasses(smallGhostIconButtonClass, expanded && selectedToggleClass)}
       onClick={onToggle}
@@ -140,6 +142,7 @@ export function SettingsNumberField({
   advanced = false,
   surfaceVariant = "accent-stripe",
 }: SettingsNumberFieldProps): ReactElement {
+  const titleId = useId();
   const [inputValue, setInputValue] = useState(() => String(value));
   const [showDescription, setShowDescription] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -172,7 +175,7 @@ export function SettingsNumberField({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h4 className="m-0 text-sm font-medium text-foreground">{title}</h4>
+            <h4 id={titleId} className="m-0 text-sm font-medium text-foreground">{title}</h4>
             {advanced ? <AdvancedSettingsStar /> : null}
             <SettingsHelpToggle
               title={title}
@@ -188,6 +191,7 @@ export function SettingsNumberField({
         </div>
         <input
           type="number"
+          aria-labelledby={titleId}
           value={inputValue}
           min={min}
           max={max}

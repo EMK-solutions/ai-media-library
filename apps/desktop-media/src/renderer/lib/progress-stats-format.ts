@@ -26,3 +26,13 @@ export function joinProgressClauses(parts: readonly string[]): string {
   return parts.filter((part) => part.trim().length > 0).join(progressClauseSeparator);
 }
 
+const FAILED_CLAUSE_PREFIX = "Failed: ";
+
+/** Clause for failed files, empty when there are none. The dock shows it in red. */
+export function failedClause(count: number): string {
+  return count > 0 ? `${FAILED_CLAUSE_PREFIX}${formatCount(count)}` : "";
+}
+
+export function isFailedClause(clause: string): boolean {
+  return clause.startsWith(FAILED_CLAUSE_PREFIX);
+}

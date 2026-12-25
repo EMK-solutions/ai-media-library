@@ -110,7 +110,10 @@ test("keyboard focus", async ({ electronApp, mainWindow }) => {
   await capture(mainWindow, "53-focus-tree-row");
   await focusWithKeyboard(mainWindow, mainWindow.getByRole("button", { name: "About Geo-location" }));
   await capture(mainWindow, "54-focus-card-button");
-  await focusWithKeyboard(mainWindow, mainWindow.getByRole("tab", { name: "Subfolders", exact: true }));
+  // Tab reaches the open tab only. The arrow keys move on and open the next one.
+  await focusWithKeyboard(mainWindow, mainWindow.getByRole("tab", { selected: true }).first());
+  await mainWindow.keyboard.press("ArrowRight");
+  await expect(mainWindow.getByRole("tab", { name: "Subfolders", exact: true })).toBeFocused();
   await capture(mainWindow, "55-focus-tab");
 });
 

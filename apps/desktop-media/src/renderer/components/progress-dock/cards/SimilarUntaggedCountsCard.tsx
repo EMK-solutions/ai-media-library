@@ -66,7 +66,7 @@ export function SimilarUntaggedCountsCard({
       ariaLabel="Similar face counts progress"
       status={dockCardStatus({
         running: isSimilarUntaggedCountsRunning,
-        error: similarUntaggedCountsError,
+        jobError: similarUntaggedCountsError,
         stoppedEarly: similarUntaggedCountsStatus === "cancelled",
       })}
       statsText={`People: ${formatCountRatio(similarUntaggedCountsProcessed, similarUntaggedCountsTotal)}`}

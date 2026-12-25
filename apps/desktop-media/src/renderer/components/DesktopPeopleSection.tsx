@@ -5,7 +5,7 @@ import { DesktopPeopleTagsListTab } from "./DesktopPeopleTagsListTab";
 import { DesktopPeopleWorkspace } from "./DesktopPeopleWorkspace";
 import { DesktopFaceClusterGrid } from "./DesktopFaceClusterGrid";
 import { DesktopPeopleGroupsTab } from "./DesktopPeopleGroupsTab";
-import { TabList } from "./ui/tab-list";
+import { TabList, tabPanelProps } from "./ui/tab-list";
 import { GuidedSlideModal } from "./guided-content/guided-slide-modal";
 import { AiModelsReferenceSheet } from "./onboarding/ai-models-reference-sheet";
 import {
@@ -21,6 +21,7 @@ import {
 type PeopleTab = PeopleModuleTab;
 
 const TAB_LIST_LABEL = "People views";
+const PANEL_ID = "people-panel";
 
 const PEOPLE_TABS: ReadonlyArray<{ id: PeopleTab; label: string }> = [
   { id: "people", label: "People" },
@@ -71,6 +72,7 @@ export function DesktopPeopleSection({
         label={TAB_LIST_LABEL}
         tabs={PEOPLE_TABS}
         activeId={activeTab}
+        panelId={PANEL_ID}
         onChange={(tab) => {
           if (tab === "untagged") {
             untaggedTabLog('Tab button click "Untagged faces" (before setState)');
@@ -79,7 +81,7 @@ export function DesktopPeopleSection({
         }}
         className="px-4 pt-1 md:px-8"
       />
-      <div className="flex-1 overflow-y-auto">
+      <div {...tabPanelProps(PANEL_ID, activeTab)} className="flex-1 overflow-y-auto">
         {activeTab === "people" ? (
           <DesktopPeopleTagsListTab onOpenPeopleModuleHelp={() => openPeopleModuleHelp("people")} />
         ) : activeTab === "tagged" ? (

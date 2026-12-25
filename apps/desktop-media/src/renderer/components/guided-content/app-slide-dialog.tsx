@@ -55,18 +55,10 @@ export function AppSlideDialog({
     if (open) setIndex(0);
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") onClose();
-      if (event.key === "ArrowLeft") setIndex((current) => Math.max(0, current - 1));
-      if (event.key === "ArrowRight") setIndex((current) => Math.min(slideCount - 1, current + 1));
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose, slideCount]);
-
   if (!open) return null;
+
+  const goToPrevious = (): void => setIndex((current) => Math.max(0, current - 1));
+  const goToNext = (): void => setIndex((current) => Math.min(slideCount - 1, current + 1));
 
   const submitPrimary = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -84,14 +76,16 @@ export function AppSlideDialog({
         headerRailClass={GUIDED_SLIDE_ICON_RAIL_CLASS}
         onClose={onClose}
         closeLabel={closeLabel}
+        onPrevious={goToPrevious}
+        onNext={goToNext}
         onSubmit={submitPrimary}
         footer={
           index > 0 ? (
             <GuidedSlideNavFooter
               index={index}
               count={slideCount}
-              onPrevious={() => setIndex((current) => Math.max(0, current - 1))}
-              onNext={() => setIndex((current) => Math.min(slideCount - 1, current + 1))}
+              onPrevious={goToPrevious}
+              onNext={goToNext}
             />
           ) : (
             <PromptFooter actions={actions} infoCount={infoSlides.length} onOpenInfo={() => setIndex(1)} />

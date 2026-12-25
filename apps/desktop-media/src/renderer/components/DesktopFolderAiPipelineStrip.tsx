@@ -21,7 +21,8 @@ const EMPTY_PIPELINE: FolderAiCoverageReport["photo"] = {
 
 /**
  * One job: dot, name and value. A finished job shows only the green dot and one that has not started
- * only the empty circle. Screen readers hear "done" and "not started".
+ * only the empty circle. Screen readers hear "done" and "not started". The strip shows jobs only for a folder
+ * with photos, so missing counts mean that nothing was started.
  */
 function PipelineStripEntry({
   name,
@@ -45,14 +46,16 @@ function PipelineStripEntry({
       </span>
     );
   }
-  const status = pipelineWorkStatus(pipeline);
+  const countsStatus = pipelineWorkStatus(pipeline);
+  const status = countsStatus === "empty" ? "notStarted" : countsStatus;
+  const dot = dotStatus === undefined || dotStatus === "empty" ? status : dotStatus;
   const failed = status === "failed" ? null : failedCountLabel(pipeline.failedCount);
   const value = workStatusLabel(status, {
     percent: formatPartialPercent(pipeline.doneCount, pipeline.totalImages),
   }).toLowerCase();
   return (
-    <span className="inline-flex items-center gap-1.5" title={title} data-status={dotStatus ?? status}>
-      <StatusDot status={dotStatus ?? status} />
+    <span className="inline-flex items-center gap-1.5" title={`${title}: ${value}`} data-status={dot}>
+      <StatusDot status={dot} />
       {`${name} `}
       <span
         className={cn(

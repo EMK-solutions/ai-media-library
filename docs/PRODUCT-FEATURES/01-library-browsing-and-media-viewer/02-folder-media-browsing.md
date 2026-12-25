@@ -205,7 +205,8 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
   the pane is not showing everything.
 - Above the grid, one line reports the counts of photos and videos in the folder and how far each AI
   pipeline has got: a colored dot, the name, and a percent or word. A finished pipeline shows only its
-  green dot, and a red count when files failed. The line links to the folder analysis summary.
+  green dot, and a red count when files failed. One that has not started shows only an empty circle.
+  The line links to the folder analysis summary.
 
 ## 7. Business rules
 

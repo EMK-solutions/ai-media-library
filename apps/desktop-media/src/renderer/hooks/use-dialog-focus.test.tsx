@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -75,6 +75,27 @@ describe("useDialogFocus", () => {
     expect(button("Two last")).toHaveFocus();
     rerender(<Page open />);
     expect(button("One first")).toHaveFocus();
+  });
+
+  it("sends other keys to the top dialog only, also when the key closes it", () => {
+    const onKeyDown = vi.fn();
+    function Layer({ name, children }: { name: string; children?: ReactElement | null }): ReactElement {
+      const ref = useDialogFocus(true, (event) => onKeyDown(name, event.key));
+      return (
+        <div ref={ref} role="dialog" aria-label={name} tabIndex={-1}>
+          {children}
+        </div>
+      );
+    }
+    const { rerender } = render(<Layer name="Lower" />);
+    rerender(
+      <>
+        <Layer name="Lower" />
+        <Layer name="Upper" />
+      </>,
+    );
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onKeyDown.mock.calls).toEqual([["Upper", "Escape"]]);
   });
 
   it("does nothing while closed", () => {

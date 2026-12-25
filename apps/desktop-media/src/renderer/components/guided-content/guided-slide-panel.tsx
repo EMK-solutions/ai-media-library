@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
-import { useId, type FormEvent, type ReactElement, type ReactNode } from "react";
+import { useEffect, useId, useRef, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { useDialogFocus } from "../../hooks/use-dialog-focus";
 import { buttonClass } from "../ui/button-class";
 import { guidedSlideButtonClass, guidedSlidePrimaryButtonClass } from "./guided-slide-body";
@@ -9,6 +9,7 @@ import { guidedSlideButtonClass, guidedSlidePrimaryButtonClass } from "./guided-
 /**
  * Shared modal frame for feature slides and for confirm dialogs that can open those slides.
  * The height is fixed, so the buttons stay in place from slide to slide.
+ * Escape closes it, and the left and right arrow keys change the slide.
  */
 export function GuidedSlidePanel({
   primaryHeading,
@@ -18,6 +19,8 @@ export function GuidedSlidePanel({
   headerRailClass,
   onClose,
   closeLabel,
+  onPrevious,
+  onNext,
   onSubmit,
   footer,
   children,
@@ -29,13 +32,27 @@ export function GuidedSlidePanel({
   headerRailClass: string;
   onClose: () => void;
   closeLabel: string;
+  onPrevious: () => void;
+  onNext: () => void;
   /** When set, the content is a form, so Enter activates the primary button. */
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   footer: ReactNode;
   children: ReactNode;
 }): ReactElement {
   const titleId = useId();
-  const dialogRef = useDialogFocus(true);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const dialogRef = useDialogFocus(true, (event) => {
+    if (event.key === "Escape") onClose();
+    if (event.key === "ArrowLeft") onPrevious();
+    if (event.key === "ArrowRight") onNext();
+  });
+
+  // The button that changed the slide can be gone, and the focus with it.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (active === null || active === document.body) headingRef.current?.focus();
+  }, [primaryHeading]);
+
   const content = (
     <>
       <div className="flex shrink-0 items-center gap-4 border-b border-border px-6 py-3">
@@ -43,7 +60,12 @@ export function GuidedSlidePanel({
           <Icon size={iconSize} className="shrink-0 text-primary" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 id={titleId} className="m-0 line-clamp-3 break-words text-xl font-semibold text-foreground">
+          <h3
+            ref={headingRef}
+            id={titleId}
+            tabIndex={-1}
+            className="m-0 line-clamp-3 break-words text-xl font-semibold text-foreground outline-none"
+          >
             {primaryHeading}
           </h3>
           {secondaryHeading ? (
@@ -53,6 +75,7 @@ export function GuidedSlidePanel({
         <button
           type="button"
           className={buttonClass({ variant: "ghost", size: "icon", className: "self-start" })}
+          title={closeLabel}
           aria-label={closeLabel}
           onClick={onClose}
         >

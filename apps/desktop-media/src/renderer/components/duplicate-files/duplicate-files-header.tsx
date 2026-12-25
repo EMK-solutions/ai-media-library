@@ -57,6 +57,7 @@ export function DuplicateFilesHeader({
             <button
               type="button"
               className={buttonClass({ size: "sm", selected: viewMode === "by-folder" })}
+              aria-pressed={viewMode === "by-folder"}
               disabled={switchOff}
               onClick={() => onViewModeChange?.("by-folder")}
             >
@@ -65,6 +66,7 @@ export function DuplicateFilesHeader({
             <button
               type="button"
               className={buttonClass({ size: "sm", selected: viewMode === "by-file" })}
+              aria-pressed={viewMode === "by-file"}
               disabled={switchOff}
               title={switchOff ? "Available when the scan completes" : undefined}
               onClick={() => onViewModeChange?.("by-file")}

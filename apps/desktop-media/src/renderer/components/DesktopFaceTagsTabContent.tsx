@@ -332,13 +332,13 @@ export function DesktopFaceTagsTabContent({
     if (!createTagFaceInstance) {
       return;
     }
+    clearMessages();
     const label = newTagLabel.trim();
     if (!label) {
       setHint({ kind: "input", text: "Please enter a person tag name." });
       return;
     }
 
-    clearMessages();
     setPendingFaceId(createTagFaceInstance.id);
     setIsCreatingTag(true);
     try {
@@ -527,6 +527,7 @@ export function DesktopFaceTagsTabContent({
                         void handleDeleteFace(faceInstance);
                       }}
                       disabled={isPending}
+                      title="Remove person tag from face"
                       aria-label="Remove person tag from face"
                     >
                       {isPending ? (
@@ -562,7 +563,7 @@ export function DesktopFaceTagsTabContent({
         </>
       ) : (
         <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          <Tag size={32} className="mx-auto mb-2 opacity-60" />
+          <Tag size={32} className="mx-auto mb-2 text-muted-foreground" />
           <p>No faces detected for this media item yet.</p>
           <p className="mt-1 text-xs">
             Run face detection to create face entries and assign tags.

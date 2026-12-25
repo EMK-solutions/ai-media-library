@@ -1,6 +1,6 @@
 import type { BundleState, BundleView, JobView, PipelineId } from "../../shared/pipeline-types";
 import { formatFaceDetectionStatsText } from "./face-detection-progress-stats";
-import { formatCount, formatCountRatio, progressClauseSeparator } from "./progress-stats-format";
+import { failedClause, formatCount, formatCountRatio, joinProgressClauses, progressClauseSeparator } from "./progress-stats-format";
 
 /** Human-readable terminal bundle label for the pipeline queue dock. */
 export function bundleTerminalStatusLabel(state: BundleState): string {
@@ -56,7 +56,7 @@ export function buildPipelineQueueStatsText(job: JobView): string {
     : `${formatCount(job.progress.processed)} / ?`;
   const extra = pipelineMetricText(job.pipelineId, job.progress.details);
   const failed = failedCountForJob(job);
-  return `${countLabel}: ${processed}${extra ? `${progressClauseSeparator}${extra}` : ""}${failed > 0 ? `${progressClauseSeparator}Failed: ${formatCount(failed)}` : ""}`;
+  return joinProgressClauses([`${countLabel}: ${processed}`, extra ?? "", failedClause(failed)]);
 }
 
 export function buildFaceDetectionStatsText(
@@ -69,10 +69,8 @@ export function buildFaceDetectionStatsText(
 
 /** Failed clauses, without the separator, so the dock can pad the pipe. */
 export function faceDetectionExtraClauses(job: JobView): string[] {
-  const failed = failedCountForJob(job);
-  const clauses: string[] = [];
-  if (failed > 0) clauses.push(`Failed: ${formatCount(failed)}`);
-  return clauses;
+  const failed = failedClause(failedCountForJob(job));
+  return failed ? [failed] : [];
 }
 
 /** Failed clauses shared by the face-detection string line. */
@@ -104,8 +102,13 @@ function pipelineMetricText(pipelineId: PipelineId, details: unknown): string | 
   return null;
 }
 
+/** Files that failed, as the job reported them. */
+export function failedFileCount(job: JobView): number {
+  return numberDetail(job.progress.details, "failed");
+}
+
 function failedCountForJob(job: JobView): number {
-  const detailedFailed = numberDetail(job.progress.details, "failed");
+  const detailedFailed = failedFileCount(job);
   if (detailedFailed > 0) return detailedFailed;
   return job.state === "failed" ? 1 : 0;
 }

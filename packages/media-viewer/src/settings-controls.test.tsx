@@ -20,6 +20,12 @@ describe("settings controls", () => {
     expect(screen.queryByText("Shows photos only.")).toBeNull();
   });
 
+  it("names the number field by its title", () => {
+    render(<SettingsNumberField title="Port" description="" value={5} min={1} max={10} onChange={vi.fn()} />);
+    expect(screen.getByRole("spinbutton", { name: "Port" })).toBeTruthy();
+    expect(screen.getByTitle("Toggle description for Port")).toBeTruthy();
+  });
+
   it("does not save a number outside the range", () => {
     const onChange = vi.fn();
     render(<SettingsNumberField title="Port" description="" value={5} min={1} max={10} onChange={onChange} />);

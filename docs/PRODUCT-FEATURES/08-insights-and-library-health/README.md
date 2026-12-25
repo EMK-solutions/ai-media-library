@@ -84,7 +84,7 @@ roots, it tells the user to add folders and run a full scan first.
 | Duplicate files | Catalog files that share a content hash, or a weaker name/size/date match |
 | Wrongly rotated image | An image the orientation check flagged; the user applies or discards the turn |
 | Failed file | An item whose latest pipeline attempt failed and has not been superseded by a later success |
-| Folder status square | Sidebar icon for subtree AI coverage (green check / blue / gray, or a tinted square when only image analysis is left) |
+| Folder status square | Sidebar icon for subtree AI coverage (green check / blue / gray, a red crossed square when every file failed, or a tinted square when only image analysis is left) |
 
 Full definitions: [`../GLOSSARY.md`](../GLOSSARY.md).
 

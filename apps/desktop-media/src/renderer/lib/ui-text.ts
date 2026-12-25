@@ -212,8 +212,8 @@ export const UI_TEXT = {
   folderAiSummaryStatusNotDone: "Not done",
   /** Hover / title for partial pipeline cells in Folder AI analysis summary. */
   folderAiSummaryStatusPartial: "Incomplete",
-  /** Native tooltip on failed-count lines in Folder AI analysis summary. */
   folderAiSummaryStatusFailed: "Failed",
+  /** Native tooltip on failed-count lines in Folder AI analysis summary. */
   folderAiSummaryStatusFailedCorrupt: "Failed: typically corrupt file",
   folderAiSummaryFailedListOpen: "Open failed files list",
   folderAiSummaryFailedListTitle: "Folder AI failed files",

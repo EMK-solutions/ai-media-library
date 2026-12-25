@@ -26,8 +26,13 @@ describe("photoStripStatus", () => {
     ["only the analysis is open", coverage([4, 0], DONE, DONE), { red: "failed", amber: "attention", green: "notStarted" }],
     [
       "only the analysis is open and other files failed",
-      coverage([0, 0], [9, 1], [8, 2]),
+      coverage([1, 0], [9, 1], [8, 2]),
       { red: "failed", amber: "attention", green: "notStarted" },
+    ],
+    [
+      "only the analysis is open and was not started",
+      coverage([0, 0], DONE, DONE),
+      { red: "notStarted", amber: "notStarted", green: "notStarted" },
     ],
     [
       "other work is open too",

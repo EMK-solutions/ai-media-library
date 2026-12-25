@@ -10,18 +10,9 @@ import {
   pipelineWorkStatus,
   workStatusLabel,
   workStatusTextClass,
-  type WorkStatus,
 } from "../lib/work-status";
 import type { SummaryPipelineKind } from "../types/folder-ai-summary-types";
 import { buttonClass } from "./ui/button-class";
-
-const STATUS_TITLE: Record<Exclude<WorkStatus, "empty">, string> = {
-  notStarted: UI_TEXT.folderAiSummaryStatusNotDone,
-  inProgress: UI_TEXT.folderAiSummaryStatusPartial,
-  attention: UI_TEXT.folderAiSummaryStatusDone,
-  failed: UI_TEXT.folderAiSummaryStatusNotDone,
-  done: UI_TEXT.folderAiSummaryStatusDone,
-};
 
 interface FailedLineProps {
   failedCount: number;
@@ -122,17 +113,14 @@ export function PipelineStatusCell({
   const status = pipelineWorkStatus(pipeline);
   if (status === "empty") {
     return (
-      <span
-        className="text-muted-foreground"
-        title={emptyTitle === undefined ? UI_TEXT.folderAiSummaryStatusNotDone : emptyTitle || undefined}
-      >
+      <span className="text-muted-foreground" title={emptyTitle}>
         {workStatusLabel(status)}
       </span>
     );
   }
 
   return (
-    <span className="inline-flex flex-col items-start gap-0.5" title={STATUS_TITLE[status]}>
+    <span className="inline-flex flex-col items-start gap-0.5" title={workStatusLabel(status)}>
       <span className="inline-flex min-h-5 flex-wrap items-center gap-x-2">
         <span className={cn("inline-flex items-center gap-1 whitespace-nowrap", workStatusTextClass(status))}>
           {status === "done" ? <Check size={16} aria-hidden="true" /> : null}

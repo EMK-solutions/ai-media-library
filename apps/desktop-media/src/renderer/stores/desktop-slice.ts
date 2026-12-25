@@ -112,10 +112,13 @@ export interface DesktopSlice {
   /** LLM path metadata extraction (folder menu). */
   pathAnalysisJobId: string | null;
   pathAnalysisStatus: "idle" | "running" | "completed";
+  /** Files that worked. `pathAnalysisFailed` is known when the job ends. */
   pathAnalysisProcessed: number;
+  pathAnalysisFailed: number;
   pathAnalysisTotal: number;
   pathAnalysisFolderPath: string | null;
   pathAnalysisPanelVisible: boolean;
+  /** The job could not start. */
   pathAnalysisError: string | null;
 
   imageRotationJobId: string | null;
@@ -291,6 +294,7 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   pathAnalysisJobId: null,
   pathAnalysisStatus: "idle",
   pathAnalysisProcessed: 0,
+  pathAnalysisFailed: 0,
   pathAnalysisTotal: 0,
   pathAnalysisFolderPath: null,
   pathAnalysisPanelVisible: false,

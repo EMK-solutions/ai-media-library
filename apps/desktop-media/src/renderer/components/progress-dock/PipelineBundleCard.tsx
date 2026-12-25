@@ -14,6 +14,7 @@ import {
   buildPipelineQueueStatsText,
   bundleTerminalStatusLabel,
   currentFileNameForJob,
+  failedFileCount,
   failureMessageForBundle,
 } from "../../lib/pipeline-queue-progress-stats";
 import { readSpeechMediaProgress } from "../../lib/pipeline-time-estimate";
@@ -109,7 +110,7 @@ export function PipelineBundleCard({ bundle, variant, onDismissRecent }: Pipelin
             : 0
       }
       ariaLabel={`${bundle.displayName} progress`}
-      status={bundleWorkStatus(bundle.state)}
+      status={bundleWorkStatus(bundle)}
       primaryBarLabel={modelLoad ? null : faceMediaBars?.imageLabel}
       statsText={
         modelLoad ? (
@@ -163,6 +164,10 @@ function progressJobForBundle(
       .filter((job) => job.state === "cancelled")
       .sort((a, b) => b.progress.processed - a.progress.processed)[0] ?? activeJob;
   }
+  if (variant === "recent" && bundle.state === "succeeded") {
+    // The first job can be a model download. Failed files of a later job must stay visible.
+    return bundle.jobs.find((job) => failedFileCount(job) > 0) ?? activeJob;
+  }
   return activeJob;
 }
 
@@ -175,7 +180,7 @@ function statsTextForBundle(
     if (bundle.state === "cancelled" && activeJob) {
       return (
         <>
-          <span className={cn("font-medium", workStatusTextClass(bundleWorkStatus(bundle.state)))}>Cancelled</span>
+          <span className={cn("font-medium", workStatusTextClass(bundleWorkStatus(bundle)))}>Cancelled</span>
           <span>{` · `}</span>
           <JobStats job={activeJob} />
         </>
@@ -256,7 +261,7 @@ function BundleTerminalFailureStats({ bundle }: { bundle: BundleView }): ReactEl
   const reason = failureMessageForBundle(bundle);
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
-      <span className={cn("font-medium", workStatusTextClass(bundleWorkStatus(bundle.state)))}>
+      <span className={cn("font-medium", workStatusTextClass(bundleWorkStatus(bundle)))}>
         {bundleTerminalStatusLabel(bundle.state)}
       </span>
       {reason ? <span className="text-xs">{reason}</span> : null}

@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
-import { progressClauseSeparator } from "../../lib/progress-stats-format";
+import { isFailedClause, progressClauseSeparator } from "../../lib/progress-stats-format";
 
 /** Padding, not text spaces: HTML collapses repeated spaces to one. */
 export function ProgressClauseDivider(): ReactElement {
@@ -7,6 +7,17 @@ export function ProgressClauseDivider(): ReactElement {
     <span className="inline-block px-[3ch] text-muted-foreground" aria-hidden="true">
       |
     </span>
+  );
+}
+
+/** One clause. The count of failed files is red, also on a green card. */
+export function ProgressClause({ text }: { text: string }): ReactElement {
+  return isFailedClause(text) ? (
+    <span data-failed-count="" className="text-destructive">
+      {text}
+    </span>
+  ) : (
+    <span>{text}</span>
   );
 }
 
@@ -21,7 +32,7 @@ export function ProgressClauseText({ text }: { text: ReactNode }): ReactNode {
       {parts.map((part, index) => (
         <span key={`${index}:${part}`} className="inline-flex items-center">
           {index > 0 ? <ProgressClauseDivider /> : null}
-          <span>{part}</span>
+          <ProgressClause text={part} />
         </span>
       ))}
     </span>
