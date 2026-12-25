@@ -326,7 +326,7 @@ P2 adds no single-instance lock. Today a user can open the app twice, and a lock
 - Acceptance: check command green.
 - Parallel: yes, with P2.5, after P2.1
 
-### [ ] P2.5 Recent albums per library
+### [x] P2.5 Recent albums per library
 
 - Files:
   - `src/renderer/lib/recent-albums-storage.ts` (create): `recentAlbumsStorageKey(libraryId: string): string` (default: `desktop-media.recentAlbumIds.v1`; others: the same with `.<libraryId>` added), `readRecentAlbumIds(key: string): string[]` (`[]` for a missing or damaged value) and `writeRecentAlbumIds(key: string, ids: readonly string[]): void` (never throws).
