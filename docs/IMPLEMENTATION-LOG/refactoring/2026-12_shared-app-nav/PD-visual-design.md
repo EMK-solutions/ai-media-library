@@ -307,7 +307,7 @@ No visual change, no preview.
 - Acceptance: check passes. Two runs into two folders and `test:visual:compare` show no style difference. By hand: look at every new picture. No spinner, no placeholder text, and the states match the list.
 - Parallel: no
 
-### [ ] PD.0b Capture the other screens
+### [x] PD.0b Capture the other screens
 
 No visual change, no preview.
 

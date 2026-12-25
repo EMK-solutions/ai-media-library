@@ -9,6 +9,7 @@ import {
   type FolderAiWronglyRotatedImageItem,
   type FolderFaceSummaryStreamRowSpec,
 } from "../../src/shared/ipc";
+import { E2E_PHOTOS_DIR } from "../e2e/fixtures/e2e-photos-library";
 import { faceSummary, FIXED_TIME, overviewReport, treeScanSummary } from "./folder-state-details";
 import { coverageReport, FOLDER_STATES } from "./folder-state-reports";
 import type { VisualLibrary } from "./visual-library";
@@ -55,22 +56,24 @@ function failedFiles(library: VisualLibrary): FolderAiFailedFileItem[] {
   }));
 }
 
+/** Pictures that really lie on their side, each with the turn that puts them upright. */
 function wronglyRotatedImages(library: VisualLibrary): FolderAiWronglyRotatedImageItem[] {
+  const scans = path.resolve(E2E_PHOTOS_DIR, "../rotation-crop");
   const files = [
-    [library.failed, "rotated-bw-01.jpg"],
-    [library.failed, "rotated-bw-02.jpg"],
-    [library.done, "20200821_101037.jpg"],
-    [library.inProgress, "20210721_172049.jpg"],
-    [library.photoWaiting, "20191013_142053.jpg"],
-    [library.notStarted, "20200910_151932.jpg"],
+    [library.failed, "rotated-bw-01.jpg", 270],
+    [library.failed, "rotated-bw-02.jpg", 90],
+    [library.done, "20230810_141737.jpg", 270],
+    [scans, "media01.jpg", 270],
+    [scans, "media02.jpg", 90],
+    [scans, "media03.jpg", 270],
   ] as const;
-  return files.map(([folderPath, name], index) => ({
+  return files.map(([folderPath, name, rotationAngleClockwise], index) => ({
     id: `visual-rotated-${index}`,
     sourcePath: path.join(folderPath, name),
     name,
     imageUrl: pathToFileURL(path.join(folderPath, name)).toString(),
-    folderPathRelative: path.basename(folderPath),
-    rotationAngleClockwise: ([90, 270, 180] as const)[index % 3]!,
+    folderPathRelative: path.basename(folderPath === scans ? library.failed : folderPath),
+    rotationAngleClockwise,
     cropRel: null,
     confidence: 0.98 - index / 100,
     orientationDetectionProcessedAt: FIXED_TIME,

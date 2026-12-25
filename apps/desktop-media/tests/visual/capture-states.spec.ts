@@ -1,13 +1,8 @@
-import path from "node:path";
-import type { ElectronApplication, Page } from "@playwright/test";
-import type { DesktopPersonTagWithFaceCount } from "../../src/shared/ipc";
+import type { Page } from "@playwright/test";
 import { expect, test } from "../e2e/fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainDesktopSidebar } from "../e2e/fixtures/desktop-sidebar";
-import { mockFolderDialog } from "../e2e/fixtures/mock-dialog";
 import { SMALL_VIEWPORT } from "../e2e/fixtures/visual-capture";
 import {
   capture,
-  dismissScanCard,
   mainPanel,
   prepareWindow,
   refreshPipelineStrip,
@@ -15,72 +10,7 @@ import {
   waitForNoSpinner,
   waitForPipelineStrip,
 } from "./capture-helpers";
-import { mockFolderStates } from "./mock-folder-states";
-import { createVisualLibrary, type VisualLibrary } from "./visual-library";
-
-const PEOPLE: DesktopPersonTagWithFaceCount[] = [
-  ["Alex Sample", "1984-03-12", 214, 18, true],
-  ["Maximiliane Alexandra Sample-Winterfeld", "2016-11-02", 96, 7, false],
-  ["Grandpa Joe", null, 31, 0, false],
-].map(([label, birthDate, taggedFaceCount, similarFaceCount, pinned], index) => ({
-  id: `visual-person-${index}`,
-  label,
-  birthDate,
-  taggedFaceCount,
-  similarFaceCount,
-  pinned,
-})) as DesktopPersonTagWithFaceCount[];
-
-/** The speech card and its numbers only show when the user has turned the feature on. */
-async function enableSpeech(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const settings = await window.desktopApi.getSettings();
-    await window.desktopApi.saveSettings({
-      ...settings,
-      speechAnalysis: { ...settings.speechAnalysis, enabled: true },
-    });
-  });
-}
-
-async function openVisualLibrary(electronApp: ElectronApplication, page: Page): Promise<VisualLibrary> {
-  const library = createVisualLibrary();
-  await mockFolderStates(electronApp, library);
-  await enableSpeech(page);
-  await mockFolderDialog(electronApp, library.root);
-  await page.getByRole("button", { name: "Add library folder" }).click();
-  await clickSidebarLibraryRoot(page, library.root);
-  await page.evaluate(async (folderPath) => {
-    await window.desktopApi.scanFolderMetadata({ folderPath, recursive: true });
-  }, library.root);
-  await expect(sidebarButton(page, path.basename(library.longName))).toBeVisible();
-  await waitForNoSpinner(mainDesktopSidebar(page));
-  await dismissScanCard(page);
-  return library;
-}
-
-/** A click scrolls the tree sideways to the middle of a long row, which hides the icons and names. */
-async function showTreeStart(page: Page): Promise<void> {
-  await sidebarButton(page, "2023 Winter").evaluate((row) => {
-    for (let element = row.parentElement; element; element = element.parentElement) element.scrollLeft = 0;
-  });
-}
-
-async function selectFolder(page: Page, folderPath: string): Promise<void> {
-  await sidebarButton(page, path.basename(folderPath)).click();
-  await expect(mainPanel(page).locator("img[alt]")).toHaveCount(4, { timeout: 60_000 });
-  await showTreeStart(page);
-  await dismissScanCard(page);
-}
-
-async function openRootDashboard(page: Page, library: VisualLibrary): Promise<void> {
-  await sidebarButton(page, library.root).click({ button: "right" });
-  const menu = page.locator("[data-sidebar-tree-menu][role='menu']").first();
-  await menu.getByRole("menuitem", { name: "Dashboard", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
-  await showTreeStart(page);
-  await expect(mainPanel(page).getByText("Location extracted")).toBeVisible({ timeout: 60_000 });
-  await waitForNoSpinner(mainPanel(page));
-}
+import { mockPeople, openRootDashboard, openVisualLibrary, selectFolder } from "./visual-library-steps";
 
 async function openDashboardTab(page: Page, tab: string): Promise<void> {
   await page.getByRole("tab", { name: tab, exact: true }).click();
@@ -165,10 +95,7 @@ test("settings and people at the small size", async ({ electronApp, mainWindow }
   await expect(mainPanel(mainWindow).getByRole("checkbox", { name: "Hide advanced settings" })).toBeVisible();
   await capture(mainWindow, "46-settings-1024", { size: SMALL_VIEWPORT });
 
-  await electronApp.evaluate(({ ipcMain }, people) => {
-    ipcMain.removeHandler("media:list-person-tags-with-face-counts");
-    ipcMain.handle("media:list-person-tags-with-face-counts", () => people);
-  }, PEOPLE);
+  await mockPeople(electronApp);
   await sidebarButton(mainWindow, "People").click();
   await expect(mainPanel(mainWindow).getByText("Grandpa Joe")).toBeVisible();
   await waitForNoSpinner(mainPanel(mainWindow));
