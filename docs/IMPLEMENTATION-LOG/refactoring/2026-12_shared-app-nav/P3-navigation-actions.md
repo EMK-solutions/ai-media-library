@@ -254,7 +254,7 @@ export function createFolderNavigationActions(deps: {
 
 - Actions read `sidebarCollapsed` and `libraryRoots` with `store.getState()` when they run.
 - `openFolders`, `openAlbums`, `openPeople`, `openSettings` change only the page (R2, R3). Folding (R4, R5) is in `toggleSidebarSection`, which calls them first.
-- The other open actions end with a local helper `revealSidebarSection(section)`: `unfoldSidebarSection`, then `setSidebarCollapsed(false)` when collapsed. Comment on it: it belongs to the current sidebar and goes away with it. P4 then deletes one helper and its calls.
+- The other open actions call a local helper `revealSidebarSection(section)` right after the page change, as today before the album selection and before the view or scan of a single library root starts: `unfoldSidebarSection`, then `setSidebarCollapsed(false)` when collapsed. Comment on it: it belongs to the current sidebar and goes away with it. P4 then deletes one helper and its calls.
 - `openAlbum` calls `selectAlbum(albumId)` in the store. The sidebar has already done so. Twice gives the same state, as for smart albums today.
 - `findSimilarImages` uses the existing `createSimilarImagesActions`, which has the default of 0.9.
 - `checkDuplicateFiles`: `markDuplicateScan`, `enqueueFolderDuplicateScan`, then `showDuplicateScan` and `onDuplicateScanStarted`, or the log line `[duplicate-scan] <error>` through `window.desktopApi._logToMain`.
@@ -361,7 +361,7 @@ Added step. Written and green **before** the code moves, so the same spec proves
 - Acceptance: check passes. Each R number of the T and M columns is in a test name.
 - Parallel: no
 
-### [ ] P3.2b Actions
+### [x] P3.2b Actions
 
 - Files: `actions/main-pane-actions.ts`, `actions/navigation-actions.ts`, `actions/folder-navigation-actions.ts` (create). Each at most 150 lines. None imports a React value.
 - Tests: use `createDesktopStore()` and a small harness (`let state = INITIAL_NAVIGATION_STATE; const update = (t) => { state = t(state); }`). Mock `./duplicate-files-actions` with `vi.mock`, and stub `window.desktopApi` with `_logToMain` (Vitest runs in Node here, so use `vi.stubGlobal("window", …)`).
