@@ -66,7 +66,7 @@ function OriginalImage({
   return (
     <button
       type="button"
-      className="block cursor-pointer rounded-md bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="block cursor-pointer rounded-md bg-transparent p-0 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       onClick={() => onOriginalImageClick(item)}
       title={`Open ${item.title}`}
       aria-label={`Open ${item.title}`}

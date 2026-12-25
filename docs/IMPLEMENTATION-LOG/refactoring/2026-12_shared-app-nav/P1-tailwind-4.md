@@ -231,7 +231,7 @@ The old config stays for this one step through `@config`, so each commit builds 
   - by hand: the app starts dark, and changing `--primary` in `:root` recolors the primary buttons (then undo it)
 - Parallel: no
 
-### [ ] P1.4 Rename changed utilities and fix lost spacing
+### [x] P1.4 Rename changed utilities and fix lost spacing
 
 Edit by hand or with a small throwaway script. **Do not run `@tailwindcss/upgrade`**: it would rename `rounded` to `rounded-sm`. Change only `.tsx` files in `apps/desktop-media/src/renderer` and `packages/media-viewer/src`.
 

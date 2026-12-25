@@ -121,7 +121,7 @@ export function DesktopAppSidebar({
                     event.stopPropagation();
                     void folderTree.handleAddLibrary();
                   }}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-0 border-transparent bg-transparent px-0 text-inherit shadow-none outline-none hover:bg-muted/70"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-0 border-transparent bg-transparent px-0 text-inherit shadow-none outline-hidden hover:bg-muted/70"
                   aria-label={UI_TEXT.addLibrary}
                   title={UI_TEXT.addLibrary}
                 >
@@ -159,7 +159,7 @@ export function DesktopAppSidebar({
                       event.stopPropagation();
                       onCreateAlbum();
                     }}
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-0 bg-transparent px-0 text-inherit shadow-none outline-none hover:bg-muted/70"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-0 bg-transparent px-0 text-inherit shadow-none outline-hidden hover:bg-muted/70"
                     aria-label="Create album"
                     title="Create album"
                   >

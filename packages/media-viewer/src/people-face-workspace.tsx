@@ -519,7 +519,7 @@ export function PeopleFaceWorkspace({
                 {matches.map((match) => (
                   <div
                     key={match.id}
-                    className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-sm"
+                    className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-xs"
                   >
                     <HoverPreviewThumb
                       thumbnailStyle={match.backgroundStyle}

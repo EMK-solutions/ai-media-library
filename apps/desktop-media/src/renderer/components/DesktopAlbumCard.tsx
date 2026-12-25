@@ -48,7 +48,7 @@ export function DesktopAlbumCard({
     <button
       type="button"
       onClick={onClick}
-      className={`overflow-hidden rounded-lg border bg-card text-left shadow-sm transition hover:border-primary/70 ${
+      className={`overflow-hidden rounded-lg border bg-card text-left shadow-xs transition hover:border-primary/70 ${
         selected ? "border-primary ring-1 ring-primary/50" : "border-border"
       }`}
     >

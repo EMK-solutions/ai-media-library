@@ -21,12 +21,12 @@ export function DesktopInsightLibraryPickHub({
 }): ReactElement {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 md:px-8">
-      <h1 className="m-0 text-3xl font-bold text-foreground md:text-4xl">{title}</h1>
+      <h1 className="text-3xl font-bold text-foreground md:text-4xl">{title}</h1>
 
       {libraryRoots.length === 0 ? (
-        <p className="m-0 text-base text-muted-foreground">{emptyMessage}</p>
+        <p className="text-base text-muted-foreground">{emptyMessage}</p>
       ) : (
-        <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {libraryRoots.map((rootPath) => (
             <li key={rootPath}>
               <button
@@ -36,7 +36,7 @@ export function DesktopInsightLibraryPickHub({
                 }}
                 title={rootPath}
                 className={cn(
-                  "flex w-full min-w-0 flex-col items-start gap-2 rounded-lg border border-border bg-card p-4 text-left shadow-none outline-none",
+                  "flex w-full min-w-0 flex-col items-start gap-2 rounded-lg border border-border bg-card p-4 text-left shadow-none outline-hidden",
                   "transition-colors hover:border-primary/50 hover:bg-muted/60",
                 )}
               >

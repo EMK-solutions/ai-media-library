@@ -151,7 +151,7 @@ function AlbumsMenuPanel({
             <button
               key={album.id}
               type="button"
-              className="flex w-full items-center gap-2 rounded-md border-0 bg-transparent px-3 py-2.5 text-left text-sm text-slate-200 shadow-none outline-none hover:bg-slate-800"
+              className="flex w-full items-center gap-2 rounded-md border-0 bg-transparent px-3 py-2.5 text-left text-sm text-slate-200 shadow-none outline-hidden hover:bg-slate-800"
               onClick={() => void toggleAlbum(album)}
             >
               <input type="checkbox" checked={membershipIds.has(album.id)} readOnly className="size-4 shrink-0" />

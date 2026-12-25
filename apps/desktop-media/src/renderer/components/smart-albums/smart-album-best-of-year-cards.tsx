@@ -22,7 +22,7 @@ export function SmartAlbumBestOfYearCards({
               year: year.year,
             })
           }
-          className="overflow-hidden rounded-lg border border-border bg-card text-left shadow-sm hover:bg-muted/50"
+          className="overflow-hidden rounded-lg border border-border bg-card text-left shadow-xs hover:bg-muted/50"
         >
           <div className="relative aspect-video w-full overflow-hidden">
             {year.coverSourcePath ? (

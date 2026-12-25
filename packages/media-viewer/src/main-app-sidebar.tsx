@@ -67,7 +67,7 @@ export function MainAppSidebar({
               aria-label={section.label}
               aria-expanded={isExpanded}
               className={joinClasses(
-                "inline-flex h-10 min-w-0 flex-1 items-center border-0 bg-transparent px-3 text-left text-inherit shadow-none outline-none",
+                "inline-flex h-10 min-w-0 flex-1 items-center border-0 bg-transparent px-3 text-left text-inherit shadow-none outline-hidden",
                 "justify-start",
               )}
             >
@@ -128,7 +128,7 @@ export function MainAppSidebar({
         title={collapseTitle}
         aria-label={collapseTitle}
         className={joinClasses(
-          "inline-flex h-9 w-full items-center border-0 bg-transparent p-0 text-foreground shadow-none outline-none",
+          "inline-flex h-9 w-full items-center border-0 bg-transparent p-0 text-foreground shadow-none outline-hidden",
           collapsed ? "justify-center" : "justify-start",
         )}
       >

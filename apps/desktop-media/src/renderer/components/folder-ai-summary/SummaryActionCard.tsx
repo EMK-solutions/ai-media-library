@@ -6,7 +6,7 @@ import { toneBorder, toneText } from "./summary-card-formatters";
 import type { SummaryStatusTone } from "./summary-card-types";
 
 export const summaryCardActionButtonClass =
-  "inline-flex h-10 w-10 shrink-0 appearance-none items-center justify-center border-0 bg-transparent p-0 text-muted-foreground/80 shadow-none outline-none ring-0 transition-all duration-150 ease-out hover:scale-125 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-10 w-10 shrink-0 appearance-none items-center justify-center border-0 bg-transparent p-0 text-muted-foreground/80 shadow-none outline-hidden ring-0 transition-all duration-150 ease-out hover:scale-125 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
 
 export function SummaryActionCard({
   icon: Icon,
@@ -52,7 +52,7 @@ export function SummaryActionCard({
   const hasActions = Boolean(showSettings || onInfoClick || onViewClick || actionSlot);
 
   return (
-    <section className={cn("min-w-[560px] flex-1 rounded-xl border bg-primary/5 p-4 shadow-sm", toneBorder(tone))}>
+    <section className={cn("min-w-[560px] flex-1 rounded-xl border bg-primary/5 p-4 shadow-xs", toneBorder(tone))}>
       <div
         className={cn(
           "grid grid-rows-[auto_auto] gap-x-4 gap-y-3",

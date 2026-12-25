@@ -41,7 +41,7 @@ export function SummaryMediaCountCard({
   loading?: boolean;
 }): ReactElement {
   return (
-    <section className="flex min-w-[450px] flex-1 items-center rounded-xl border border-border bg-card px-4 py-4 shadow-sm">
+    <section className="flex min-w-[450px] flex-1 items-center rounded-xl border border-border bg-card px-4 py-4 shadow-xs">
       <div className="flex items-center gap-4">
         <Icon size={80} className="shrink-0 text-foreground" aria-hidden="true" />
         <div>

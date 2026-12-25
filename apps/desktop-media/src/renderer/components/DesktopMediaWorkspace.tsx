@@ -380,7 +380,7 @@ export function DesktopMediaWorkspace({
                 {showEmptyFolderSummaryCta ? (
                   <button
                     type="button"
-                    className="mt-3 inline-flex h-11 items-center justify-center gap-2 rounded-md border border-primary bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-95"
+                    className="mt-3 inline-flex h-11 items-center justify-center gap-2 rounded-md border border-primary bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-95"
                     onClick={() => handleOpenFolderAiSummary(selectedFolder)}
                   >
                     <BarChart3 size={17} aria-hidden="true" />

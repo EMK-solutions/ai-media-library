@@ -189,7 +189,7 @@ export function PeopleDirectoryRow({
                 autoComplete="off"
                 spellCheck={false}
                 disabled={isSaving}
-                className="flex h-9 min-w-[9rem] rounded-md border border-input bg-background px-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                className="flex h-9 min-w-[9rem] rounded-md border border-input bg-background px-2 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void onSaveEdit();
                   if (event.key === "Escape") onCancelEdit();

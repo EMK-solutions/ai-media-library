@@ -53,7 +53,7 @@ function DuplicateMetricCard({
   loading?: boolean;
 }): ReactElement {
   return (
-    <section className="flex min-h-[120px] min-w-[220px] flex-1 basis-[220px] items-center rounded-xl border border-border bg-card px-4 py-4 shadow-sm">
+    <section className="flex min-h-[120px] min-w-[220px] flex-1 basis-[220px] items-center rounded-xl border border-border bg-card px-4 py-4 shadow-xs">
       <div className="flex min-w-0 items-center gap-4">
         <Icon size={56} className="shrink-0 text-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">

@@ -103,7 +103,7 @@ export function GuidedSlidePanel({
     </>
   );
   const panel = (
-    <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/55 p-5 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/55 p-5 backdrop-blur-xs">
       {onSubmit ? (
         <form className={panelClass} onSubmit={onSubmit} {...dialogProps}>
           {panelBody}

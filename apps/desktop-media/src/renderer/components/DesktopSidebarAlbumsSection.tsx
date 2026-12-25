@@ -22,7 +22,7 @@ const UI_TEXT = {
 
 /** Matches active section style in `MainAppSidebar` (`border-primary` + `bg-primary/10`). */
 function sidebarSelectableRowClassName(selected: boolean, paddingClass: string): string {
-  return `block w-full truncate rounded-md text-left text-sm shadow-none outline-none hover:bg-muted ${paddingClass} ${
+  return `block w-full truncate rounded-md text-left text-sm shadow-none outline-hidden hover:bg-muted ${paddingClass} ${
     selected
       ? "border border-primary bg-primary/10 text-foreground hover:bg-primary/10"
       : "border border-transparent bg-transparent text-foreground"
