@@ -153,6 +153,12 @@ pnpm run test:visual:capture  # Screenshots of the built app into EMK_VISUAL_OUT
 pnpm run test:visual:compare  # Compares EMK_VISUAL_BEFORE_DIR with EMK_VISUAL_AFTER_DIR into EMK_VISUAL_DIFF_DIR
 ```
 
+Visual suite (`tests/visual/`):
+
+- `capture-screens.spec.ts` captures the main screens with the E2E photos. `capture-states.spec.ts` captures folder states (done, in progress, failed, not started) and the 1024x720 window. Both use `capture-helpers.ts`.
+- `visual-library.ts` deletes and creates the library `<temp folder>/emk-visual/Family archive` in every run, so paths on the screens stay the same. `mock-folder-states.ts` replaces the folder coverage and summary handlers with fixed numbers from `folder-state-reports.ts` and `folder-state-details.ts`.
+- `captureScreen` takes `{ tall: true }` or `{ size: SMALL_VIEWPORT }` (1024x720).
+
 Linux packaging requires compiling native addons (`better-sqlite3`, etc.) for Electron on that OS. Do not run `dist:linux` from Windows against the same tree unless using a Linux environment (WSL2, container, CI). Step-by-step WSL2 setup, packages, and manual AppImage/deb tests: [docs/desktop-wsl-linux-build.md](../../docs/desktop-wsl-linux-build.md).
 
 This app is intended to be distributed under an open-source license (see `LICENSE` in this directory). The surrounding monorepo may include other proprietary or open-core apps; only files under `apps/desktop-media/` are covered by that license unless noted otherwise.

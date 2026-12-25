@@ -277,7 +277,7 @@ The steps are written with the first option. Another answer changes only the nam
 
 ## Steps
 
-### [ ] PD.0a Capture folder states and small windows
+### [x] PD.0a Capture folder states and small windows
 
 No visual change, no preview.
 
