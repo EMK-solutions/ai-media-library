@@ -17,6 +17,14 @@ import {
   DUPLICATE_FILES_TITLE_OUTSIDE_FLAT,
   DUPLICATE_FILES_TITLE_OUTSIDE_TREE,
 } from "../../lib/duplicate-files-ui-copy";
+import {
+  dataTableCellClass,
+  dataTableClass,
+  dataTableFrameClass,
+  dataTableHeadCellClass,
+  dataTableNumberClass,
+  dataTableRowClass,
+} from "../ui/data-table";
 import { PendingSpinner } from "../folder-ai-summary/SummaryStatusPrimitives";
 
 type FolderTableSortColumn = "duplicates" | "size";
@@ -53,17 +61,15 @@ function DuplicateMetricCard({
   loading?: boolean;
 }): ReactElement {
   return (
-    <section className="flex min-h-[120px] min-w-[220px] flex-1 basis-[220px] items-center rounded-xl border border-border bg-card px-4 py-4 shadow-xs">
-      <div className="flex min-w-0 items-center gap-4">
-        <Icon size={56} className="shrink-0 text-foreground" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <p className="m-0 text-sm uppercase tracking-wide text-muted-foreground">{label}</p>
-          <p className="m-0 flex min-h-10 min-w-0 items-center text-3xl font-semibold leading-tight tracking-tight text-foreground">
-            {loading ? <PendingSpinner className="h-8 w-8" aria-hidden="true" /> : <span className="truncate">{primaryText}</span>}
-          </p>
-        </div>
+    <div className="flex min-w-0 flex-1 basis-40 items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
+      <Icon size={56} className="shrink-0 text-foreground" aria-hidden="true" />
+      <div className="min-w-0">
+        <p className="m-0 text-xs text-muted-foreground">{label}</p>
+        <p className="m-0 flex h-6 min-w-0 items-center text-base font-semibold tabular-nums">
+          {loading ? <PendingSpinner className="size-4" aria-hidden="true" /> : <span className="truncate">{primaryText}</span>}
+        </p>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -100,29 +106,29 @@ function DuplicateFolderGroupTable({
 
   const sortableHeaderClass = (active: boolean): string =>
     cn(
-      "w-full rounded-sm px-1 py-0.5 text-center text-base font-medium transition-colors",
-      active ? "cursor-pointer text-primary" : "cursor-pointer text-muted-foreground hover:text-foreground",
+      "border-0 p-0 hover:bg-transparent",
+      active ? "font-semibold text-primary" : "font-medium text-muted-foreground hover:text-foreground",
     );
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full table-fixed border-collapse text-left">
+    <div className={dataTableFrameClass}>
+      <table className={cn(dataTableClass, "table-fixed")}>
         <colgroup>
           <col className="min-w-0" />
-          <col className="w-[6.5rem]" />
-          <col className="w-[6.5rem]" />
+          <col className="w-[7.5rem]" />
+          <col className="w-[7.5rem]" />
           <col className="w-[7.5rem]" />
         </colgroup>
         <thead>
-          <tr className="border-b border-border bg-muted/30">
-            <th className="px-3 py-2.5 text-base font-medium text-foreground">Folder</th>
+          <tr>
+            <th className={dataTableHeadCellClass}>Folder</th>
             <th
-              className="px-2 py-2.5 text-center text-base font-medium text-muted-foreground"
+              className={cn(dataTableHeadCellClass, dataTableNumberClass)}
               title="Share of catalog items in this folder (direct children only)"
             >
               % of folder
             </th>
-            <th className="px-2 py-2.5">
+            <th className={cn(dataTableHeadCellClass, dataTableNumberClass)}>
               <button
                 type="button"
                 className={sortableHeaderClass(sortColumn === "duplicates")}
@@ -133,7 +139,7 @@ function DuplicateFolderGroupTable({
                 Duplicates
               </button>
             </th>
-            <th className="px-2 py-2.5">
+            <th className={cn(dataTableHeadCellClass, dataTableNumberClass)}>
               <button
                 type="button"
                 className={sortableHeaderClass(sortColumn === "size")}
@@ -155,8 +161,8 @@ function DuplicateFolderGroupTable({
               <tr
                 key={row.folderPath}
                 className={cn(
-                  "border-b border-border/80 transition-colors last:border-b-0",
-                  "cursor-pointer hover:bg-muted/40",
+                  dataTableRowClass(),
+                  "cursor-pointer last:[&>td]:border-b-0 focus-visible:-outline-offset-2",
                 )}
                 onClick={() => onSelectFolder(row.folderPath, region)}
                 onKeyDown={(event) => {
@@ -168,19 +174,19 @@ function DuplicateFolderGroupTable({
                 tabIndex={0}
                 role="button"
               >
-                <td className="min-w-0 px-3 py-2.5">
+                <td className={dataTableCellClass}>
                   <div className="flex min-w-0 items-start gap-2">
-                    <FolderOpen size={18} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span className="break-all font-mono text-base leading-snug text-foreground" title={row.folderPath}>
+                    <FolderOpen size={16} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="break-all" title={row.folderPath}>
                       {row.folderPath}
                     </span>
                   </div>
                 </td>
-                <td className="px-2 py-2.5 text-center text-base tabular-nums text-muted-foreground">
+                <td className={cn(dataTableCellClass, dataTableNumberClass, "text-muted-foreground")}>
                   {pctOfFolder !== null ? `${pctOfFolder}%` : "—"}
                 </td>
-                <td className="px-2 py-2.5 text-center text-base tabular-nums text-foreground">{row.duplicatePathCount}</td>
-                <td className="px-2 py-2.5 text-center text-base tabular-nums text-muted-foreground">
+                <td className={cn(dataTableCellClass, dataTableNumberClass)}>{row.duplicatePathCount}</td>
+                <td className={cn(dataTableCellClass, dataTableNumberClass, "text-muted-foreground")}>
                   {formatFolderTableDuplicateSize(row.duplicateBytesTotal)}
                 </td>
               </tr>
@@ -213,8 +219,8 @@ function DuplicateFolderSection({
 }): ReactElement {
   const dupPct = formatDuplicateShareInScanScopePercent(scopedFilesWithDupInScope, selectionScopeMediaCount);
   return (
-    <section className="space-y-4">
-      <h2 className="text-2xl font-semibold tracking-tight text-foreground">{sectionTitle}</h2>
+    <section className="space-y-3">
+      <h2 className="text-sm font-semibold">{sectionTitle}</h2>
       <div className="flex flex-wrap gap-3">
         <DuplicateMetricCard icon={Percent} label="Duplicates" primaryText={dupPct.primaryText} loading={dupPct.loading} />
         <DuplicateMetricCard icon={Files} label="Files" primaryText={formatGroupedInt(scopedFilesWithDupInScope)} />
@@ -232,8 +238,8 @@ function DuplicateFolderSection({
 
 function DuplicateFolderSectionLoadingSkeleton({ sectionTitle }: { sectionTitle: string }): ReactElement {
   return (
-    <section className="space-y-4">
-      <h2 className="text-2xl font-semibold tracking-tight text-foreground">{sectionTitle}</h2>
+    <section className="space-y-3">
+      <h2 className="text-sm font-semibold">{sectionTitle}</h2>
       <div className="flex flex-wrap gap-3">
         <DuplicateMetricCard icon={Percent} label="Duplicates" primaryText="" loading />
         <DuplicateMetricCard icon={Files} label="Files" primaryText="" loading />
@@ -248,7 +254,7 @@ function DuplicateFolderSectionLoadingSkeleton({ sectionTitle }: { sectionTitle:
  */
 export function DuplicateFilesByFolderLoadingPanel(): ReactElement {
   return (
-    <div className="space-y-10" aria-busy="true" aria-live="polite">
+    <div className="space-y-6" aria-busy="true" aria-live="polite">
       <DuplicateFolderSectionLoadingSkeleton sectionTitle={DUPLICATE_FILES_TITLE_OUTSIDE_TREE} />
       <DuplicateFolderSectionLoadingSkeleton sectionTitle={DUPLICATE_FILES_TITLE_INSIDE_TREE} />
       <p className="text-sm text-muted-foreground">
@@ -290,7 +296,7 @@ export function DuplicateFilesByFolderPanel({
 
   if (outsideSummaries.length === 0 && insideSummaries.length === 0) {
     return (
-      <p className="text-base text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         No duplicate paths were found in the catalog column — nothing to group by folder.
       </p>
     );
@@ -325,7 +331,7 @@ export function DuplicateFilesByFolderPanel({
     ) : null;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       {showInsideSectionFirst ? (
         <>
           {insideSection}

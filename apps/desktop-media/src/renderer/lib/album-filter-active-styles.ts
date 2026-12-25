@@ -1,6 +1,2 @@
-/**
- * Amber emphasis for active values in album / smart-album filter panels
- * (inputs). Keeps focus rings aligned with the active border.
- */
-export const albumFilterActiveInputClasses =
-  "border-amber-600 dark:border-amber-400 shadow-none focus-visible:border-amber-600 dark:focus-visible:border-amber-400 focus-visible:ring-amber-600/35 dark:focus-visible:ring-amber-400/35";
+/** Look of a text field or select in a filter panel that has a value, like every other selection. */
+export const albumFilterActiveInputClasses = "border-primary bg-tint";

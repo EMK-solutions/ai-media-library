@@ -15,6 +15,13 @@ describe("PageHeader", () => {
     expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
   });
 
+  it("keeps the control beside the title out of the heading", () => {
+    render(<PageHeader title="People" titleAccessory={<button type="button">Help</button>} />);
+    expect(screen.getByRole("heading", { name: "People" })).not.toContainElement(
+      screen.getByRole("button", { name: "Help" }),
+    );
+  });
+
   it("can be a level 2 heading", () => {
     render(<PageHeader title="Similar images" level={2} />);
     expect(screen.getByRole("heading", { level: 2, name: "Similar images" })).toBeInTheDocument();

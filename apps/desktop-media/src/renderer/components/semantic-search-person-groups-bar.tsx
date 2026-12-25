@@ -104,7 +104,7 @@ export function SemanticSearchPersonGroupsBar({
           <button
             type="button"
             onClick={() => setGroupsListExpanded((expanded) => !expanded)}
-            className={buttonClass({ className: "h-9" })}
+            className={buttonClass()}
           >
             {groupsListExpanded ? UI_TEXT.hideAllGroups : UI_TEXT.showAllGroups}
           </button>

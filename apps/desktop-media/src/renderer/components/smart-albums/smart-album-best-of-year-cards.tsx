@@ -11,7 +11,7 @@ export function SmartAlbumBestOfYearCards({
   onActiveSmartAlbumChange: (album: ActiveSmartAlbum) => void;
 }): ReactElement {
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {years.map((year) => (
         <button
           key={year.year}
@@ -22,7 +22,7 @@ export function SmartAlbumBestOfYearCards({
               year: year.year,
             })
           }
-          className="overflow-hidden rounded-lg border border-border bg-card text-left shadow-xs hover:bg-muted/50"
+          className="overflow-hidden rounded-lg border border-border bg-card p-0 text-left hover:bg-accent"
         >
           <div className="relative aspect-video w-full overflow-hidden">
             {year.coverSourcePath ? (
@@ -36,8 +36,8 @@ export function SmartAlbumBestOfYearCards({
             ) : (
               <div className="h-full w-full bg-muted" />
             )}
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-              <span className="text-5xl font-extrabold tracking-wide text-white drop-shadow-md">
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="rounded-lg bg-scrim px-4 py-2 text-5xl font-semibold leading-none text-foreground">
                 {year.year}
               </span>
             </div>

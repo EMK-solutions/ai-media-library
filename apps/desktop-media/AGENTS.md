@@ -150,12 +150,12 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 - **Focus:** the base rule draws the outline. Do not remove it with `outline-hidden`. Inside a box that cuts its content, add `focus-visible:-outline-offset-2`.
 - **Shared primitives** in `components/ui/`, use them before writing classes:
   - `buttonClass()` for every button: `primary` (one per screen), `secondary`, `ghost` for icon buttons, `danger`, and `selected` for toggles.
-  - `TabList`, `PageHeader`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.
+  - `TabList`, `PageHeader` (`titleAccessory` for the help button), `HelpButton`, `RefreshButton`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.
 - **Status** comes from `lib/work-status.ts`: not started gray, in progress blue, needs attention amber, done green. Red means that every file failed. A finished run with some failed files is done, with `failedCountLabel()` in red beside it. Never show a status by color alone.
 - **Do not add new BEM-style class blocks** to `styles.css` for new UI. Reserve it for `@import`, `@source`, `@theme`, `:root` values, `@layer base` resets, and rare cases Tailwind cannot express (e.g. some `::webkit-details-marker` rules).
 - `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
 - Inside `space-y-*`, children must not set their own `m-0`.
-- Use **`cn()`** from [`src/renderer/lib/cn.ts`](src/renderer/lib/cn.ts) (`clsx` + `tailwind-merge`) for conditional / merged classes. Shared `@emk/media-viewer` components stay Tailwind-free inside the package; the desktop app wraps them with Tailwind as needed.
+- Use **`cn()`** from [`src/renderer/lib/cn.ts`](src/renderer/lib/cn.ts) (`clsx` + `tailwind-merge`) for conditional / merged classes. Shared `@emk/media-viewer` components use the same theme classes, except the photo viewer, see [its AGENTS.md](../../packages/media-viewer/AGENTS.md).
 - **`dark` class:** The root layout should keep `class="dark"` on `<html>` (see `main.tsx`) so the `dark:` variant (`@custom-variant dark` in `styles.css`) applies.
 
 ---

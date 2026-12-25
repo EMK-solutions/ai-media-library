@@ -221,3 +221,4 @@ None.
 - 2026-12-25: PD.3 confirmed by the user with changes to the status row: larger icons, no "photos" and "videos", larger dots, and only the empty circle for "not started". Rule for all later parts: a clean UI with few labels
 - To do before the PD pull request: repair E2E tests with outdated texts (quick-filters :163, semantic-search :244/:292/:346, photo-analysis-warmup-cancel :18, folder-ai-summary "wrongly rotated")
 - Known, not part of this plan: the OR / AND choice in the quick filters has no effect
+- 2026-12-25: PD.4 confirmed by the user, with the large icons kept on the number cards of Duplicates

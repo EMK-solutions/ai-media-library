@@ -2,6 +2,8 @@ import { type ReactElement } from "react";
 import { Search, X } from "lucide-react";
 import { albumFilterActiveInputClasses } from "../lib/album-filter-active-styles";
 import { cn } from "../lib/cn";
+import { buttonClass } from "./ui/button-class";
+import { dataTableHeadCellClass } from "./ui/data-table";
 import { Input } from "./ui/input";
 
 const UI_TEXT = {
@@ -39,22 +41,20 @@ export function PeopleTagsNameSearchField({
         }}
         aria-label={UI_TEXT.filterAriaLabel}
         className={cn(
-          "h-9 border bg-ai-search-control py-1.5 pl-9 text-sm text-ai-search-text placeholder:text-ai-search-muted/75 md:text-sm",
-          value.length > 0 ? "pr-9" : "",
-          value.trim().length > 0
-            ? albumFilterActiveInputClasses
-            : "border-ai-search-border focus-visible:border-ai-search-accent focus-visible:ring-ai-search-accent/45",
+          "h-8 py-1 pl-8 font-normal text-foreground",
+          value.length > 0 && "pr-8",
+          value.trim().length > 0 && albumFilterActiveInputClasses,
         )}
       />
       {value.length > 0 ? (
         <button
           type="button"
           onClick={() => onChange("")}
-          className="absolute right-1 top-1/2 z-10 inline-flex size-7 shrink-0 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className={buttonClass({ variant: "ghost", size: "iconSm", className: "absolute right-1 top-1/2 z-10 -translate-y-1/2" })}
           aria-label={UI_TEXT.clearFilter}
           title={UI_TEXT.clearFilter}
         >
-          <X className="size-3.5" aria-hidden />
+          <X className="size-4" aria-hidden />
         </button>
       ) : null}
     </div>
@@ -71,16 +71,14 @@ export function PeopleTagsNameSearchHeader({
   onChange: (next: string) => void;
 }): ReactElement {
   return (
-    <th className="px-3 py-2 align-top">
+    <th className={dataTableHeadCellClass}>
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {columnLabel}
-        </span>
+        <span className="shrink-0">{columnLabel}</span>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:max-w-xs">
           <PeopleTagsNameSearchField
             value={value}
             onChange={onChange}
-            inputWrapperClassName="relative flex min-h-9 min-w-0 max-w-xs flex-1 items-center"
+            inputWrapperClassName="relative flex min-h-8 min-w-0 max-w-xs flex-1 items-center"
           />
         </div>
       </div>
@@ -106,7 +104,7 @@ export function PeopleTagsNameSearchRow({
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        inputWrapperClassName="relative flex h-9 min-w-0 w-[13.333rem] max-w-[13.333rem] shrink-0 items-center"
+        inputWrapperClassName="relative flex h-8 min-w-0 w-[13.333rem] max-w-[13.333rem] shrink-0 items-center"
       />
       {trailingSlot}
     </div>

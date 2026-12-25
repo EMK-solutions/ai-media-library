@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Loader2, Plus } from "lucide-react";
 import type { DesktopPersonGroup } from "../../shared/ipc";
 import { PeopleMembershipChip } from "./people-membership-chip";
+import { buttonClass } from "./ui/button-class";
 import { Input } from "./ui/input";
 
 const UI_TEXT = {
@@ -137,7 +138,7 @@ export function PeopleDirectoryGroupCell({
               return next;
             });
           }}
-          className={`inline-flex size-8 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 ${addButtonRevealClassName}`}
+          className={buttonClass({ variant: "ghost", size: "iconSm", className: addButtonRevealClassName })}
           aria-label={UI_TEXT.addGroupAria}
           title={UI_TEXT.addGroupAria}
         >
@@ -148,7 +149,7 @@ export function PeopleDirectoryGroupCell({
           ? createPortal(
           <div
             ref={popupRef}
-            className="fixed z-50 w-64 rounded-md border border-border bg-popover p-2 shadow-lg"
+            className="fixed z-50 w-64 rounded-lg border border-border bg-popover p-2 shadow-lg"
             style={{ left: popupPosition.left, top: popupPosition.top }}
           >
             {creatingNew ? (
@@ -157,7 +158,7 @@ export function PeopleDirectoryGroupCell({
                   value={draftName}
                   onChange={(e) => setDraftName(e.target.value)}
                   placeholder={UI_TEXT.newNamePlaceholder}
-                  className="h-8 flex-1 text-xs"
+                  className="h-8 flex-1"
                   autoFocus
                   disabled={isSavingNew}
                   onKeyDown={(e) => {
@@ -172,7 +173,7 @@ export function PeopleDirectoryGroupCell({
                   type="button"
                   disabled={isSavingNew || !draftName.trim()}
                   onClick={() => void submitNew()}
-                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-primary bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50"
+                  className={buttonClass({ variant: "primary", size: "icon" })}
                   aria-label={UI_TEXT.confirmNewAria}
                   title={UI_TEXT.confirmNewAria}
                 >
@@ -189,15 +190,15 @@ export function PeopleDirectoryGroupCell({
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                   placeholder={UI_TEXT.filterPlaceholder}
-                  className="mb-2 h-8 text-xs"
+                  className="mb-2 h-8"
                   autoFocus
                 />
-                <ul className="max-h-48 space-y-0.5 overflow-y-auto text-xs">
+                <ul className="max-h-48 space-y-0.5 overflow-y-auto text-sm">
                   {selectable.map((g) => (
                     <li key={g.id}>
                       <button
                         type="button"
-                        className="w-full rounded px-2 py-1.5 text-left hover:bg-muted"
+                        className="w-full border-0 px-2 py-1.5 text-left focus-visible:-outline-offset-2"
                         onClick={() => {
                           onAddGroup(g.id);
                           setOpen(false);
@@ -211,7 +212,7 @@ export function PeopleDirectoryGroupCell({
                   <li>
                     <button
                       type="button"
-                      className="w-full rounded px-2 py-1.5 text-left font-medium text-primary hover:bg-muted"
+                      className="w-full border-0 px-2 py-1.5 text-left font-medium text-primary focus-visible:-outline-offset-2"
                       onClick={() => {
                         setCreatingNew(true);
                         setDraftName(filter.trim());

@@ -173,7 +173,7 @@ test("people", async ({ electronApp, mainWindow }) => {
     ["24-people-groups", "People groups"],
   ] as const;
   for (const [name, tab] of tabs) {
-    await mainPanel(mainWindow).getByRole("button", { name: tab, exact: true }).click();
+    await mainPanel(mainWindow).getByRole("tab", { name: tab, exact: true }).click();
     await expect(mainPanel(mainWindow).locator(".animate-spin")).toHaveCount(0, { timeout: 60_000 });
     await capture(mainWindow, name);
   }

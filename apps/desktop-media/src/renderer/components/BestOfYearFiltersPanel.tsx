@@ -5,6 +5,7 @@ import type { PersonTagListMeta } from "../lib/tagged-faces-tab-visible-tags";
 import { albumFilterActiveInputClasses } from "../lib/album-filter-active-styles";
 import { SMART_ALBUM_AI_SEARCH_QUERY_DEBOUNCE_MS } from "../lib/smart-album-search-ui";
 import { cn } from "../lib/cn";
+import { buttonClass } from "./ui/button-class";
 import { Input } from "./ui/input";
 import { SemanticSearchPersonTagsBar } from "./semantic-search-person-tags-bar";
 import { SemanticSearchPersonGroupsBar } from "./semantic-search-person-groups-bar";
@@ -84,7 +85,7 @@ export function BestOfYearFiltersPanel({
   };
 
   return (
-    <section className="shrink-0 border-b border-ai-search-border bg-ai-search-panel px-4 py-2.5 text-ai-search-text">
+    <section className="shrink-0 border-b border-border bg-card px-4 py-3">
       <div className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
         <div className="flex min-w-0 w-max max-w-full flex-col gap-2">
           <div className="flex w-full min-w-0 items-center gap-1.5">
@@ -95,22 +96,20 @@ export function BestOfYearFiltersPanel({
                 onKeyDown={handlePromptKeyDown}
                 placeholder="AI search prompt (optional)"
                 className={cn(
-                  "h-9 min-w-0 w-full border-ai-search-border bg-ai-search-control text-ai-search-text placeholder:text-ai-search-muted/75",
-                  aiPromptActive
-                    ? albumFilterActiveInputClasses
-                    : "focus-visible:border-ai-search-accent focus-visible:ring-ai-search-accent/45",
+                  "h-8 min-w-0 w-full",
+                  aiPromptActive && albumFilterActiveInputClasses,
                 )}
               />
             </div>
             {showPromptClear ? (
               <button
                 type="button"
-                className="inline-flex shrink-0 items-center justify-center rounded-sm border-0 bg-transparent p-1 text-ai-search-text hover:bg-ai-search-control/60"
+                className={buttonClass({ variant: "ghost", size: "iconSm" })}
                 onClick={clearAiPrompt}
                 aria-label="Clear AI search prompt"
                 title="Clear AI search prompt"
               >
-                <X size={22} strokeWidth={2} aria-hidden="true" />
+                <X size={16} aria-hidden="true" />
               </button>
             ) : null}
           </div>
@@ -122,7 +121,7 @@ export function BestOfYearFiltersPanel({
               onOperatorChange={(next) => onFiltersChange((current) => ({ ...current, starRatingOperator: next }))}
               onChange={(next) => onFiltersChange((current) => ({ ...current, starRatingMin: next ?? undefined }))}
             />
-            <span className="mx-4 shrink-0 text-xs font-semibold text-ai-search-muted">OR</span>
+            <span className="mx-4 shrink-0 text-xs text-muted-foreground">OR</span>
             <SmartAlbumRatingFilterRow
               label="AI rating"
               value={aestheticMinToAiRatingStars(filters.aiAestheticMin)}
@@ -140,14 +139,14 @@ export function BestOfYearFiltersPanel({
         <div className="ml-auto flex shrink-0 gap-2">
           <button
             type="button"
-            className="rounded-md border border-ai-search-border bg-ai-search-control px-2.5 py-1.5 text-sm font-medium text-ai-search-text hover:bg-ai-search-control/80"
+            className={buttonClass()}
             onClick={onClear}
           >
             Clear filters
           </button>
           <button
             type="button"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-ai-search-border bg-ai-search-control text-ai-search-text hover:bg-ai-search-control/80"
+            className={buttonClass({ variant: "ghost", size: "icon" })}
             onClick={onClose}
             aria-label="Close search inputs"
             title="Close search inputs"
@@ -167,12 +166,12 @@ export function BestOfYearFiltersPanel({
         ) : null}
         {!peopleGroupOnlyLayout ? (
           <label
-            className="mt-2 flex cursor-pointer items-center gap-1.5 text-xs text-ai-search-text/80 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+            className="mt-2 flex cursor-pointer items-center gap-1.5 justify-self-start text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55"
             title={!canToggleUnconfirmed ? "Select at least one person tag or people group" : undefined}
           >
             <input
               type="checkbox"
-              className="cursor-pointer accent-ai-search-accent"
+              className="cursor-pointer"
               checked={includeUnconfirmedFaces}
               disabled={!canToggleUnconfirmed}
               onChange={(event) =>

@@ -53,7 +53,9 @@ src/
 
 ## Styling
 
-- Prefer inline Tailwind classes with theme tokens for new or migrated desktop-facing components.
+- Use Tailwind classes with theme tokens only (`bg-card`, `text-muted-foreground`, `bg-tint`), no fixed colors.
+- Buttons and page titles take their classes from `src/ui-classes.ts`. These are small copies of the desktop classes, because this package cannot import from the app. The file is internal, do not export it from `index.ts`.
+- Files of the photo viewer also run on the TV page, which has no Tailwind. They use inline styles and CSS variables with a fallback, e.g. `var(--name, #fff)`.
 - Existing plain CSS files (e.g., `swiper-viewer.css`) may remain until migrated.
 - Inline styles only where truly necessary for dynamic values.
 

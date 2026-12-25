@@ -62,7 +62,7 @@ Values are HSL triples, like in `@emk/ui-kit/theme.css`. Each triple gives exact
 | `--sidebar-ring` | as `--highlight` | | |
 | `--radius` | `0.5rem` (unchanged) | | |
 
-`--success-foreground` gets the value of `--foreground`. Only `MV/image-edit-suggestion-preview` uses it, until PD.4c. PD.7 deletes it. The chart names stay in block A without a value, as today.
+`--success-foreground` gets the value of `--foreground`. Nothing uses it since PD.4c. PD.7 deletes it. The chart names stay in block A without a value, as today.
 
 **`@theme inline` block A** (names shared with `@emk/ui-kit/theme.css`) gets these additions, spelled exactly as in that file:
 `--color-sidebar: hsl(var(--sidebar-background))`, `--color-sidebar-foreground`, `--color-sidebar-primary`, `--color-sidebar-primary-foreground`, `--color-sidebar-accent`, `--color-sidebar-accent-foreground`, `--color-sidebar-border`, `--color-sidebar-ring` (each `hsl(var(--sidebar-…))`), `--text-color-destructive: hsl(var(--destructive-text))`, `--text-color-destructive-foreground: hsl(var(--destructive-foreground))`.
@@ -175,7 +175,8 @@ In `RC/ui/`. The names differ from `@emk/ui-kit` on purpose where the API differ
 |---|---|---|
 | `ui/button-class.ts` | `buttonClass(options?: { variant?: "primary" \| "secondary" \| "ghost" \| "danger"; size?: "default" \| "sm" \| "icon" \| "iconSm"; selected?: boolean; className?: string }): string` | `iconBtnClass`, `summaryCardActionButtonClass` and its 5 copies, the two dock button copies, 4 copies of the 24px run button, 36px close buttons, one-off blue buttons |
 | `ui/tab-list.tsx` | `TabList<T extends string>(props: { label: string; tabs: ReadonlyArray<{ id: T; label: ReactNode }>; activeId: T; onChange: (id: T) => void; className?: string }): ReactElement` | dashboard tabs, nested dashboard tabs, People tabs, smart album bars |
-| `ui/page-header.tsx` | `PageHeader(props: { title: ReactNode; level?: 1 \| 2; description?: ReactNode; actions?: ReactNode; className?: string }): ReactElement` | 11 page titles in the app |
+| `ui/page-header.tsx` | `PageHeader(props: { title: ReactNode; level?: 1 \| 2; titleAccessory?: ReactNode; description?: ReactNode; actions?: ReactNode; className?: string }): ReactElement` | 11 page titles in the app |
+| `ui/help-button.tsx`, `ui/refresh-button.tsx` | `HelpButton(props: { label: string; onClick: () => void })`, `RefreshButton(props: { label: string; busy: boolean; disabled?: boolean; onClick: () => void })`, added in PD.4a | their copies on the People and Documents pages |
 | `ui/notice.tsx` | `Notice(props: { tone: "attention" \| "failed"; children: ReactNode; action?: ReactNode; className?: string }): ReactElement` | amber and red boxes |
 | `ui/progress-bar.tsx` | `ProgressBar(props: { percent: number; label: string; status?: WorkStatus; className?: string }): ReactElement` | 3 progress bars |
 | `ui/status-dot.tsx` | `StatusDot(props: { status: WorkStatus; className?: string }): ReactElement \| null` | strip marks |
@@ -191,12 +192,12 @@ Details, so nobody has to choose:
   - sizes: `h-8 px-3 py-0`, `h-7 px-2.5 py-0 text-xs`, `size-8 p-0`, `size-6 p-0`
   - built with `cn`, `className` last. No `outline-hidden`, no scale on hover.
 - `TabList`: `role="tablist"` with `aria-label`, buttons with `role="tab"` and `aria-selected`. Container `flex flex-wrap gap-x-5 border-b border-border`. Tab `-mb-px rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 py-2 text-sm text-muted-foreground hover:bg-transparent hover:text-foreground`, selected `border-primary font-semibold text-foreground`. Every tab stays reachable with Tab, as today. No arrow keys.
-- `PageHeader`: `h1` (or `h2`), `m-0 min-w-0 truncate text-base font-semibold`, actions on the right, description `text-sm text-muted-foreground` below. No bottom margin, the page sets it.
+- `PageHeader`: `h1` (or `h2`), `m-0 min-w-0 truncate text-base font-semibold`, actions on the right, description `text-sm text-muted-foreground` below. `titleAccessory` stands beside the heading but outside it, so the help button does not change the heading text. No bottom margin, the page sets it.
 - `Notice`: `rounded-lg border px-3 py-2 text-sm text-foreground` with a 16px `TriangleAlert`. `attention`: `border-warning/50 bg-warning/10`, icon `text-warning`. `failed`: `border-destructive bg-destructive/15`, icon `text-destructive`, `role="alert"`.
 - `ProgressBar`: `role="progressbar"` with `aria-valuenow/min/max` and `aria-label`, `h-1 overflow-hidden rounded-full bg-border`, fill `workStatusFillClass(status ?? "inProgress")`, value clamped to 0..100, and at least 2% wide when above 0.
 - `data-table`: frame `overflow-clip rounded-lg border border-border bg-card`, table `w-full border-collapse text-sm`, head cell `border-b border-border bg-card px-3 py-2 text-left text-sm font-medium text-muted-foreground`, cell `border-b border-border px-3 py-2 align-top`, row `hover:bg-accent`, selected row `bg-tint`. Number cells add `text-right tabular-nums`.
 
-`packages/media-viewer` cannot import these. Two small copies go in `MV/ui-classes.ts` (created in PD.4a, not exported from `index.ts`): `iconButtonClass`, `pageTitleClass`. The viewer keeps inline styles, because the TV page has no Tailwind.
+`packages/media-viewer` cannot import these. Small copies go in `MV/ui-classes.ts` (created in PD.4a, not exported from `index.ts`): `iconButtonClass`, `pageTitleClass`, the secondary, primary and selected button, and the small toggles of the rotation review. The viewer keeps inline styles, because the TV page has no Tailwind.
 
 `R/hooks/use-dialog-focus.ts` (created in PD.5b): `useDialogFocus(open: boolean): RefObject<HTMLDivElement | null>`. It keeps Tab and Shift+Tab inside the element, moves focus into it on open unless something inside has it already, and gives focus back to the previous element on close.
 
@@ -444,14 +445,14 @@ No visual change, no preview.
 - Acceptance: check passes, `quick-filters`, `semantic-search`, `analysis-trigger` specs pass. By hand: 1024x720, no menu leaves the window. Every menu entry shows the focus mark inside the menu.
 - Parallel: no
 
-**Rule from the user (2026-12-25), for every later step:** keep the UI clean and do not overload it with labels. In compact rows leave out words that an icon or a number already explains (keep them as tooltip and for screen readers), and let a clear mark stand alone: an empty circle means "not started", without a word or a dash. Marks are large enough to match the icons beside them (16px dots). In the folder status row the icons are 24px without the words "photos" and "videos".
+**Rule from the user (2026-12-25), for every later step:** keep the UI clean and do not overload it with labels. In compact rows leave out words that an icon or a number already explains (keep them as tooltip and for screen readers), and let a clear mark stand alone: an empty circle means "not started", without a word or a dash. Marks are large enough to match the icons beside them (16px dots). Do not shrink large icons that stand for the content of a card or row (duplicates: 56px, folder status row: 24px): the user asked twice to have them back. In the folder status row the icons are 24px without the words "photos" and "videos".
 
-### [ ] PD.4a People
+### [x] PD.4a People
 
 - Files: all of PD.4a in the inventory.
   - `RC/DesktopPeopleSection.tsx`: `TabList` with the label "People views". This fixes the four separate boxes with a square underline, which come from the global button rule.
   - Four titles → `PageHeader` (`PeopleTagsListHeader`, `DesktopPeopleGroupsTab`, `DesktopFaceClusterGrid`, and `MV/people-face-workspace` with `pageTitleClass`). They stay `h1`.
-  - The people list: head row like `dataTableHeadCellClass`, rows `hover:bg-accent`, save, cancel and delete buttons `iconSm` (`danger` for delete), avatars 28px on `bg-tint`.
+  - The people list: head row like `dataTableHeadCellClass`, rows `hover:bg-accent`, save, cancel and delete buttons `iconSm` (`danger` for delete). No initials badges, they only repeat the name.
   - `DesktopPeopleWorkspace`: green → `text-success` with `border-success`. Face cards: selected `border-primary bg-tint`.
   - `DesktopFaceClusterGrid` (1338 lines): only classes, plus the header through `PageHeader`.
   - `MV/ui-classes.ts` (new, Design 5).
@@ -461,12 +462,12 @@ No visual change, no preview.
 - Acceptance: check passes, specs with `people` or `face` in the name pass. By hand with real faces: select, tag, reject, hover preview.
 - Parallel: no
 
-### [ ] PD.4b Albums and smart albums
+### [x] PD.4b Albums and smart albums
 
 - Files: all of PD.4b in the inventory.
   - `DesktopAlbumsWorkspaceHeader`: `PageHeader` for the four titles, `ToolbarIconButton` for its own copies.
   - The three filter panels: M1, chips `buttonClass({ size: "sm", selected })`. `lib/album-filter-active-styles.ts`: an active filter is a selection, so amber becomes `border-primary bg-tint`.
-  - `smart-albums/*`: the two bars → `TabList`. The year number on a Best of Year card stays large (`text-5xl`), because it is the content of the card, on `bg-scrim`.
+  - `smart-albums/*`: the year/area bar → `TabList`. The area/city bar switches several levels on and off at once, so it is not a tab list and uses `buttonClass({ size: "sm", selected })` with `aria-pressed`. The year number on a Best of Year card stays large (`text-5xl`), because it is the content of the card, on `bg-scrim`.
   - `DesktopAlbumCard`: selected `border-primary bg-tint`, no ring.
 - Tests: `DesktopAlbumCard.test.tsx:58` stays (`border-primary`). `DesktopAlbumContentGrid.test.tsx:177` → `text-warning`. Tests that find a smart album bar entry by role `button` → `tab`.
 - Docs: `docs/PRODUCT-FEATURES/06-albums/02-smart-albums.md`: active filters are blue, if it names amber.
@@ -474,13 +475,13 @@ No visual change, no preview.
 - Acceptance: check passes, specs with `album` in the name pass. By hand: create, rename, delete an album. Set and clear every filter of Best of person.
 - Parallel: no
 
-### [ ] PD.4c Documents, Insights, duplicates, rotation review
+### [x] PD.4c Documents, Insights, duplicates, rotation review
 
 - Files: all of PD.4c in the inventory.
   - Documents: `PageHeader`, `Notice tone="attention"` for the amber banner with a gap to the table, `data-table` classes, totals right-aligned, filters per M1.
   - Insights hub: `PageHeader`, library buttons as cards with `hover:bg-accent`.
   - Duplicates: `PageHeader` (it stays `h1`), counts `text-base font-semibold` instead of 24 to 30px, the "By folder / By file" control `buttonClass({ size: "sm", selected })`, tables with `data-table`.
-  - Rotation review (`MV/image-edit-suggestion*`): tokens and sizes. "Rotate" is the main button.
+  - Rotation review (`MV/image-edit-suggestion*`): tokens and sizes. "Rotate", flip and crop are toggles, so they show the selection (`bg-tint`). "Save" is the main button, one per photo card.
 - Tests: unit tests with replaced classes. The headings used by E2E keep their level and text.
 - Docs: `07-documents/01-invoices-and-receipts.md`, `07-documents/README.md`, `08…/02-duplicate-files/`: only lines that name a changed color. Amber notices stay amber.
 - Preview: `28-documents`, `48-documents-rows`, `29-insights-hub`, `30-duplicates`, `50-duplicates-found`, `49-rotation-review`. **Parts**: (1) documents, (2) Insights and duplicates, (3) rotation review.

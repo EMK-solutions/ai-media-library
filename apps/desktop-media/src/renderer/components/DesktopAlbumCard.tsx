@@ -48,8 +48,8 @@ export function DesktopAlbumCard({
     <button
       type="button"
       onClick={onClick}
-      className={`overflow-hidden rounded-lg border bg-card text-left shadow-xs transition hover:border-primary/70 ${
-        selected ? "border-primary ring-1 ring-primary/50" : "border-border"
+      className={`overflow-hidden rounded-lg border p-0 text-left ${
+        selected ? "border-primary bg-tint hover:bg-tint" : "border-border bg-card hover:bg-accent"
       }`}
     >
       <div className="aspect-[4/3] bg-muted">
@@ -66,7 +66,7 @@ export function DesktopAlbumCard({
             />
           )
         ) : (
-          <div className="flex h-full items-center justify-center text-muted-foreground/70">
+          <div className="flex h-full items-center justify-center text-muted-foreground">
             <PhotoPlaceholderIcon />
           </div>
         )}

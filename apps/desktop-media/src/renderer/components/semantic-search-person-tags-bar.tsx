@@ -87,7 +87,7 @@ export function SemanticSearchPersonTagsBar({
           <button
             type="button"
             onClick={() => setTagsListExpanded((expanded) => !expanded)}
-            className={buttonClass({ className: "h-9" })}
+            className={buttonClass()}
           >
             {tagsListExpanded ? UI_TEXT.hideAllPersonTags : UI_TEXT.showAllPersonTags}
           </button>

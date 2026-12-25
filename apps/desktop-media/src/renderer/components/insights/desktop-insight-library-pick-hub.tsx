@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { FolderOpen } from "lucide-react";
-import { cn } from "../../lib/cn";
+import { PageHeader } from "../ui/page-header";
 
 function libraryRootDisplayName(rootPath: string): string {
   const trimmed = rootPath.trim().replace(/[/\\]+$/, "");
@@ -20,11 +20,11 @@ export function DesktopInsightLibraryPickHub({
   onPickLibrary: (folderPath: string) => void;
 }): ReactElement {
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 md:px-8">
-      <h1 className="text-3xl font-bold text-foreground md:text-4xl">{title}</h1>
+    <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 md:px-8">
+      <PageHeader title={title} />
 
       {libraryRoots.length === 0 ? (
-        <p className="text-base text-muted-foreground">{emptyMessage}</p>
+        <p className="text-sm text-muted-foreground">{emptyMessage}</p>
       ) : (
         <ul className="grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {libraryRoots.map((rootPath) => (
@@ -35,14 +35,11 @@ export function DesktopInsightLibraryPickHub({
                   onPickLibrary(rootPath);
                 }}
                 title={rootPath}
-                className={cn(
-                  "flex w-full min-w-0 flex-col items-start gap-2 rounded-lg border border-border bg-card p-4 text-left shadow-none outline-hidden",
-                  "transition-colors hover:border-primary/50 hover:bg-muted/60",
-                )}
+                className="flex w-full min-w-0 flex-col items-start gap-1 rounded-lg border border-border bg-card px-4 py-3 text-left hover:bg-accent"
               >
                 <span className="flex min-w-0 items-center gap-2 text-foreground">
-                  <FolderOpen size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="min-w-0 truncate text-base font-medium">
+                  <FolderOpen size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 truncate text-sm font-medium">
                     {libraryRootDisplayName(rootPath)}
                   </span>
                 </span>

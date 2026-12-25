@@ -1,8 +1,5 @@
 import * as React from "react";
-
-function cn(...classes: Array<string | undefined | false | null>): string {
-  return classes.filter(Boolean).join(" ");
-}
+import { cn } from "../../lib/cn";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
