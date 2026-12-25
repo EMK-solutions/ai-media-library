@@ -170,7 +170,11 @@ export function PhotoWithInfoPanel({
                 aria-controls={activeTab === tab ? panelId : undefined}
                 tabIndex={activeTab === tab ? 0 : -1}
                 className="hover:!text-foreground"
-                onClick={() => selectTab(tab.id)}
+                onClick={(event) => {
+                  selectTab(tab.id);
+                  // After a mouse click the arrow keys keep moving between photos, not tabs.
+                  if (event.detail > 0) event.currentTarget.blur();
+                }}
                 style={{
                   ...styles.tabButton,
                   ...(activeTab === tab ? styles.tabButtonActive : {}),

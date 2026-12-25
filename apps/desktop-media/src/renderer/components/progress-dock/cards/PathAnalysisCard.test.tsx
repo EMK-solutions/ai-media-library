@@ -42,7 +42,7 @@ describe("PathAnalysisCard", () => {
 
   it("is red with the message when the job could not start", () => {
     renderCard(0, 0, "No model");
-    expect(fill() ?? screen.getByRole("alert")).toBeInTheDocument();
+    expect(fill()).toHaveClass("bg-[hsl(var(--destructive-text))]");
     expect(screen.getByRole("alert")).toHaveTextContent("No model");
   });
 });

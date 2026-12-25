@@ -77,7 +77,7 @@ describe("useDialogFocus", () => {
     expect(button("One first")).toHaveFocus();
   });
 
-  it("sends other keys to the top dialog only, also when the key closes it", () => {
+  it("sends other keys to the top dialog only", () => {
     const onKeyDown = vi.fn();
     function Layer({ name, children }: { name: string; children?: ReactElement | null }): ReactElement {
       const ref = useDialogFocus(true, (event) => onKeyDown(name, event.key));

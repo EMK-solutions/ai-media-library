@@ -225,3 +225,4 @@ None.
 - 2026-12-25: PD.5 confirmed by the user, with a TV icon in the TV questions. The user asked to continue in auto-approved mode: later parts are committed without waiting for a confirmation, the pictures are still sent. A release tag still needs an explicit yes
 - 2026-12-25: PD.6 done in auto-approved mode, pictures sent to the user
 - 2026-12-26: PD.7 (3250ec7, 099fd2d) and two reviews. Three blocking findings (dock colors with failed files, image analysis not started in the status strip, hidden menu button with keyboard focus) and the nits fixed in 1b61e32
+- 2026-12-26: PR 86 opened. Second review found one regression (arrow keys switched tabs instead of photos after a click on an info panel tab), fixed with a test, and five nits fixed

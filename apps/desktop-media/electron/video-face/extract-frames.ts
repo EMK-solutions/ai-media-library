@@ -34,6 +34,10 @@ async function runFfmpeg(args: string[], signal?: AbortSignal): Promise<{ code: 
   if (!ffmpeg) {
     throw new Error("ffmpeg is not available. Install ffmpeg or set FFMPEG_PATH to detect faces in videos.");
   }
+  // An abort listener does not fire for a signal that is already aborted.
+  if (signal?.aborted) {
+    throw new Error("Face detection cancelled");
+  }
   return new Promise((resolve, reject) => {
     const child = spawn(ffmpeg, args, { windowsHide: true });
     let stderr = "";

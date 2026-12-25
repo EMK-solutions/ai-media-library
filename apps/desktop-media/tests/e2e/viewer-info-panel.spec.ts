@@ -71,6 +71,23 @@ test.describe("Viewer info panel (e2e-photos)", () => {
     await expect(mainWindow.locator(".desktop-info-section-title", { hasText: "Image file data" })).toBeVisible();
   });
 
+  test("arrow keys keep moving between photos after a click on a tab", async ({ electronApp, mainWindow }) => {
+    await openE2ePhotoLibrary(electronApp, mainWindow);
+    await openFirstPhotoInViewer(mainWindow);
+    await mainWindow.getByRole("button", { name: "Show info" }).click();
+    const faceTags = mainWindow.getByRole("tab", { name: /^Face tags/ });
+    await faceTags.click();
+    // The first active slide belongs to the thumbnail strip, the last one is the open photo.
+    const activePhoto = mainWindow.locator(".media-swiper-theme .swiper-slide-active img").last();
+    const before = await activePhoto.getAttribute("alt");
+    expect(before).toBeTruthy();
+
+    await mainWindow.keyboard.press("ArrowRight");
+
+    await expect(activePhoto).not.toHaveAttribute("alt", before!);
+    await expect(faceTags).toHaveAttribute("aria-selected", "true");
+  });
+
   test("Close info panel control restores Show info in the viewer toolbar", async ({ electronApp, mainWindow }) => {
     await openE2ePhotoLibrary(electronApp, mainWindow);
     await openFirstPhotoInViewer(mainWindow);

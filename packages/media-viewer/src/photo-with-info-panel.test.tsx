@@ -69,6 +69,17 @@ describe("PhotoWithInfoPanel", () => {
     window.removeEventListener("keydown", onWindowKeyDown);
   });
 
+  it("gives up the focus after a mouse click, but not after the keyboard", () => {
+    render(<PhotoWithInfoPanel tabs={tabs} imageUrl="https://example.com/x.jpg" />);
+    const tab = screen.getByRole("tab", { name: "Metadata" });
+    tab.focus();
+    fireEvent.click(tab, { detail: 0 });
+    expect(tab).toHaveFocus();
+    fireEvent.click(tab, { detail: 1 });
+    expect(tab).not.toHaveFocus();
+    expect(tab).toHaveAttribute("aria-selected", "true");
+  });
+
   it("connects the open tab with its content", () => {
     render(<PhotoWithInfoPanel tabs={tabs} imageUrl="https://example.com/x.jpg" />);
     const panel = screen.getByRole("tabpanel", { name: "Info" });
