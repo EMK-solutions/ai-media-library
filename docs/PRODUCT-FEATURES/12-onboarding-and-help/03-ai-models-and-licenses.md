@@ -112,7 +112,7 @@ licenses**), and from People help when a slide action requests it.
 **UX notes**
 
 - Disclaimer: verify each vendor page; Settings chooses installed model ids.
-- Links use `target="_blank"` with `noopener`.
+- Links use `target="_blank"` with `noopener`. They open in the default browser, never in an app window.
 
 ## 7. Business rules
 

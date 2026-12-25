@@ -408,7 +408,7 @@ Added step. Written and green **before** the code moves, so the same spec proves
   - By hand in `pnpm dev`: open the rotation review from a dashboard with rotated images and close it (back to the dashboard). Find similar from an album photo and close it (back to the album). No React warning in the console that was not there before.
 - Parallel: no
 
-### [ ] P3.4 Keep the window on the app page
+### [x] P3.4 Keep the window on the app page
 
 - Files: `electron/navigation-guard.ts` (create). `electron/window.ts` (change): call `installNavigationGuard(window.webContents, (url) => shell.openExternal(url))` before `loadRenderer(window)`.
 - Tests:
