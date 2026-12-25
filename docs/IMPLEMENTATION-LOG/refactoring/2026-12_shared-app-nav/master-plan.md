@@ -91,7 +91,7 @@ Steps:
 
 ### P3: Navigation state and actions in the desktop
 
-- Status: in review
+- Status: done
 - Phase file: `P3-navigation-actions.md`
 - Delivery: branch `feat/shared-app-nav-p3`, plan worktree, PR "Move desktop navigation into named actions" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -106,13 +106,14 @@ Steps:
 
 ### PD: Visual design of the whole app
 
-- Status: todo
+- Status: in progress
 - Phase file: `PD-visual-design.md`
 - Delivery: branch `feat/shared-app-nav-design`, plan worktree, PR "Refresh the look of the desktop client" into `dev`, one commit per confirmed part
 - Detail: needed · Review: opus · Implementer: opus
 - Blocking questions: none. Answered by the user on 2026-12-25: theme "Graphite + blue" of `design-mockup.html`, scope the whole app. Structure and functional logic stay. Texts and actions in the mockup are examples: no function is added or removed
 
-Steps, each with a preview that the user confirms before the commit:
+Steps, each with a preview that the user confirms before the commit. The phase file splits them into smaller ones:
+- PD.0 Capture suite with real progress states, subfolders and 1024x720, and a new baseline. No preview.
 - The old sidebar gets only the new theme colors, because P4 replaces it.
 - PD.1 Theme: the graphite tokens in `styles.css`, status colors (not started neutral, in progress accent, attention amber, failure red), text sizes, and the base button and input styles.
 - PD.2 Folder dashboard: cards, progress, status colors, actions, tabs.
@@ -120,6 +121,7 @@ Steps, each with a preview that the user confirms before the commit:
 - PD.4 People, albums and documents: tables, tabs, forms, empty states.
 - PD.5 Settings, dialogs, onboarding and the progress dock.
 - PD.6 Photo viewer and its info panel (`packages/media-viewer`).
+- PD.7 Remove the old search colors and add a test that forbids fixed colors. No preview.
 
 Each step moves the hard-coded colors of its area (about 96 hex values and 118 palette classes in total) into theme tokens.
 
@@ -138,6 +140,7 @@ Steps:
 - P4.2 Import the shared styles, keep the desktop colors, set the sidebar tokens, and stop the global `button` rule from reaching the shared frame.
 - P4.3 Save the panel layout in app settings (`src/shared/ipc.ts`, `electron/storage.ts`, `apply-persisted-app-settings.ts`), starting from the stored `sidebarCollapsed`. Add tests.
 - P4.4 Build the panel profile and a `Link` that runs the P3 actions. "Add library folder" and "Create album" become the `trailingAction` of Folders and Albums. Settings stays at the bottom. The brand uses `inApp`. `Link` always prevents the default click. The folder tree is now visible beside every page, so opening a folder dashboard or a duplicate search from it closes the page in front and makes Folders active. Reuse `DesktopFoldersSidebarPanel` and `DesktopSidebarAlbumsSection` as content, at 320px.
+  Also from the PD analysis: the active entry needs a blue tint while hover is gray, but the shared panel uses `sidebar-accent` for both. The library root shows its full path today, the mockup shows the folder name with the path as tooltip. The `button:disabled` and focus rules must not reach the shared frame either.
 - P4.5 **Two previews for the user before the commit**, first the panel and its content (groups, folder tree, albums section, icons only), then the whole frame: `AppShell` replaces the grid and `<aside>` in `App.tsx`, and `<main>` in `DesktopAppMain` becomes a `<div>`. Check the viewer, dialogs, floating mode and `Ctrl+B`.
 - P4.6 Update `tests/e2e/fixtures/desktop-sidebar.ts`, `sidebar-navigation.spec.ts` `navigation-rules.spec.ts`, and the 13 spec files, the fixture and the capture suite that use `main-panel`. Run the full E2E suite. It has 9 failures from before this plan, listed in the log; repair the ones with outdated selectors.
 - P4.7 Remove what has no use any more: `DesktopAppSidebar.tsx`, the Insights and Documents sidebar sections, `expandedSidebarSection` with its functions, and the effect that unfolds a section.
@@ -153,6 +156,7 @@ Steps:
 Steps:
 - P5.1 **Preview for the user before the commit**: move search, filters, grid/list, TV and more actions from `DesktopMainToolbar` into `PageHeaderActions`. The AI status strip and filter counts stay in the page.
 - P5.2 Remove the duplicate `<h1>` from People, Settings, Albums, Documents, Insights and Duplicate files. Move their header actions into the bar where they fit.
+  The folder dashboard also has its own title, refresh and close buttons: decide with the user what moves.
 - P5.3 Remove `MainAppSidebar` and its tests from `packages/media-viewer`, and `main-app-sidebar-active-section-id.ts`.
 - P5.4 Update the affected pages in `docs/PRODUCT-FEATURES/`, `AGENTS.md`, `CLAUDE.md` and the Cursor rules. Run the full E2E suite.
 
@@ -187,3 +191,5 @@ None.
 - PD must check the dashboard tables at 1024x720 with a long subfolder name
 - 2026-12-25: P3 steps done (f246a70..87def5c), review without blocking findings. Failing in the full E2E suite before and after P3: folder-ai-summary (2), photo-analysis-warmup-cancel, quick-filters, search-timing-diag, semantic-search (3), video-face-detection. Some look for "Open AI image search", now "Open AI search"
 - 2026-12-25: found in P3, older than this plan: React error 185 when folders of 540 to 900 photos open quickly one after another. Proposed to the user as a separate task
+- 2026-12-25: P3 done, https://github.com/EMK-solutions/ai-media-library/pull/83 merged. PD in planning
+- 2026-12-25: PD planned
