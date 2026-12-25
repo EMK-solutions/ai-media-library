@@ -12,9 +12,12 @@ export interface FolderState {
   rollup: FolderAiSidebarRollup;
   search: number;
   searchFailed?: number;
+  /** Every photo and video failed face detection. Leave the done counts at 0. */
+  facesFailed?: boolean;
   imageFaces: number;
   videoFaces: number;
   analysis: number;
+  analysisFailed?: number;
   rotation: number;
   rotationFailed?: number;
   wronglyRotated?: number;
@@ -58,7 +61,7 @@ export const FOLDER_STATES: Record<keyof VisualLibrary, FolderState> = {
   },
   inProgress: HALF_DONE,
   failed: {
-    rollup: "partial",
+    rollup: "all_done",
     search: IMAGES - 3,
     searchFailed: 3,
     imageFaces: IMAGES,
@@ -95,6 +98,18 @@ export const FOLDER_STATES: Record<keyof VisualLibrary, FolderState> = {
   longName: HALF_DONE,
 };
 
+/** The same library, but no file of the folder "notStarted" could be processed. */
+export const FOLDER_STATES_WITH_ALL_FAILED: typeof FOLDER_STATES = {
+  ...FOLDER_STATES,
+  notStarted: {
+    ...FOLDER_STATES.notStarted,
+    rollup: "failed",
+    searchFailed: IMAGES,
+    facesFailed: true,
+    analysisFailed: IMAGES,
+  },
+};
+
 function label(processed: number, total: number): FolderAiPipelineCounts["label"] {
   if (total === 0) return "empty";
   if (processed === 0) return "not_done";
@@ -116,15 +131,19 @@ function facePresence(analyzed: number): Partial<FolderAiPipelineCounts> {
 export function coverageReport(folderPath: string, state: FolderState): FolderAiCoverageReport {
   const { withGps, located } = state;
   const presence = facePresence(state.imageFaces);
+  const failedFaces = (total: number): number => (state.facesFailed ? total : 0);
   return {
     folderPath,
     recursive: true,
     totalImages: IMAGES,
-    photo: counts(state.analysis, IMAGES),
-    face: { ...counts(state.imageFaces + state.videoFaces, IMAGES + VIDEOS), ...presence },
+    photo: counts(state.analysis, IMAGES, state.analysisFailed),
+    face: {
+      ...counts(state.imageFaces + state.videoFaces, IMAGES + VIDEOS, failedFaces(IMAGES + VIDEOS)),
+      ...presence,
+    },
     faceKinds: {
-      images: { ...counts(state.imageFaces, IMAGES), ...presence },
-      videos: { ...counts(state.videoFaces, VIDEOS), ...facePresence(state.videoFaces) },
+      images: { ...counts(state.imageFaces, IMAGES, failedFaces(IMAGES)), ...presence },
+      videos: { ...counts(state.videoFaces, VIDEOS, failedFaces(VIDEOS)), ...facePresence(state.videoFaces) },
       videosInScope: true,
     },
     semantic: counts(state.search, IMAGES, state.searchFailed),

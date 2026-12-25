@@ -218,3 +218,6 @@ None.
 - 2026-12-25: the user approved phase PF, a checklist of the AI jobs that count for the folder status
 - 2026-12-25: PD.2 built. The user wants both dashboards: setting "Dashboard layout" with "Compact cards" (default) and "Classic". The old cards and tables must not be deleted, and later steps keep Classic working. The user compares both and may change the default
 - 2026-12-25: a change of "Dashboard summary data refresh" alone was not saved. Fixed in its own commit on the design branch
+- 2026-12-25: PD.3 confirmed by the user with changes to the status row: larger icons, no "photos" and "videos", a dash instead of "not started". Rule for all later parts: a clean UI with few labels
+- To do before the PD pull request: repair E2E tests with outdated texts (quick-filters :163, semantic-search :244/:292/:346, photo-analysis-warmup-cancel :18, folder-ai-summary "wrongly rotated")
+- Known, not part of this plan: the OR / AND choice in the quick filters has no effect

@@ -14,13 +14,15 @@ import { PeoplePaginationBar } from "../people-pagination-bar";
 import { DesktopMediaItemListRow } from "../DesktopMediaItemListRow";
 import { toFileUrl } from "../face-cluster-utils";
 import { ALBUM_ITEMS_PAGE_SIZE } from "../DesktopAlbumDetailPanel";
-import { cn } from "../../lib/cn";
 import { formatImageSimilarityPercent } from "../../lib/format-image-similarity-percent";
 import { formatPhotoTakenListLabel } from "../../lib/photo-date-format";
 import { lookupMediaMetadataByItemId } from "../../lib/media-metadata-lookup";
 import { useMediaItemStarRatingChange } from "../../hooks/use-media-item-star-rating-change";
 import type { DesktopStore } from "../../stores/desktop-store";
 import { useDesktopStore } from "../../stores/desktop-store";
+import { buttonClass } from "../ui/button-class";
+import { Notice } from "../ui/notice";
+import { PageHeader } from "../ui/page-header";
 import { SimilarImagesViewModeToggle } from "./similar-images-view-mode-toggle";
 
 export const SIMILAR_IMAGES_THRESHOLD_PERCENTS = [95, 90, 85, 80, 75, 70] as const;
@@ -169,12 +171,7 @@ export function DesktopSimilarImagesWorkspace({
       <button
         key={percent}
         type="button"
-        className={cn(
-          "rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
-          selected
-            ? "border-primary bg-primary text-primary-foreground"
-            : "border-border bg-card text-foreground hover:bg-muted",
-        )}
+        className={buttonClass({ size: "sm", selected })}
         onClick={() => onMinSimilarityChange(min)}
       >
         {percent}%
@@ -194,7 +191,7 @@ export function DesktopSimilarImagesWorkspace({
       </div>
     );
   } else if (error) {
-    body = <div className="p-6 text-sm text-destructive">{error}</div>;
+    body = <Notice tone="failed" className="m-4">{error}</Notice>;
   } else if (results.length === 0) {
     body = (
       <div className="p-6 text-sm text-muted-foreground">
@@ -264,23 +261,30 @@ export function DesktopSimilarImagesWorkspace({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
+      <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-2">
         <button
           type="button"
-          className="inline-flex size-9 items-center justify-center rounded-md border border-border hover:bg-muted"
+          className={buttonClass({ variant: "ghost", size: "icon" })}
           onClick={onClose}
           aria-label="Back"
           title="Back"
         >
           <ArrowLeft className="size-4" aria-hidden />
         </button>
-        <h2 className="text-lg font-semibold text-foreground">Similar images</h2>
-        <SimilarImagesViewModeToggle viewMode={viewMode} onViewModeChange={(mode) => store.getState().setViewMode(mode)} />
+        <PageHeader
+          level={2}
+          title="Similar images"
+          className="min-w-0 flex-1"
+          actions={
+            <SimilarImagesViewModeToggle
+              viewMode={viewMode}
+              onViewModeChange={(mode) => store.getState().setViewMode(mode)}
+            />
+          }
+        />
       </div>
-      <div className="shrink-0 border-b border-border px-4 py-3">
-        <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Similarity level
-        </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2">
+        <div className="text-sm text-muted-foreground">Similarity level</div>
         <div className="flex flex-wrap gap-2">{SIMILAR_IMAGES_THRESHOLD_PERCENTS.map(thresholdChip)}</div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">{body}</div>

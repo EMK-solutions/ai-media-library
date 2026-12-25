@@ -47,6 +47,7 @@ describe("rollupWorkStatus", () => {
     expect(rollupWorkStatus("partial")).toBe("inProgress");
     expect(rollupWorkStatus("all_done")).toBe("done");
     expect(rollupWorkStatus("photo_analysis_waiting")).toBe("photoWaiting");
+    expect(rollupWorkStatus("failed")).toBe("failed");
   });
 });
 

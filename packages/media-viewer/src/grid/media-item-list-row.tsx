@@ -36,10 +36,11 @@ const styles: Record<string, CSSProperties> = {
     borderColor: "hsl(var(--border))",
     cursor: "pointer",
     transition: "background-color 160ms ease",
-    backgroundColor: "transparent",
+    backgroundColor: "hsl(var(--card))",
+    overflow: "hidden",
   },
   rowHover: {
-    backgroundColor: "hsl(var(--muted) / 0.45)",
+    backgroundColor: "hsl(var(--accent))",
   },
   body: {
     flex: 1,
@@ -50,7 +51,7 @@ const styles: Record<string, CSSProperties> = {
   },
   title: {
     margin: 0,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: 600,
     color: "hsl(var(--foreground))",
     overflow: "hidden",
@@ -67,7 +68,6 @@ const styles: Record<string, CSSProperties> = {
     margin: 0,
     fontSize: 12,
     color: "hsl(var(--muted-foreground))",
-    opacity: 0.92,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",

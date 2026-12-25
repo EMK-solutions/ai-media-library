@@ -154,7 +154,7 @@ export function workStatusLabel(status: WorkStatus, detail?: { percent?: string 
 
 A finished run where only some files failed is `done` in green, with the count beside it in red: "Done · 3 failed" (user, 2026-12-25). The red part is its own element with `data-failed-count` and `text-destructive`. Dot, bar and card keep the green status. The count also shows beside `inProgress` and `attention` where the app shows it today. `failedCountLabel(count: number): string | null` in `work-status.ts` returns "3 failed", or null for 0.
 
-`rollupWorkStatus`: `empty` → `empty`, `not_done` → `notStarted`, `partial` → `inProgress`, `all_done` → `done`, `photo_analysis_waiting` → `photoWaiting`.
+`rollupWorkStatus`: `empty` → `empty`, `not_done` → `notStarted`, `partial` → `inProgress`, `all_done` → `done`, `photo_analysis_waiting` → `photoWaiting`, `failed` → `failed`.
 
 `workStatusLabel`: `empty` "—", `notStarted` "Not started", `inProgress` the percent or "In progress", `attention` "Needs attention", `failed` "All failed", `done` "Done". The words are new entries in `R/lib/ui-text.ts`: `workStatusNotStarted`, `workStatusInProgress`, `workStatusAttention`, `workStatusFailed`, `workStatusDone`.
 
@@ -163,7 +163,7 @@ A status is never shown by color alone. There is always a word, a percent, or a 
 | Mark | done | in progress | not started | needs attention | failed | empty |
 |---|---|---|---|---|---|---|
 | Dot (strip) | filled green | filled blue | hollow gray | filled amber | filled red | none, "—" |
-| Tree icon | today's check icon, green | `Square` blue | `Square` gray | – | – | today's thin `Square`, gray |
+| Tree icon | today's check icon, green | `Square` blue | `Square` gray | – | `SquareX` red | today's thin `Square`, gray |
 
 The user setting `folderIconWhenPhotoAnalysisPending` (red, amber, green) stays with its three options. It only maps to `text-destructive`, `text-warning`, `text-success`.
 
@@ -410,7 +410,7 @@ No visual change, no preview.
 - Acceptance: check passes, the new E2E case fails on the commit before this step. By hand: 1024x720, scroll in all four table tabs in both directions, nothing shows beside or above the bar. A window of 2560px.
 - Parallel: no
 
-### [ ] PD.3a Folder view: header, status strip, grid and list
+### [x] PD.3a Folder view: header, status strip, grid and list
 
 **Added by the user on 2026-12-25: the tree counts failed files like the dashboard.** `getFolderAiRollupsForPaths` in `electron/db/folder-ai-coverage.ts` passes 0 failed files today, so a folder with one failed file never turns green. Use the same done and failed conditions as `getFolderAiCoverage` for face detection (photos and videos), AI search and image analysis. New rollup value `failed` in `FolderAiSidebarRollup`, only when every file of all three jobs was tried and none succeeded. A folder where everything was tried and some files failed is `all_done`. The setting for pending image analysis keeps working. `failed` shows a red mark that differs in shape too, and the tooltip names failed files. Unit tests for each case, the SQL cases on a real database, and the product doc of the folder tree (BR-9).
 
@@ -423,15 +423,16 @@ No visual change, no preview.
   - `RC/DesktopMediaWorkspace.tsx`, `R/lib/media-pane-ui.ts`: M3, M8, M13, main button through `buttonClass`. The class name `empty-state` stays.
   - `RC/DesktopMediaItemListRow.tsx`, `RC/similar-images/desktop-similar-images-workspace.tsx`: tokens, `PageHeader level={2}`, view toggle through `buttonClass({ selected })`.
   - `MV/grid/media-item-grid-card.tsx`, `media-thumbnail-grid.tsx`, `reorder-drag-preview.ts`, `media-item-star-rating.tsx`, `media-item-list-row.tsx`: inline colors → variables with today's value as fallback. Card surface `--card`, line `--border`, missing picture `--accent`, text `--foreground`, badges over photos per M14, drop marker `--highlight`. The star keeps `#fbbf24`. "Remove rating" uses `--destructive-text`. The grid gap, card size and what a card shows stay.
-- Tests: `pipeline-mini-card-border.test.ts` → `pipeline-strip-status.test.ts` (tint red, amber, green, each with only the analysis open, with other work open, and finished). `photo-pending-folder-tint.test.ts`: drop the border cases. `reorder-drag-preview.test.ts:48` expects "255" in the border: expect `--foreground`. New `DesktopFolderAiPipelineStrip.test.tsx`: words per status, `data-status`, no pipelines without photos. Capture suite: `waitForPipelineStrip` waits for `[data-status="notStarted"]`. `folder-browsing.spec.ts` lines 39, 50 and 90 stay green unchanged.
-- Docs: `01-library-roots-and-folder-tree.md` where it describes the chips, `08…/01-folder-ai-analysis-dashboard/configuration.md` where it describes the strip.
-- Preview: `03-folders-grid`, `04-folders-list`, `34-tree-states`, `35-strip-failed`, `45-folders-1024`. **Parts**: (1) header and status strip, (2) grid, (3) list. Tell the user that the path row goes away in P5, when the top bar shows the folder name.
+- Tests: `pipeline-mini-card-border.test.ts` → `pipeline-strip-status.test.ts` (tint red, amber, green, each with only the analysis open, with other work open, and finished). `photo-pending-folder-tint.test.ts`: drop the border cases. `reorder-drag-preview.test.ts:48` expects "255" in the border: expect `--foreground`. New `DesktopFolderAiPipelineStrip.test.tsx`: words per status, `data-status`, no pipelines without photos. Capture suite: `waitForPipelineStrip` waits for `[data-status="notStarted"]`, and the mocked rollup of the `failed` folder becomes `all_done`. `folder-browsing.spec.ts` lines 39, 50 and 90 stay green unchanged.
+- Docs: `01-library-roots-and-folder-tree.md` where it describes the chips, `08…/01-folder-ai-analysis-dashboard/configuration.md` where it describes the strip (it does not, so the text is in `08…/04-failed-files-and-folder-status.md` and `02-folder-media-browsing.md`).
+- Preview: `03-folders-grid`, `04-folders-list`, `34-tree-states` (its "2026 Scanned prints" has some failed files), `35-strip-failed`, `67-tree-all-failed` (new, one folder where every file failed), `45-folders-1024`. **Parts**: (1) header and status strip, (2) grid, (3) list. Tell the user that the path row goes away in P5, when the top bar shows the folder name.
 - Acceptance: check passes, `folder-browsing`, `quick-filters` and `similar` specs pass. By hand: the photo and video filter in a mixed folder, drag to reorder in an album, a photo with a white background: rating and badges are readable. TV page unchanged.
 - Parallel: no
 
-### [ ] PD.3b AI search, quick filters and menus
+### [x] PD.3b AI search, quick filters and menus
 
 - Files: all of PD.3b in the inventory.
+  - First copy `RC/popover-menu.tsx` to `RC/folder-ai-summary-classic/`, for the menus of the classic dashboard, so they keep their look.
   - `RC/popover-menu.tsx`: `POPOVER_MENU_ICON_SIZE = 16`, icon box 16px, `rounded-lg`, items `py-1.5`, group labels without uppercase, checked marks `text-primary`.
   - `RC/SemanticSearchPanel.tsx`, `RC/semantic-search-*.tsx`: M1. Search field `border-input`, chips `buttonClass({ size: "sm", selected })`, "Search" is the one main button.
   - `RC/QuickFiltersMenu.tsx`: M2 to M7, M13. "OR/AND" is a pair of `buttonClass({ size: "sm", selected })`. "Clear all filters" is `ghost`, `sm`.
@@ -439,9 +440,11 @@ No visual change, no preview.
   - `RC/DesktopActionsMenu.tsx`, `FolderAnalysisMenuSection.tsx`, `FolderSpeechMenuRow.tsx`, `SidebarTreeFolderMenu`, `SidebarAiAnalysisMenu`: tokens, run buttons `iconSm`. The classes `desktop-actions-menu`, `photo-ai-row`, `analysis-header-actions` stay. Tests use them.
 - Tests: change unit tests that check a replaced class. No new logic. Names and titles of all buttons stay.
 - Docs: `docs/PRODUCT-FEATURES/05-search-and-discovery/04-keyword-reranking.md`, only if its color words describe a changed part.
-- Preview: `07-ai-search`, `05-quick-filters`, `06-more-actions`, `08-folder-menu`, and the photo menu (add it to the captures as `62-photo-menu`). **Parts**: (1) AI search, (2) quick filters, (3) menus.
+- Preview: `07-ai-search`, `05-quick-filters`, `06-more-actions`, `08-folder-menu`, and the photo menu (add it to the captures as `66-photo-menu`, 62 to 65 show the classic dashboard). **Parts**: (1) AI search, (2) quick filters, (3) menus.
 - Acceptance: check passes, `quick-filters`, `semantic-search`, `analysis-trigger` specs pass. By hand: 1024x720, no menu leaves the window. Every menu entry shows the focus mark inside the menu.
 - Parallel: no
+
+**Rule from the user (2026-12-25), for every later step:** keep the UI clean and do not overload it with labels. In compact rows leave out words that an icon or a number already explains (keep them as tooltip and for screen readers), and show a dash instead of "not started". In the folder status row the icons are 24px without the words "photos" and "videos".
 
 ### [ ] PD.4a People
 

@@ -54,11 +54,17 @@ describe("SidebarTree folder status icon", () => {
     ["not_done", "lucide-square", "text-muted-foreground"],
     ["empty", "lucide-square", "text-muted-foreground"],
     ["photo_analysis_waiting", "lucide-square", "text-warning"],
+    ["failed", "lucide-square-x", "text-destructive"],
   ])("shows %s with %s in %s", (rollup, icon, color) => {
     renderTree(rollup);
     const svg = screen.getByRole("button", { name: FOLDER }).querySelector("svg");
     expect(svg).toHaveClass(icon);
     expect(svg).toHaveClass(color);
+  });
+
+  it("names failed files in the tooltip of a folder where everything failed", () => {
+    renderTree("failed");
+    expect(screen.getByTitle(/^Subtree: all files failed/)).toBeInTheDocument();
   });
 });
 

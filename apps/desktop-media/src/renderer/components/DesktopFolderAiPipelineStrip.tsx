@@ -1,23 +1,16 @@
 import { useCallback, useEffect, useState, type Dispatch, type ReactElement, type SetStateAction } from "react";
-import { BarChart3, Camera, Check, CircleDashed, Loader2, RefreshCw, Video } from "lucide-react";
+import { BarChart3, Camera, Loader2, RefreshCw, Video } from "lucide-react";
 import type { ThumbnailMediaKindQuickFilter, ThumbnailQuickFilterState } from "@emk/media-metadata-core";
 import type { FolderAiCoverageReport } from "../../shared/ipc";
-import {
-  photoPipelineMiniCardBorderClass,
-  pipelineMiniCardBorderClass,
-} from "../lib/pipeline-mini-card-border";
+import { cn } from "../lib/cn";
+import { formatPartialPercent } from "../lib/folder-ai-summary-formatters";
+import { photoStripStatus } from "../lib/pipeline-strip-status";
 import { UI_TEXT } from "../lib/ui-text";
+import { failedCountLabel, pipelineWorkStatus, workStatusLabel, type WorkStatus } from "../lib/work-status";
 import { useDesktopStore } from "../stores/desktop-store";
 import { FolderMediaKindCountChip } from "./FolderMediaKindCountChip";
-
-function formatPartialPercent(doneCount: number, totalImages: number): string {
-  const raw = (doneCount / totalImages) * 100;
-  const floored = Math.floor(raw);
-  if (floored === 0 && raw > 0) {
-    return `${raw.toFixed(1)}%`;
-  }
-  return `${floored}%`;
-}
+import { buttonClass } from "./ui/button-class";
+import { StatusDot } from "./ui/status-dot";
 
 const EMPTY_PIPELINE: FolderAiCoverageReport["photo"] = {
   doneCount: 0,
@@ -26,34 +19,57 @@ const EMPTY_PIPELINE: FolderAiCoverageReport["photo"] = {
   label: "empty",
 };
 
-function PipelineStatusMini({ pipeline }: { pipeline: FolderAiCoverageReport["photo"] }): ReactElement {
-  const total = pipeline.totalImages;
-  if (total === 0) {
-    return <span className="text-sm tracking-wide text-muted-foreground">—</span>;
-  }
-  const noPendingWork = total > 0 && pipeline.doneCount + pipeline.failedCount === total;
-
-  if ((pipeline.label === "done" || (pipeline.label === "partial" && noPendingWork)) && total > 0) {
-    return <Check size={16} aria-hidden="true" className="text-[hsl(var(--success))]" />;
-  }
-  if (pipeline.label === "partial" && total > 0) {
+/**
+ * One job: dot, name and value. A finished job shows only the green dot and one that has not started
+ * shows a dash. Screen readers hear "done" and "not started".
+ */
+function PipelineStripEntry({
+  name,
+  title = name,
+  pipeline,
+  dotStatus,
+  loading,
+}: {
+  name: string;
+  title?: string;
+  pipeline: FolderAiCoverageReport["photo"];
+  /** Color of the dot, when it differs from the status of the counts. */
+  dotStatus?: WorkStatus;
+  loading: boolean;
+}): ReactElement {
+  if (loading) {
     return (
-      <span className="inline-flex items-center gap-1 text-foreground">
-        <CircleDashed size={14} aria-hidden="true" className="opacity-[0.85]" />
-        <span className="text-xs font-semibold">{formatPartialPercent(pipeline.doneCount, total)}</span>
+      <span className="inline-flex items-center gap-1.5" title={title} data-status="loading">
+        <Loader2 size={14} aria-hidden="true" className="shrink-0 animate-spin" />
+        {name}
       </span>
     );
   }
-  return <span className="text-sm tracking-wide text-destructive">—</span>;
-}
-
-function PipelineMiniLoadingSpinner(): ReactElement {
+  const status = pipelineWorkStatus(pipeline);
+  const failed = status === "failed" ? null : failedCountLabel(pipeline.failedCount);
+  const value = workStatusLabel(status, {
+    percent: formatPartialPercent(pipeline.doneCount, pipeline.totalImages),
+  }).toLowerCase();
   return (
-    <Loader2
-      size={16}
-      aria-hidden="true"
-      className="inline-block shrink-0 animate-spin text-gray-400"
-    />
+    <span className="inline-flex items-center gap-1.5" title={title} data-status={dotStatus ?? status}>
+      <StatusDot status={dotStatus ?? status} />
+      {`${name} `}
+      <span
+        className={cn(
+          (status === "done" || status === "notStarted") && "sr-only",
+          status === "inProgress" && "font-semibold tabular-nums text-foreground",
+          status === "failed" && "text-destructive",
+        )}
+      >
+        {value}
+      </span>
+      {status === "notStarted" ? <span aria-hidden="true">—</span> : null}
+      {failed ? (
+        <span data-failed-count="" className="text-destructive">
+          {failed}
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -141,56 +157,23 @@ export function DesktopFolderAiPipelineStrip({
   }
 
   const hasDirectMedia = imagesCount + videosCount > 0;
-  const showPipelineCards = imagesCount > 0;
-  const semanticBorder =
-    loading || !coverage
-      ? "border-[#2a3550]"
-      : pipelineMiniCardBorderClass(coverage.semantic);
-  const faceBorder =
-    loading || !coverage ? "border-[#2a3550]" : pipelineMiniCardBorderClass(coverage.face);
-  const photoBorder =
-    loading || !coverage
-      ? "border-[#2a3550]"
-      : photoPipelineMiniCardBorderClass(coverage, photoPendingTint);
-
-  const semanticInner =
-    loading ? (
-      <PipelineMiniLoadingSpinner />
-    ) : coverage ? (
-      <PipelineStatusMini pipeline={coverage.semantic} />
-    ) : (
-      <PipelineStatusMini pipeline={EMPTY_PIPELINE} />
-    );
-  const faceInner =
-    loading ? (
-      <PipelineMiniLoadingSpinner />
-    ) : coverage ? (
-      <PipelineStatusMini pipeline={coverage.face} />
-    ) : (
-      <PipelineStatusMini pipeline={EMPTY_PIPELINE} />
-    );
-  const photoInner =
-    loading ? (
-      <PipelineMiniLoadingSpinner />
-    ) : coverage ? (
-      <PipelineStatusMini pipeline={coverage.photo} />
-    ) : (
-      <PipelineStatusMini pipeline={EMPTY_PIPELINE} />
-    );
+  const showPipelines = imagesCount > 0;
+  const photoDotStatus = coverage ? photoStripStatus(coverage, photoPendingTint) : undefined;
 
   return (
     <div
-      className="text-xs text-[#9fb0d4]"
+      className="text-sm text-muted-foreground"
+      role="group"
       aria-label={UI_TEXT.folderAiPipelineStripLabel}
       aria-busy={loading}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <FolderMediaKindCountChip
           kind="video"
           count={videosCount}
           otherKindCount={imagesCount}
           selected={quickFilters.mediaKind === "video"}
-          icon={<Video size={28} aria-hidden="true" className="opacity-85" />}
+          icon={<Video size={24} aria-hidden="true" />}
           onToggle={toggleMediaKind}
         />
         <FolderMediaKindCountChip
@@ -198,70 +181,56 @@ export function DesktopFolderAiPipelineStrip({
           count={imagesCount}
           otherKindCount={videosCount}
           selected={quickFilters.mediaKind === "image"}
-          icon={<Camera size={28} aria-hidden="true" className="opacity-85" />}
+          icon={<Camera size={24} aria-hidden="true" />}
           onToggle={toggleMediaKind}
         />
-        {hasDirectMedia ? (
-          <button
-            type="button"
-            className="inline-flex h-12 items-center gap-1.5 rounded-md border border-[#2a3550] bg-[#151d2e] px-2.5 py-1.5 text-xs text-[#e8eefc] transition-colors hover:border-[#3e5378] hover:bg-[#1b273f]"
-            onClick={() => onOpenFolderAiSummary(folderPath)}
-            title={UI_TEXT.folderAiSummaryActionOpen}
-            aria-label={UI_TEXT.folderAiSummaryActionOpen}
-          >
-            <BarChart3 size={18} aria-hidden="true" className="opacity-90" />
-            <span className="text-sm font-semibold leading-none">{UI_TEXT.folderAiSummaryActionShort}</span>
-          </button>
-        ) : null}
-        {showPipelineCards ? (
+        {showPipelines ? (
           <>
-            <span
-              className={`inline-flex h-12 flex-col items-center justify-center gap-0.5 rounded-md border bg-[#151d2e] px-2 py-1 text-center ${semanticBorder}`}
-              title={UI_TEXT.folderAiSummaryColumnSemantic}
-            >
-              <span className="text-[10px] uppercase tracking-wide opacity-75">
-                {UI_TEXT.folderAiSummaryColumnSemantic}
-              </span>
-              <span className="flex min-h-[1.25rem] items-center justify-center text-xs text-[#e8eefc]">
-                {semanticInner}
-              </span>
-            </span>
-            <span
-              className={`inline-flex h-12 flex-col items-center justify-center gap-0.5 rounded-md border bg-[#151d2e] px-2 py-1 text-center ${faceBorder}`}
-              title={UI_TEXT.folderAiSummaryColumnFace}
-            >
-              <span className="text-[10px] uppercase tracking-wide opacity-75">
-                {UI_TEXT.folderAiSummaryColumnFace}
-              </span>
-              <span className="flex min-h-[1.25rem] items-center justify-center text-xs text-[#e8eefc]">
-                {faceInner}
-              </span>
-            </span>
-            <span
-              className={`inline-flex h-12 flex-col items-center justify-center gap-0.5 rounded-md border bg-[#151d2e] px-2 py-1 text-center ${photoBorder}`}
+            <PipelineStripEntry
+              name={UI_TEXT.folderAiSummaryColumnSemantic}
+              pipeline={coverage?.semantic ?? EMPTY_PIPELINE}
+              loading={loading}
+            />
+            <PipelineStripEntry
+              name={UI_TEXT.folderAiSummaryColumnFace}
+              pipeline={coverage?.face ?? EMPTY_PIPELINE}
+              loading={loading}
+            />
+            <PipelineStripEntry
+              name={UI_TEXT.folderAiPipelineStripPhoto}
               title={UI_TEXT.folderAiSummaryColumnPhoto}
-            >
-              <span className="text-[10px] uppercase tracking-wide opacity-75">
-                {UI_TEXT.folderAiPipelineStripPhoto}
-              </span>
-              <span className="flex min-h-[1.25rem] items-center justify-center text-xs text-[#e8eefc]">
-                {photoInner}
-              </span>
-            </span>
+              pipeline={coverage?.photo ?? EMPTY_PIPELINE}
+              dotStatus={photoDotStatus}
+              loading={loading}
+            />
           </>
         ) : null}
-        <button
-          type="button"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-input bg-secondary p-0 shadow-none"
-          onClick={() => void load()}
-          title={UI_TEXT.folderAiSummaryRefresh}
-          aria-label={UI_TEXT.folderAiSummaryRefresh}
-        >
-          <RefreshCw size={14} aria-hidden="true" className={loading ? "animate-spin" : undefined} />
-        </button>
+        <span className="ml-auto inline-flex items-center gap-1">
+          {hasDirectMedia ? (
+            <button
+              type="button"
+              className={buttonClass({ size: "sm" })}
+              onClick={() => onOpenFolderAiSummary(folderPath)}
+              title={UI_TEXT.folderAiSummaryActionOpen}
+              aria-label={UI_TEXT.folderAiSummaryActionOpen}
+            >
+              <BarChart3 size={14} aria-hidden="true" />
+              {UI_TEXT.folderAiSummaryActionShort}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={buttonClass({ variant: "ghost", size: "iconSm" })}
+            onClick={() => void load()}
+            title={UI_TEXT.folderAiSummaryRefresh}
+            aria-label={UI_TEXT.folderAiSummaryRefresh}
+          >
+            <RefreshCw size={14} aria-hidden="true" className={loading ? "animate-spin" : undefined} />
+          </button>
+        </span>
       </div>
       {!loading && !coverage && imagesCount > 0 ? (
-        <span className="mt-1 block text-[11px] text-muted-foreground">{UI_TEXT.folderAiPipelineStripUnavailable}</span>
+        <span className="mt-1 block text-xs">{UI_TEXT.folderAiPipelineStripUnavailable}</span>
       ) : null}
     </div>
   );

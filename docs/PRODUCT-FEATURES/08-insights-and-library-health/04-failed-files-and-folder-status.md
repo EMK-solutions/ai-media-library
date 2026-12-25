@@ -49,7 +49,7 @@ long analysis backlog looks different from a folder where nothing has been start
 
 - Failed-files list for photo, face and search-index pipelines
 - Sidebar rollup squares, including the pending-analysis tint
-- Analysis-strip mini-card borders that follow the same tint when only image analysis is left
+- Dot in the Analysis strip that follows the same tint when only image analysis is left
 
 **Out of scope**
 
@@ -69,7 +69,7 @@ long analysis backlog looks different from a folder where nothing has been start
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
 | F-08-04.1 | Failed-files list | Per-pipeline, per-folder (recursive flag from the cell) | shipped |
-| F-08-04.2 | Sidebar rollup | Green with a check / blue / gray / pending-analysis tint | shipped |
+| F-08-04.2 | Sidebar rollup | Green with a check / blue / gray / red crossed / pending-analysis tint | shipped |
 | F-08-04.3 | In-progress spinner | Folder square becomes a spinner while a job is in progress for that folder | shipped |
 | F-08-04.4 | Pending-analysis tint setting | Red, Amber (default) or Green | shipped |
 
@@ -103,9 +103,11 @@ long analysis backlog looks different from a folder where nothing has been start
 1. Thin gray square: no indexed images in the subtree.
 2. Gray square: at least one of face, search index or image analysis is not started for the subtree.
 3. Blue: mixed / partial completion.
-4. Green with a check: all three complete.
-5. Tinted square (setting): faces and search complete, image analysis not — default amber.
-6. Spinner: a pipeline is in progress for that folder, or rollup still loading (grey spinner).
+4. Green with a check: every file was tried in all three, also when some failed. The dashboard shows
+   how many.
+5. Red crossed square: every file failed in all three.
+6. Tinted square (setting): faces and search complete, image analysis not — default amber.
+7. Spinner: a pipeline is in progress for that folder, or rollup still loading (grey spinner).
 
 **Outcome:** the user picks a folder that still needs work.
 
@@ -117,7 +119,7 @@ long analysis backlog looks different from a folder where nothing has been start
 | Failed count cell | Subfolders table | Small red **n failed** beside the status; tooltip **Failed: typically corrupt file** | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStatusCell.tsx` |
 | Folder row square | Folders sidebar | Square or spinner; tooltip names the rollup | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | Tint setting | Settings → AI image analysis | Three colour swatches | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
-| Analysis strip borders | Folder media header | Mini-cards; photo card uses tint when face+search done | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStrip.tsx` |
+| Analysis strip | Folder media header | One line: camera and video icon with a count, then a dot, name and percent per pipeline (a dash when it has not started), with a red **n failed** when files failed. The image analysis dot uses the tint when face+search are done | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStrip.tsx` |
 
 **States**
 
@@ -125,10 +127,10 @@ long analysis backlog looks different from a folder where nothing has been start
 |---|---|
 | List loading | Centre spinner |
 | Missing resolution | **Resolution: -** |
-| Tint Green | Sidebar square uses the same success green as fully complete; the photo mini-card border goes *neutral*, not green, so "ignore pending analysis" does not look like success on the card |
+| Tint Green | Sidebar square uses the same success green as fully complete; the image analysis dot in the strip is gray, not green, so "ignore pending analysis" does not look like success there |
 
 **UX notes** — Sidebar rollup is subtree-wide. The Analysis strip is direct images only. Failed
-counts are *not* shown on the sidebar squares.
+files count as finished in the tree, as in the dashboard. The tree does not show how many failed.
 
 ## 7. Business rules
 
@@ -138,18 +140,19 @@ counts are *not* shown on the sidebar squares.
 | BR-2 | Search-index failures are embedding rows with status `failed` for the current vision model. | Indexing lives on embeddings, not `photo_analysis_failed_at`. | Same |
 | BR-3 | `photo_analysis_waiting` when face and search labels are `done` and photo is not. | Image analysis is expected to lag; it gets its own icon state. | `apps/desktop-media/electron/db/folder-ai-coverage.ts` |
 | BR-4 | Default pending-analysis tint is amber. | Red would make every unanalysed folder look broken. | `DEFAULT_PHOTO_ANALYSIS_SETTINGS.folderIconWhenPhotoAnalysisPending` |
-| BR-5 | Tint `green` on the photo mini-card means "do not emphasise pending analysis" (neutral border), never a success outline. | Green-as-complete is reserved for actually done. | `photo-pending-folder-tint.ts`, `pipeline-mini-card-border.ts` |
+| BR-5 | Tint `green` on the image analysis dot of the strip means "do not emphasise pending analysis" (gray dot), never success. | Green-as-complete is reserved for actually done. | `pipeline-strip-status.ts` |
 | BR-6 | Native tooltip on failed counts: typically a corrupt file. | Sets expectation without opening the list. | `UI_TEXT.folderAiSummaryStatusFailedCorrupt` |
+| BR-7 | A failed file counts as finished in the sidebar rollup. The rollup is `failed` only when every file failed in all three pipelines. | One corrupt file must not keep a folder blue forever. | `apps/desktop-media/electron/db/folder-ai-coverage.ts` |
 
 ## 8. Settings & defaults
 
 | Setting (UI label) | Default | Effect | Advanced? |
 |---|---|---|---|
-| Image analysis pending — folder icon | Amber (moderate) | Sidebar square (and photo mini-card border) when only image analysis is left | No |
+| Image analysis pending — folder icon | Amber (moderate) | Sidebar square (and image analysis dot in the strip) when only image analysis is left | No |
 | Red (urgent) / Green (same as fully complete) | — | Alternatives on the same control | No |
 
 `apps/desktop-media/src/shared/ipc.ts`. Green on the sidebar square *does* use the success colour;
-see BR-5 for the mini-card exception.
+see BR-5 for the exception in the strip.
 
 ## 9. Data & persistence
 
@@ -180,9 +183,10 @@ No retry action — re-run the pipeline via F-08-01 or folder menus.
 
 | Type | Test | Covers |
 |---|---|---|
-| Unit | `apps/desktop-media/electron/db/folder-ai-coverage.test.ts` | `photo_analysis_waiting` vs done/partial |
-| Unit | `apps/desktop-media/src/renderer/lib/photo-pending-folder-tint.test.ts` | Square and border classes |
-| Unit | `apps/desktop-media/src/renderer/lib/pipeline-mini-card-border.test.ts` | Tint green clears urgency on the photo card |
+| Unit | `apps/desktop-media/electron/db/folder-ai-coverage.test.ts` | `photo_analysis_waiting` vs done/partial/failed |
+| Unit | `apps/desktop-media/electron/db/folder-ai-rollups.test.ts` | Tree and dashboard agree about failed files, on a real database |
+| Unit | `apps/desktop-media/src/renderer/lib/photo-pending-folder-tint.test.ts` | Square classes |
+| Unit | `apps/desktop-media/src/renderer/lib/pipeline-strip-status.test.ts` | Tint green clears urgency on the image analysis dot |
 | E2E | `apps/desktop-media/tests/e2e/folder-ai-summary.spec.ts` | Dashboard including failed-adjacent coverage |
 
 **Coverage gaps:** failed-files list has no dedicated E2E; catalog-change amber outline from older
@@ -191,7 +195,7 @@ UX notes is not implemented on `SidebarTree.tsx`.
 ## 13. Known limitations & open questions
 
 - **Limitation:** the list has no Retry, Show in Explorer, or open-in-viewer control.
-- **Limitation:** sidebar squares ignore per-pipeline failed counts (dashboard only).
+- **Limitation:** the tree does not show that some files failed (dashboard and strip only).
 - **Contradiction with older docs:** `FOLDER-ANALYTICS-MENU-UX.md` §7.2 describes an amber
   outline on folders after a scan created/updated rows (`foldersWithCatalogChanges`). Current
   code uses `foldersTouched` only to refresh an open dashboard, not to outline rows.

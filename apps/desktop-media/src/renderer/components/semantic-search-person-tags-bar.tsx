@@ -1,7 +1,6 @@
 import { useMemo, useState, type ReactElement } from "react";
-import { albumFilterActiveChipClasses } from "../lib/album-filter-active-styles";
-import { cn } from "../lib/cn";
 import { PeopleTagsNameSearchRow } from "./people-tags-name-search-header";
+import { buttonClass } from "./ui/button-class";
 import {
   getSemanticSearchVisiblePersonTagIds,
   semanticSearchPersonTagsShouldOfferShowAll,
@@ -88,7 +87,7 @@ export function SemanticSearchPersonTagsBar({
           <button
             type="button"
             onClick={() => setTagsListExpanded((expanded) => !expanded)}
-            className="inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-ai-search-border bg-ai-search-control px-3 text-sm text-ai-search-text hover:border-ai-search-accent/60 hover:bg-ai-search-control/80"
+            className={buttonClass({ className: "h-9" })}
           >
             {tagsListExpanded ? UI_TEXT.hideAllPersonTags : UI_TEXT.showAllPersonTags}
           </button>
@@ -98,10 +97,8 @@ export function SemanticSearchPersonTagsBar({
   );
 
   return (
-    <div className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-ai-search-muted">
-        {UI_TEXT.heading}
-      </h3>
+    <div className="grid gap-2">
+      <h3 className="m-0 text-sm font-semibold">{UI_TEXT.heading}</h3>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           {toolbar}
@@ -112,12 +109,8 @@ export function SemanticSearchPersonTagsBar({
                 key={tag.id}
                 type="button"
                 onClick={() => handleChipClick(tag.id)}
-                className={cn(
-                  "inline-flex h-8 shrink-0 items-center rounded-md border px-3 text-sm transition",
-                  isSelected
-                    ? albumFilterActiveChipClasses
-                    : "border-ai-search-border bg-ai-search-control/60 text-ai-search-text/85 hover:border-ai-search-accent/60",
-                )}
+                aria-pressed={isSelected}
+                className={buttonClass({ size: "sm", selected: isSelected })}
               >
                 {tag.label}
               </button>
@@ -125,7 +118,7 @@ export function SemanticSearchPersonTagsBar({
           })}
         </div>
         {visibleTags.length === 0 && nameFilterTrimmed.length > 0 ? (
-          <p className="text-sm text-ai-search-muted">{UI_TEXT.noFilterMatches}</p>
+          <p className="text-sm text-muted-foreground">{UI_TEXT.noFilterMatches}</p>
         ) : null}
       </div>
     </div>

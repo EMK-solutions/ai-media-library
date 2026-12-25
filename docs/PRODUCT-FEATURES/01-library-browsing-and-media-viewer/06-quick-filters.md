@@ -297,7 +297,6 @@ the people count are untested.
 - **Limitation:** the OR / AND control in the menu has no effect. Whichever option is selected,
   every enabled filter must still match, and the control is not counted as an active filter. It
   is presented as a working choice, so it currently misleads.
-- **Limitation:** the label on that control is misspelled as "Mutli-choice:".
 - **Limitation:** each dimension allows only one choice — one category, one document kind, one
   rating band. There is no way to ask for "nature or pets", or for "three or five stars".
 - **Limitation:** filters cannot be inverted, there is no filter for media kind so photos and

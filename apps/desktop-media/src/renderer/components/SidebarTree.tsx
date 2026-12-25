@@ -8,7 +8,7 @@ import {
   type ReactElement,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronRight, Loader2, MoreVertical, Square, SquareCheck } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, MoreVertical, Square, SquareCheck, SquareX } from "lucide-react";
 import {
   DEFAULT_PHOTO_ANALYSIS_SETTINGS,
   type FolderAiSidebarRollup,
@@ -190,7 +190,7 @@ function sidebarIconTitle(
     return "Loading folder AI status…";
   }
   if (sidebarRollup === "all_done") {
-    return "Subtree: faces, analysis and data extraction, and search index complete for all images";
+    return "Subtree: faces, analysis and data extraction, and search index finished. If files failed, the dashboard lists them";
   }
   if (sidebarRollup === "photo_analysis_waiting") {
     return "Subtree: faces and search index complete; analysis and data extraction still pending";
@@ -200,6 +200,9 @@ function sidebarIconTitle(
   }
   if (sidebarRollup === "not_done") {
     return "Subtree: AI pipelines not complete";
+  }
+  if (sidebarRollup === "failed") {
+    return "Subtree: all files failed in faces, analysis and data extraction, and search index";
   }
   if (sidebarRollup === "empty") {
     return "No indexed images in this subtree";
@@ -246,6 +249,9 @@ function FolderSidebarStatusIcon({
     return (
       <SquareCheck className="block shrink-0 text-success" size={14} strokeWidth={2.1} aria-hidden="true" />
     );
+  }
+  if (status === "failed") {
+    return <SquareX className="block shrink-0 text-destructive" size={14} strokeWidth={2.1} aria-hidden="true" />;
   }
   return (
     <Square

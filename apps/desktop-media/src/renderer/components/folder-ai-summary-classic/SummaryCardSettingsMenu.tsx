@@ -10,7 +10,7 @@ import {
   PopoverMenuLabel,
   PopoverMenuRadio,
   PopoverMenuSeparator,
-} from "../popover-menu";
+} from "./popover-menu";
 import type { SummaryCardDetailLevel } from "../../../shared/ipc";
 import type { SummaryCardToneMode } from "../folder-ai-summary/summary-card-formatters";
 

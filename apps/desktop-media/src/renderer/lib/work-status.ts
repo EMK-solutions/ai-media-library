@@ -23,6 +23,7 @@ const ROLLUP_STATUS: Record<FolderAiSidebarRollup, WorkStatus | "photoWaiting"> 
   partial: "inProgress",
   all_done: "done",
   photo_analysis_waiting: "photoWaiting",
+  failed: "failed",
 };
 
 /** `photoWaiting`: only image analysis is left. The user chooses its color in Settings. */

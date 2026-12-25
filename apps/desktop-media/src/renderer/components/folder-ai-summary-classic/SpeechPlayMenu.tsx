@@ -2,7 +2,7 @@ import { Hourglass, Loader2, Play } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { cn } from "../../lib/cn";
 import { UI_TEXT } from "../../lib/ui-text";
-import { PopoverMenu, PopoverMenuItem } from "../popover-menu";
+import { PopoverMenu, PopoverMenuItem } from "./popover-menu";
 import type { SummaryStatusTone } from "./summary-card-types";
 
 export function SpeechPlayMenu({

@@ -11,6 +11,7 @@ import type {
   DesktopFilteredMediaItem,
   DesktopSemanticListItem,
 } from "../hooks/use-filtered-media-items";
+import { buttonClass } from "./ui/button-class";
 import { DesktopMediaItemActionsMenu } from "./DesktopMediaItemActionsMenu";
 import { DesktopMediaItemListRow } from "./DesktopMediaItemListRow";
 import { DesktopFolderAiSummaryView } from "./DesktopFolderAiSummaryView";
@@ -380,10 +381,10 @@ export function DesktopMediaWorkspace({
                 {showEmptyFolderSummaryCta ? (
                   <button
                     type="button"
-                    className="mt-3 inline-flex h-11 items-center justify-center gap-2 rounded-md border border-primary bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-95"
+                    className={buttonClass({ variant: "primary", className: "mt-3" })}
                     onClick={() => handleOpenFolderAiSummary(selectedFolder)}
                   >
-                    <BarChart3 size={17} aria-hidden="true" />
+                    <BarChart3 size={16} aria-hidden="true" />
                     <span>{UI_TEXT.folderAiSummaryTreeActionCta}</span>
                   </button>
                 ) : null}
@@ -398,9 +399,9 @@ export function DesktopMediaWorkspace({
             )}
             {!selectedFolder ? <div className={MEDIA_PANE_EMPTY_STATE_CLASS}>{UI_TEXT.noFolder}</div> : null}
             {isFolderLoading && (
-              <div className="mx-4 my-3 inline-flex items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-muted-foreground">
+              <div className="mx-4 my-3 inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-muted-foreground">
                 <div
-                  className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-border border-t-[#79d7a4]"
+                  className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-border border-t-primary"
                   aria-hidden
                 />
                 <span>
@@ -484,8 +485,8 @@ export function DesktopMediaWorkspace({
             ) : null}
             {semanticResults.length > 0 && displaySemanticResults.length === 0 && (
               <div className={MEDIA_PANE_EMPTY_STATE_CLASS}>
-                <div className="text-lg font-semibold">{UI_TEXT.semanticSearchNoResultsTitle}</div>
-                <div className="mt-1 text-sm text-muted-foreground">
+                <div className="font-semibold text-foreground">{UI_TEXT.semanticSearchNoResultsTitle}</div>
+                <div className="mt-1">
                   {UI_TEXT.semanticSearchNoResultsAboveThreshold}
                 </div>
               </div>

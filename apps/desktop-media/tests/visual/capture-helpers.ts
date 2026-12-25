@@ -45,7 +45,7 @@ export async function dismissScanCard(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Background operations idle" })).toBeAttached();
 }
 
-/** Reads the coverage again and returns the status chips above the grid. */
+/** Reads the coverage again and returns the status line above the grid. */
 export async function refreshPipelineStrip(page: Page): Promise<Locator> {
   const strip = mainPanel(page).locator("[aria-busy]", { hasText: "Dashboard" });
   await strip.getByRole("button", { name: "Refresh" }).click();
@@ -53,10 +53,10 @@ export async function refreshPipelineStrip(page: Page): Promise<Locator> {
   return strip;
 }
 
-/** The status chips above the grid are neutral until the coverage query returns. */
+/** The status line above the grid shows spinners until the coverage query returns. */
 export async function waitForPipelineStrip(page: Page): Promise<void> {
   const strip = await refreshPipelineStrip(page);
-  await expect(strip.locator(".text-destructive").first()).toBeVisible({ timeout: 60_000 });
+  await expect(strip.locator('[data-status="notStarted"]').first()).toBeVisible({ timeout: 60_000 });
 }
 
 export async function waitForNoSpinner(scope: Locator): Promise<void> {

@@ -81,16 +81,20 @@ function wronglyRotatedImages(library: VisualLibrary): FolderAiWronglyRotatedIma
 }
 
 /** Replaces the handlers behind the tree icons, the strip and the dashboard with fixed states. */
-export async function mockFolderStates(electronApp: ElectronApplication, library: VisualLibrary): Promise<void> {
+export async function mockFolderStates(
+  electronApp: ElectronApplication,
+  library: VisualLibrary,
+  folderStates = FOLDER_STATES,
+): Promise<void> {
   const subfolders = subfolderPaths(library);
-  const states = (Object.keys(FOLDER_STATES) as Array<keyof VisualLibrary>).map((key) => {
+  const states = (Object.keys(folderStates) as Array<keyof VisualLibrary>).map((key) => {
     const folderPath = library[key];
     const isRoot = key === "root";
     return {
       folderPath,
-      rollup: FOLDER_STATES[key].rollup,
-      coverage: coverageReport(folderPath, FOLDER_STATES[key]),
-      faces: faceSummary(folderPath, FOLDER_STATES[key]),
+      rollup: folderStates[key].rollup,
+      coverage: coverageReport(folderPath, folderStates[key]),
+      faces: faceSummary(folderPath, folderStates[key]),
       overview: overviewReport(folderPath, isRoot),
       treeScan: treeScanSummary(isRoot ? subfolders : []),
     };

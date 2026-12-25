@@ -70,7 +70,7 @@ export const UI_TEXT = {
   filterAiRating: "AI Rating",
   filterCategories: "Categories",
   filterDocuments: "Documents",
-  filterMultiChoice: "Mutli-choice:",
+  filterMultiChoice: "Multi-choice:",
   filterClearAll: "Clear all filters",
   filterSummaryPrefix: "Filtered",
   noPhotosForFilters: "No images match current filters",

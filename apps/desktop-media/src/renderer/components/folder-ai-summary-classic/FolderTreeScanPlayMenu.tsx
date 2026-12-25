@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ScanFolderMetadataScope } from "../../../shared/ipc";
 import { cn } from "../../lib/cn";
-import { PopoverMenu, PopoverMenuItem, PopoverMenuLabel } from "../popover-menu";
+import { PopoverMenu, PopoverMenuItem, PopoverMenuLabel } from "./popover-menu";
 import { UI_TEXT } from "../../lib/ui-text";
 
 export function FolderTreeScanPlayMenu({

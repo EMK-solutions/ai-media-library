@@ -1166,7 +1166,9 @@ export type FolderAiSidebarRollup =
   | "partial"
   | "not_done"
   /** Face + search index complete; image analysis still pending (icon color from settings). */
-  | "photo_analysis_waiting";
+  | "photo_analysis_waiting"
+  /** Every file of all three jobs was tried and none succeeded. */
+  | "failed";
 
 export interface FolderAiPipelineCounts {
   doneCount: number;

@@ -43,9 +43,13 @@ async function enableSpeech(page: Page): Promise<void> {
   });
 }
 
-export async function openVisualLibrary(electronApp: ElectronApplication, page: Page): Promise<VisualLibrary> {
+export async function openVisualLibrary(
+  electronApp: ElectronApplication,
+  page: Page,
+  folderStates?: Parameters<typeof mockFolderStates>[2],
+): Promise<VisualLibrary> {
   const library = createVisualLibrary();
-  await mockFolderStates(electronApp, library);
+  await mockFolderStates(electronApp, library, folderStates);
   await enableSpeech(page);
   await mockFolderDialog(electronApp, library.root);
   await page.getByRole("button", { name: "Add library folder" }).click();

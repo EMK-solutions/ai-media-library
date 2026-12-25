@@ -34,18 +34,17 @@ const styles: Record<string, CSSProperties> = {
     display: "inline-flex",
   },
   button: {
-    border: "1px solid rgba(255,255,255,0.3)",
-    borderRadius: 8,
+    border: "none",
+    borderRadius: 6,
     width: 32,
     height: 32,
-    background: "rgba(255,255,255,0.2)",
-    color: "#e5e7eb",
+    padding: 0,
+    background: "hsl(var(--sidebar-background, 222.2 47.4% 11.2%) / 0.75)",
+    color: "hsl(var(--foreground, 220 13% 91%))",
     cursor: "pointer",
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    fontSize: 18,
-    lineHeight: 1,
   },
   menu: {
     position: "absolute",
@@ -54,21 +53,21 @@ const styles: Record<string, CSSProperties> = {
     minWidth: 220,
     padding: 6,
     borderRadius: 8,
-    border: "1px solid #334155",
-    background: "#0f172a",
-    boxShadow: "0 10px 24px rgba(2, 6, 23, 0.5)",
+    border: "1px solid hsl(var(--border, 215.3 25% 26.7%))",
+    background: "hsl(var(--popover, 222.2 47.4% 11.2%))",
+    boxShadow: "0 4px 12px hsl(var(--sidebar-background, 228.6 84% 4.9%) / 0.5)",
     zIndex: 1000,
   },
   item: {
     width: "100%",
     border: "none",
     background: "transparent",
-    color: "#e2e8f0",
+    color: "hsl(var(--popover-foreground, 214.3 31.8% 91.4%))",
     textAlign: "left",
-    padding: "10px 12px",
+    padding: "6px 10px",
     borderRadius: 6,
     cursor: "pointer",
-    fontSize: 15,
+    fontSize: 14,
     display: "flex",
     alignItems: "center",
     gap: 8,
@@ -84,10 +83,10 @@ const styles: Record<string, CSSProperties> = {
     flex: "0 0 auto",
     display: "inline-flex",
     alignItems: "center",
-    color: "#cbd5e1",
+    color: "hsl(var(--muted-foreground, 212.7 26.8% 83.9%))",
   },
   itemHover: {
-    background: "#1e293b",
+    background: "hsl(var(--accent, 217.2 32.6% 17.5%))",
   },
   itemDisabled: {
     opacity: 0.5,
@@ -204,7 +203,11 @@ export function MediaItemActionsMenu({
         aria-expanded={open}
         onClick={() => setOpenAndNotify(!open)}
       >
-        ⋮
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+          <circle cx="8" cy="3" r="1.5" />
+          <circle cx="8" cy="8" r="1.5" />
+          <circle cx="8" cy="13" r="1.5" />
+        </svg>
       </button>
       {open && menuPosition
         ? createPortal(

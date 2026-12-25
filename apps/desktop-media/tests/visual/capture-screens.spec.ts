@@ -88,6 +88,14 @@ test("folders and viewer", async ({ electronApp, mainWindow }) => {
   await capture(mainWindow, "09-sidebar-collapsed");
   await mainWindow.getByRole("button", { name: "Expand", exact: true }).click();
 
+  await mainPanel(mainWindow).locator("img[alt]").first().hover({ force: true });
+  await mainPanel(mainWindow).getByTitle("Open media item actions").first().click();
+  const photoMenu = mainWindow.getByRole("menu").filter({ hasText: "Albums" });
+  await photoMenu.getByText("Albums", { exact: true }).click();
+  await expect(photoMenu.getByRole("textbox")).toBeVisible();
+  await capture(mainWindow, "66-photo-menu");
+  await mainWindow.keyboard.press("Escape");
+
   await openFirstPhotoInViewer(mainWindow);
   await capture(mainWindow, "10-viewer");
 

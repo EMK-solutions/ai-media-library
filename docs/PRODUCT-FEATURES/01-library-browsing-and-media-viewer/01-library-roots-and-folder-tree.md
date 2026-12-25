@@ -158,8 +158,8 @@ archive, as described in step 1 of [`../JOURNEYS.md`](../JOURNEYS.md).
 
 1. Each row shows a small icon left of its name.
 2. Hovering it gives a sentence describing the state of the whole subtree, for example
-   "Subtree: face, photo AI, and search index complete for all images" or "Subtree: face and
-   search index complete; image analysis still pending".
+   "Subtree: faces, analysis and data extraction, and search index finished. The dashboard lists
+   files that failed" or "Subtree: face and search index complete; image analysis still pending".
 3. The user opens the folder menu on a row that is not complete and starts the pipeline from
    **AI analysis**, or opens **Dashboard** for the detailed breakdown.
 
@@ -212,7 +212,8 @@ everything.
 | Job running for the folder | A blue spinner as the row's status icon |
 | AI steps not started | A gray square |
 | AI steps in progress | A blue square |
-| Every AI step done | A green check mark |
+| Every AI step done, also when some files failed | A green check mark. The dashboard lists the failed files |
+| Every AI step tried and no file succeeded | A red crossed square |
 | Only image analysis left | A square in the color chosen in Settings. Green looks the same as done |
 | Collapsed sidebar | Only the status icons are shown; labels and the row menu are hidden |
 
@@ -239,7 +240,7 @@ everything.
 | BR-6 | Removing a library root removes only app state — the root entry, its expansion, its cached children and its folder status. No file or folder on disk is modified. | Trust: the app is read-only towards the user's originals unless write-back is explicitly enabled. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 | BR-7 | **Remove (does not delete)** appears only on library root rows. | Subfolders are part of a root and cannot be detached individually. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | BR-8 | Selecting a folder clears the current media list and any active AI search results before loading the new folder. | Prevents a mixture of search results and folder contents in one grid. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
-| BR-9 | The status icon is a spinner while a job runs for that folder, a neutral spinner while its status is unknown, and otherwise a mark from the subtree rollup: a green check for complete, or a square for image-analysis-pending (color from Settings), partly done (blue), not done (gray), or no indexed images (thin gray). | One glance per row has to answer "is this folder done?" without opening anything. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
+| BR-9 | The status icon is a spinner while a job runs for that folder, a neutral spinner while its status is unknown, and otherwise a mark from the subtree rollup: a green check when every file was tried and at least one succeeded, a red crossed square when every file failed in every step, or a square for image-analysis-pending (color from Settings), partly done (blue), not done (gray), or no indexed images (thin gray). | One glance per row has to answer "is this folder done?" without opening anything. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | BR-10 | When image analysis is the only pipeline still outstanding, the square uses the colour chosen by **Image analysis pending — folder icon** (default "Amber (moderate)"). | Users who deliberately skip the slowest pipeline should not see their whole library flagged as incomplete. | `apps/desktop-media/src/renderer/lib/photo-pending-folder-tint.ts` |
 | BR-11 | Expanding a folder refreshes the AI status rollups for the newly visible rows. | Otherwise newly revealed rows would sit on a loading spinner indefinitely. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 

@@ -11,6 +11,7 @@ import {
   waitForNoSpinner,
   waitForPipelineStrip,
 } from "./capture-helpers";
+import { FOLDER_STATES_WITH_ALL_FAILED } from "./folder-state-reports";
 import { mockPeople, openRootDashboard, openVisualLibrary, selectFolder } from "./visual-library-steps";
 
 async function expandFaceCard(page: Page): Promise<void> {
@@ -63,9 +64,18 @@ test("tree and strip states", async ({ electronApp, mainWindow }) => {
 
   await selectFolder(mainWindow, library.failed);
   const strip = await refreshPipelineStrip(mainWindow);
-  // Failed files count as processed, so all three chips show the check mark today.
-  await expect(strip.locator("svg.lucide-check")).toHaveCount(3);
+  // Failed files count as processed, so all three jobs are done and one names its failed files.
+  await expect(strip.locator('[data-status="done"]')).toHaveCount(3);
+  await expect(strip.locator("[data-failed-count]")).toHaveText("3 failed");
   await capture(mainWindow, "35-strip-failed");
+});
+
+test("a folder where every file failed", async ({ electronApp, mainWindow }) => {
+  const library = await openVisualLibrary(electronApp, mainWindow, FOLDER_STATES_WITH_ALL_FAILED);
+  await selectFolder(mainWindow, library.notStarted);
+  const strip = await refreshPipelineStrip(mainWindow);
+  await expect(strip.locator('[data-status="failed"]')).toHaveCount(3);
+  await capture(mainWindow, "67-tree-all-failed");
 });
 
 test("dashboard states", async ({ electronApp, mainWindow }) => {

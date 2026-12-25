@@ -74,132 +74,137 @@ export function DesktopMainToolbar({
   tvBroadcastActive = false,
   onTvBroadcastClick,
 }: DesktopMainToolbarProps): ReactElement {
+  const filteredCount = semanticModeActive ? filteredDisplaySemanticResultsCount : filteredMediaItemsLength;
+  const totalCount = semanticModeActive ? displaySemanticResultsCount : mediaItemsLength;
+  const showFilterCount = quickFiltersActiveCount > 0 && totalCount > 0;
+
   return (
-    <header className="panel-header flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden text-[13px] text-muted-foreground">
-          <span className="min-w-0 truncate">{selectedFolderLabel}</span>
-          {quickFiltersActiveCount > 0 &&
-          (semanticModeActive
-            ? displaySemanticResultsCount > 0
-            : mediaItemsLength > 0) ? (
-            <span className="shrink-0 text-xs text-[#8ea3ce]">
-              {semanticModeActive
-                ? `${UI_TEXT.filterSummaryPrefix}: ${filteredDisplaySemanticResultsCount}/${displaySemanticResultsCount}`
-                : `${UI_TEXT.filterSummaryPrefix}: ${filteredMediaItemsLength}/${mediaItemsLength}`}
+    <header className="panel-header flex shrink-0 flex-col gap-2 border-b border-border px-4 py-2">
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <span className="min-w-0 truncate text-xs text-muted-foreground" title={selectedFolderLabel}>
+          {selectedFolderLabel}
+        </span>
+        <div className="relative flex shrink-0 gap-1">
+          <ToolbarIconButton
+            title={UI_TEXT.semanticOpen}
+            ariaExpanded={semanticPanelOpen}
+            ariaPressed={semanticModeActive}
+            isActive={semanticModeActive}
+            onClick={() => {
+              setMainPaneViewMode("media");
+              store.getState().toggleSemanticPanel();
+            }}
+          >
+            <Search size={16} aria-hidden="true" />
+          </ToolbarIconButton>
+          <div className="relative" ref={quickFiltersMenuWrapRef}>
+            <ToolbarIconButton
+              dataTestId="desktop-quick-filters-trigger"
+              title={quickFiltersMenuOpen ? UI_TEXT.filterMenuClose : UI_TEXT.filterMenuOpen}
+              ariaExpanded={quickFiltersMenuOpen}
+              ariaPressed={quickFiltersActiveCount > 0}
+              isActive={quickFiltersActiveCount > 0}
+              badgeCount={quickFiltersActiveCount}
+              onClick={() =>
+                setQuickFiltersMenuOpen((value) => {
+                  const next = !value;
+                  if (next) setActionsMenuOpen(false);
+                  return next;
+                })
+              }
+            >
+              <Filter size={16} aria-hidden="true" />
+            </ToolbarIconButton>
+            <QuickFiltersMenu isOpen={quickFiltersMenuOpen} filters={quickFilters} onFiltersChange={setQuickFilters} />
+          </div>
+          <ToolbarIconButton
+            title={UI_TEXT.gridView}
+            ariaPressed={viewMode === "grid"}
+            isActive={viewMode === "grid"}
+            onClick={() => store.getState().setViewMode("grid")}
+          >
+            <Grid3X3 size={16} aria-hidden="true" />
+          </ToolbarIconButton>
+          <ToolbarIconButton
+            title={UI_TEXT.listView}
+            ariaPressed={viewMode === "list"}
+            isActive={viewMode === "list"}
+            onClick={() => store.getState().setViewMode("list")}
+          >
+            <List size={16} aria-hidden="true" />
+          </ToolbarIconButton>
+          {tvBroadcastEnabled && selectedFolder && onTvBroadcastClick ? (
+            <ToolbarIconButton
+              dataTestId="desktop-tv-broadcast-trigger"
+              title={tvBroadcastActive ? UI_TEXT.tvBroadcastStop : UI_TEXT.tvBroadcastStart}
+              ariaPressed={tvBroadcastActive}
+              isActive={tvBroadcastActive}
+              onClick={onTvBroadcastClick}
+            >
+              <Tv size={16} aria-hidden="true" />
+            </ToolbarIconButton>
+          ) : null}
+          <div className="relative" ref={actionsMenuWrapRef}>
+            <ToolbarIconButton
+              title={UI_TEXT.albumActions}
+              ariaLabel="More actions"
+              isActive={actionsMenuOpen}
+              onClick={() =>
+                setActionsMenuOpen((v) => {
+                  const next = !v;
+                  if (next) setQuickFiltersMenuOpen(false);
+                  return next;
+                })
+              }
+            >
+              <MoreVertical size={16} aria-hidden="true" />
+            </ToolbarIconButton>
+            {actionsMenuOpen ? (
+              <DesktopActionsMenu
+                onSetMainPaneViewMode={setMainPaneViewMode}
+                onOpenImageEditSuggestions={onOpenImageEditSuggestions}
+                onAnalyzePhotos={(folderPath, recursive, overrideExisting) =>
+                  void pipeline.handleAnalyzePhotos(folderPath, recursive, overrideExisting)
+                }
+                onCancelAnalysis={pipeline.handleCancelAnalysis}
+                onDetectFaces={(folderPath, recursive, overrideExisting, scope) =>
+                  void pipeline.handleDetectFaces(folderPath, recursive, overrideExisting, scope)
+                }
+                onCancelFaceDetection={pipeline.handleCancelFaceDetection}
+                onIndexSemantic={(folderPath, recursive, overrideExisting) =>
+                  void pipeline.handleIndexSemantic(folderPath, recursive, overrideExisting)
+                }
+                onCancelSemanticIndex={() => void pipeline.handleCancelSemanticIndex()}
+                onCloseMenu={() => setActionsMenuOpen(false)}
+                onAnalyzeFolderPathMetadata={(folderPath, recursive) =>
+                  void pipeline.handleAnalyzeFolderPathMetadata(folderPath, recursive)
+                }
+                onCancelPathAnalysis={() => void pipeline.handleCancelPathAnalysis()}
+              />
+            ) : null}
+          </div>
+        </div>
+      </div>
+      {selectedFolder || showFilterCount ? (
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <DesktopFolderAiPipelineStrip
+              folderPath={selectedFolder}
+              refreshKey={aiPipelineStripRefreshKey}
+              imagesCount={mediaImagesCount}
+              videosCount={mediaVideosCount}
+              onOpenFolderAiSummary={onOpenFolderAiSummary}
+              quickFilters={quickFilters}
+              setQuickFilters={setQuickFilters}
+            />
+          </div>
+          {showFilterCount ? (
+            <span className="shrink-0 self-end text-xs leading-7 text-muted-foreground">
+              {`${UI_TEXT.filterSummaryPrefix}: ${filteredCount}/${totalCount}`}
             </span>
           ) : null}
         </div>
-        <DesktopFolderAiPipelineStrip
-          folderPath={selectedFolder}
-          refreshKey={aiPipelineStripRefreshKey}
-          imagesCount={mediaImagesCount}
-          videosCount={mediaVideosCount}
-          onOpenFolderAiSummary={onOpenFolderAiSummary}
-          quickFilters={quickFilters}
-          setQuickFilters={setQuickFilters}
-        />
-      </div>
-      <div className="relative flex gap-2">
-        <ToolbarIconButton
-          title={UI_TEXT.semanticOpen}
-          ariaExpanded={semanticPanelOpen}
-          ariaPressed={semanticModeActive}
-          isActive={semanticModeActive}
-          onClick={() => {
-            setMainPaneViewMode("media");
-            store.getState().toggleSemanticPanel();
-          }}
-        >
-          <Search size={16} aria-hidden="true" />
-        </ToolbarIconButton>
-        <div className="relative" ref={quickFiltersMenuWrapRef}>
-          <ToolbarIconButton
-            dataTestId="desktop-quick-filters-trigger"
-            title={quickFiltersMenuOpen ? UI_TEXT.filterMenuClose : UI_TEXT.filterMenuOpen}
-            ariaExpanded={quickFiltersMenuOpen}
-            ariaPressed={quickFiltersActiveCount > 0}
-            isActive={quickFiltersActiveCount > 0}
-            badgeCount={quickFiltersActiveCount}
-            onClick={() =>
-              setQuickFiltersMenuOpen((value) => {
-                const next = !value;
-                if (next) setActionsMenuOpen(false);
-                return next;
-              })
-            }
-          >
-            <Filter size={16} aria-hidden="true" />
-          </ToolbarIconButton>
-          <QuickFiltersMenu isOpen={quickFiltersMenuOpen} filters={quickFilters} onFiltersChange={setQuickFilters} />
-        </div>
-        <ToolbarIconButton
-          title={UI_TEXT.gridView}
-          ariaPressed={viewMode === "grid"}
-          isActive={viewMode === "grid"}
-          onClick={() => store.getState().setViewMode("grid")}
-        >
-          <Grid3X3 size={16} aria-hidden="true" />
-        </ToolbarIconButton>
-        <ToolbarIconButton
-          title={UI_TEXT.listView}
-          ariaPressed={viewMode === "list"}
-          isActive={viewMode === "list"}
-          onClick={() => store.getState().setViewMode("list")}
-        >
-          <List size={16} aria-hidden="true" />
-        </ToolbarIconButton>
-        {tvBroadcastEnabled && selectedFolder && onTvBroadcastClick ? (
-          <ToolbarIconButton
-            dataTestId="desktop-tv-broadcast-trigger"
-            title={tvBroadcastActive ? UI_TEXT.tvBroadcastStop : UI_TEXT.tvBroadcastStart}
-            ariaPressed={tvBroadcastActive}
-            isActive={tvBroadcastActive}
-            onClick={onTvBroadcastClick}
-          >
-            <Tv size={16} aria-hidden="true" />
-          </ToolbarIconButton>
-        ) : null}
-        <div className="relative" ref={actionsMenuWrapRef}>
-          <ToolbarIconButton
-            title={UI_TEXT.albumActions}
-            ariaLabel="More actions"
-            isActive={actionsMenuOpen}
-            onClick={() =>
-              setActionsMenuOpen((v) => {
-                const next = !v;
-                if (next) setQuickFiltersMenuOpen(false);
-                return next;
-              })
-            }
-          >
-            <MoreVertical size={16} aria-hidden="true" />
-          </ToolbarIconButton>
-          {actionsMenuOpen ? (
-            <DesktopActionsMenu
-              onSetMainPaneViewMode={setMainPaneViewMode}
-              onOpenImageEditSuggestions={onOpenImageEditSuggestions}
-              onAnalyzePhotos={(folderPath, recursive, overrideExisting) =>
-                void pipeline.handleAnalyzePhotos(folderPath, recursive, overrideExisting)
-              }
-              onCancelAnalysis={pipeline.handleCancelAnalysis}
-              onDetectFaces={(folderPath, recursive, overrideExisting, scope) =>
-                void pipeline.handleDetectFaces(folderPath, recursive, overrideExisting, scope)
-              }
-              onCancelFaceDetection={pipeline.handleCancelFaceDetection}
-              onIndexSemantic={(folderPath, recursive, overrideExisting) =>
-                void pipeline.handleIndexSemantic(folderPath, recursive, overrideExisting)
-              }
-              onCancelSemanticIndex={() => void pipeline.handleCancelSemanticIndex()}
-              onCloseMenu={() => setActionsMenuOpen(false)}
-              onAnalyzeFolderPathMetadata={(folderPath, recursive) =>
-                void pipeline.handleAnalyzeFolderPathMetadata(folderPath, recursive)
-              }
-              onCancelPathAnalysis={() => void pipeline.handleCancelPathAnalysis()}
-            />
-          ) : null}
-        </div>
-      </div>
+      ) : null}
     </header>
   );
 }
