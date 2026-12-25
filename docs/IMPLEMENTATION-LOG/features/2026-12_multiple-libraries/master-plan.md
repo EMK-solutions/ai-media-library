@@ -141,3 +141,4 @@ None that block the whole plan. Questions per phase are listed above.
 - 2026-12-25: baseline at bafb445: typecheck passes, 1333 desktop tests pass, only the 2 known `native-face-real-image` tests fail
 - 2026-12-25: P1 in review. Steps f28cc08, 82b4ca3, 3c6fd1b, 8c4cf33, b1c487e. Typecheck, build and 43 smoke E2E tests pass. Checked on a copy of the real data (41,208 items): rows, people and folders unchanged, no list file created. With two libraries: folders stay apart, and a missing library folder gives an error and is not recreated
 - 2026-12-26: P1 review round 1: no blocking findings, 7 points fixed in 44bf9b7. Round 2: no blocking findings, small follow-up P1.fix2. 43 smoke E2E tests and the data-copy check pass on 44bf9b7
+- 2026-12-26: P1.fix2 done (bc8e675), all checks pass, pull request opened

@@ -489,3 +489,5 @@ No step was added, dropped or changed in scope. These details differ:
 | nit 4 | `realpath` runs on every save | P1.fix2 |
 | nit 5 | Two spellings of a server folder count as two folders | Left open. Needs custom locations, which are out of scope |
 | nit 6 | An unreadable folder list slows every settings read | P1.fix2 |
+
+**After P1.fix2** (bc8e675). The lead read the source diff: no findings. Typecheck, build, 43 smoke E2E tests and the data-copy check pass.
