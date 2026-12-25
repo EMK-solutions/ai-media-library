@@ -1,6 +1,6 @@
 # P1: Tailwind CSS 4 in the desktop client
 
-Master plan: [master-plan.md](./master-plan.md) · Status: in review
+Master plan: [master-plan.md](./master-plan.md) · Status: done
 
 ## Context
 
@@ -347,6 +347,7 @@ The step list and order stay the same. Additions:
 4. **P1.4** also renames `backdrop-blur-sm` (4) and bare `shadow` (1), which changed their meaning in v4.
 5. **P1.5** adds the `findBreakage` helper with tests, and also updates `.cursor/rules/project-rules.mdc` and the architecture doc.
 6. **P1.5** puts `findBreakage` in `tests/e2e/fixtures/visual-breakage.ts`, not in `visual-diff.ts`, because of the file size limit.
+7. Outside the scope of P1: `folder-speech-language-coverage.test.ts` expected 0 spoken videos without a search index, but its data has 3. It was wrong since #79 and failed on CI.
 
 ## Review
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
@@ -358,4 +359,6 @@ The step list and order stay the same. Additions:
 - **N2 (nit), left for the design phase.** Square underline under the rounded People tabs.
 - **N3 (nit).** The capture suite uses a library without subfolders at 1600px, so it cannot show cut-off columns. Checked by hand at 1024x720 in P1.fix. The design phase should capture the dashboard with subfolders at that size.
 - **N4 (nit), fixed in P1.fix.** Status line and the `findBreakage` deviation.
-- **For the design phase, seen during the B1 check.** When a dashboard table is wider than the pane, the sticky title and tab bar stays as wide as the pane. After a sideways scroll, rows show above the table header to the right of that bar. The frames did this under Tailwind 3 too.
+- **For the design phase, seen during the B1 check.** When a dashboard table is wider than the pane, the sticky title and tab bar stays as wide as the pane. When scrolled down, rows show above the table header to the right of that bar: a 20px strip at first, more after a sideways scroll. The tables did this under Tailwind 3 too.
+
+Round 2 (bf832fe, 5734dfe): no blocking findings. Two wording nits, fixed.

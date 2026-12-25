@@ -61,7 +61,7 @@ P1 and P2 are independent and can run in parallel. P3 follows P1. PD follows P3.
 
 ### P1: Tailwind CSS 4 in the desktop client
 
-- Status: in progress
+- Status: done
 - Phase file: `P1-tailwind-4.md`
 - Delivery: branch `feat/shared-app-nav`, plan worktree, PR "Move the desktop client to Tailwind CSS 4" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: sonnet
@@ -76,7 +76,7 @@ Steps:
 
 ### P2: `@emk/app-nav` 0.1.1 (in `shared-packages`)
 
-- Status: in review
+- Status: blocked: merged, waits for the user to confirm the release tag before P4
 - Phase file: `P2-app-nav-0-1-1.md` (kept in this plan folder, not in the public repo)
 - Delivery: branch `feat/app-nav-host-options`, worktree `C:/EMK-Dev/worktrees/shared-packages-app-nav`, PR into `main`, then tag `app-nav-v0.1.1`
 - Detail: needed · Review: opus · Implementer: opus
@@ -91,7 +91,7 @@ Steps:
 
 ### P3: Navigation state and actions in the desktop
 
-- Status: todo
+- Status: in progress
 - Phase file: `P3-navigation-actions.md`
 - Delivery: branch `feat/shared-app-nav-p3`, plan worktree, PR "Move desktop navigation into named actions" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -183,3 +183,5 @@ None.
 - 2026-12-25: P1.2 to P1.5 done (4a7c409, 9b83a21, 938200e, 0f95734), in review. Before and after pictures shown to the user, who confirms them before the merge
 - 2026-12-25: for PD: left accent bars in Settings curve at the ends, People tabs are separate rounded shapes, the sidebar Collapse button shows no focus mark, the delete dialog does not trap Tab
 - 2026-12-25: user confirmed the before and after pictures of P1 for the merge into dev
+- 2026-12-25: P1 done, reviewed in two rounds, https://github.com/EMK-solutions/ai-media-library/pull/82 merged (dbe8e2e). P3 in progress
+- PD must check the dashboard tables at 1024x720 with a long subfolder name

@@ -1,6 +1,6 @@
 # P3: Navigation state and actions in the desktop
 
-Master plan: [master-plan.md](./master-plan.md) · Status: todo
+Master plan: [master-plan.md](./master-plan.md) · Status: in progress
 
 ## Context
 
