@@ -9,7 +9,7 @@ export interface StyleDifference {
 }
 
 /** Elements that differ between two captures of one build. Add the reason with each entry. */
-const UNSTABLE_PATHS: readonly string[] = [];
+export const UNSTABLE_PATHS: readonly string[] = [];
 /** Text that differs between two captures of one build. Add the reason with each entry. */
 const UNSTABLE_TEXT: readonly RegExp[] = [
   // The dashboard header shows a relative age that moves on while the capture runs.

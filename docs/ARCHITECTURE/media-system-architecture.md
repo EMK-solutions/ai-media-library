@@ -439,6 +439,6 @@ app/[locale]/media/
 - **RBAC System**: Permission management
 - **Storage Abstraction**: Multi-provider support (Supabase/GCS/S3)
 - **TypeScript**: Full type safety
-- **Tailwind CSS**: Styling
+- **Tailwind CSS 4**: Styling
 - **shadcn/ui**: UI component library
 

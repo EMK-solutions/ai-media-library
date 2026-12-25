@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { diff, Jimp } from "jimp";
+import { findBreakage, type BreakageSignal } from "../e2e/fixtures/visual-breakage";
 import type { StyleSnapshotEntry } from "../e2e/fixtures/visual-capture";
 import { diffStyleSnapshots, type StyleDifference } from "../e2e/fixtures/visual-diff";
 
@@ -14,6 +15,7 @@ interface ScreenReport {
   sizeChanged: boolean;
   changedPixelShare: number;
   styleDifferences: StyleDifference[];
+  breakage: BreakageSignal[];
 }
 
 function requiredDir(variable: string): string {
@@ -46,13 +48,14 @@ async function compareScreen(name: string): Promise<ScreenReport> {
     sizeChanged: false,
     changedPixelShare: 0,
     styleDifferences: [],
+    breakage: [],
   };
   if (report.missingFiles.length > 0) return report;
 
-  report.styleDifferences = diffStyleSnapshots(
-    readSnapshot(path.join(beforeDir, `${name}.json`)),
-    readSnapshot(path.join(afterDir, `${name}.json`)),
-  );
+  const beforeSnapshot = readSnapshot(path.join(beforeDir, `${name}.json`));
+  const afterSnapshot = readSnapshot(path.join(afterDir, `${name}.json`));
+  report.styleDifferences = diffStyleSnapshots(beforeSnapshot, afterSnapshot);
+  report.breakage = findBreakage(beforeSnapshot, afterSnapshot);
   const before = await Jimp.read(path.join(beforeDir, `${name}.png`));
   const after = await Jimp.read(path.join(afterDir, `${name}.png`));
   report.sizeChanged = before.width !== after.width || before.height !== after.height;
@@ -78,7 +81,10 @@ test("captures match", async () => {
   expect(names.length, "no captures found").toBeGreaterThan(0);
   const reports: ScreenReport[] = [];
   for (const name of names) reports.push(await compareScreen(name));
-  fs.writeFileSync(path.join(diffDir, "report.json"), `${JSON.stringify(reports, null, 2)}\n`);
+  const writeJson = (file: string, value: unknown): void =>
+    fs.writeFileSync(path.join(diffDir, file), `${JSON.stringify(value, null, 2)}\n`);
+  writeJson("report.json", reports.map((report) => ({ ...report, breakage: undefined })));
+  writeJson("breakage.json", Object.fromEntries(reports.map((r) => [r.name, r.breakage])));
 
   const summary = reports
     .filter(failed)

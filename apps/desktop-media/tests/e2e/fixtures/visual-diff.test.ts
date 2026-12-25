@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { findBreakage } from "./visual-breakage";
 import type { StyleSnapshotEntry } from "./visual-capture";
 import { diffStyleSnapshots } from "./visual-diff";
 
@@ -73,5 +74,57 @@ describe("diffStyleSnapshots", () => {
       styles: { ...entry().styles, color: "200,20,30,1" },
     });
     expect(properties(before, after)).toEqual(["color"]);
+  });
+});
+
+function sibling(index: number, rect: Partial<StyleSnapshotEntry["rect"]> = {}): StyleSnapshotEntry {
+  return entry({
+    path: `body>div:nth-child(1)>p:nth-child(${index})`,
+    rect: { x: 0, y: 0, width: 100, height: 20, ...rect },
+  });
+}
+
+function kinds(before: StyleSnapshotEntry[], after: StyleSnapshotEntry[]): string[] {
+  return findBreakage(before, after).map((found) => found.kind);
+}
+
+describe("findBreakage", () => {
+  it("reports a missing element, but not an added one", () => {
+    expect(kinds([sibling(1)], [])).toEqual(["missing"]);
+    expect(kinds([], [sibling(1)])).toEqual([]);
+  });
+
+  it("reports a gap that lost more than half, with the second sibling", () => {
+    const before = [sibling(1), sibling(2, { y: 32 })];
+    expect(findBreakage(before, [sibling(1), sibling(2, { y: 25 })])).toEqual([
+      { kind: "lost-gap", path: before[1]!.path, className: "box", before: "12", after: "5" },
+    ]);
+  });
+
+  it("does not report a gap that shrinks from 12px to 8px", () => {
+    const before = [sibling(1), sibling(2, { y: 32 })];
+    expect(kinds(before, [sibling(1), sibling(2, { y: 28 })])).toEqual([]);
+  });
+
+  it("does not count siblings next to each other as a lost gap", () => {
+    const before = [sibling(1), sibling(2, { x: 112, y: 30 })];
+    expect(kinds(before, [sibling(1), sibling(2, { x: 112, y: 20 })])).toEqual([]);
+  });
+
+  it("reports a new overlap", () => {
+    const before = [sibling(1), sibling(2, { x: 100 })];
+    expect(kinds(before, [sibling(1), sibling(2, { x: 90 })])).toEqual(["overlap"]);
+    expect(kinds(before, [sibling(1), sibling(2, { x: 99 })])).toEqual([]);
+  });
+
+  it("does not report an element that overlapped before", () => {
+    const before = [sibling(1), sibling(2, { x: 50 })];
+    expect(kinds(before, [sibling(1), sibling(2, { x: 40 })])).toEqual([]);
+  });
+
+  it("reports a size change over both 8px and 20%", () => {
+    expect(kinds([sibling(1)], [sibling(1, { height: 30 })])).toEqual(["size"]);
+    expect(kinds([sibling(1)], [sibling(1, { height: 27 })])).toEqual([]);
+    expect(kinds([sibling(1)], [sibling(1, { width: 115 })])).toEqual([]);
   });
 });
