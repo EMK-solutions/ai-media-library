@@ -1,7 +1,7 @@
 import { Loader2, Play } from "lucide-react";
 import type { ReactElement } from "react";
 import type { FolderAiCoverageReport, FolderAiPipelineCounts } from "../../../shared/ipc";
-import { PipelineStatusCell, PipelineStatusFailedLine } from "../DesktopFolderAiPipelineStatusCell";
+import { PipelineStatusCell } from "../DesktopFolderAiPipelineStatusCell";
 import {
   EMPTY_FACE_PIPELINE,
   FACE_KIND_ABSENT_MARK,
@@ -12,6 +12,7 @@ import {
 import { formatGroupedInt } from "../../lib/folder-ai-summary-formatters";
 import { UI_TEXT } from "../../lib/ui-text";
 import type { SummaryPipelineKind } from "../../types/folder-ai-summary-types";
+import { buttonClass } from "../ui/button-class";
 
 const FACE_RUN_LABEL = "Run face detection for this folder and sub-folders";
 
@@ -25,18 +26,16 @@ function CountLine({
   dashTitle?: string;
 }): ReactElement {
   return (
-    <div className="flex flex-col gap-0.5">
-      <div className="flex h-6 items-center text-xs text-muted-foreground">{label}</div>
-      <div className="flex h-6 items-center">
-        {total > 0 ? (
-          <span className="font-semibold text-foreground">{formatGroupedInt(total)}</span>
-        ) : (
-          <span className="text-muted-foreground" title={dashTitle}>
-            {FACE_KIND_ABSENT_MARK}
-          </span>
-        )}
-      </div>
-    </div>
+    <>
+      <span className="text-muted-foreground">{label}</span>
+      {total > 0 ? (
+        <span>{formatGroupedInt(total)}</span>
+      ) : (
+        <span className="text-muted-foreground" title={dashTitle}>
+          {FACE_KIND_ABSENT_MARK}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -51,7 +50,7 @@ export function FaceMediaCountStack({
   const videoTotal = kinds.videosInScope ? kinds.videos.totalImages : 0;
   const videoDashTitle = videoFaceDashIsOff(kinds, videoFileCount) ? UI_TEXT.folderAiSummaryFaceVideosOff : undefined;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="grid grid-cols-[max-content_max-content] justify-end gap-x-3 gap-y-1.5">
       <CountLine label={UI_TEXT.folderAiSummaryColumnImages} total={kinds.images.totalImages} />
       <CountLine label={UI_TEXT.folderAiSummaryColumnVideos} total={videoTotal} dashTitle={videoDashTitle} />
     </div>
@@ -63,7 +62,7 @@ function absentTitle(total: number, dashTitle: string | undefined): string | und
   return dashTitle ?? "";
 }
 
-/** Same two-row height as a media count: icon beside the label, failed count beside the number. */
+/** One line, as high as the count line of the same media kind. */
 function StatusKind({
   label,
   pipeline,
@@ -76,13 +75,13 @@ function StatusKind({
   onOpenFailedList?: () => void;
 }): ReactElement {
   return (
-    <div className="flex flex-col gap-0.5" role="group" aria-label={label}>
-      <div className="flex h-6 max-h-6 min-h-6 shrink-0 items-center overflow-hidden">
-        <PipelineStatusCell pipeline={pipeline} suppressRunAction suppressFailedLine emptyTitle={emptyTitle} />
-      </div>
-      <div className="flex h-6 max-h-6 min-h-6 shrink-0 items-center">
-        <PipelineStatusFailedLine pipeline={pipeline} onOpenFailedList={onOpenFailedList} />
-      </div>
+    <div className="flex h-5 items-center" role="group" aria-label={label}>
+      <PipelineStatusCell
+        pipeline={pipeline}
+        suppressRunAction
+        emptyTitle={emptyTitle}
+        onOpenFailedList={onOpenFailedList}
+      />
     </div>
   );
 }
@@ -125,7 +124,7 @@ export function FaceDetectionStatusStack({
       {canRun ? (
         <button
           type="button"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-transparent p-0 text-muted-foreground shadow-none transition-colors duration-150 hover:border-indigo-500 hover:bg-[#1e2a40] disabled:cursor-not-allowed disabled:opacity-50"
+          className={buttonClass({ size: "iconSm", className: "text-muted-foreground" })}
           onClick={() => onRunPipeline?.("face")}
           disabled={actionPending}
           title={FACE_RUN_LABEL}

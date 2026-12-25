@@ -326,6 +326,8 @@ export function useDesktopSettingsPersistence(): void {
             prev.folderScanningSettings.markFolderScanOutdatedAfterDays ||
           state.folderScanningSettings.quickScanMovedFileMatchMode !==
             prev.folderScanningSettings.quickScanMovedFileMatchMode ||
+          state.folderScanningSettings.folderDashboardLayout !==
+            prev.folderScanningSettings.folderDashboardLayout ||
           state.folderScanningSettings.faceSummaryCardToneMode !==
             prev.folderScanningSettings.faceSummaryCardToneMode ||
           JSON.stringify(state.folderScanningSettings.summaryCardDetailLevelByCard) !==

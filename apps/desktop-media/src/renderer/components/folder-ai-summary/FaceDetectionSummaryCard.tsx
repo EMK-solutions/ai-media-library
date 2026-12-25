@@ -1,30 +1,23 @@
 import { Users } from "lucide-react";
 import type { ReactElement } from "react";
-import type { FolderAiCoverageReport, FolderAiPipelineCounts, FolderFaceKindCoverage } from "../../../shared/ipc";
+import type { FolderAiCoverageReport, FolderFaceKindCoverage } from "../../../shared/ipc";
 import { EMPTY_FACE_PIPELINE, resolveFaceKinds } from "../../lib/face-kind-coverage";
 import type { FaceDetectionMediaScope } from "../../lib/face-detection-run-scope";
 import type { FolderAiPipelineQueueStatus } from "../../lib/folder-ai-pipeline-queue-status";
-import { formatGroupedInt } from "../../lib/folder-ai-summary-formatters";
 import { UI_TEXT } from "../../lib/ui-text";
+import { pipelineWorkStatus, workStatusLabel, type WorkStatus } from "../../lib/work-status";
 import { useSummaryCardDetailLevel } from "../../hooks/use-summary-card-detail-level";
 import { useDesktopStore, useDesktopStoreApi } from "../../stores/desktop-store";
-import { FaceDetectionKindLines, FaceImageStatusMark } from "./FaceDetectionKindLines";
+import { FaceDetectionKindLines } from "./FaceDetectionKindLines";
 import { FaceDetectionPlayMenu } from "./FaceDetectionPlayMenu";
 import { SplitStatusSummaryCard } from "./SplitStatusSummaryCard";
-import { SummaryStatusGlyph } from "./SummaryStatusGlyph";
-import { combineSummaryTones, statusTone, type SummaryCardToneMode } from "./summary-card-formatters";
+import { combineWorkStatuses, type SummaryCardToneMode } from "./summary-card-formatters";
 
-function analyzedCaption(pipeline: FolderAiPipelineCounts): string | undefined {
-  if (statusTone(pipeline) === "amber" && pipeline.totalImages > 0 && pipeline.doneCount > 0) {
-    return formatGroupedInt(pipeline.doneCount);
-  }
-  return undefined;
-}
-
-function useFaceCardTone(kinds: FolderFaceKindCoverage): {
+function useFaceCardStatus(kinds: FolderFaceKindCoverage): {
   mode: SummaryCardToneMode;
   setMode: (mode: SummaryCardToneMode) => void;
-  tone: ReturnType<typeof combineSummaryTones>;
+  status: WorkStatus;
+  failedCount: number;
 } {
   const mode = useDesktopStore((state) => state.folderScanningSettings.faceSummaryCardToneMode);
   const store = useDesktopStoreApi();
@@ -35,7 +28,8 @@ function useFaceCardTone(kinds: FolderFaceKindCoverage): {
   return {
     mode,
     setMode,
-    tone: combineSummaryTones(statusTone(kinds.images), statusTone(videos), mode),
+    status: combineWorkStatuses(pipelineWorkStatus(kinds.images), pipelineWorkStatus(videos), mode),
+    failedCount: kinds.images.failedCount + videos.failedCount,
   };
 }
 
@@ -57,18 +51,16 @@ export function FaceDetectionSummaryCard({
   onInfoClick?: () => void;
 }): ReactElement {
   const kinds = resolveFaceKinds(coverage);
-  const card = useFaceCardTone(kinds);
+  const card = useFaceCardStatus(kinds);
   const detail = useSummaryCardDetailLevel("face");
-  const tone = loading ? "neutral" : card.tone;
   return (
     <SplitStatusSummaryCard
       icon={Users}
       title={UI_TEXT.folderAiSummaryFaceCardTitle}
-      tone={tone}
+      status={card.status}
+      statusLabel={workStatusLabel(card.status)}
+      failedCount={card.failedCount}
       loading={loading}
-      primaryMark={loading ? undefined : <FaceImageStatusMark pipeline={kinds.images} />}
-      primaryStatus={<SummaryStatusGlyph pipeline={kinds.images} />}
-      primaryCaption={loading ? undefined : analyzedCaption(kinds.images)}
       toneMode={card.mode}
       onToneModeChange={card.setMode}
       detailLevel={detail.visibleLevel}
@@ -79,7 +71,6 @@ export function FaceDetectionSummaryCard({
       actionSlot={
         onRunFaceScope ? (
           <FaceDetectionPlayMenu
-            tone={tone}
             disabled={actionPending || queueStatus !== null}
             pending={actionPending || queueStatus === "running"}
             queued={queueStatus === "queued"}

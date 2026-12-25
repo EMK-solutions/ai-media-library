@@ -11,6 +11,8 @@ export const popoverMenuClass =
 
 /** Same shell, anchored under a card icon button. */
 export const popoverMenuAnchoredClass = cn(popoverMenuClass, "absolute right-0 top-full z-50 mt-1");
+/** Same shell, under the action row of a card. The row is `relative`, so a menu near the page edge stays visible. */
+const popoverMenuAnchoredStartClass = cn(popoverMenuClass, "absolute left-0 top-full z-50 mt-1");
 
 const itemClass =
   "flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-foreground";
@@ -29,17 +31,19 @@ export function PopoverMenu({
   label: string;
   children: ReactNode;
   className?: string;
-  anchored?: boolean;
+  /** `"start"` lines the menu up with the left edge of its container, `true` with the right edge. */
+  anchored?: boolean | "start";
   menuRef?: Ref<HTMLDivElement | null>;
   style?: CSSProperties;
   sidebarTreeMenu?: boolean;
 }): ReactElement {
+  const anchoredClass = anchored === "start" ? popoverMenuAnchoredStartClass : popoverMenuAnchoredClass;
   return (
     <div
       ref={menuRef}
       role="menu"
       aria-label={label}
-      className={cn(anchored ? popoverMenuAnchoredClass : popoverMenuClass, className)}
+      className={cn(anchored ? anchoredClass : popoverMenuClass, className)}
       style={style}
       data-sidebar-tree-menu={sidebarTreeMenu ? "" : undefined}
     >

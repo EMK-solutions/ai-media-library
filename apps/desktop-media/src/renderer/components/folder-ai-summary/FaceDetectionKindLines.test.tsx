@@ -58,7 +58,9 @@ describe("FaceDetectionKindLines", () => {
     expect(videos).toHaveTextContent("Videos");
     expect(videos).toHaveTextContent("To analyze");
     expect(videos).toHaveTextContent("3");
-    expect(screen.getByRole("group", { name: "Video status" })).toHaveTextContent("0%");
+    expect(images).toHaveTextContent("Done");
+    expect(videos).toHaveTextContent("Not started");
+    expect(screen.getByRole("progressbar", { name: "Videos progress" })).toHaveAttribute("aria-valuenow", "0");
     expect(screen.getByText("With faces")).toBeVisible();
     expect(screen.getByText("With suggested matches")).toBeVisible();
     expect(screen.getByText("50% (2)")).toBeVisible();
@@ -140,7 +142,7 @@ describe("FaceDetectionKindLines", () => {
     expect(screen.queryByText("To analyze")).toBeNull();
   });
 
-  it("keeps a partial video percent on the video pane when images are finished", () => {
+  it("keeps a partial video percent in the video column when images are finished", () => {
     render(
       <FaceDetectionKindLines
         coverage={coverage({
@@ -152,7 +154,7 @@ describe("FaceDetectionKindLines", () => {
       />,
     );
 
-    const videos = screen.getByRole("group", { name: "Video status" });
+    const videos = screen.getByRole("group", { name: "Videos" });
     expect(videos).toHaveTextContent("25%");
     expect(screen.getByRole("group", { name: "Videos" })).toHaveTextContent("To analyze");
     expect(screen.getByRole("group", { name: "Images" })).not.toHaveTextContent("25%");
@@ -191,7 +193,7 @@ describe("Face detection tab stacks", () => {
     });
     render(<FaceDetectionStatusStack coverage={report} videoFileCount={2} />);
 
-    const failed = screen.getByText("Failed: 1");
+    const failed = screen.getByText("1 failed");
     const videos = screen.getByRole("group", { name: "Videos" });
     expect(screen.getByRole("group", { name: "Images" })).toContainElement(failed);
     expect(videos).toContainElement(screen.getByTitle("Not done"));

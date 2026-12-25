@@ -12,10 +12,10 @@ import {
   speechTopLanguageItems,
 } from "./speech-coverage-items";
 import { SpeechPlayMenu } from "./SpeechPlayMenu";
+import { SummaryCardGroup } from "./SummaryCardGroup";
 import { SummaryCardDetailToggle } from "./SummaryCardDetailToggle";
 import { SummaryCardSettingsMenu } from "./SummaryCardSettingsMenu";
 import { SummaryPipelineCard } from "./SummaryPipelineCard";
-import { statusTone } from "./summary-card-formatters";
 
 export function SpeechSummaryCard({
   pipeline,
@@ -40,13 +40,13 @@ export function SpeechSummaryCard({
   const missingSearch = pipeline.speechMissingSearchCount ?? 0;
   const missingSearchItem = speechMissingSearchItem(pipeline);
   const topLanguages = detail.visibleLevel === "details" ? speechTopLanguageItems(pipeline) : [];
-  const tone = loading ? "neutral" : statusTone(pipeline);
   const busy = actionPending || queueStatus !== null;
   return (
     <section className="flex flex-col gap-3">
       <h3 className="m-0 text-sm font-semibold text-muted-foreground">Videos</h3>
-      <div className="flex flex-wrap gap-3">
+      <SummaryCardGroup>
         <SummaryPipelineCard
+          wide
           icon={AudioLines}
           title="Video speech to text"
           pipeline={pipeline}
@@ -83,7 +83,6 @@ export function SpeechSummaryCard({
           playSlot={
             missingSearch > 0 ? (
               <SpeechPlayMenu
-                tone={tone}
                 disabled={busy}
                 pending={actionPending || queueStatus === "running"}
                 queued={queueStatus === "queued"}
@@ -93,7 +92,7 @@ export function SpeechSummaryCard({
             ) : undefined
           }
         />
-      </div>
+      </SummaryCardGroup>
     </section>
   );
 }

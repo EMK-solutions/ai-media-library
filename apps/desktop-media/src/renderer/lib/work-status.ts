@@ -1,4 +1,5 @@
 import type { FolderAiPipelineCounts, FolderAiSidebarRollup } from "../../shared/ipc";
+import { formatGroupedInt } from "./folder-ai-summary-formatters";
 import { UI_TEXT } from "./ui-text";
 
 /** How far a job is for a set of files. Every status mark, word and color in the app comes from it. */
@@ -75,5 +76,5 @@ export function workStatusLabel(status: WorkStatus, detail?: { percent?: string 
 
 /** The red count beside a status, for example "3 failed". Null when no file failed. */
 export function failedCountLabel(count: number): string | null {
-  return count > 0 ? `${count} failed` : null;
+  return count > 0 ? `${formatGroupedInt(count)} failed` : null;
 }

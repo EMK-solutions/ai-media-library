@@ -307,7 +307,7 @@ export function DesktopMediaWorkspace({
         <SemanticSearchPanel onSearch={() => void pipeline.handleSemanticSearch()} />
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="min-h-0 flex-1 overflow-auto" data-scroll-pane="">
         {mainPaneViewMode === "imageEditSuggestions" ? (
           rotationReviewScope ? (
             <ImageEditSuggestionsView

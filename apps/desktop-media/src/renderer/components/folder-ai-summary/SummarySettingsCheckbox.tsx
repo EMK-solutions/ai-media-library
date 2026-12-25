@@ -5,10 +5,10 @@ export function SummarySettingsCheckbox(): ReactElement {
   const checked = useDesktopStore((state) => state.folderScanningSettings.showFolderAiSummaryWhenSelectingEmptyFolder);
   const store = useDesktopStoreApi();
   return (
-    <label className="flex max-w-fit items-center gap-2 rounded-md border border-border/70 bg-card/40 px-3 py-2 text-sm text-muted-foreground">
+    <label className="flex max-w-fit items-center gap-2 text-sm text-muted-foreground">
       <input
         type="checkbox"
-        className="h-4 w-4 accent-primary"
+        className="size-4"
         checked={checked}
         onChange={(event) =>
           store

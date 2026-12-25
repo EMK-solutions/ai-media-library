@@ -9,7 +9,9 @@ import {
 import { UI_TEXT } from "../../lib/ui-text";
 import { useDesktopStore } from "../../stores/desktop-store";
 import type { SummaryPipelineKind } from "../../types/folder-ai-summary-types";
-import { LastDataScanCard, SummaryMediaCountCard } from "./SummaryMediaCountCard";
+import { LastDataScanCard } from "./LastDataScanCard";
+import { SummaryCardGroup } from "./SummaryCardGroup";
+import { SummaryMediaCountCard } from "./SummaryMediaCountCard";
 import { SummaryGeoLocationCard } from "./SummaryGeoLocationCard";
 import { FaceDetectionSummaryCard } from "./FaceDetectionSummaryCard";
 import { SpeechSummaryCard } from "./SpeechSummaryCard";
@@ -32,10 +34,6 @@ const pendingCoverage: FolderAiCoverageReport = {
     locationDetails: { doneCount: 0, totalWithGps: 0, label: "empty" },
   },
 };
-
-function SummaryCardGroup({ children }: { children: ReactElement | Array<ReactElement | null> | null }): ReactElement {
-  return <div className="flex flex-wrap gap-3">{children}</div>;
-}
 
 export interface FolderAiSummaryDashboardCardVisibility {
   imagesCount: boolean;

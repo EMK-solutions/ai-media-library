@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import type { FolderAiPipelineCounts } from "../../../shared/ipc";
 import { formatCoveragePercent, pipelineIsComplete } from "../../lib/folder-ai-summary-formatters";
 import { SummaryCardStatusIndicator } from "./SummaryStatusPrimitives";
-import { statusTone } from "./summary-card-formatters";
+import { statusTone } from "./classic-status-tone";
 
 export function SummaryStatusGlyph({
   pipeline,

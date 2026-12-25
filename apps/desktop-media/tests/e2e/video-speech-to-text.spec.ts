@@ -533,7 +533,7 @@ test.describe("Video speech to text pipeline", () => {
     }
   });
 
-  test("a folder where every video failed shows a red card, not green", async ({ electronApp, mainWindow }) => {
+  test("a folder where every video failed shows a failed card, not done", async ({ electronApp, mainWindow }) => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "emk-speech-allfail-"));
     fs.writeFileSync(path.join(folder, "fail-speech-1.mp4"), "video");
     fs.writeFileSync(path.join(folder, "fail-speech-2.mp4"), "video");
@@ -557,9 +557,8 @@ test.describe("Video speech to text pipeline", () => {
       await openFolderSummary(mainWindow, folder);
       const speechCard = mainWindow
         .getByRole("heading", { name: "Video speech to text" })
-        .locator("xpath=ancestor::section[contains(@class,'border')]");
-      await expect(speechCard).toHaveClass(/border-destructive/);
-      await expect(speechCard).not.toHaveClass(/border-success/);
+        .locator("xpath=ancestor::section[@data-status]");
+      await expect(speechCard).toHaveAttribute("data-status", "failed");
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }

@@ -2,13 +2,26 @@ import { Check, Loader2, Play } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import type { FolderAiPipelineCounts } from "../../shared/ipc";
 import { pipelineHasPendingWork } from "../lib/face-kind-coverage";
-import {
-  formatGroupedInt,
-  formatPartialPercent,
-  pipelineIsComplete,
-} from "../lib/folder-ai-summary-formatters";
+import { formatGroupedInt, formatPartialPercent } from "../lib/folder-ai-summary-formatters";
+import { cn } from "../lib/cn";
 import { UI_TEXT } from "../lib/ui-text";
+import {
+  failedCountLabel,
+  pipelineWorkStatus,
+  workStatusLabel,
+  workStatusTextClass,
+  type WorkStatus,
+} from "../lib/work-status";
 import type { SummaryPipelineKind } from "../types/folder-ai-summary-types";
+import { buttonClass } from "./ui/button-class";
+
+const STATUS_TITLE: Record<Exclude<WorkStatus, "empty">, string> = {
+  notStarted: UI_TEXT.folderAiSummaryStatusNotDone,
+  inProgress: UI_TEXT.folderAiSummaryStatusPartial,
+  attention: UI_TEXT.folderAiSummaryStatusDone,
+  failed: UI_TEXT.folderAiSummaryStatusNotDone,
+  done: UI_TEXT.folderAiSummaryStatusDone,
+};
 
 interface FailedLineProps {
   failedCount: number;
@@ -16,36 +29,29 @@ interface FailedLineProps {
   onOpenFailedList?: () => void;
 }
 
-export function PipelineStatusFailedLine({
-  pipeline,
-  onOpenFailedList,
-}: {
-  pipeline: FolderAiPipelineCounts;
-  onOpenFailedList?: () => void;
-}): ReactElement | null {
-  return (
-    <FailedLine failedCount={pipeline.failedCount} totalImages={pipeline.totalImages} onOpenFailedList={onOpenFailedList} />
-  );
-}
-
 function FailedLine({ failedCount, totalImages, onOpenFailedList }: FailedLineProps): ReactElement | null {
-  if (failedCount <= 0 || totalImages <= 0) return null;
+  const label = failedCountLabel(failedCount);
+  if (!label || totalImages <= 0) return null;
   if (onOpenFailedList) {
     return (
       <button
         type="button"
-        className="m-0 block cursor-pointer border-0 bg-transparent p-0 text-[11px] leading-snug text-destructive shadow-none"
+        data-failed-count=""
+        className="whitespace-nowrap border-0 bg-transparent p-0 text-xs text-destructive hover:bg-transparent hover:underline"
         title={UI_TEXT.folderAiSummaryFailedListOpen}
         aria-label={`${UI_TEXT.folderAiSummaryFailedListOpen}: ${formatGroupedInt(failedCount)}`}
         onClick={onOpenFailedList}
       >
-        {UI_TEXT.folderAiSummaryStatusFailed}: {formatGroupedInt(failedCount)}
+        {label}
       </button>
     );
   }
   return (
-    <span className="block text-[11px] leading-snug text-destructive" title={UI_TEXT.folderAiSummaryStatusFailedCorrupt}>
-      {UI_TEXT.folderAiSummaryStatusFailed}: {formatGroupedInt(failedCount)}
+    <span
+      data-failed-count=""
+      className="whitespace-nowrap text-xs text-destructive"
+      title={UI_TEXT.folderAiSummaryStatusFailedCorrupt}>
+      {label}
     </span>
   );
 }
@@ -56,12 +62,10 @@ interface PipelineStatusCellProps {
   onRunPipeline?: (pipeline: SummaryPipelineKind) => void;
   actionPending?: boolean;
   onOpenFailedList?: () => void;
-  /** Shown after the status row (check / partial / not done) and before the failed line, if any */
-  betweenStatusAndFailed?: ReactNode;
+  /** Shown under the status row. */
+  belowStatus?: ReactNode;
   /** Face detection renders one shared Play control beside both media kinds. */
   suppressRunAction?: boolean;
-  /** Face detection places the failed count on the count row, not under the icon. */
-  suppressFailedLine?: boolean;
   /** Title for the em dash shown when this pipeline has no files. */
   emptyTitle?: string;
   /** Keeps Play visible but inactive, for example before the speech model is downloaded. */
@@ -77,19 +81,17 @@ export function PipelineStatusCell({
   onRunPipeline,
   actionPending = false,
   onOpenFailedList,
-  betweenStatusAndFailed,
+  belowStatus,
   suppressRunAction = false,
-  suppressFailedLine = false,
   emptyTitle,
   playDisabled = false,
   playDisabledTitle,
   hideProcessedCount = false,
 }: PipelineStatusCellProps): ReactElement {
-  const failedLine = suppressFailedLine ? null : (
+  const failedLine = (
     <FailedLine failedCount={pipeline.failedCount} totalImages={pipeline.totalImages} onOpenFailedList={onOpenFailedList} />
   );
   const total = pipeline.totalImages;
-  const noPendingWork = pipelineIsComplete(pipeline);
   const canRunPipelineAction = !suppressRunAction && Boolean(actionPipeline && onRunPipeline) && pipelineHasPendingWork(pipeline);
   const pipelineActionLabel =
     actionPipeline === "semantic"
@@ -107,7 +109,7 @@ export function PipelineStatusCell({
   const actionButton = canRunPipelineAction ? (
     <button
       type="button"
-      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-transparent p-0 text-muted-foreground shadow-none transition-colors duration-150 hover:border-indigo-500 hover:bg-[#1e2a40] disabled:cursor-not-allowed disabled:opacity-50"
+      className={buttonClass({ size: "iconSm", className: "-my-0.5 text-muted-foreground" })}
       onClick={() => onRunPipeline?.(actionPipeline as SummaryPipelineKind)}
       disabled={actionPending || playDisabled}
       title={actionTitle}
@@ -117,54 +119,32 @@ export function PipelineStatusCell({
     </button>
   ) : null;
 
-  if ((pipeline.label === "done" || (pipeline.label === "partial" && noPendingWork)) && total > 0) {
+  const status = pipelineWorkStatus(pipeline);
+  if (status === "empty") {
     return (
-      <span className="inline-flex flex-col items-start gap-0.5 text-[hsl(var(--success))]" title={UI_TEXT.folderAiSummaryStatusDone}>
-        <Check size={24} aria-hidden="true" />
-        {betweenStatusAndFailed}
-        {failedLine}
-      </span>
-    );
-  }
-
-  if (pipeline.label === "partial" && total > 0) {
-    const percentLabel = formatPartialPercent(pipeline.doneCount, total);
-    return (
-      <span className="inline-flex flex-col items-start gap-0.5 text-foreground" title={UI_TEXT.folderAiSummaryStatusPartial}>
-        <span className="inline-flex min-h-6 items-center gap-1.5 text-amber-400">
-          <span className="inline-flex items-baseline gap-[0.35em] whitespace-nowrap">
-            <span className="text-base font-semibold leading-none">{percentLabel}</span>
-            {hideProcessedCount ? null : (
-              <span className="text-[11px] opacity-90">({formatGroupedInt(pipeline.doneCount)})</span>
-            )}
-          </span>
-          {actionButton}
-        </span>
-        {betweenStatusAndFailed}
-        {failedLine}
-      </span>
-    );
-  }
-
-  if (pipeline.label === "not_done" && pipeline.totalImages > 0) {
-    return (
-      <span className="inline-flex flex-col items-start gap-0.5 text-[15px] tracking-wide text-destructive" title={UI_TEXT.folderAiSummaryStatusNotDone}>
-        <span className="inline-flex min-h-6 items-center gap-1.5">
-          <span>—</span>
-          {actionButton}
-        </span>
-        {betweenStatusAndFailed}
-        {failedLine}
+      <span
+        className="text-muted-foreground"
+        title={emptyTitle === undefined ? UI_TEXT.folderAiSummaryStatusNotDone : emptyTitle || undefined}
+      >
+        {workStatusLabel(status)}
       </span>
     );
   }
 
   return (
-    <span
-      className="text-[15px] tracking-wide text-muted-foreground"
-      title={emptyTitle === undefined ? UI_TEXT.folderAiSummaryStatusNotDone : emptyTitle || undefined}
-    >
-      —
+    <span className="inline-flex flex-col items-start gap-0.5" title={STATUS_TITLE[status]}>
+      <span className="inline-flex min-h-5 flex-wrap items-center gap-x-2">
+        <span className={cn("inline-flex items-center gap-1 whitespace-nowrap", workStatusTextClass(status))}>
+          {status === "done" ? <Check size={16} aria-hidden="true" /> : null}
+          {workStatusLabel(status, { percent: formatPartialPercent(pipeline.doneCount, total) })}
+          {status === "inProgress" && !hideProcessedCount ? (
+            <span className="text-xs">({formatGroupedInt(pipeline.doneCount)})</span>
+          ) : null}
+        </span>
+        {failedLine}
+        {actionButton}
+      </span>
+      {belowStatus}
     </span>
   );
 }

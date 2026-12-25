@@ -32,6 +32,7 @@ src/
 
 - Prefer **thin route/workspace files** (under ~200 lines) that compose hooks and children.
 - When a screen grows past the [file size limits](../../CLAUDE.md#2-file-size-and-decomposition), extract **sub-components** into `src/renderer/components/<feature>/` (examples: `smart-albums/`, `progress-dock/`, `folder-ai-summary/`). Keep the public import path stable when it is wired from many parents (for example `SmartAlbumsWorkspace.tsx` importing from `./smart-albums/…`).
+- The folder dashboard has two presentations, `folder-ai-summary/` ("Compact cards") and `folder-ai-summary-classic/` ("Classic"), of one model from `use-folder-ai-summary-view-model.ts`. A change to data or actions goes into the shared hooks and must work in both.
 - **Pure helpers** for UI-specific trees, labels, or toggles live in `src/renderer/lib/` with co-located `*.test.ts` files — not inside hooks unless they need React.
 
 ---

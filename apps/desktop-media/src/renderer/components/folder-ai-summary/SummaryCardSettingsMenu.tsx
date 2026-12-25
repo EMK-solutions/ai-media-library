@@ -1,7 +1,7 @@
 import { Info, Settings } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { UI_TEXT } from "../../lib/ui-text";
-import { summaryCardActionButtonClass } from "./SummaryActionCard";
+import { buttonClass } from "../ui/button-class";
 import {
   POPOVER_MENU_ICON_SIZE,
   PopoverMenu,
@@ -63,20 +63,20 @@ export function SummaryCardSettingsMenu({
   }, [open]);
 
   return (
-    <div className="relative flex shrink-0" ref={wrapRef}>
+    <div className="flex shrink-0" ref={wrapRef}>
       <button
         type="button"
-        className={summaryCardActionButtonClass}
+        className={buttonClass({ variant: "ghost", size: "icon" })}
         title={UI_TEXT.summaryCardSettings}
         aria-label={UI_TEXT.summaryCardSettings}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <Settings size={POPOVER_MENU_ICON_SIZE} aria-hidden="true" />
+        <Settings size={16} aria-hidden="true" />
       </button>
       {open ? (
-        <PopoverMenu anchored label={UI_TEXT.summaryCardSettings} className="min-w-[280px]">
+        <PopoverMenu anchored="start" label={UI_TEXT.summaryCardSettings} className="min-w-[280px]">
           {onInfoClick ? (
             <PopoverMenuItem
               label={UI_TEXT.summaryCardSettingsInfo}

@@ -78,6 +78,7 @@ export const UI_TEXT = {
   faceDetection: "Face detection",
   faceDetectionIncludeVideos: "Include videos",
   faceDetectionPlayMenuTitle: "Face detection",
+  faceDetectionRun: "Run face detection",
   faceDetectionImagesOnly: "Images only",
   faceDetectionImagesAndVideos: "Images and videos",
   faceDetectionVideosOnly: "Videos only",
@@ -211,8 +212,8 @@ export const UI_TEXT = {
   folderAiSummaryStatusNotDone: "Not done",
   /** Hover / title for partial pipeline cells in Folder AI analysis summary. */
   folderAiSummaryStatusPartial: "Incomplete",
-  folderAiSummaryStatusFailed: "Failed",
   /** Native tooltip on failed-count lines in Folder AI analysis summary. */
+  folderAiSummaryStatusFailed: "Failed",
   folderAiSummaryStatusFailedCorrupt: "Failed: typically corrupt file",
   folderAiSummaryFailedListOpen: "Open failed files list",
   folderAiSummaryFailedListTitle: "Folder AI failed files",
@@ -341,4 +342,12 @@ First-time setup downloads ~2 GB of GeoNames geographic data (cached locally for
   workStatusAttention: "Needs attention",
   workStatusFailed: "All failed",
   workStatusDone: "Done",
+  folderDashboardLayoutTitle: "Dashboard layout",
+  folderDashboardLayoutDescription:
+    "How the AI analysis dashboard of a folder looks. Both layouts show the same numbers and start the same jobs. The change applies at once.",
+  folderDashboardLayoutCompact: "Compact cards",
+  folderDashboardLayoutClassic: "Classic",
+  jobRun: "Run",
+  jobQueued: "Queued",
+  jobRunning: "Running",
 } as const;

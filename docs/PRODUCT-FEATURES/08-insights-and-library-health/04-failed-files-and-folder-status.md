@@ -32,7 +32,7 @@ retry means running the pipeline again from the dashboard or folder menu.
 Separately, every folder row carries a small square (or spinner) for **subtree** coverage of
 face detection, AI search index and image analysis. When faces and search are done but image
 analysis is not, the square uses **Image analysis pending — folder icon** (default amber) so a
-long analysis backlog does not paint the whole tree urgent red.
+long analysis backlog looks different from a folder where nothing has been started.
 
 ## 2. User stories
 
@@ -69,7 +69,7 @@ long analysis backlog does not paint the whole tree urgent red.
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
 | F-08-04.1 | Failed-files list | Per-pipeline, per-folder (recursive flag from the cell) | shipped |
-| F-08-04.2 | Sidebar rollup | Green / amber / red / grey / pending-analysis tint | shipped |
+| F-08-04.2 | Sidebar rollup | Green with a check / blue / gray / pending-analysis tint | shipped |
 | F-08-04.3 | In-progress spinner | Folder square becomes a spinner while a job is in progress for that folder | shipped |
 | F-08-04.4 | Pending-analysis tint setting | Red, Amber (default) or Green | shipped |
 
@@ -100,10 +100,10 @@ long analysis backlog does not paint the whole tree urgent red.
 **Trigger:** the user looks at Folders in the sidebar.
 **Preconditions:** rollups have loaded for visible rows.
 
-1. Grey square: no indexed images in the subtree.
-2. Red: at least one of face, search index or image analysis is not started for the subtree.
-3. Amber: mixed / partial completion.
-4. Green: all three complete.
+1. Thin gray square: no indexed images in the subtree.
+2. Gray square: at least one of face, search index or image analysis is not started for the subtree.
+3. Blue: mixed / partial completion.
+4. Green with a check: all three complete.
 5. Tinted square (setting): faces and search complete, image analysis not — default amber.
 6. Spinner: a pipeline is in progress for that folder, or rollup still loading (grey spinner).
 
@@ -114,7 +114,7 @@ long analysis backlog does not paint the whole tree urgent red.
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
 | Failed list | Failed count control | Thumb, name, path, resolution, error | `apps/desktop-media/src/renderer/components/DesktopFolderAiFailedList.tsx` |
-| Failed count cell | Subfolders table | **Failed: n**; tooltip **Failed: typically corrupt file** | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStatusCell.tsx` |
+| Failed count cell | Subfolders table | Small red **n failed** beside the status; tooltip **Failed: typically corrupt file** | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStatusCell.tsx` |
 | Folder row square | Folders sidebar | Square or spinner; tooltip names the rollup | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | Tint setting | Settings → AI image analysis | Three colour swatches | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 | Analysis strip borders | Folder media header | Mini-cards; photo card uses tint when face+search done | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStrip.tsx` |

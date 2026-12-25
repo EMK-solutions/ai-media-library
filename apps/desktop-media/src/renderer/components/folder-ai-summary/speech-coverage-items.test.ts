@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  missingSearchLineTone,
   speechCoverageMetricItems,
   speechMissingSearchItem,
   speechSearchIndexPipeline,
@@ -161,13 +160,11 @@ describe("speechMissingSearchItem", () => {
     expect(speechMissingSearchItem(base)).toBeNull();
   });
 
-  it("is red when every voiced video is missing and amber when some are indexed", () => {
-    expect(missingSearchLineTone(1, 3)).toBe("amber");
-    expect(missingSearchLineTone(3, 3)).toBe("red");
+  it("is amber, also when every voiced video is missing", () => {
     expect(speechMissingSearchItem({ ...base, speechMissingSearchCount: 3 })).toMatchObject({
       label: "Missing from search",
       value: "3",
-      labelClassName: "text-destructive",
+      labelClassName: "text-warning",
     });
     expect(speechMissingSearchItem({ ...base, speechMissingSearchCount: 1 })?.labelClassName).toBe("text-warning");
   });

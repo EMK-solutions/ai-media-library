@@ -57,7 +57,7 @@ The desktop client has its own left sidebar (`MainAppSidebar` in `packages/media
 
 ## Phases
 
-P1 and P2 are independent and can run in parallel. P3 follows P1. PD follows P3. P4 needs P2 and PD. P5 follows P4.
+P1 and P2 are independent and can run in parallel. P3 follows P1. PD follows P3. PF follows PD. P4 needs P2 and PD, and follows PF. P5 follows P4.
 
 ### P1: Tailwind CSS 4 in the desktop client
 
@@ -124,6 +124,22 @@ Steps, each with a preview that the user confirms before the commit. The phase f
 - PD.7 Remove the old search colors and add a test that forbids fixed colors. No preview.
 
 Each step moves the hard-coded colors of its area (about 96 hex values and 118 palette classes in total) into theme tokens.
+
+### PF: Folder status checklist
+
+- Status: todo
+- Phase file: `PF-folder-status.md`
+- Delivery: branch `feat/shared-app-nav-folder-status`, plan worktree, PR "Choose which AI jobs count for the folder status" into `dev`, one commit per step
+- Detail: needed · Review: opus · Implementer: opus
+- Blocking questions: none. Approved by the user on 2026-12-25
+
+Scope:
+- PF.1 Setting "Counts toward folder status" with one entry per AI job: face detection, AI search index, image analysis, rotation, speech to text, geo-location. It replaces "Image analysis pending — folder icon". Default: face detection, AI search index and image analysis on. Stored settings with `green` start with image analysis off, `red` and `amber` with it on.
+- PF.2 The folder status comes from the selected jobs only. A job that does not apply to a folder (for example speech without videos) is skipped. Fixed colors: gray not started, blue in progress, green all selected jobs done, red all failed. Settle what the status strip shows for jobs that are off.
+- PF.3 The tooltip in the tree lists what is open, for example "Image analysis: 40 of 148".
+- PF.4 **Preview for the user before the commit**: the setting, the tree and the tooltip. Then docs and E2E.
+
+Watch the cost: the tree reads the status of many folders in one query, and speech, rotation and geo-location add columns to it.
 
 ### P4: Left panel
 
@@ -196,4 +212,9 @@ None.
 - 2026-12-25: PD.0a done (50dd66e). User decided: a finished job with some failed files stays green with a red count, the pending color setting keeps its three options, six previews
 - 2026-12-25: PD.0b done (5d32ae6). Design part 1 (PD.1a, PD.1b) confirmed by the user from the before and after pictures
 - Leave `face-detection-perf-diagnostic.spec.ts` out of full E2E runs: it reads private photos at fixed paths
-- Open question to the user: a folder where every file failed shows as "not started" (gray) in the folder tree, because the main process reports `not_done` for both. Give it its own red mark?
+- 2026-12-25: crash fix merged, https://github.com/EMK-solutions/ai-media-library/pull/84 (bafb445). Bring `dev` into the design branch before PD.3
+- 2026-12-25: the user confirmed that the folder color shows AI analysis (face detection, AI search index, and image analysis by the "pending" setting), not the folder scan. It stays that way in PD
+- Found: `getFolderAiRollupsForPaths` passes 0 failed files, while the dashboard counts them. A folder with one failed file never turns green in the tree, but the dashboard calls it done. The user wants them aligned in PD.3 with the dashboard rule
+- 2026-12-25: the user approved phase PF, a checklist of the AI jobs that count for the folder status
+- 2026-12-25: PD.2 built. The user wants both dashboards: setting "Dashboard layout" with "Compact cards" (default) and "Classic". The old cards and tables must not be deleted, and later steps keep Classic working. The user compares both and may change the default
+- 2026-12-25: a change of "Dashboard summary data refresh" alone was not saved. Fixed in its own commit on the design branch

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../e2e/fixtures/app-fixture";
+import { chooseDashboardLayout } from "../e2e/fixtures/dashboard-layout";
 import { SMALL_VIEWPORT } from "../e2e/fixtures/visual-capture";
 import {
   capture,
@@ -12,6 +13,14 @@ import {
 } from "./capture-helpers";
 import { mockPeople, openRootDashboard, openVisualLibrary, selectFolder } from "./visual-library-steps";
 
+async function expandFaceCard(page: Page): Promise<void> {
+  const faceCard = mainPanel(page).locator("section", {
+    has: page.getByRole("heading", { name: "Face detection and recognition" }),
+  });
+  await faceCard.last().getByRole("button", { name: "Expand details" }).click();
+  await expect(faceCard.last().getByText("With tagged faces").first()).toBeVisible();
+}
+
 async function openDashboardTab(page: Page, tab: string): Promise<void> {
   await page.getByRole("tab", { name: tab, exact: true }).click();
   const panel = mainPanel(page);
@@ -22,7 +31,7 @@ async function openDashboardTab(page: Page, tab: string): Promise<void> {
   await waitForNoSpinner(panel);
 }
 
-/** Scrolls the dashboard 200px down and fully right, at the small size. */
+/** Scrolls the dashboard 200px down (or to its end) and fully right, at the small size. */
 async function scrollDashboardTable(page: Page): Promise<void> {
   await page.setViewportSize(SMALL_VIEWPORT);
   await page.mouse.move(0, 0);
@@ -34,9 +43,10 @@ async function scrollDashboardTable(page: Page): Promise<void> {
       while (!overflows(pane)) pane = pane.parentElement!;
       pane.scrollTop = 200;
       pane.scrollLeft = pane.scrollWidth;
-      return { top: pane.scrollTop, right: pane.scrollLeft };
+      return { top: pane.scrollTop, end: pane.scrollHeight - pane.clientHeight };
     });
-  expect(position.top).toBe(200);
+  expect(position.top).toBeGreaterThan(0);
+  expect(Math.abs(position.top - Math.min(200, position.end))).toBeLessThanOrEqual(1);
 }
 
 test.beforeEach(async ({ mainWindow }) => {
@@ -61,11 +71,7 @@ test("tree and strip states", async ({ electronApp, mainWindow }) => {
 test("dashboard states", async ({ electronApp, mainWindow }) => {
   const library = await openVisualLibrary(electronApp, mainWindow);
   await openRootDashboard(mainWindow, library);
-  const faceCard = mainPanel(mainWindow).locator("section", {
-    has: mainWindow.getByRole("heading", { name: "Face detection and recognition" }),
-  });
-  await faceCard.last().getByRole("button", { name: "Expand details" }).click();
-  await expect(faceCard.last().getByText("With tagged faces").first()).toBeVisible();
+  await expandFaceCard(mainWindow);
   await capture(mainWindow, "36-dashboard-states", { tall: true });
   await capture(mainWindow, "42-dashboard-1024", { size: SMALL_VIEWPORT });
 
@@ -88,6 +94,21 @@ test("dashboard states", async ({ electronApp, mainWindow }) => {
   await expect(mainWindow.getByRole("heading", { name: "Folder AI failed files" })).toBeVisible();
   await expect(mainPanel(mainWindow).getByText(/^Resolution: \d+ x \d+$/)).toHaveCount(2);
   await capture(mainWindow, "41-failed-list");
+});
+
+test("classic dashboard", async ({ electronApp, mainWindow }) => {
+  const library = await openVisualLibrary(electronApp, mainWindow);
+  await chooseDashboardLayout(mainWindow, "Classic");
+  await openRootDashboard(mainWindow, library);
+  await expandFaceCard(mainWindow);
+  await capture(mainWindow, "62-dashboard-classic", { tall: true });
+  await openDashboardTab(mainWindow, "Subfolders");
+  await capture(mainWindow, "63-subfolders-classic", { tall: true });
+  // Not part of a comparison: they show the two corrections in the classic layout.
+  await openDashboardTab(mainWindow, "Face detection");
+  await capture(mainWindow, "64-face-classic", { tall: true });
+  await scrollDashboardTable(mainWindow);
+  await capture(mainWindow, "65-face-classic-1024", { size: SMALL_VIEWPORT });
 });
 
 test("settings and people at the small size", async ({ electronApp, mainWindow }) => {

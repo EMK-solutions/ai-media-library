@@ -48,6 +48,7 @@ import {
 import { sanitizeFolderAiSummaryCacheTtlHours } from "../../shared/folder-ai-summary-cache";
 import { cn } from "../lib/cn";
 import { useDesktopStore } from "../stores/desktop-store";
+import { FolderDashboardLayoutSetting } from "./settings/FolderDashboardLayoutSetting";
 import { PipelineConcurrencySettings } from "./PipelineConcurrencySettings";
 import { photoPendingTintToSquareClass } from "../lib/photo-pending-folder-tint";
 import { AiModelsReferenceSheet } from "./onboarding/ai-models-reference-sheet";
@@ -823,6 +824,12 @@ export function DesktopSettingsSection({
             </select>
             <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.folderAiSummaryCacheTtlDescription}</p>
           </label>
+          <FolderDashboardLayoutSetting
+            className={cn(
+              settingsCustomOptionSurfaceClass("accent-stripe"),
+              "flex flex-col gap-2 border-l-primary/70 p-3",
+            )}
+          />
           <SettingsCheckboxField
             title={UI_TEXT.fullMetadataScanOnAddLibraryRootTitle}
             description={UI_TEXT.fullMetadataScanOnAddLibraryRootDescription}
@@ -950,6 +957,8 @@ export function DesktopSettingsSection({
                   DEFAULT_FOLDER_SCANNING_SETTINGS.markFolderScanOutdatedAfterDays &&
                 folderScanningSettings.folderAiSummaryCacheTtlHours ===
                   DEFAULT_FOLDER_SCANNING_SETTINGS.folderAiSummaryCacheTtlHours &&
+                folderScanningSettings.folderDashboardLayout ===
+                  DEFAULT_FOLDER_SCANNING_SETTINGS.folderDashboardLayout &&
                 folderScanningSettings.quickScanMovedFileMatchMode ===
                   DEFAULT_FOLDER_SCANNING_SETTINGS.quickScanMovedFileMatchMode &&
                 folderScanningSettings.faceSummaryCardToneMode ===
