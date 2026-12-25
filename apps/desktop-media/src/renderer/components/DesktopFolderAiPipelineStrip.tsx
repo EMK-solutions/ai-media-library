@@ -21,7 +21,7 @@ const EMPTY_PIPELINE: FolderAiCoverageReport["photo"] = {
 
 /**
  * One job: dot, name and value. A finished job shows only the green dot and one that has not started
- * shows a dash. Screen readers hear "done" and "not started".
+ * only the empty circle. Screen readers hear "done" and "not started".
  */
 function PipelineStripEntry({
   name,
@@ -40,7 +40,7 @@ function PipelineStripEntry({
   if (loading) {
     return (
       <span className="inline-flex items-center gap-1.5" title={title} data-status="loading">
-        <Loader2 size={14} aria-hidden="true" className="shrink-0 animate-spin" />
+        <Loader2 size={16} aria-hidden="true" className="shrink-0 animate-spin" />
         {name}
       </span>
     );
@@ -63,7 +63,6 @@ function PipelineStripEntry({
       >
         {value}
       </span>
-      {status === "notStarted" ? <span aria-hidden="true">—</span> : null}
       {failed ? (
         <span data-failed-count="" className="text-destructive">
           {failed}

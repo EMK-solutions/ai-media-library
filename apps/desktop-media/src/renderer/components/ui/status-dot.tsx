@@ -9,8 +9,8 @@ export function StatusDot({ status, className }: { status: WorkStatus; className
     <span
       aria-hidden="true"
       className={cn(
-        "inline-block size-2 shrink-0 rounded-full",
-        status === "notStarted" ? "border-[1.5px] border-muted-foreground" : workStatusFillClass(status),
+        "inline-block size-4 shrink-0 rounded-full",
+        status === "notStarted" ? "border-2 border-muted-foreground" : workStatusFillClass(status),
         className,
       )}
     />

@@ -444,7 +444,7 @@ No visual change, no preview.
 - Acceptance: check passes, `quick-filters`, `semantic-search`, `analysis-trigger` specs pass. By hand: 1024x720, no menu leaves the window. Every menu entry shows the focus mark inside the menu.
 - Parallel: no
 
-**Rule from the user (2026-12-25), for every later step:** keep the UI clean and do not overload it with labels. In compact rows leave out words that an icon or a number already explains (keep them as tooltip and for screen readers), and show a dash instead of "not started". In the folder status row the icons are 24px without the words "photos" and "videos".
+**Rule from the user (2026-12-25), for every later step:** keep the UI clean and do not overload it with labels. In compact rows leave out words that an icon or a number already explains (keep them as tooltip and for screen readers), and let a clear mark stand alone: an empty circle means "not started", without a word or a dash. Marks are large enough to match the icons beside them (16px dots). In the folder status row the icons are 24px without the words "photos" and "videos".
 
 ### [ ] PD.4a People
 

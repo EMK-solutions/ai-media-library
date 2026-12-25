@@ -63,9 +63,8 @@ describe("DesktopFolderAiPipelineStrip", () => {
     renderStrip({ semantic: [0, 0, 10], face: [6, 0, 10], photo: [0, 10, 10] });
     const search = await entry(SEARCH);
     expect(search).toHaveAttribute("data-status", "notStarted");
-    expect(search).toHaveTextContent("AI search index not started—");
+    expect(search).toHaveTextContent("AI search index not started");
     expect(screen.getByText("not started")).toHaveClass("sr-only");
-    expect(screen.getByText("—")).toHaveAttribute("aria-hidden", "true");
     expect(await entry(FACES)).toHaveAttribute("data-status", "inProgress");
     expect(await entry(FACES)).toHaveTextContent("60%");
     expect(await entry(ANALYSIS)).toHaveAttribute("data-status", "failed");

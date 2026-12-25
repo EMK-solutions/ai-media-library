@@ -119,7 +119,7 @@ long analysis backlog looks different from a folder where nothing has been start
 | Failed count cell | Subfolders table | Small red **n failed** beside the status; tooltip **Failed: typically corrupt file** | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStatusCell.tsx` |
 | Folder row square | Folders sidebar | Square or spinner; tooltip names the rollup | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | Tint setting | Settings → AI image analysis | Three colour swatches | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
-| Analysis strip | Folder media header | One line: camera and video icon with a count, then a dot, name and percent per pipeline (a dash when it has not started), with a red **n failed** when files failed. The image analysis dot uses the tint when face+search are done | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStrip.tsx` |
+| Analysis strip | Folder media header | One line: camera and video icon with a count, then a dot, name and percent per pipeline (only an empty circle and the name when it has not started), with a red **n failed** when files failed. The image analysis dot uses the tint when face+search are done | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStrip.tsx` |
 
 **States**
 

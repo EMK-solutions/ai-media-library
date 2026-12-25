@@ -32,14 +32,29 @@ export async function mockPeople(electronApp: ElectronApplication): Promise<void
   );
 }
 
-/** The speech card and its numbers only show when the user has turned the feature on. */
+/**
+ * The speech card and its numbers only show when the user has turned the feature on.
+ * This saves past the store, so it waits until the app's own save at the start and this one have both
+ * come back. A late one would replace the library folder that the next step adds.
+ */
 async function enableSpeech(page: Page): Promise<void> {
   await page.evaluate(async () => {
+    const quietMs = 1_000;
+    let lastSave = Date.now();
+    const stop = window.desktopApi.onSettingsSaved(() => {
+      lastSave = Date.now();
+    });
+    const settle = async (): Promise<void> => {
+      while (Date.now() - lastSave < quietMs) await new Promise((resolve) => setTimeout(resolve, 100));
+    };
+    await settle();
     const settings = await window.desktopApi.getSettings();
     await window.desktopApi.saveSettings({
       ...settings,
       speechAnalysis: { ...settings.speechAnalysis, enabled: true },
     });
+    await settle();
+    stop();
   });
 }
 
