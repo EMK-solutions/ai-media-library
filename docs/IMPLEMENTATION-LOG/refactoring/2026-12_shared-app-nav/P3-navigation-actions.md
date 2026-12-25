@@ -322,7 +322,7 @@ export function installNavigationGuard(
 
 ## Steps
 
-### [ ] P3.0 Pin today's behaviour in E2E
+### [x] P3.0 Pin today's behaviour in E2E
 
 Added step. Written and green **before** the code moves, so the same spec proves "no visible change" after P3.3.
 
@@ -333,8 +333,8 @@ Added step. Written and green **before** the code moves, so the same spec proves
   2. No library, collapsed: People stays collapsed and shows People, Albums expands and unfolds (R5). Invoices & Receipts open, collapse, click Insights: Documents is unfolded (R8). Comment that this is an oddity of the old sidebar.
   3. No library: a smart album stays open after Folders and back to Albums (R3).
   4. One library: Insights "Folder analysis status", "Back to images" shows the hub, Folders leaves it (R2, R18). "Wrongly rotated images", close, shows the hub (R20).
-  5. One library: duplicates from the tree, then "Dashboard" from the tree: duplicates still shown, closing them shows "Folder tree analysis summary" (R17, R26). Duplicates again, People: People shown (R2).
-  6. Two libraries, People active: "Duplicate files" shows the hub, pick one, back to the hub (R11, R13, R27). Click on a folder in the tree after opening Folders: photos shown (R16).
+  5. One library: duplicates from the tree, then "Dashboard" from the tree: duplicates still shown, closing them shows "Folder analysis summary", the title for a folder without subfolders (R17, R26). Duplicates again, People: People shown (R2).
+  6. Two libraries, People active: "Duplicate files" shows the hub, pick one, back to the hub (R11, R13, R27). Open Folders, start duplicates from the tree, click a folder in the tree: duplicates closed, photos shown (R16).
 - Docs: none
 - Acceptance: the spec passes on the code before P3.1. `git diff` shows no change under `src/` or `electron/`.
 - Parallel: no
