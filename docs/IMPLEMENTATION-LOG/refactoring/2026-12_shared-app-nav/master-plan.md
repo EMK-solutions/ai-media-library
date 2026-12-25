@@ -91,7 +91,7 @@ Steps:
 
 ### P3: Navigation state and actions in the desktop
 
-- Status: in progress
+- Status: in review
 - Phase file: `P3-navigation-actions.md`
 - Delivery: branch `feat/shared-app-nav-p3`, plan worktree, PR "Move desktop navigation into named actions" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -139,7 +139,7 @@ Steps:
 - P4.3 Save the panel layout in app settings (`src/shared/ipc.ts`, `electron/storage.ts`, `apply-persisted-app-settings.ts`), starting from the stored `sidebarCollapsed`. Add tests.
 - P4.4 Build the panel profile and a `Link` that runs the P3 actions. "Add library folder" and "Create album" become the `trailingAction` of Folders and Albums. Settings stays at the bottom. The brand uses `inApp`. `Link` always prevents the default click. The folder tree is now visible beside every page, so opening a folder dashboard or a duplicate search from it closes the page in front and makes Folders active. Reuse `DesktopFoldersSidebarPanel` and `DesktopSidebarAlbumsSection` as content, at 320px.
 - P4.5 **Two previews for the user before the commit**, first the panel and its content (groups, folder tree, albums section, icons only), then the whole frame: `AppShell` replaces the grid and `<aside>` in `App.tsx`, and `<main>` in `DesktopAppMain` becomes a `<div>`. Check the viewer, dialogs, floating mode and `Ctrl+B`.
-- P4.6 Update `tests/e2e/fixtures/desktop-sidebar.ts`, `sidebar-navigation.spec.ts` `navigation-rules.spec.ts`, and the 13 spec files, the fixture and the capture suite that use `main-panel`. Run the full E2E suite.
+- P4.6 Update `tests/e2e/fixtures/desktop-sidebar.ts`, `sidebar-navigation.spec.ts` `navigation-rules.spec.ts`, and the 13 spec files, the fixture and the capture suite that use `main-panel`. Run the full E2E suite. It has 9 failures from before this plan, listed in the log; repair the ones with outdated selectors.
 - P4.7 Remove what has no use any more: `DesktopAppSidebar.tsx`, the Insights and Documents sidebar sections, `expandedSidebarSection` with its functions, and the effect that unfolds a section.
 
 ### P5: Top bar and cleanup
@@ -185,3 +185,5 @@ None.
 - 2026-12-25: user confirmed the before and after pictures of P1 for the merge into dev
 - 2026-12-25: P1 done, reviewed in two rounds, https://github.com/EMK-solutions/ai-media-library/pull/82 merged (dbe8e2e). P3 in progress
 - PD must check the dashboard tables at 1024x720 with a long subfolder name
+- 2026-12-25: P3 steps done (f246a70..87def5c), review without blocking findings. Failing in the full E2E suite before and after P3: folder-ai-summary (2), photo-analysis-warmup-cancel, quick-filters, search-timing-diag, semantic-search (3), video-face-detection. Some look for "Open AI image search", now "Open AI search"
+- 2026-12-25: found in P3, older than this plan: React error 185 when folders of 540 to 900 photos open quickly one after another. Proposed to the user as a separate task

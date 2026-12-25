@@ -1,6 +1,6 @@
 # P3: Navigation state and actions in the desktop
 
-Master plan: [master-plan.md](./master-plan.md) · Status: in progress
+Master plan: [master-plan.md](./master-plan.md) · Status: in review
 
 ## Context
 
@@ -66,7 +66,7 @@ Which view is open is held in 18 `useState` values and 4 refs in `apps/desktop-m
 | R26 | A scan from the tree closes nothing. Its view covers the page, and closing it shows that page again (checked) | M, E |
 | R27 | Closing duplicates: session gone, page 0, mark cleared. From Insights: back to the Duplicate files hub (checked) | M, E |
 | R28 | A finished job fills the view only when it matches the waiting session, but always resets the page to 0. A job without result closes only the matching waiting session, and keeps the mark | M, H |
-| R29 | Deleted files leave the shown result. A waiting session does not change | M |
+| R29 | Deleted files leave the shown result. When none of them is shown, nothing changes (new in P3, see "Deviations"). A waiting session does not change | M |
 | R30 | Find similar closes everything, then opens at 90% on page 0. Another percentage resets the page to 0. Without a session it only resets the page. The active main section stays, so closing returns to it | M, MA |
 
 What covers what in the main pane is decided in `DesktopAppMain.tsx` and is not touched.
@@ -441,6 +441,11 @@ Added step. Written and green **before** the code moves, so the same spec proves
 3. **P3.2 split** into P3.2a (pure transitions) and P3.2b (actions). Together they are too large for one commit.
 4. Some names are in extra files (`navigation-state.ts`, `navigation-main-pane.ts`, `main-pane-actions.ts`, `folder-navigation-actions.ts`, `navigation-guard.ts`) to stay inside the file size limits.
 5. **P3.4 also fixes `pnpm test:e2e`**, in its own commit. The command stopped before any test, because Playwright also loaded the Vitest files in `tests/e2e/fixtures/`. `playwright.config.ts` now has `testMatch: "**/*.spec.ts"`.
+6. **R29, small improvement**: when a delete job finishes and none of its files is in the shown duplicates result, the result stays the same object. Before, it was rebuilt, and the filter and the delete marks in that view were lost.
 
 ## Review
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
+
+Round 1 (dbe8e2e..87def5c): no blocking findings. The old and new handlers gave the same result in 160,000 random steps. Nits: N1 the R29 improvement was not listed, N2 BR-6 did not say that web links need `target="_blank"`. Both fixed in the docs.
+
+Not checked: a real browser opening, and a real file dropped on the window.

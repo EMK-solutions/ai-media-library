@@ -116,7 +116,7 @@ if the user never runs analysis).
 | BR-3 | Embedded file writes are opt-in (default off). | Non-destructive default. | `DEFAULT_FOLDER_SCANNING_SETTINGS.writeEmbeddedMetadataOnUserEdit` |
 | BR-4 | TV broadcast is LAN HTTP, PIN on by default, not an internet publish. | Sharing in the house ≠ cloud sharing. | F-10-01 |
 | BR-5 | Welcome copy: data is not sent to the cloud for analysis. | User-facing contract. | `guided-slide-catalog.ts` |
-| BR-6 | The app window shows only the app. Web pages open in the default browser. | A web page never runs inside the app. | `electron/navigation-guard.ts` |
+| BR-6 | The app window shows only the app. Links to web pages open in the default browser. In code such a link needs `target="_blank"`; without it the click is blocked. | A web page never runs inside the app. | `electron/navigation-guard.ts` |
 
 ## 8. Settings & defaults
 
