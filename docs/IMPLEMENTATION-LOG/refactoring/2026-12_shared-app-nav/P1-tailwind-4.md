@@ -202,7 +202,7 @@ Group the screens into tests by library state (welcome, no library, photos, peop
 - Acceptance: `pnpm typecheck && pnpm test` pass. `p1-before` holds 33 PNG and 33 JSON files. The before and before-repeat comparison passes. `git status` shows no images and no change in `test-assets/`. By hand: open `03`, `13`, `21` and `32` and check that they show the named screen, loaded.
 - Parallel: no
 
-### [ ] P1.2 Switch the build to Tailwind 4
+### [x] P1.2 Switch the build to Tailwind 4
 
 The old config stays for this one step through `@config`, so each commit builds and runs. The look is not final yet.
 

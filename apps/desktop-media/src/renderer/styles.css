@@ -1,6 +1,6 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@config "../../tailwind.config.ts";
 
 :root {
   color-scheme: dark;
