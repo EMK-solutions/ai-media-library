@@ -132,7 +132,8 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 ## Styling (renderer)
 
 - **Tailwind CSS 4** is the primary styling method for `src/renderer/`. Prefer utility classes on `className` over new rules in [`styles.css`](src/renderer/styles.css).
-- Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). Avoid hardcoded hex unless bridging a one-off color. `lib/theme-contrast.test.ts` checks the contrast of the values.
+- Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). `lib/theme-contrast.test.ts` checks the contrast of the values.
+- **No fixed colors.** `lib/design-tokens-guard.test.ts` fails on hex, `rgb()` and `hsl()` with numbers, palette classes (`bg-slate-700`, `text-white`), `text-[13px]`, `outline-hidden`, and `bg-primary` outside `buttonClass`, here and in `packages/media-viewer`. Its short list of exceptions names a reason for each. Add to it only what no token can express. The folder `folder-ai-summary-classic/` is exempt, because it keeps the old look.
 
 | Token | Used for |
 |---|---|

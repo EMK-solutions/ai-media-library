@@ -544,7 +544,7 @@ No visual change, no preview.
 - Acceptance: check passes, `viewer*` specs pass. `dist-renderer/tv.html` still links one stylesheet without Tailwind output, and the TV page looks as before. By hand: video, slideshow, zoom, a white and a black photo.
 - Parallel: no
 
-### [ ] PD.7 Remove leftovers and guard the design
+### [x] PD.7 Remove leftovers and guard the design
 
 No visual change, no preview.
 

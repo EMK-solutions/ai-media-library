@@ -92,8 +92,7 @@ function SelectContent({
             )}
             style={{
               scrollbarWidth: "thin",
-              scrollbarColor:
-                "hsl(var(--muted-foreground, 0 0% 63.9%) / 0.6) hsl(var(--muted, 0 0% 14.9%) / 0.4)",
+              scrollbarColor: "hsl(var(--muted-foreground) / 0.6) hsl(var(--muted) / 0.4)",
             }}
           >
             <SelectPrimitive.Viewport

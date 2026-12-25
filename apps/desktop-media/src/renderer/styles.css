@@ -3,6 +3,8 @@
 
 @source "../";
 @source "../../../../packages/media-viewer/src";
+/* Names forbidden classes, which must not get into the stylesheet. */
+@source not "./lib/design-tokens-guard.test.ts";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -41,7 +43,6 @@
   --input: 221.5 5.5% 46.5%;
   --ring: var(--highlight);
   --success: 152.9 50.2% 55.9%;
-  --success-foreground: var(--foreground);
   --warning: 38.9 83.8% 61.4%;
   --sidebar-background: 220 7.7% 7.6%;
   --sidebar-foreground: var(--foreground);
@@ -52,12 +53,6 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--highlight);
   --radius: 0.5rem;
-  --ai-search-panel: hsl(var(--card));
-  --ai-search-control: hsl(var(--background));
-  --ai-search-border: hsl(var(--border));
-  --ai-search-text: hsl(var(--foreground));
-  --ai-search-muted: hsl(var(--muted-foreground));
-  --ai-search-accent: hsl(var(--highlight));
 }
 
 /* Shared tokens. Same names as @emk/ui-kit/theme.css; P4 replaces this block with that import. */
@@ -103,7 +98,7 @@
 
 /*
  * Desktop-only tokens. `text-primary`, `border-primary` and `ring-primary` are the light blue,
- * `bg-primary` stays the darker fill of the main button.
+ * while the fill of the main button stays the darker blue.
  */
 @theme inline {
   --color-highlight: hsl(var(--highlight));
@@ -112,16 +107,9 @@
   --border-color-primary: hsl(var(--highlight));
   --ring-color-primary: hsl(var(--highlight));
   --color-success: hsl(var(--success));
-  --color-success-foreground: hsl(var(--success-foreground));
   --color-warning: hsl(var(--warning));
   --color-overlay: hsl(0 0% 0% / 0.6);
   --color-scrim: hsl(var(--sidebar-background) / 0.75);
-  --color-ai-search-panel: var(--ai-search-panel);
-  --color-ai-search-control: var(--ai-search-control);
-  --color-ai-search-border: var(--ai-search-border);
-  --color-ai-search-text: var(--ai-search-text);
-  --color-ai-search-muted: var(--ai-search-muted);
-  --color-ai-search-accent: var(--ai-search-accent);
 }
 
 @layer base {
