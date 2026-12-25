@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/app-fixture";
 import { clickSidebarLibraryRoot, mainDesktopSidebar } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
+import { removeLibraryFolderInUse } from "./fixtures/test-images";
 
 test.use({ e2eSpeechModelStub: true, e2eTextEmbedStub: true, e2eTextEmbedCached: true });
 
@@ -232,7 +233,7 @@ test.describe("Play asks again after the text model is deleted", () => {
         // @ts-expect-error test probe
         window.__speechDownloadUnsub?.();
       });
-      fs.rmSync(folder, { recursive: true, force: true });
+      await removeLibraryFolderInUse(folder);
     }
   });
 });
@@ -297,7 +298,7 @@ test.describe("Video speech Play downloads models", () => {
         // @ts-expect-error test probe
         window.__speechDownloadUnsub?.();
       });
-      fs.rmSync(folder, { recursive: true, force: true });
+      await removeLibraryFolderInUse(folder);
     }
   });
 
@@ -339,7 +340,7 @@ test.describe("Video speech Play downloads models", () => {
         // @ts-expect-error test probe
         window.__speechDownloadUnsub?.();
       });
-      fs.rmSync(folder, { recursive: true, force: true });
+      await removeLibraryFolderInUse(folder);
     }
   });
 });
@@ -404,7 +405,7 @@ test.describe("Video speech to text pipeline", () => {
       await mainWindow.getByRole("button", { name: "Expand speech_analysis" }).click();
       await expect(mainWindow.getByText("hello um there").last()).toBeVisible();
     } finally {
-      fs.rmSync(folder, { recursive: true, force: true });
+      await removeLibraryFolderInUse(folder);
     }
   });
 
@@ -441,7 +442,7 @@ test.describe("Video speech to text pipeline", () => {
         }, videoPath);
       }).toEqual({ filler: true, silence: 0 });
     } finally {
-      fs.rmSync(folder, { recursive: true, force: true });
+      await removeLibraryFolderInUse(folder);
     }
   });
 
@@ -499,7 +500,7 @@ test.describe("Video speech to text pipeline", () => {
         // @ts-expect-error test probe
         window.__speechSkipUnsub?.();
       });
-      fs.rmSync(folder, { recursive: true, force: true });
+      await removeLibraryFolderInUse(folder);
     }
   });
 
@@ -529,7 +530,7 @@ test.describe("Video speech to text pipeline", () => {
       }, videoPath);
       expect(speech).toMatchObject({ has_speech: false, text: "" });
     } finally {
-      fs.rmSync(folder, { recursive: true, force: true });
+      await removeLibraryFolderInUse(folder);
     }
   });
 
@@ -560,7 +561,7 @@ test.describe("Video speech to text pipeline", () => {
         .locator("xpath=ancestor::section[@data-status]");
       await expect(speechCard).toHaveAttribute("data-status", "failed");
     } finally {
-      fs.rmSync(folder, { recursive: true, force: true });
+      await removeLibraryFolderInUse(folder);
     }
   });
 });
@@ -616,7 +617,7 @@ test.describe("Video speech to text progress and cancel", () => {
       }, folder);
       expect({ done: coverage.speech.doneCount, failed: coverage.speech.failedCount }).toEqual({ done: 0, failed: 0 });
     } finally {
-      fs.rmSync(folder, { recursive: true, force: true });
+      await removeLibraryFolderInUse(folder);
     }
   });
 });

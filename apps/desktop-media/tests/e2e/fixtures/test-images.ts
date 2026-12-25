@@ -63,6 +63,15 @@ export function removeTestImageFolder(dir: string): void {
   }
 }
 
+/**
+ * Deletes a library folder while the app still runs. The metadata scan reads each new video with ExifTool,
+ * and Windows refuses to delete a file during these few milliseconds. Fails when a file stays open for longer.
+ * Not `rmSync`: in Node 24 it ignores `maxRetries` for a file that is open.
+ */
+export async function removeLibraryFolderInUse(dir: string): Promise<void> {
+  await fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+}
+
 export interface MoveChurnFixture {
   root: string;
   subA: string;

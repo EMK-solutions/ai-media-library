@@ -323,12 +323,19 @@ test.describe("Folder AI summary", () => {
     await expandBackgroundOperationsPanelIfNeeded(mainWindow);
     const pipelineQueue = mainWindow.getByLabel("Pipeline queue");
     await expect(pipelineQueue).toBeVisible();
-    await expect(pipelineQueue.getByRole("heading", { name: /Image rotation precheck/ })).toBeVisible({
+    await expect(pipelineQueue.getByRole("button", { name: /Cancel Image rotation precheck/ })).toBeVisible({
       timeout: 120_000,
     });
-    await expect(pipelineQueue.getByText(/Processed: \d+ \/ \d+ \| Wrongly rotated: \d+/)).toBeVisible({
-      timeout: 120_000,
-    });
+
+    // The job has two small photos and can end at any moment. Its card is then in the closed "Completed" list.
+    const card = pipelineQueue
+      .locator("section")
+      .filter({ has: mainWindow.getByRole("heading", { name: /Image rotation precheck/ }) });
+    const closedList = pipelineQueue.getByRole("button", { name: /^Completed \(/, expanded: false });
+    await expect(async () => {
+      if (await closedList.isVisible()) await closedList.click({ timeout: 1_000 });
+      await expect(card).toContainText(/Processed: \d+ \/ 2.*Wrongly rotated: \d+/, { timeout: 1_000 });
+    }).toPass({ timeout: 120_000 });
   });
 
   test("cancelling wrongly rotated images does not restart the progress card", async ({
