@@ -182,3 +182,4 @@ None.
 - 2026-12-25: `dist-renderer/tv.html` links one stylesheet, the shared `swiper-viewer` chunk. It must stay free of Tailwind
 - 2026-12-25: P1.2 to P1.5 done (4a7c409, 9b83a21, 938200e, 0f95734), in review. Before and after pictures shown to the user, who confirms them before the merge
 - 2026-12-25: for PD: left accent bars in Settings curve at the ends, People tabs are separate rounded shapes, the sidebar Collapse button shows no focus mark, the delete dialog does not trap Tab
+- 2026-12-25: user confirmed the before and after pictures of P1 for the merge into dev
