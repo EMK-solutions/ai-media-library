@@ -133,7 +133,7 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 
 - **Tailwind CSS 4** is the primary styling method for `src/renderer/`. Prefer utility classes on `className` over new rules in [`styles.css`](src/renderer/styles.css).
 - Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). `lib/theme-contrast.test.ts` checks the contrast of the values.
-- **No fixed colors.** `lib/design-tokens-guard.test.ts` fails on hex, `rgb()` and `hsl()` with numbers, palette classes (`bg-slate-700`, `text-white`), `text-[13px]`, `outline-hidden`, and `bg-primary` outside `buttonClass`, here and in `packages/media-viewer`. Its short list of exceptions names a reason for each. Add to it only what no token can express. The folder `folder-ai-summary-classic/` is exempt, because it keeps the old look.
+- **No fixed colors.** `lib/design-tokens-guard.test.ts` fails on hex, `rgb()`, `hsl()` and `oklch()` with numbers, named colors in inline styles, palette classes (`bg-slate-700`, `text-white`), `text-[13px]`, `outline-hidden`, and `bg-primary` outside `buttonClass`, here and in `packages/media-viewer`. Its short list of exceptions names a reason for each. Add to it only what no token can express. The folder `folder-ai-summary-classic/` is exempt, because it keeps the old look.
 
 | Token | Used for |
 |---|---|
@@ -148,7 +148,7 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 
 - **One rule for the blue:** `text-primary`, `border-primary` and `ring-primary` are the light blue. Other solid fills are `bg-highlight` with `text-background`. Selected surfaces are `bg-tint` without a hover color. `bg-primary` is the darker fill of the main button, only through `buttonClass({ variant: "primary" })`.
 - **Three text sizes:** `text-base font-semibold` for page and dialog titles, `text-sm` for everything else (default of the page), `text-xs` for status words, captions and badges.
-- **Focus:** the base rule draws the outline. Do not remove it with `outline-hidden`. Inside a box that cuts its content, add `focus-visible:-outline-offset-2`.
+- **Focus:** the base rule draws the outline. Do not remove it with `outline-hidden`, `focus:outline-none` or `focus:ring-0`; the guard test fails on them. Inside a box that cuts its content, add `focus-visible:-outline-offset-2`.
 - **Shared primitives** in `components/ui/`, use them before writing classes:
   - `buttonClass()` for every button: `primary` (one per screen), `secondary`, `ghost` for icon buttons, `danger`, and `selected` for toggles.
   - `TabList`, `PageHeader` (`titleAccessory` for the help button), `HelpButton`, `RefreshButton`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.

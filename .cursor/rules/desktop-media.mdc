@@ -43,7 +43,7 @@ See also: `apps/desktop-media/AGENTS.md` for full conventions.
 - **Tailwind CSS 4** is the primary styling method for `src/renderer/`. Prefer utilities on components over growing `styles.css`.
 - Use **theme tokens** (`bg-card`, `text-foreground`, `border-border`, `bg-highlight`, `bg-tint`, `text-success`, `text-warning`, etc.). Theme values are in `:root` of `src/renderer/styles.css`, and the `@theme inline` blocks there map them to classes.
 - `text-primary`, `border-primary` and `ring-primary` are the light blue. Use `bg-highlight` for fills, `bg-tint` for selections, and `bg-primary` only through `buttonClass({ variant: "primary" })`.
-- No fixed colors, palette classes, `text-[…px]` or `outline-hidden`. `lib/design-tokens-guard.test.ts` fails on them and lists the few exceptions.
+- No fixed colors, palette classes, `text-[…px]`, `outline-hidden` or `focus:outline-none`. `lib/design-tokens-guard.test.ts` fails on them and lists the few exceptions.
 - Use the shared primitives in `src/renderer/components/ui/` and `lib/work-status.ts` for buttons, tabs, titles, notices, progress and status. List: `apps/desktop-media/AGENTS.md`.
 - **No new large class blocks in `styles.css`** — keep that file to `@import`, `@source`, `@theme`, `:root` values, `@layer base`, and rare unpurgeable CSS.
 - `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
