@@ -115,7 +115,7 @@ export interface LibraryProfilesDesktopApi {
 - Checks on the list run **inside** the `updateLibraryRegistry` callback, on the list just read, and abort by throwing.
 - `create` stores a `randomUUID()` ID, `dataDir` `libraries/<id>`, and `initializedAt: null`. It creates no folder and does not switch. The first start of the library creates the folder and the database.
 - Without a list file, `list` shows what the first write would store, recovered libraries included.
-- `cannot-open` when `findLibraryProblem` reports something, or when `initializedAt` is set and `hasDatabaseFile` is false or throws. Finding this before the restart keeps the user in a working library.
+- `cannot-open` when `findLibraryProblem` reports something (it checks the usable folder only for `activeLibraryId`, so pass a copy of the list with that set to the target), or when `initializedAt` is set and `hasDatabaseFile` is false or throws. Finding this before the restart keeps the user in a working library.
 
 ### Switching, in this order
 
@@ -247,7 +247,7 @@ P2 adds no single-instance lock. Today a user can open the app twice, and a lock
 - Acceptance: check command green. The Electron-as-Node run of `electron/library-profiles` shows no skipped tests.
 - Parallel: no
 
-### [ ] P2.2 Find and stop running work, and protect photo files
+### [x] P2.2 Find and stop running work, and protect photo files
 
 - Files:
   - `electron/lib/user-file-writes.ts` (create): as in Design.

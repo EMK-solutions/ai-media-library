@@ -23,6 +23,12 @@ function broadcastStatus(status: TvBroadcastStatus): void {
   }
 }
 
+export async function stopTvBroadcastAndNotify(): Promise<TvBroadcastStatus> {
+  const status = await stopTvBroadcast();
+  broadcastStatus(status);
+  return status;
+}
+
 export function registerTvBroadcastHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.tvBroadcastStart, async (_event, request: TvBroadcastStartRequest) => {
     const folderPath = typeof request?.folderPath === "string" ? request.folderPath.trim() : "";
@@ -46,11 +52,7 @@ export function registerTvBroadcastHandlers(): void {
     return result;
   });
 
-  ipcMain.handle(IPC_CHANNELS.tvBroadcastStop, async () => {
-    const status = await stopTvBroadcast();
-    broadcastStatus(status);
-    return status;
-  });
+  ipcMain.handle(IPC_CHANNELS.tvBroadcastStop, async () => stopTvBroadcastAndNotify());
 
   ipcMain.handle(IPC_CHANNELS.tvBroadcastGetStatus, async () => getTvBroadcastStatus());
 }

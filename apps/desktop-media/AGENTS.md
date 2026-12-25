@@ -70,6 +70,10 @@ src/
 - Add a new page in these files (type, path, transition, action), not in `App.tsx`.
 - Keep a state change and the sidebar expansion in one synchronous call, without an `await` between them.
 
+### Writes into the User's Files
+
+- Code that writes into, moves or deletes the user's media files takes `beginUserFileWrite()` from `electron/lib/user-file-writes.ts` before its first database change, and calls the result on every path when the write and its database update are done. For `null` the app is about to restart: change nothing.
+
 ### SQLite Database
 
 - Modules in `electron/db/` — one file per domain (media-analysis, face-embeddings, face-tags, semantic-search, etc.).

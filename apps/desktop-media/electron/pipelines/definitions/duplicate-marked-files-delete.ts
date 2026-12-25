@@ -3,6 +3,7 @@ import type {
   DuplicateMarkedFilesDeleteParams,
 } from "../../../src/shared/ipc";
 import { runDuplicateMarkedFilesDelete } from "../../lib/run-duplicate-marked-files-delete";
+import { beginUserFileWrite } from "../../lib/user-file-writes";
 import type { PipelineContext } from "../pipeline-context";
 import type { PipelineDefinition } from "../pipeline-registry";
 
@@ -39,6 +40,19 @@ function validateParams(params: unknown):
   return { ok: true, value: { targets, useTrash } };
 }
 
+async function deleteFilesUnlessRestarting(
+  ctx: PipelineContext,
+  params: DuplicateMarkedFilesDeleteParams,
+): Promise<DuplicateMarkedFilesDeleteJobResult> {
+  const endFileWrite = beginUserFileWrite();
+  if (!endFileWrite) throw new Error("The app is restarting.");
+  try {
+    return await runDuplicateMarkedFilesDelete(ctx, params);
+  } finally {
+    endFileWrite();
+  }
+}
+
 export const duplicateMarkedFilesDeleteDefinition: PipelineDefinition<
   DuplicateMarkedFilesDeleteParams,
   DuplicateMarkedFilesDeleteJobResult
@@ -52,7 +66,7 @@ export const duplicateMarkedFilesDeleteDefinition: PipelineDefinition<
       type: "started",
       message: "Preparing file deletion",
     });
-    const result = await runDuplicateMarkedFilesDelete(ctx, params);
+    const result = await deleteFilesUnlessRestarting(ctx, params);
     const ok = result.deletedMediaItemIds.length;
     const bad = result.failed.length;
     ctx.report({
