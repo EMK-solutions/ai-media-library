@@ -15,7 +15,7 @@ Which view is open is held in 18 `useState` values and 4 refs in `apps/desktop-m
 
 ## Today's rules
 
-"Pinned by" names the test this phase adds: **T** `navigation-state.test.ts`, **M** `navigation-main-pane.test.ts`, **A** `navigation-actions.test.ts`, **MA** `main-pane-actions.test.ts`, **F** `folder-navigation-actions.test.ts`, **H** `use-desktop-navigation.test.tsx`, **E** `navigation-rules.spec.ts`. Rules marked "checked" were also seen in the built app on 2026-12-25.
+"Pinned by" names the test this phase adds: **T** `navigation-state.test.ts`, **M** `navigation-main-pane.test.ts`, **A** `navigation-actions.test.ts`, **MA** `main-pane-actions.test.ts`, **F** `folder-navigation-actions.test.ts`, **H** `use-desktop-navigation.test.tsx`, **E** `navigation-rules.spec.ts` and `navigation-rules-views.spec.ts`. Rules marked "checked" were also seen in the built app on 2026-12-25.
 
 "Everything is closed" means: similar images and duplicates closed (pages back to 0), Documents and Insights deselected, library hub closed, dashboard path override and rotation scope cleared, main pane mode `media`, all three "opened from Insights" marks cleared.
 
@@ -49,7 +49,7 @@ Which view is open is held in 18 `useState` values and 4 refs in `apps/desktop-m
 
 | # | Rule | Pinned by |
 |---|---|---|
-| R17 | Dashboard from the tree, toolbar or a subfolder link: clears the path override and the "from Insights" mark and closes similar images, then loads the folder and, **after** the load has started, sets mode `folderAiSummary`. It does **not** close duplicates (checked: the dashboard stays hidden until duplicates are closed), Documents or Insights | M, F, E |
+| R17 | Dashboard from the tree, toolbar or a subfolder link: clears the path override and the "from Insights" mark and closes similar images, then loads the folder and, **after** the load has started, sets mode `folderAiSummary`. It does **not** close duplicates (checked: the dashboard stays hidden until duplicates are closed), Documents or Insights. E covers Insights through a subfolder link of its dashboard. With the Documents page open nothing on screen opens a dashboard, so only F covers Documents | M, F, E |
 | R18 | Leaving the dashboard: mode `media`, override cleared. When it came from Insights: back to the Folder analysis hub, also with one library (checked) | M, E |
 | R19 | Opening the rotation review or image edit suggestions stores the current mode as the way back, unless one of them is already open | M |
 | R20 | Closing them restores the stored mode and clears the scope. A review opened from the dashboard returns to the dashboard, which keeps its override and its own "from Insights" mark. A review opened from Insights returns to the Wrongly rotated hub (checked) | M, E |
@@ -326,15 +326,18 @@ export function installNavigationGuard(
 
 Added step. Written and green **before** the code moves, so the same spec proves "no visible change" after P3.3.
 
-- Files: `tests/e2e/navigation-rules.spec.ts` (create). Not added to `test:e2e:ci-smoke`.
+- Files: `tests/e2e/navigation-rules.spec.ts` (no library), `tests/e2e/navigation-rules-views.spec.ts` (with libraries), `tests/e2e/fixtures/navigation-rules-helpers.ts` (create). Not added to `test:e2e:ci-smoke`.
 - Notes: use `mainDesktopSidebar`, `mockFolderDialog`, `createTestImageFolder` as in `insights-section.spec.ts`. Section state is `aria-expanded` of the header button. Invoices & Receipts opens a guide on the first visit: close it with the button "Close guide" before other clicks. Tree menu: right-click the root row, then menu items in `[data-sidebar-tree-menu]`. Duplicates: "Find duplicates", then "Start".
 - Tests:
-  1. No library: Albums unfolds and folds on the second click with the page still shown (R4). Insights header folds and unfolds, Folders page stays (R6).
-  2. No library, collapsed: People stays collapsed and shows People, Albums expands and unfolds (R5). Invoices & Receipts open, collapse, click Insights: Documents is unfolded (R8). Comment that this is an oddity of the old sidebar.
-  3. No library: a smart album stays open after Folders and back to Albums (R3).
-  4. One library: Insights "Folder analysis status", "Back to images" shows the hub, Folders leaves it (R2, R18). "Wrongly rotated images", close, shows the hub (R20).
-  5. One library: duplicates from the tree, then "Dashboard" from the tree: duplicates still shown, closing them shows "Folder analysis summary", the title for a folder without subfolders (R17, R26). Duplicates again, People: People shown (R2).
-  6. Two libraries, People active: "Duplicate files" shows the hub, pick one, back to the hub (R11, R13, R27). Open Folders, start duplicates from the tree, click a folder in the tree: duplicates closed, photos shown (R16).
+  1. No library: Albums unfolds and folds on the second click with the page still shown (R4). Insights and Documents headers fold and unfold, Folders page stays (R6).
+  2. No library, collapsed: People and Settings stay collapsed, show their page and leave nothing unfolded. Folders, already unfolded before, and Albums expand and unfold (R5). Documents and Insights expand and unfold, Folders page stays (R6).
+  3. No library: Invoices & Receipts open, collapse, click Insights: Documents is unfolded (R8). Comment that this is an oddity of the old sidebar.
+  4. No library: a smart album stays open after Folders and back to Albums. With one album, the album search stays open on another click on Albums, and is closed after Folders and back (R3).
+  5. One library: Insights "Folder analysis status", "Back to images" shows the hub, Folders leaves it (R2, R18). "Wrongly rotated images", close, shows the hub (R20), Settings leaves it (R2).
+  6. One library, coverage reports one rotated image (IPC handler replaced, because the rotation model is not available): Insights "Folder analysis status", open the review from the dashboard, close it: the dashboard again. "Back to images": the hub (R18, R20).
+  7. One library: duplicates from the tree, then "Dashboard" from the tree: duplicates still shown, closing them shows "Folder analysis summary", the title for a folder without subfolders (R17, R26). Duplicates again, People: People shown (R2).
+  8. Two libraries, People active: "Duplicate files" shows the hub, pick one, back to the hub (R11, R13, R27). Open Folders, start duplicates from the tree, click a folder in the tree: duplicates closed, photos shown (R16).
+  9. One library with subfolders: Insights "Folder analysis status", "Subfolders", open a subfolder: its dashboard. Collapse and expand the sidebar: Insights unfolds, so its page is still active. "Back to images": photos, no hub (R17).
 - Docs: none
 - Acceptance: the spec passes on the code before P3.1. `git diff` shows no change under `src/` or `electron/`.
 - Parallel: no
@@ -400,7 +403,7 @@ Added step. Written and green **before** the code moves, so the same spec proves
 - Docs:
   - `AGENTS.md` of `apps/desktop-media`, new part "Navigation" below "Automatable Actions": state in `use-desktop-navigation.ts`, pure transitions in `lib/navigation-*.ts`, one action per destination in `actions/navigation-actions.ts`, paths in `lib/navigation-path.ts`, new pages are added there and not in `App.tsx`. The same in short in `.cursor/rules/desktop-media.mdc`.
 - Acceptance:
-  - Check passes. `navigation-rules.spec.ts` passes **unchanged**, also `sidebar-navigation`, `insights-section`, `folder-browsing`, `albums`, `people-module` and `folder-ai-summary` specs, and `test:e2e:ci-smoke`.
+  - Check passes. `navigation-rules.spec.ts` and `navigation-rules-views.spec.ts` pass **unchanged**, also `sidebar-navigation`, `insights-section`, `folder-browsing`, `albums`, `people-module` and `folder-ai-summary` specs, and `test:e2e:ci-smoke`.
   - `App.tsx` is below 650 lines and has no `insights`, `documents`, `rotationReview` or `duplicateScan` state, ref or handler of its own. It stays above the 300-line limit: the rest is props and unrelated state, and P4 and P5 shrink it further.
   - By hand in `pnpm dev`: open the rotation review from a dashboard with rotated images and close it (back to the dashboard). Find similar from an album photo and close it (back to the album). No React warning in the console that was not there before.
 - Parallel: no
