@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { Plus } from "lucide-react";
 import { SidebarTree } from "./SidebarTree";
+import { buttonClass } from "./ui/button-class";
 import type { DesktopPipelineHandlers } from "../hooks/use-desktop-pipeline-handlers";
 import { UI_TEXT } from "../lib/ui-text";
 import type { DesktopStoreState } from "../stores/desktop-store";
@@ -82,9 +83,9 @@ export function DesktopFoldersSidebarPanel({
         <button
           type="button"
           onClick={() => void handleAddLibrary()}
-          className="inline-flex h-9 w-full items-center justify-start rounded-md border-2 border-amber-600 bg-amber-500/5 px-2 text-sm text-foreground hover:bg-amber-500/10 dark:border-amber-500"
+          className={buttonClass({ variant: "secondary", className: "w-full justify-start" })}
         >
-          <Plus size={16} aria-hidden="true" className="mr-2" />
+          <Plus size={16} aria-hidden="true" />
           {UI_TEXT.addLibrary}
         </button>
       ) : null}

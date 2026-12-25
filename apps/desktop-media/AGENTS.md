@@ -131,7 +131,26 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 ## Styling (renderer)
 
 - **Tailwind CSS 4** is the primary styling method for `src/renderer/`. Prefer utility classes on `className` over new rules in [`styles.css`](src/renderer/styles.css).
-- Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). Avoid hardcoded hex unless bridging a one-off color.
+- Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). Avoid hardcoded hex unless bridging a one-off color. `lib/theme-contrast.test.ts` checks the contrast of the values.
+
+| Token | Used for |
+|---|---|
+| `background`, `card`, `popover` | page; cards, tables, menus and dialogs |
+| `sidebar`, `scrim`, `overlay` | sidebar and dock; controls over a photo; behind dialogs |
+| `accent`, `muted`, `secondary` | hover and quiet fills. `accent` is not the blue |
+| `foreground`, `muted-foreground` | text; secondary text, without opacity |
+| `border`, `input` | lines and card edges; edge of text fields and selects |
+| `highlight`, `tint` | selection, focus, progress; background of what is selected |
+| `primary` | see the rule for the blue |
+| `success`, `warning`, `destructive` | done; needs attention; failed |
+
+- **One rule for the blue:** `text-primary`, `border-primary` and `ring-primary` are the light blue. Other solid fills are `bg-highlight` with `text-background`. Selected surfaces are `bg-tint` without a hover color. `bg-primary` is the darker fill of the main button, only through `buttonClass({ variant: "primary" })`.
+- **Three text sizes:** `text-base font-semibold` for page and dialog titles, `text-sm` for everything else (default of the page), `text-xs` for status words, captions and badges.
+- **Focus:** the base rule draws the outline. Do not remove it with `outline-hidden`. Inside a box that cuts its content, add `focus-visible:-outline-offset-2`.
+- **Shared primitives** in `components/ui/`, use them before writing classes:
+  - `buttonClass()` for every button: `primary` (one per screen), `secondary`, `ghost` for icon buttons, `danger`, and `selected` for toggles.
+  - `TabList`, `PageHeader`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.
+- **Status** comes from `lib/work-status.ts`: not started gray, in progress blue, needs attention amber, done green. Red means that every file failed. A finished run with some failed files is done, with `failedCountLabel()` in red beside it. Never show a status by color alone.
 - **Do not add new BEM-style class blocks** to `styles.css` for new UI. Reserve it for `@import`, `@source`, `@theme`, `:root` values, `@layer base` resets, and rare cases Tailwind cannot express (e.g. some `::webkit-details-marker` rules).
 - `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
 - Inside `space-y-*`, children must not set their own `m-0`.

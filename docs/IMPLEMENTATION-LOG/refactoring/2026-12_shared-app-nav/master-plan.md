@@ -194,3 +194,6 @@ None.
 - 2026-12-25: P3 done, https://github.com/EMK-solutions/ai-media-library/pull/83 merged. PD in planning
 - 2026-12-25: PD planned
 - 2026-12-25: PD.0a done (50dd66e). User decided: a finished job with some failed files stays green with a red count, the pending color setting keeps its three options, six previews
+- 2026-12-25: PD.0b done (5d32ae6). Design part 1 (PD.1a, PD.1b) confirmed by the user from the before and after pictures
+- Leave `face-detection-perf-diagnostic.spec.ts` out of full E2E runs: it reads private photos at fixed paths
+- Open question to the user: a folder where every file failed shows as "not started" (gray) in the folder tree, because the main process reports `not_done` for both. Give it its own red mark?

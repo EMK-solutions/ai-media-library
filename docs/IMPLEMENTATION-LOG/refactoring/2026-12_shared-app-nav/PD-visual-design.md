@@ -330,7 +330,7 @@ No visual change, no preview.
 - Acceptance: check passes, two runs show no style difference. The complete baseline (screens 01 to 61) is in `…-visual/pd0`, made from the commit of this step. By hand: look at every new picture.
 - Parallel: no
 
-### [ ] PD.1a Theme: colors, text size, focus
+### [x] PD.1a Theme: colors, text size, focus
 
 - Files:
   - `R/styles.css`: tokens (Design 1) and base rules (Design 2). Keep the order of the file and the comment above `:root`. Rewrite that comment: the values are this app's own, not those of web-media.
@@ -345,7 +345,7 @@ No visual change, no preview.
 - Acceptance: check passes. No picture has unreadable or overlapping text. By hand: Tab through the folder view, every stop shows a blue outline, except the buttons that PD.1b and later steps list under M15. Open the TV page (`dist-renderer/tv.html`): it looks as before.
 - Parallel: no
 
-### [ ] PD.1b Controls, status colors and the old sidebar
+### [x] PD.1b Controls, status colors and the old sidebar
 
 - Files:
   - New: `R/lib/work-status.ts`, `RC/ui/button-class.ts`, `RC/ui/tab-list.tsx`, `RC/ui/page-header.tsx`, `RC/ui/notice.tsx`, `RC/ui/progress-bar.tsx`, `RC/ui/status-dot.tsx`, `RC/ui/data-table.ts` (Design 4 and 5). `R/lib/ui-text.ts`: the five status words.

@@ -4,13 +4,13 @@ import type { PhotoPendingFolderIconTint } from "../../shared/ipc";
 export function photoPendingTintToSquareClass(tint: PhotoPendingFolderIconTint): string {
   switch (tint) {
     case "red":
-      return "text-red-400";
+      return "text-destructive";
     case "amber":
-      return "text-amber-400";
+      return "text-warning";
     case "green":
-      return "text-[hsl(var(--success))]";
+      return "text-success";
     default:
-      return "text-amber-400";
+      return "text-warning";
   }
 }
 

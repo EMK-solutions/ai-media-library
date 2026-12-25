@@ -148,7 +148,7 @@ When adding a new provider, implement the shared interface and register it in th
 ## Styling
 
 - **Tailwind CSS 4** is the primary styling method for the desktop renderer.
-- Use standard theme colors: `primary`, `secondary`, `background`, `foreground`, `muted`, `accent`, `destructive`.
+- Use theme colors: `background`, `card`, `foreground`, `muted-foreground`, `border`, `input`, `primary`, `highlight`, `tint`, `accent` (hover, not the blue), `success`, `warning`, `destructive`. Values and rules: `apps/desktop-media/AGENTS.md` (Styling).
 - Theme values are in `:root` of `src/renderer/styles.css`, and the `@theme inline` blocks there map them to classes.
 - Dark mode via `@custom-variant dark` with `class="dark"` on `<html>`.
 - `@emk/media-viewer` must NOT use `lucide-react`, `next/image`, or shadcn. Use inline SVGs.

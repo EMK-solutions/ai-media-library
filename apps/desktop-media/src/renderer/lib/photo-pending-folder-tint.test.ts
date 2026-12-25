@@ -3,9 +3,9 @@ import { photoPendingTintToBorderClass, photoPendingTintToSquareClass } from "./
 
 describe("photoPendingTintToSquareClass (sidebar folder icon tint)", () => {
   it("maps red / amber / green to Tailwind classes (photo-analysis-waiting rollup)", () => {
-    expect(photoPendingTintToSquareClass("red")).toBe("text-red-400");
-    expect(photoPendingTintToSquareClass("amber")).toBe("text-amber-400");
-    expect(photoPendingTintToSquareClass("green")).toBe("text-[hsl(var(--success))]");
+    expect(photoPendingTintToSquareClass("red")).toBe("text-destructive");
+    expect(photoPendingTintToSquareClass("amber")).toBe("text-warning");
+    expect(photoPendingTintToSquareClass("green")).toBe("text-success");
   });
 });
 

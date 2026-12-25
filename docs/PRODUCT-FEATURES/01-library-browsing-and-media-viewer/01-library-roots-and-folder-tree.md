@@ -197,9 +197,9 @@ everything.
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
 | Folders sidebar section | Default section on launch, or clicking **Folders** | Section header with **+** when roots exist, scrollable tree | `apps/desktop-media/src/renderer/components/DesktopAppSidebar.tsx` |
-| Folder tree | Inside the Folders section | One row per folder: chevron, status icon, label, hover menu button | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
+| Folder tree | Inside the Folders section | One row per folder: chevron, status icon, label, menu button on hover or keyboard focus | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | Folder row menu | Right-click a row, or click its menu button | **Dashboard**, **Scan for changes**, **AI analysis**, and **Find duplicates**. Scan and duplicates open a second page with **Back**. **AI analysis** opens a job list, and each job opens a third page. **Remove (does not delete)** is on roots only. | `apps/desktop-media/src/renderer/components/SidebarTreeFolderMenu.tsx` |
-| Empty sidebar | No library roots added yet | Single amber-outlined **Add library folder** button | `apps/desktop-media/src/renderer/components/DesktopFoldersSidebarPanel.tsx` |
+| Empty sidebar | No library roots added yet | Single outlined **Add library folder** button | `apps/desktop-media/src/renderer/components/DesktopFoldersSidebarPanel.tsx` |
 
 **States**
 
@@ -209,14 +209,18 @@ everything.
 | Root added, not expanded | One row labelled with the full folder path |
 | Loading children | The row stays in place; children appear when the folder has been read |
 | Status unknown | A neutral grey spinner as the row's status icon |
-| Job running for the folder | An amber spinner as the row's status icon |
+| Job running for the folder | A blue spinner as the row's status icon |
+| AI steps not started | A gray square |
+| AI steps in progress | A blue square |
+| Every AI step done | A green check mark |
+| Only image analysis left | A square in the color chosen in Settings. Green looks the same as done |
 | Collapsed sidebar | Only the status icons are shown; labels and the row menu are hidden |
 
 **UX notes**
 
 - Root rows are labelled with the **full path** so two folders with the same name stay
   distinguishable; child rows show the folder name only.
-- The row's menu button is revealed on hover and pinned open while its menu is open, so the
+- The row's menu button is revealed on hover or keyboard focus and pinned open while its menu is open, so the
   pointer can travel to the menu without losing it.
 - The menu is positioned at the pointer (or under the button) and clamped into the window, so it
   is never cut off by the sidebar's scroll area.
@@ -235,7 +239,7 @@ everything.
 | BR-6 | Removing a library root removes only app state — the root entry, its expansion, its cached children and its folder status. No file or folder on disk is modified. | Trust: the app is read-only towards the user's originals unless write-back is explicitly enabled. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 | BR-7 | **Remove (does not delete)** appears only on library root rows. | Subfolders are part of a root and cannot be detached individually. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | BR-8 | Selecting a folder clears the current media list and any active AI search results before loading the new folder. | Prevents a mixture of search results and folder contents in one grid. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
-| BR-9 | The status icon is a spinner while a job runs for that folder, a neutral spinner while its status is unknown, and otherwise a square coloured from the subtree rollup: complete, image-analysis-pending, partly done, not done, or no indexed images. | One glance per row has to answer "is this folder done?" without opening anything. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
+| BR-9 | The status icon is a spinner while a job runs for that folder, a neutral spinner while its status is unknown, and otherwise a mark from the subtree rollup: a green check for complete, or a square for image-analysis-pending (color from Settings), partly done (blue), not done (gray), or no indexed images (thin gray). | One glance per row has to answer "is this folder done?" without opening anything. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | BR-10 | When image analysis is the only pipeline still outstanding, the square uses the colour chosen by **Image analysis pending — folder icon** (default "Amber (moderate)"). | Users who deliberately skip the slowest pipeline should not see their whole library flagged as incomplete. | `apps/desktop-media/src/renderer/lib/photo-pending-folder-tint.ts` |
 | BR-11 | Expanding a folder refreshes the AI status rollups for the newly visible rows. | Otherwise newly revealed rows would sit on a loading spinner indefinitely. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 

@@ -52,7 +52,7 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 1024,
     minHeight: 720,
     show: false,
-    backgroundColor: "#0a0a0a",
+    backgroundColor: "#18191b",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,

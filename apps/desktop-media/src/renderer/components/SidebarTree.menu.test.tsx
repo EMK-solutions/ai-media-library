@@ -3,12 +3,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { FolderAiSidebarRollup } from "../../shared/ipc";
 import { DesktopStoreProvider } from "../stores/desktop-store";
 import { SidebarTree } from "./SidebarTree";
 
 const FOLDER = "Library";
 
-function renderTree(): void {
+function renderTree(rollup?: FolderAiSidebarRollup): void {
   render(
     <DesktopStoreProvider>
       <div>
@@ -18,7 +19,7 @@ function renderTree(): void {
           expanded={new Set()}
           childrenByPath={{}}
           folderAnalysisByPath={{}}
-          folderRollupByPath={{}}
+          folderRollupByPath={rollup ? { [FOLDER]: rollup } : {}}
           collapsed={false}
           onToggleExpand={vi.fn()}
           onSelectFolder={vi.fn()}
@@ -43,6 +44,23 @@ function renderTree(): void {
 function openMenu(): void {
   fireEvent.contextMenu(screen.getByRole("button", { name: FOLDER }));
 }
+
+describe("SidebarTree folder status icon", () => {
+  afterEach(cleanup);
+
+  it.each<[FolderAiSidebarRollup, string, string]>([
+    ["all_done", "lucide-square-check", "text-success"],
+    ["partial", "lucide-square", "text-primary"],
+    ["not_done", "lucide-square", "text-muted-foreground"],
+    ["empty", "lucide-square", "text-muted-foreground"],
+    ["photo_analysis_waiting", "lucide-square", "text-warning"],
+  ])("shows %s with %s in %s", (rollup, icon, color) => {
+    renderTree(rollup);
+    const svg = screen.getByRole("button", { name: FOLDER }).querySelector("svg");
+    expect(svg).toHaveClass(icon);
+    expect(svg).toHaveClass(color);
+  });
+});
 
 describe("SidebarTree folder menu dismissal", () => {
   afterEach(() => {

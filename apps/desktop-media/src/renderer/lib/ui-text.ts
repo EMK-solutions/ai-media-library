@@ -336,4 +336,9 @@ First-time setup downloads ~2 GB of GeoNames geographic data (cached locally for
   geocoderInitParsing: "Building location index…",
   geocoderInitReady: "Location database ready.",
   geocoderInitError: "Location database initialization failed.",
+  workStatusNotStarted: "Not started",
+  workStatusInProgress: "In progress",
+  workStatusAttention: "Needs attention",
+  workStatusFailed: "All failed",
+  workStatusDone: "Done",
 } as const;
