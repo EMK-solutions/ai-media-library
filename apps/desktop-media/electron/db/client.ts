@@ -2,11 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import type { DatabaseStartupStageListener } from "../../src/shared/database-startup";
+import { DATABASE_FILE_NAME, hasDatabaseFile, MissingDatabaseFileError } from "../library-profiles/library-files";
 import { FOLDER_AI_SUMMARY_CACHE_MIGRATION_SQL } from "./folder-ai-summary-cache";
 import { SPEECH_DETECTED_LANGUAGE_BACKFILL_SQL } from "./speech-detected-language-sql";
 
 type SQLiteDatabase = Database.Database;
 export type VectorBackendMode = "classic" | "sqlite-vec";
+
+export interface OpenDatabaseOptions {
+  /** Throw `MissingDatabaseFileError` for a missing or empty database file, instead of creating one. */
+  mustExist?: boolean;
+}
 
 const DESKTOP_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -873,15 +879,21 @@ function backfillFts5FromAiMetadata(database: SQLiteDatabase): void {
   }
 }
 
-function openDesktopDatabase(userDataPath: string): SQLiteDatabase {
-  fs.mkdirSync(userDataPath, { recursive: true });
-  const dbPath = path.join(userDataPath, "desktop-media.db");
+function openDesktopDatabase(dataDir: string, options: OpenDatabaseOptions = {}): SQLiteDatabase {
+  const dbPath = path.join(dataDir, DATABASE_FILE_NAME);
+  // An explicit reset asks for a new database, so then a missing file is fine.
+  const refuseToCreate = options.mustExist === true && process.env.EMK_DESKTOP_RESET_DB !== "1";
+  // Before mkdirSync, so that a missing library folder is not created either.
+  if (refuseToCreate && !hasDatabaseFile(dataDir)) {
+    throw new MissingDatabaseFileError(dbPath);
+  }
+  fs.mkdirSync(dataDir, { recursive: true });
   // Never wipe desktop DB by default during dev startup.
   // Opt-in reset remains available for explicit troubleshooting.
   if (process.env.EMK_DESKTOP_RESET_DB === "1") {
     resetDesktopDatabaseFiles(dbPath);
   }
-  const nextDb = new Database(dbPath);
+  const nextDb = new Database(dbPath, { fileMustExist: refuseToCreate });
   nextDb.pragma("journal_mode = WAL");
   nextDb.pragma("synchronous = NORMAL");
   nextDb.pragma("foreign_keys = ON");
@@ -926,11 +938,11 @@ function databaseStartupSteps(): DatabaseStartupStep[] {
   ];
 }
 
-export function initDesktopDatabase(userDataPath: string): void {
+export function initDesktopDatabase(dataDir: string, options?: OpenDatabaseOptions): void {
   if (db) {
     return;
   }
-  const nextDb = openDesktopDatabase(userDataPath);
+  const nextDb = openDesktopDatabase(dataDir, options);
   for (const step of databaseStartupSteps()) {
     step.run(nextDb);
   }
@@ -943,8 +955,9 @@ export function initDesktopDatabase(userDataPath: string): void {
  * Does not emit `ready`; the caller publishes that after the handle is usable.
  */
 export async function initDesktopDatabaseWithProgress(
-  userDataPath: string,
+  dataDir: string,
   onStage: DatabaseStartupStageListener,
+  options?: OpenDatabaseOptions,
 ): Promise<void> {
   if (db) {
     return;
@@ -952,7 +965,7 @@ export async function initDesktopDatabaseWithProgress(
   await onStage("opening");
   let nextDb: SQLiteDatabase | null = null;
   try {
-    nextDb = openDesktopDatabase(userDataPath);
+    nextDb = openDesktopDatabase(dataDir, options);
     for (const step of databaseStartupSteps()) {
       await onStage(step.stage);
       step.run(nextDb);

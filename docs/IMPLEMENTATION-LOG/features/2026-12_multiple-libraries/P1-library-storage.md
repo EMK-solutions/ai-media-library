@@ -259,7 +259,7 @@ None of the new modules may import `electron`. They receive `userDataPath`.
 - Acceptance: check command green. By hand: `pnpm dev` with `EMK_DESKTOP_USER_DATA_PATH` set to an empty temp folder starts as before, and no `libraries.json` appears.
 - Parallel: no
 
-### [ ] P1.3 Open the active library's database
+### [x] P1.3 Open the active library's database
 
 - Files:
   - `electron/library-profiles/library-files.ts` (change): add `class MissingDatabaseFileError extends Error { readonly dbPath: string }` with the message `The database file of this library is missing or empty: <dbPath>. The app did not create a new one.`

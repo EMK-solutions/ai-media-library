@@ -5,6 +5,15 @@ export const DATABASE_FILE_NAME = "desktop-media.db";
 export const LIBRARY_SETTINGS_FILE_NAME = "library-settings.json";
 export const LIBRARY_REGISTRY_FILE_NAME = "libraries.json";
 
+export class MissingDatabaseFileError extends Error {
+  constructor(readonly dbPath: string) {
+    super(
+      `The database file of this library is missing or empty: ${dbPath}. The app did not create a new one.`,
+    );
+    this.name = "MissingDatabaseFileError";
+  }
+}
+
 /** Accepts both styles on every OS. `C:folder` and `\folder` depend on the current drive, so they do not count. */
 function isAbsoluteDataDir(dataDir: string): boolean {
   return dataDir.startsWith("/") || dataDir.startsWith("\\\\") || /^[A-Za-z]:[\\/]/.test(dataDir);
