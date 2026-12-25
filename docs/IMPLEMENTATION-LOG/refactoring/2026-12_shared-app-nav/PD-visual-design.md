@@ -139,7 +139,7 @@ export function pipelineWorkStatus(pipeline: FolderAiPipelineCounts): WorkStatus
 export function rollupWorkStatus(rollup: FolderAiSidebarRollup): WorkStatus | "photoWaiting";
 export function workStatusTextClass(status: WorkStatus): string;   // empty, notStarted: text-muted-foreground · inProgress: text-primary · attention: text-warning · failed: text-destructive · done: text-success
 export function workStatusFillClass(status: WorkStatus): string;   // bg-muted-foreground · bg-highlight · bg-warning · bg-destructive-text (see below) · bg-success
-export function workStatusLabel(status: WorkStatus, detail?: { percent?: string; failedCount?: number }): string;
+export function workStatusLabel(status: WorkStatus, detail?: { percent?: string }): string;
 ```
 
 `failed` fills use `bg-[hsl(var(--destructive-text))]` in this one place, because `bg-destructive` is the darker red.
@@ -148,13 +148,15 @@ export function workStatusLabel(status: WorkStatus, detail?: { percent?: string;
 1. `totalImages <= 0` → `empty`
 2. `processed === 0` → `notStarted`
 3. `processed < totalImages` → `inProgress`
-4. `failedCount > 0` → `failed`
+4. `doneCount <= 0` → `failed` (every file failed)
 5. `issueCount > 0` or `speechMissingSearchCount > 0` → `attention`
-6. otherwise → `done`
+6. otherwise → `done`, also when some files failed
+
+A finished run where only some files failed is `done` in green, with the count beside it in red: "Done · 3 failed" (user, 2026-12-25). The red part is its own element with `data-failed-count` and `text-destructive`. Dot, bar and card keep the green status. The count also shows beside `inProgress` and `attention` where the app shows it today. `failedCountLabel(count: number): string | null` in `work-status.ts` returns "3 failed", or null for 0.
 
 `rollupWorkStatus`: `empty` → `empty`, `not_done` → `notStarted`, `partial` → `inProgress`, `all_done` → `done`, `photo_analysis_waiting` → `photoWaiting`.
 
-`workStatusLabel`: `empty` "—", `notStarted` "Not started", `inProgress` the percent or "In progress", `attention` "Needs attention", `failed` "3 failed" (or "Failed" without a count), `done` "Done". The words are new entries in `R/lib/ui-text.ts`: `workStatusNotStarted`, `workStatusInProgress`, `workStatusAttention`, `workStatusFailed`, `workStatusDone`.
+`workStatusLabel`: `empty` "—", `notStarted` "Not started", `inProgress` the percent or "In progress", `attention` "Needs attention", `failed` "All failed", `done` "Done". The words are new entries in `R/lib/ui-text.ts`: `workStatusNotStarted`, `workStatusInProgress`, `workStatusAttention`, `workStatusFailed`, `workStatusDone`.
 
 A status is never shown by color alone. There is always a word, a percent, or a different mark.
 
@@ -248,7 +250,7 @@ Counted in `R/` and `MV/` without tests: 169 fixed colors, 130 palette classes, 
 
 ### 8. Preview and confirmation
 
-One step at a time, for every step with a preview:
+The user confirms **six main parts**, not every step (user, 2026-12-25): PD.1a+b theme and controls, PD.2a+b dashboard, PD.3a+b folder view, PD.4a+b+c people, albums and documents, PD.5a+b+c settings and dialogs, PD.6 photo viewer. The steps of one part are built one after another and stay uncommitted together. The lead shows one set of pairs for the part. After the confirmation there is one commit per part, `PD.<n>: <title>`. Where the list below says "step", read "part".
 
 1. The implementer does the step and leaves it **uncommitted**. It runs the check, then `pnpm run test:visual:capture` with `EMK_VISUAL_OUT_DIR` set to `C:/EMK-Dev/worktrees/ai-media-library-shared-app-nav-visual/pd<step>` (for example `pd2a`).
 2. At that time the worktree holds, uncommitted, exactly this step: code, tests and docs. Everything earlier is confirmed and committed. Nothing of a later step exists.
@@ -261,9 +263,9 @@ A question that comes up in a preview and changes a token goes into this file un
 
 Captures live outside git. The unlisted screens are compared by the lead, to find changes nobody planned.
 
-### 9. Choices the user should confirm
+### 9. Choices
 
-The steps are written with the first option. Another answer changes only the named step.
+Decided by the user on 2026-12-25: **D1 green "Done" with a small red count**, D2 keep all three, and **six previews** (see section 8). D3 to D7 are shown in the previews with the first option and can be changed there.
 
 | # | Question | Option in this plan | Other option | Step |
 |---|---|---|---|---|
@@ -353,7 +355,7 @@ No visual change, no preview.
   - `RC/DesktopFoldersSidebarPanel.tsx`: the amber "add folder" button becomes `buttonClass({ variant: "secondary" })`.
   - `RC/DesktopAppSidebar.tsx`, `RC/DesktopSidebarAlbumsSection.tsx`, `RC/insights/desktop-sidebar-insights-section.tsx`, `RC/documents/desktop-sidebar-documents-section.tsx`, `MV/main-app-sidebar.tsx`: M5 and M15 only. The aside gets `bg-sidebar`. The split header button in `main-app-sidebar.tsx` is inside `overflow-hidden`, so it gets `focus-visible:-outline-offset-2`. Sizes, order and structure do not change.
 - Tests:
-  - New, next to each file: `work-status.test.ts` (every rule of `pipelineWorkStatus` in order, `doneCount + failedCount` above the total, one failed file with work left is `inProgress`, all failed is `failed`, speech without search is `attention`, every rollup, every label), `button-class.test.ts` (default, each variant, `selected`, `className` wins), `tab-list.test.tsx` (roles, `aria-selected`, click calls `onChange` once), `page-header.test.tsx` (level 1 and 2), `progress-bar.test.tsx` (-5, 0, 0.5, 50, 120), `status-dot.test.tsx`, `notice.test.tsx` (`role="alert"` only for `failed`).
+  - New, next to each file: `work-status.test.ts` (every rule of `pipelineWorkStatus` in order, `doneCount + failedCount` above the total, one failed file with work left is `inProgress`, all failed is `failed`, some failed with nothing left is `done`, `failedCountLabel` for 0 and 3, speech without search is `attention`, every rollup, every label), `button-class.test.ts` (default, each variant, `selected`, `className` wins), `tab-list.test.tsx` (roles, `aria-selected`, click calls `onChange` once), `page-header.test.tsx` (level 1 and 2), `progress-bar.test.tsx` (-5, 0, 0.5, 50, 120), `status-dot.test.tsx`, `notice.test.tsx` (`role="alert"` only for `failed`).
   - Change: `photo-pending-folder-tint.test.ts` (square classes), `main-app-sidebar.test.tsx` lines 40 to 68 and `DesktopSidebarAlbumsSection.test.tsx` lines 206 and 207 (`bg-tint` instead of `border-primary bg-primary/10`).
 - Docs: `apps/desktop-media/AGENTS.md`: list the primitives and when to use them. `docs/PRODUCT-FEATURES/01-library-browsing-and-media-viewer/01-library-roots-and-folder-tree.md` lines 202 and 212: not started is gray, in progress blue, done green.
 - Preview: `34-tree-states`, `02-empty`, `09-sidebar-collapsed`, `45-folders-1024`, `52-focus-sidebar`, `53-focus-tree-row`. **Parts**: (1) folder status marks, (2) selected row and active section, (3) toolbar buttons.
@@ -400,7 +402,7 @@ No visual change, no preview.
   - Five tables `DesktopFolder{Ai,Face,Geo,QuickScan,Speech}SummaryTable.tsx` with their row files: classes from `ui/data-table.ts`, delete the copied `headerClass`. Sticky head cells add `sticky z-[2] [top:calc(var(--folder-ai-sticky-stack-offset,88px)_-_1px)]`, exported from `ui/data-table.ts` as `dataTableStickyHeadCellClass`. "This folder" row `bg-tint`. The "Subfolders" band is a normal muted `text-xs font-semibold` row. The folder name cell gets `max-w-72 [overflow-wrap:anywhere]`. Count columns are right-aligned, status columns left-aligned.
   - `RC/DesktopFolderAiPipelineStatusCell.tsx`, `RC/folder-ai-summary/FaceDetectionStatusStack.tsx`, `RC/folder-ai-summary/QuickScanFolderStatusCell.tsx`: one line with 16px check or the word from `workStatusLabel`, in `workStatusTextClass(pipelineWorkStatus(…))`. The run button is `buttonClass({ size: "iconSm" })`. "Failed: n" stays, `text-xs`. The titles stay.
   - `RC/DesktopFolderAiFailedList.tsx`: same table frame.
-- Tests: `QuickScanFolderStatusCell.test.tsx`, and unit tests of the tables that check a class. New `DesktopFolderAiPipelineStatusCell.test.tsx`: not started shows "Not started", in progress the percent, all processed with 2 failed shows "2 failed". New E2E case in `folder-ai-summary.spec.ts`: 1024x720, a subfolder name of 110 characters, tab "Subfolders", scroll the page fully right and down 200px. The title bar's left edge is ≤ the pane's and its right edge ≥ the pane's, the "Refresh" button is inside the pane, and the head cell starts where the bar ends (±1px).
+- Tests: `QuickScanFolderStatusCell.test.tsx`, and unit tests of the tables that check a class. New `DesktopFolderAiPipelineStatusCell.test.tsx`: not started shows "Not started", in progress the percent, all processed with 2 failed shows "Done" and a red "2 failed", all failed shows "All failed". New E2E case in `folder-ai-summary.spec.ts`: 1024x720, a subfolder name of 110 characters, tab "Subfolders", scroll the page fully right and down 200px. The title bar's left edge is ≤ the pane's and its right edge ≥ the pane's, the "Refresh" button is inside the pane, and the head cell starts where the bar ends (±1px).
 - Docs: none beyond PD.2a.
 - Preview: `37-subfolders-states`, `38-face-states`, `39-speech-states`, `40-geo-states`, `41-failed-list`, `43-subfolders-1024`, `44-face-1024`, `55-focus-tab`. **Parts**: (1) title and tabs, (2) tables, (3) small window.
 - Acceptance: check passes, the new E2E case fails on the commit before this step. By hand: 1024x720, scroll in all four table tabs in both directions, nothing shows beside or above the bar. A window of 2560px.
@@ -410,7 +412,7 @@ No visual change, no preview.
 
 - Files:
   - `RC/DesktopMainToolbar.tsx`: `header.panel-header` keeps its classes `panel-header` and becomes a column. **Row 1**: the folder path left (`text-xs text-muted-foreground truncate`, `title` with the full path), the action buttons right. **Row 2**: the status strip, and the filter count at its end. P5.1 deletes row 1 and nothing else.
-  - `RC/DesktopFolderAiPipelineStrip.tsx`: one line of text instead of boxes, `flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground`: videos and photos count, then for each of the three pipelines `StatusDot`, name and value ("Face detection 62%", "Image analysis not started", "AI search index" with a visually hidden "done", "3 failed"), then `Dashboard` as `buttonClass({ size: "sm", className: "ml-auto" })` with its 14px icon, then the refresh button `ghost`, `iconSm`. Each pipeline entry is a `span` with `data-status`. While loading, a 14px spinner replaces the dot. `aria-label`, `aria-busy` and all titles stay. `formatPartialPercent` and `EMPTY_PIPELINE` stay.
+  - `RC/DesktopFolderAiPipelineStrip.tsx`: one line of text instead of boxes, `flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground`: videos and photos count, then for each of the three pipelines `StatusDot`, name and value ("Face detection 62%", "Image analysis not started", "AI search index" with a visually hidden "done", followed by a red "3 failed" when files failed), then `Dashboard` as `buttonClass({ size: "sm", className: "ml-auto" })` with its 14px icon, then the refresh button `ghost`, `iconSm`. Each pipeline entry is a `span` with `data-status`. While loading, a 14px spinner replaces the dot. `aria-label`, `aria-busy` and all titles stay. `formatPartialPercent` and `EMPTY_PIPELINE` stay.
   - `RC/FolderMediaKindCountChip.tsx`: 16px icon, bold number and the word "photos" or "videos" (singular for 1), as text when it is not a filter, otherwise `buttonClass({ variant: "ghost", size: "sm", selected })`.
   - `R/lib/pipeline-mini-card-border.ts` → `R/lib/pipeline-strip-status.ts`: `photoStripStatus(coverage: FolderAiCoverageReport, tint: PhotoPendingFolderIconTint): WorkStatus`. Not processed and tint `green` → `notStarted` (never urgent, as today). Only the analysis is open (faces and search `done`) → tint `red` → `failed`, `amber` → `attention`. Otherwise `pipelineWorkStatus(coverage.photo)`. Only the dot takes this color. The value text always comes from the counts. Delete `photoPendingTintToBorderClass`.
   - `RC/DesktopMediaWorkspace.tsx`, `R/lib/media-pane-ui.ts`: M3, M8, M13, main button through `buttonClass`. The class name `empty-state` stays.
@@ -558,7 +560,7 @@ No visual change, no preview.
 2. **PD.7 added**: a test that keeps fixed colors out, and removal of the old search colors.
 3. **Steps split**, because one preview would be too much at once: PD.1 into theme and controls, PD.2 into cards and tables, PD.3 into view and menus, PD.4 into people, albums and the rest, PD.5 into settings, dialogs and dock. 16 commits instead of 6, 13 with a preview.
 4. **Behaviour changes that are not only look**, all needed for keyboard and screen reader use: Tab stays inside dialogs and focus returns, People tabs and viewer tabs have the role `tab`, "More" in the tree appears on focus, jobs have a visible word. No function is added or removed.
-5. **Status meaning changes**: work that was not started is no longer red, and a finished run with failed files is red, not green. The product docs change with it.
+5. **Status meaning changes**: work that was not started is no longer red, and a finished run with some failed files stays green with a red count (user, 2026-12-25). Red alone means that every file failed. The product docs change with it.
 6. **Two colors that the mockup does not have**: `#70747d` for the edge of text fields and `#c93a34` for red fills. The approved line color and light red miss the contrast the master plan asks for.
 
 ## Review

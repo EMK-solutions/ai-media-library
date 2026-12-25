@@ -115,7 +115,7 @@ Steps:
 Steps, each with a preview that the user confirms before the commit. The phase file splits them into smaller ones:
 - PD.0 Capture suite with real progress states, subfolders and 1024x720, and a new baseline. No preview.
 - The old sidebar gets only the new theme colors, because P4 replaces it.
-- PD.1 Theme: the graphite tokens in `styles.css`, status colors (not started neutral, in progress accent, attention amber, failure red), text sizes, and the base button and input styles.
+- PD.1 Theme: the graphite tokens in `styles.css`, status colors (not started neutral, in progress accent, attention amber, done green with a red count when some files failed, red only when all failed), text sizes, and the base button and input styles.
 - PD.2 Folder dashboard: cards, progress, status colors, actions, tabs.
 - PD.3 Folder view: status strip, thumbnail grid and list, AI search, quick filters, menus.
 - PD.4 People, albums and documents: tables, tabs, forms, empty states.
@@ -193,3 +193,4 @@ None.
 - 2026-12-25: found in P3, older than this plan: React error 185 when folders of 540 to 900 photos open quickly one after another. Proposed to the user as a separate task
 - 2026-12-25: P3 done, https://github.com/EMK-solutions/ai-media-library/pull/83 merged. PD in planning
 - 2026-12-25: PD planned
+- 2026-12-25: PD.0a done (50dd66e). User decided: a finished job with some failed files stays green with a red count, the pending color setting keeps its three options, six previews
