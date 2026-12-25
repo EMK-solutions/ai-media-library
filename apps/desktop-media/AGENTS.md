@@ -74,6 +74,10 @@ src/
 
 - Code that writes into, moves or deletes the user's media files takes `beginUserFileWrite()` from `electron/lib/user-file-writes.ts` before its first database change, and calls the result on every path when the write and its database update are done. For `null` the app is about to restart: change nothing.
 
+### Restarting the App
+
+- Restart the app only through `restartApp()` from `electron/library-profiles/restart-app.ts`. It uses `app.exit`, which skips `before-quit`. New cleanup for quitting goes into both: `before-quit` in `electron/main.ts` and `restartApp()`.
+
 ### SQLite Database
 
 - Modules in `electron/db/` — one file per domain (media-analysis, face-embeddings, face-tags, semantic-search, etc.).

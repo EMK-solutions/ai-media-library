@@ -8,10 +8,23 @@ import {
   renameLibrary,
   restoreLibrary,
 } from "../library-profiles/library-operations";
+import { restartApp } from "../library-profiles/restart-app";
+import { listRunningWork, stopRunningWork } from "../library-profiles/running-work";
+import { reopenLibrary, switchLibrary } from "../library-profiles/switch-library";
 
 /** An empty string is never a valid name or ID, so a wrong type gives a normal failure. */
 function toText(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+/** Only the value `true` stops running work. */
+function wantsToStopWork(options: unknown): boolean {
+  return (
+    typeof options === "object" &&
+    options !== null &&
+    "stopRunningWork" in options &&
+    options.stopRunningWork === true
+  );
 }
 
 /** Registered before the database opens. The handlers also work when it fails to open. */
@@ -32,4 +45,13 @@ export function registerLibraryProfileHandlers(): void {
   ipcMain.handle(LIBRARY_PROFILE_IPC_CHANNELS.restore, (_event, libraryId: unknown, name: unknown) =>
     restoreLibrary(userDataPath(), toText(libraryId), name === undefined ? undefined : toText(name)),
   );
+  ipcMain.handle(LIBRARY_PROFILE_IPC_CHANNELS.switchTo, (_event, libraryId: unknown, options: unknown) =>
+    switchLibrary(
+      userDataPath(),
+      toText(libraryId),
+      { stopRunningWork: wantsToStopWork(options) },
+      { listRunningWork, stopRunningWork, restartApp },
+    ),
+  );
+  ipcMain.handle(LIBRARY_PROFILE_IPC_CHANNELS.reopen, () => reopenLibrary({ restartApp }));
 }

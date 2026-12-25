@@ -270,7 +270,7 @@ P2 adds no single-instance lock. Today a user can open the app twice, and a lock
 - Acceptance: check command green. `pnpm test:e2e:star-rating:no-build` passes after a build. By hand: ratings, rotation and duplicate deletion work as before, on copies of photos.
 - Parallel: no
 
-### [ ] P2.3 Switch and restart
+### [x] P2.3 Switch and restart
 
 - Files:
   - `electron/storage.ts` (change): export `waitForSettingsWrites(): Promise<void>`, which resolves when all reads and writes queued so far are done.
@@ -377,6 +377,8 @@ P2 adds no single-instance lock. Today a user can open the app twice, and a lock
 
 - **Stopped work after a failed switch.** If the list cannot be saved, the jobs are already stopped. The user agreed to stop them, and the list was read successfully just before, so this is rare.
 - **Slow file writes.** ExifTool stops a write itself after 30 s and tries once more, so 90 s are enough. The app then never cuts a write: it cancels the switch.
+- **Jobs that start late.** A job can still start between the end of `stopRunningWork` and the exit. It ends with the app, as when closing the app: database writes are transactions, and file writes are refused by then.
+- **Very long rating queue.** `writeStarRatingToMediaFile` gives up after 90 s, queue time included. The token is then released although ExifTool may still hold the write, so a restart could drop it. The database has the rating. The limit existed before.
 - **Normal quit.** `before-quit` still does not wait for `exiftool.end()`, as today. A rating given right before closing the app can miss the file. Not part of this plan.
 - **Downloads.** A GeoNames download started in Settings, or a model download at startup, is cut by a restart, as when closing the app. It starts again later.
 - **A downloaded update** is not installed by a switch. It is installed at the next normal quit.

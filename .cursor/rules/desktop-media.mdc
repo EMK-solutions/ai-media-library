@@ -64,6 +64,12 @@ See also: `apps/desktop-media/AGENTS.md` for full conventions.
 
 ---
 
+## Restarting the App
+
+- Restart the app only through `restartApp()` from `electron/library-profiles/restart-app.ts`. It uses `app.exit`, which skips `before-quit`. New cleanup for quitting goes into both: `before-quit` in `electron/main.ts` and `restartApp()`.
+
+---
+
 ## SQLite Database
 
 - Database modules in `electron/db/` — one file per domain.

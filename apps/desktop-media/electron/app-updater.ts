@@ -81,6 +81,14 @@ export function configureAutoUpdater(): void {
   });
 }
 
+/** For a restart: a downloaded update waits for the next normal quit. */
+export function disableUpdateInstallOnQuit(): void {
+  if (!app.isPackaged) {
+    return;
+  }
+  autoUpdater.autoInstallOnAppQuit = false;
+}
+
 /** Runs shortly after startup; notifies when an update is downloaded (electron-updater default behavior). */
 export function scheduleStartupUpdateCheck(): void {
   if (!app.isPackaged) {
