@@ -37,7 +37,7 @@ function renderSection(options: {
   albums: MediaAlbumSummary[];
   recentAlbumIds?: string[];
   expandRecentAlbumsByDefault?: boolean;
-  onAlbumSelected?: () => void;
+  onAlbumSelected?: (albumId: string) => void;
   onSmartAlbumSelected?: (
     kind:
       | "country-year-area"
@@ -141,7 +141,7 @@ describe("DesktopSidebarAlbumsSection", () => {
     fireEvent.change(screen.getByPlaceholderText("Search albums"), { target: { value: "alp" } });
     fireEvent.click(screen.getByTestId("desktop-sidebar-album-search-album-a"));
 
-    expect(onAlbumSelected).toHaveBeenCalledTimes(1);
+    expect(onAlbumSelected.mock.calls).toEqual([["album-a"]]);
   });
 
   it("starts with RECENT collapsed when there are recent albums", async () => {

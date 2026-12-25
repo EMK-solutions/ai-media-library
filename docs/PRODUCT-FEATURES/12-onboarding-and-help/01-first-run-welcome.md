@@ -173,7 +173,7 @@ documented in types and **not wired**.
 | Depends on | Needed for | What the user sees if unavailable |
 |---|---|---|
 | Settings hydration | Knowing completion | Wizard waits, then opens if still incomplete |
-| Browser / network | Ollama download link | Link no-ops if the OS cannot open a URL |
+| Browser / network | Ollama download link, which opens in the default browser, never in an app window | Link no-ops if the OS cannot open a URL |
 
 ## 11. Automatable actions & API surface
 

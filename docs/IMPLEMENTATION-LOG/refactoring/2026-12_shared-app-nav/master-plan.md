@@ -61,7 +61,7 @@ P1 and P2 are independent and can run in parallel. P3 follows P1. PD follows P3.
 
 ### P1: Tailwind CSS 4 in the desktop client
 
-- Status: in progress
+- Status: done
 - Phase file: `P1-tailwind-4.md`
 - Delivery: branch `feat/shared-app-nav`, plan worktree, PR "Move the desktop client to Tailwind CSS 4" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: sonnet
@@ -76,7 +76,7 @@ Steps:
 
 ### P2: `@emk/app-nav` 0.1.1 (in `shared-packages`)
 
-- Status: in review
+- Status: blocked: merged, waits for the user to confirm the release tag before P4
 - Phase file: `P2-app-nav-0-1-1.md` (kept in this plan folder, not in the public repo)
 - Delivery: branch `feat/app-nav-host-options`, worktree `C:/EMK-Dev/worktrees/shared-packages-app-nav`, PR into `main`, then tag `app-nav-v0.1.1`
 - Detail: needed · Review: opus · Implementer: opus
@@ -91,7 +91,7 @@ Steps:
 
 ### P3: Navigation state and actions in the desktop
 
-- Status: todo
+- Status: in review
 - Phase file: `P3-navigation-actions.md`
 - Delivery: branch `feat/shared-app-nav-p3`, plan worktree, PR "Move desktop navigation into named actions" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -139,7 +139,7 @@ Steps:
 - P4.3 Save the panel layout in app settings (`src/shared/ipc.ts`, `electron/storage.ts`, `apply-persisted-app-settings.ts`), starting from the stored `sidebarCollapsed`. Add tests.
 - P4.4 Build the panel profile and a `Link` that runs the P3 actions. "Add library folder" and "Create album" become the `trailingAction` of Folders and Albums. Settings stays at the bottom. The brand uses `inApp`. `Link` always prevents the default click. The folder tree is now visible beside every page, so opening a folder dashboard or a duplicate search from it closes the page in front and makes Folders active. Reuse `DesktopFoldersSidebarPanel` and `DesktopSidebarAlbumsSection` as content, at 320px.
 - P4.5 **Two previews for the user before the commit**, first the panel and its content (groups, folder tree, albums section, icons only), then the whole frame: `AppShell` replaces the grid and `<aside>` in `App.tsx`, and `<main>` in `DesktopAppMain` becomes a `<div>`. Check the viewer, dialogs, floating mode and `Ctrl+B`.
-- P4.6 Update `tests/e2e/fixtures/desktop-sidebar.ts`, `sidebar-navigation.spec.ts` `navigation-rules.spec.ts`, and the 13 spec files, the fixture and the capture suite that use `main-panel`. Run the full E2E suite.
+- P4.6 Update `tests/e2e/fixtures/desktop-sidebar.ts`, `sidebar-navigation.spec.ts` `navigation-rules.spec.ts`, and the 13 spec files, the fixture and the capture suite that use `main-panel`. Run the full E2E suite. It has 9 failures from before this plan, listed in the log; repair the ones with outdated selectors.
 - P4.7 Remove what has no use any more: `DesktopAppSidebar.tsx`, the Insights and Documents sidebar sections, `expandedSidebarSection` with its functions, and the effect that unfolds a section.
 
 ### P5: Top bar and cleanup
@@ -183,3 +183,7 @@ None.
 - 2026-12-25: P1.2 to P1.5 done (4a7c409, 9b83a21, 938200e, 0f95734), in review. Before and after pictures shown to the user, who confirms them before the merge
 - 2026-12-25: for PD: left accent bars in Settings curve at the ends, People tabs are separate rounded shapes, the sidebar Collapse button shows no focus mark, the delete dialog does not trap Tab
 - 2026-12-25: user confirmed the before and after pictures of P1 for the merge into dev
+- 2026-12-25: P1 done, reviewed in two rounds, https://github.com/EMK-solutions/ai-media-library/pull/82 merged (dbe8e2e). P3 in progress
+- PD must check the dashboard tables at 1024x720 with a long subfolder name
+- 2026-12-25: P3 steps done (f246a70..87def5c), review without blocking findings. Failing in the full E2E suite before and after P3: folder-ai-summary (2), photo-analysis-warmup-cancel, quick-filters, search-timing-diag, semantic-search (3), video-face-detection. Some look for "Open AI image search", now "Open AI search"
+- 2026-12-25: found in P3, older than this plan: React error 185 when folders of 540 to 900 photos open quickly one after another. Proposed to the user as a separate task

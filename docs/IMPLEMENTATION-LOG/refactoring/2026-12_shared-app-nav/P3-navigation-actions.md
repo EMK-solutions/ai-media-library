@@ -1,6 +1,6 @@
 # P3: Navigation state and actions in the desktop
 
-Master plan: [master-plan.md](./master-plan.md) · Status: todo
+Master plan: [master-plan.md](./master-plan.md) · Status: in review
 
 ## Context
 
@@ -15,7 +15,7 @@ Which view is open is held in 18 `useState` values and 4 refs in `apps/desktop-m
 
 ## Today's rules
 
-"Pinned by" names the test this phase adds: **T** `navigation-state.test.ts`, **M** `navigation-main-pane.test.ts`, **A** `navigation-actions.test.ts`, **MA** `main-pane-actions.test.ts`, **F** `folder-navigation-actions.test.ts`, **H** `use-desktop-navigation.test.tsx`, **E** `navigation-rules.spec.ts`. Rules marked "checked" were also seen in the built app on 2026-12-25.
+"Pinned by" names the test this phase adds: **T** `navigation-state.test.ts`, **M** `navigation-main-pane.test.ts`, **A** `navigation-actions.test.ts`, **MA** `main-pane-actions.test.ts`, **F** `folder-navigation-actions.test.ts`, **H** `use-desktop-navigation.test.tsx`, **E** `navigation-rules.spec.ts` and `navigation-rules-views.spec.ts`. Rules marked "checked" were also seen in the built app on 2026-12-25.
 
 "Everything is closed" means: similar images and duplicates closed (pages back to 0), Documents and Insights deselected, library hub closed, dashboard path override and rotation scope cleared, main pane mode `media`, all three "opened from Insights" marks cleared.
 
@@ -49,7 +49,7 @@ Which view is open is held in 18 `useState` values and 4 refs in `apps/desktop-m
 
 | # | Rule | Pinned by |
 |---|---|---|
-| R17 | Dashboard from the tree, toolbar or a subfolder link: clears the path override and the "from Insights" mark and closes similar images, then loads the folder and, **after** the load has started, sets mode `folderAiSummary`. It does **not** close duplicates (checked: the dashboard stays hidden until duplicates are closed), Documents or Insights | M, F, E |
+| R17 | Dashboard from the tree, toolbar or a subfolder link: clears the path override and the "from Insights" mark and closes similar images, then loads the folder and, **after** the load has started, sets mode `folderAiSummary`. It does **not** close duplicates (checked: the dashboard stays hidden until duplicates are closed), Documents or Insights. E covers Insights through a subfolder link of its dashboard. With the Documents page open nothing on screen opens a dashboard, so only F covers Documents | M, F, E |
 | R18 | Leaving the dashboard: mode `media`, override cleared. When it came from Insights: back to the Folder analysis hub, also with one library (checked) | M, E |
 | R19 | Opening the rotation review or image edit suggestions stores the current mode as the way back, unless one of them is already open | M |
 | R20 | Closing them restores the stored mode and clears the scope. A review opened from the dashboard returns to the dashboard, which keeps its override and its own "from Insights" mark. A review opened from Insights returns to the Wrongly rotated hub (checked) | M, E |
@@ -66,7 +66,7 @@ Which view is open is held in 18 `useState` values and 4 refs in `apps/desktop-m
 | R26 | A scan from the tree closes nothing. Its view covers the page, and closing it shows that page again (checked) | M, E |
 | R27 | Closing duplicates: session gone, page 0, mark cleared. From Insights: back to the Duplicate files hub (checked) | M, E |
 | R28 | A finished job fills the view only when it matches the waiting session, but always resets the page to 0. A job without result closes only the matching waiting session, and keeps the mark | M, H |
-| R29 | Deleted files leave the shown result. A waiting session does not change | M |
+| R29 | Deleted files leave the shown result. When none of them is shown, nothing changes (new in P3, see "Deviations"). A waiting session does not change | M |
 | R30 | Find similar closes everything, then opens at 90% on page 0. Another percentage resets the page to 0. Without a session it only resets the page. The active main section stays, so closing returns to it | M, MA |
 
 What covers what in the main pane is decided in `DesktopAppMain.tsx` and is not touched.
@@ -254,7 +254,7 @@ export function createFolderNavigationActions(deps: {
 
 - Actions read `sidebarCollapsed` and `libraryRoots` with `store.getState()` when they run.
 - `openFolders`, `openAlbums`, `openPeople`, `openSettings` change only the page (R2, R3). Folding (R4, R5) is in `toggleSidebarSection`, which calls them first.
-- The other open actions end with a local helper `revealSidebarSection(section)`: `unfoldSidebarSection`, then `setSidebarCollapsed(false)` when collapsed. Comment on it: it belongs to the current sidebar and goes away with it. P4 then deletes one helper and its calls.
+- The other open actions call a local helper `revealSidebarSection(section)` right after the page change, as today before the album selection and before the view or scan of a single library root starts: `unfoldSidebarSection`, then `setSidebarCollapsed(false)` when collapsed. Comment on it: it belongs to the current sidebar and goes away with it. P4 then deletes one helper and its calls.
 - `openAlbum` calls `selectAlbum(albumId)` in the store. The sidebar has already done so. Twice gives the same state, as for smart albums today.
 - `findSimilarImages` uses the existing `createSimilarImagesActions`, which has the default of 0.9.
 - `checkDuplicateFiles`: `markDuplicateScan`, `enqueueFolderDuplicateScan`, then `showDuplicateScan` and `onDuplicateScanStarted`, or the log line `[duplicate-scan] <error>` through `window.desktopApi._logToMain`.
@@ -322,24 +322,27 @@ export function installNavigationGuard(
 
 ## Steps
 
-### [ ] P3.0 Pin today's behaviour in E2E
+### [x] P3.0 Pin today's behaviour in E2E
 
 Added step. Written and green **before** the code moves, so the same spec proves "no visible change" after P3.3.
 
-- Files: `tests/e2e/navigation-rules.spec.ts` (create). Not added to `test:e2e:ci-smoke`.
+- Files: `tests/e2e/navigation-rules.spec.ts` (no library), `tests/e2e/navigation-rules-views.spec.ts` (with libraries), `tests/e2e/fixtures/navigation-rules-helpers.ts` (create). Not added to `test:e2e:ci-smoke`.
 - Notes: use `mainDesktopSidebar`, `mockFolderDialog`, `createTestImageFolder` as in `insights-section.spec.ts`. Section state is `aria-expanded` of the header button. Invoices & Receipts opens a guide on the first visit: close it with the button "Close guide" before other clicks. Tree menu: right-click the root row, then menu items in `[data-sidebar-tree-menu]`. Duplicates: "Find duplicates", then "Start".
 - Tests:
-  1. No library: Albums unfolds and folds on the second click with the page still shown (R4). Insights header folds and unfolds, Folders page stays (R6).
-  2. No library, collapsed: People stays collapsed and shows People, Albums expands and unfolds (R5). Invoices & Receipts open, collapse, click Insights: Documents is unfolded (R8). Comment that this is an oddity of the old sidebar.
-  3. No library: a smart album stays open after Folders and back to Albums (R3).
-  4. One library: Insights "Folder analysis status", "Back to images" shows the hub, Folders leaves it (R2, R18). "Wrongly rotated images", close, shows the hub (R20).
-  5. One library: duplicates from the tree, then "Dashboard" from the tree: duplicates still shown, closing them shows "Folder tree analysis summary" (R17, R26). Duplicates again, People: People shown (R2).
-  6. Two libraries, People active: "Duplicate files" shows the hub, pick one, back to the hub (R11, R13, R27). Click on a folder in the tree after opening Folders: photos shown (R16).
+  1. No library: Albums unfolds and folds on the second click with the page still shown (R4). Insights and Documents headers fold and unfold, Folders page stays (R6).
+  2. No library, collapsed: People and Settings stay collapsed, show their page and leave nothing unfolded. Folders, already unfolded before, and Albums expand and unfold (R5). Documents and Insights expand and unfold, Folders page stays (R6).
+  3. No library: Invoices & Receipts open, collapse, click Insights: Documents is unfolded (R8). Comment that this is an oddity of the old sidebar.
+  4. No library: a smart album stays open after Folders and back to Albums. With one album, the album search stays open on another click on Albums, and is closed after Folders and back (R3).
+  5. One library: Insights "Folder analysis status", "Back to images" shows the hub, Folders leaves it (R2, R18). "Wrongly rotated images", close, shows the hub (R20), Settings leaves it (R2).
+  6. One library, coverage reports one rotated image (IPC handler replaced, because the rotation model is not available): Insights "Folder analysis status", open the review from the dashboard, close it: the dashboard again. "Back to images": the hub (R18, R20).
+  7. One library: duplicates from the tree, then "Dashboard" from the tree: duplicates still shown, closing them shows "Folder analysis summary", the title for a folder without subfolders (R17, R26). Duplicates again, People: People shown (R2).
+  8. Two libraries, People active: "Duplicate files" shows the hub, pick one, back to the hub (R11, R13, R27). Open Folders, start duplicates from the tree, click a folder in the tree: duplicates closed, photos shown (R16).
+  9. One library with subfolders: Insights "Folder analysis status", "Subfolders", open a subfolder: its dashboard. Collapse and expand the sidebar: Insights unfolds, so its page is still active. "Back to images": photos, no hub (R17).
 - Docs: none
 - Acceptance: the spec passes on the code before P3.1. `git diff` shows no change under `src/` or `electron/`.
 - Parallel: no
 
-### [ ] P3.1 Types and paths
+### [x] P3.1 Types and paths
 
 - Files: `types/navigation-types.ts` (create), `lib/navigation-path.ts` (create).
 - Tests: `lib/navigation-path.test.ts`: the path of every destination in the table. Path and back gives the same destination, for all, including all six smart kinds. Trailing slash accepted. Null for `""`, `/`, `/albums/smart/unknown`, `/insights`, `/documents`, `/folders/x`, `/albums/smart/constructor`. `currentDestination`: each main section, Documents before the main section, each Insights page, `smart-album` only when Albums is active (mode `smart` with People active gives `people`), album modes `list`, `create` and `detail` give `albums`.
@@ -347,7 +350,7 @@ Added step. Written and green **before** the code moves, so the same spec proves
 - Acceptance: check passes. Nothing imports the new files yet.
 - Parallel: no
 
-### [ ] P3.2a State transitions
+### [x] P3.2a State transitions
 
 - Files: `lib/navigation-state.ts` (create), `lib/navigation-main-pane.ts` (create). Each at most 150 lines.
 - Tests:
@@ -358,7 +361,7 @@ Added step. Written and green **before** the code moves, so the same spec proves
 - Acceptance: check passes. Each R number of the T and M columns is in a test name.
 - Parallel: no
 
-### [ ] P3.2b Actions
+### [x] P3.2b Actions
 
 - Files: `actions/main-pane-actions.ts`, `actions/navigation-actions.ts`, `actions/folder-navigation-actions.ts` (create). Each at most 150 lines. None imports a React value.
 - Tests: use `createDesktopStore()` and a small harness (`let state = INITIAL_NAVIGATION_STATE; const update = (t) => { state = t(state); }`). Mock `./duplicate-files-actions` with `vi.mock`, and stub `window.desktopApi` with `_logToMain` (Vitest runs in Node here, so use `vi.stubGlobal("window", …)`).
@@ -369,7 +372,7 @@ Added step. Written and green **before** the code moves, so the same spec proves
 - Acceptance: check passes. `App.tsx` is unchanged.
 - Parallel: no
 
-### [ ] P3.3 Hook, and `App.tsx` uses it
+### [x] P3.3 Hook, and `App.tsx` uses it
 
 - Files:
   - `hooks/use-desktop-navigation.ts` (create, at most 200 lines).
@@ -400,12 +403,12 @@ Added step. Written and green **before** the code moves, so the same spec proves
 - Docs:
   - `AGENTS.md` of `apps/desktop-media`, new part "Navigation" below "Automatable Actions": state in `use-desktop-navigation.ts`, pure transitions in `lib/navigation-*.ts`, one action per destination in `actions/navigation-actions.ts`, paths in `lib/navigation-path.ts`, new pages are added there and not in `App.tsx`. The same in short in `.cursor/rules/desktop-media.mdc`.
 - Acceptance:
-  - Check passes. `navigation-rules.spec.ts` passes **unchanged**, also `sidebar-navigation`, `insights-section`, `folder-browsing`, `albums`, `people-module` and `folder-ai-summary` specs, and `test:e2e:ci-smoke`.
+  - Check passes. `navigation-rules.spec.ts` and `navigation-rules-views.spec.ts` pass **unchanged**, also `sidebar-navigation`, `insights-section`, `folder-browsing`, `albums`, `people-module` and `folder-ai-summary` specs, and `test:e2e:ci-smoke`.
   - `App.tsx` is below 650 lines and has no `insights`, `documents`, `rotationReview` or `duplicateScan` state, ref or handler of its own. It stays above the 300-line limit: the rest is props and unrelated state, and P4 and P5 shrink it further.
   - By hand in `pnpm dev`: open the rotation review from a dashboard with rotated images and close it (back to the dashboard). Find similar from an album photo and close it (back to the album). No React warning in the console that was not there before.
 - Parallel: no
 
-### [ ] P3.4 Keep the window on the app page
+### [x] P3.4 Keep the window on the app page
 
 - Files: `electron/navigation-guard.ts` (create). `electron/window.ts` (change): call `installNavigationGuard(window.webContents, (url) => shell.openExternal(url))` before `loadRenderer(window)`.
 - Tests:
@@ -437,6 +440,12 @@ Added step. Written and green **before** the code moves, so the same spec proves
 2. **Step P3.0 added**: E2E for today's rules, before the code moves. Without it nothing compares old and new behaviour.
 3. **P3.2 split** into P3.2a (pure transitions) and P3.2b (actions). Together they are too large for one commit.
 4. Some names are in extra files (`navigation-state.ts`, `navigation-main-pane.ts`, `main-pane-actions.ts`, `folder-navigation-actions.ts`, `navigation-guard.ts`) to stay inside the file size limits.
+5. **P3.4 also fixes `pnpm test:e2e`**, in its own commit. The command stopped before any test, because Playwright also loaded the Vitest files in `tests/e2e/fixtures/`. `playwright.config.ts` now has `testMatch: "**/*.spec.ts"`.
+6. **R29, small improvement**: when a delete job finishes and none of its files is in the shown duplicates result, the result stays the same object. Before, it was rebuilt, and the filter and the delete marks in that view were lost.
 
 ## Review
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
+
+Round 1 (dbe8e2e..87def5c): no blocking findings. The old and new handlers gave the same result in 160,000 random steps. Nits: N1 the R29 improvement was not listed, N2 BR-6 did not say that web links need `target="_blank"`. Both fixed in the docs.
+
+Not checked: a real browser opening, and a real file dropped on the window.

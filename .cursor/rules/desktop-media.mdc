@@ -98,6 +98,12 @@ Desktop implements the shared adapter interfaces from `@emk/shared-contracts`. W
 - UI components and automation scripts call the same action functions.
 - Organize by domain: `viewer-actions.ts`, `folder-actions.ts`, `analysis-actions.ts`, `search-actions.ts`.
 
+### Navigation
+
+- `hooks/use-desktop-navigation.ts` owns which view is open. Pure transitions in `lib/navigation-state.ts` and `lib/navigation-main-pane.ts` change it.
+- One action per destination in `actions/navigation-actions.ts`, paths in `lib/navigation-path.ts`.
+- Add new pages there, not in `App.tsx`. Actions and setters must keep their identity between renders.
+
 ---
 
 ## Dependencies

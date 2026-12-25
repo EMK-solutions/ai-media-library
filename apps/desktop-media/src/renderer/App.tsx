@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { MediaSwiperViewer } from "@emk/media-viewer";
 import {
   DEFAULT_THUMBNAIL_QUICK_FILTERS,
   type ThumbnailQuickFilterState,
 } from "@emk/media-metadata-core";
-import type { SmartAlbumRootKind, SmartAlbumYearAreaSubView } from "@emk/shared-contracts";
-import type { DesktopMediaItemMetadata, FolderDuplicateScanResultPayload, TvBroadcastStatus } from "../shared/ipc";
+import type { DesktopMediaItemMetadata, TvBroadcastStatus } from "../shared/ipc";
 import type { BundleView } from "../shared/pipeline-types";
 import { supportsThinkingMode } from "../shared/photo-analysis-prompt";
 import { DesktopAppMain } from "./components/DesktopAppMain";
@@ -13,11 +12,11 @@ import { DatabaseStartupOverlay } from "./startup/DatabaseStartupOverlay";
 import { useDatabaseStartupStatus } from "./startup/database-startup-gate";
 import { DesktopProductWelcomeLayer } from "./components/onboarding/desktop-product-welcome-layer";
 import { TvBroadcastDialogs } from "./components/tv-broadcast/TvBroadcastDialogs";
-import type { SimilarImagesSession } from "./components/similar-images/desktop-similar-images-workspace";
 import { DesktopAppSidebar } from "./components/DesktopAppSidebar";
 import { DesktopSwiperInfoPanel } from "./components/DesktopSwiperInfoPanel";
 import { useAppStoreSideEffects } from "./hooks/use-app-store-side-effects";
 import { useDescEmbedBackfill } from "./hooks/use-desc-embed-backfill";
+import { useDesktopNavigation } from "./hooks/use-desktop-navigation";
 import { useDesktopPipelineHandlers } from "./hooks/use-desktop-pipeline-handlers";
 import { useDesktopViewerBridge } from "./hooks/use-desktop-viewer-bridge";
 import { useFolderImagesStream } from "./hooks/use-folder-images-stream";
@@ -32,26 +31,13 @@ import {
   useDesktopSettingsSyncFromMain,
 } from "./hooks/useDesktopIpcBindings";
 import { usePipelineQueueBinding } from "./hooks/use-pipeline-queue-binding";
-import { useFolderDuplicateScanLifecycle } from "./hooks/use-folder-duplicate-scan-completion";
-import { filterDuplicateScanPayloadAfterMediaDeleted } from "./lib/duplicate-files-session-after-delete";
-import { duplicateScanSessionMatchesJobFinished } from "./lib/folder-duplicate-scan-queue-helpers";
 import { useFilteredMediaItems } from "./hooks/use-filtered-media-items";
 import { lookupMediaMetadataByItemId } from "./lib/media-metadata-lookup";
 import { useAnalysisEta, useFaceDetectionEta, useMetadataProgress, useSemanticIndexEta } from "./hooks/use-eta-tracking";
 import { UI_TEXT } from "./lib/ui-text";
 import { cn } from "./lib/cn";
 import { useDesktopStore, useDesktopStoreApi } from "./stores/desktop-store";
-import { enqueueFolderDuplicateScan } from "./actions/duplicate-files-actions";
-import type { DuplicateFilesSession } from "./types/duplicate-files-session";
-import type {
-  AlbumWorkspaceMode,
-  DocumentsSidebarSubSection,
-  ExpandedSidebarSectionId,
-  InsightsSidebarSubSection,
-  MainPaneViewMode,
-  PrimarySidebarSectionId,
-  RotationReviewScope,
-} from "./types/app-types";
+import { createFolderNavigationActions } from "./actions/folder-navigation-actions";
 import type { DesktopViewerItem } from "./types/viewer-types";
 
 const RECENT_ALBUM_IDS_STORAGE_KEY = "desktop-media.recentAlbumIds.v1";
@@ -148,20 +134,7 @@ export function App(): ReactElement {
   const semanticIndexEta = useSemanticIndexEta();
 
   const [progressPanelCollapsed, setProgressPanelCollapsed] = useState(false);
-  const [primarySidebarSection, setPrimarySidebarSection] = useState<PrimarySidebarSectionId>("folders");
-  const [expandedSidebarSection, setExpandedSidebarSection] = useState<ExpandedSidebarSectionId | null>("folders");
-  const [mainPaneViewMode, setMainPaneViewMode] = useState<MainPaneViewMode>("media");
-  const mainPaneReturnTargetRef = useRef<MainPaneViewMode>("media");
-  const [rotationReviewScope, setRotationReviewScope] = useState<RotationReviewScope | null>(null);
-  const [albumWorkspaceMode, setAlbumWorkspaceMode] = useState<AlbumWorkspaceMode>("list");
-  const [albumSearchControlsOpen, setAlbumSearchControlsOpen] = useState(false);
-  const [smartAlbumRootKind, setSmartAlbumRootKind] = useState<SmartAlbumRootKind>("country-year-area");
-  const [yearAreaSubView, setYearAreaSubView] = useState<SmartAlbumYearAreaSubView>("month-area");
   const [recentAlbumsHydrated, setRecentAlbumsHydrated] = useState(false);
-  const [similarImagesSession, setSimilarImagesSession] = useState<SimilarImagesSession | null>(null);
-  const [similarImagesPage, setSimilarImagesPage] = useState(0);
-  const [duplicateFilesSession, setDuplicateFilesSession] = useState<DuplicateFilesSession | null>(null);
-  const [duplicateFilesPage, setDuplicateFilesPage] = useState(0);
   const [tvBroadcastStatus, setTvBroadcastStatus] = useState<TvBroadcastStatus>({
     active: false,
     folderPath: null,
@@ -173,15 +146,13 @@ export function App(): ReactElement {
   });
   const [tvBroadcastStartOpen, setTvBroadcastStartOpen] = useState(false);
   const [tvBroadcastStopOpen, setTvBroadcastStopOpen] = useState(false);
-  const [insightsSubSection, setInsightsSubSection] = useState<InsightsSidebarSubSection | null>(null);
-  const [documentsSubSection, setDocumentsSubSection] = useState<DocumentsSidebarSubSection | null>(null);
-  const [insightsDuplicateFilesHubOpen, setInsightsDuplicateFilesHubOpen] = useState(false);
-  const [insightsFolderAnalysisHubOpen, setInsightsFolderAnalysisHubOpen] = useState(false);
-  const [insightsWronglyRotatedHubOpen, setInsightsWronglyRotatedHubOpen] = useState(false);
-  const [folderAiSummaryPathOverride, setFolderAiSummaryPathOverride] = useState<string | null>(null);
-  const folderAiSummaryOpenedFromInsightsRef = useRef(false);
-  const duplicateScanLaunchedFromInsightsRef = useRef(false);
-  const rotationReviewOpenedFromInsightsRef = useRef(false);
+  const {
+    state: navigation,
+    update: updateNavigation,
+    actions: navigationActions,
+    mainPane,
+    setters: navigationSetters,
+  } = useDesktopNavigation({ setProgressPanelCollapsed });
 
   const {
     actionsMenuOpen,
@@ -255,7 +226,7 @@ export function App(): ReactElement {
     mergeMetadataForPaths,
     activeFolderRequestIdRef,
     lastCompletedFolderRequestIdRef,
-    setMainPaneViewMode,
+    navigationSetters.setMainPaneViewMode,
   );
 
   const folderTree = useFolderTreeHandlers({
@@ -264,8 +235,12 @@ export function App(): ReactElement {
     activeFolderRequestIdRef,
     lastCompletedFolderRequestIdRef,
     setFolderLoadProgress,
-    setMainPaneViewMode,
+    setMainPaneViewMode: navigationSetters.setMainPaneViewMode,
   });
+  const folderNavigation = useMemo(
+    () => createFolderNavigationActions({ update: updateNavigation, folderTree }),
+    [updateNavigation, folderTree],
+  );
 
   const pipeline = useDesktopPipelineHandlers({
     store,
@@ -346,10 +321,6 @@ export function App(): ReactElement {
     setProgressPanelCollapsed,
     selectedModelSupportsThinking,
     aiThinkingEnabled,
-    sidebarCollapsed,
-    documentsSubSection,
-    insightsSubSection,
-    setExpandedSidebarSection,
   });
 
   useEffect(() => {
@@ -379,423 +350,9 @@ export function App(): ReactElement {
     );
   };
 
-  const closeSimilarImagesView = useCallback((): void => {
-    setSimilarImagesSession(null);
-    setSimilarImagesPage(0);
-  }, []);
-
-  const closeDuplicateFilesView = useCallback((): void => {
-    setDuplicateFilesSession(null);
-    setDuplicateFilesPage(0);
-    duplicateScanLaunchedFromInsightsRef.current = false;
-  }, []);
-
-  const handleCloseDuplicateFilesWorkspace = useCallback((): void => {
-    const fromInsights = duplicateScanLaunchedFromInsightsRef.current;
-    closeDuplicateFilesView();
-    if (fromInsights) {
-      setInsightsSubSection("duplicate-files");
-      setInsightsDuplicateFilesHubOpen(true);
-    }
-  }, [closeDuplicateFilesView]);
-
-  const onDuplicateScanSucceeded = useCallback(
-    (args: { jobId: string; bundleId: string; result: FolderDuplicateScanResultPayload }) => {
-      setDuplicateFilesSession((prev) => {
-        if (prev?.kind !== "scanning") {
-          return prev;
-        }
-        if (!duplicateScanSessionMatchesJobFinished(prev, { jobId: args.jobId, bundleId: args.bundleId })) {
-          return prev;
-        }
-        return { kind: "ready", payload: args.result };
-      });
-      setDuplicateFilesPage(0);
-    },
-    [],
-  );
-
-  const onDuplicateScanEndedWithoutResult = useCallback(
-    (args: { jobId: string; bundleId: string }) => {
-      setDuplicateFilesSession((prev) => {
-        if (prev?.kind !== "scanning") {
-          return prev;
-        }
-        if (!duplicateScanSessionMatchesJobFinished(prev, { jobId: args.jobId, bundleId: args.bundleId })) {
-          return prev;
-        }
-        return null;
-      });
-    },
-    [],
-  );
-
-  useFolderDuplicateScanLifecycle({
-    onSucceeded: onDuplicateScanSucceeded,
-    onEndedWithoutResult: (args) => {
-      onDuplicateScanEndedWithoutResult(args);
-    },
-  });
-
-  const handleDuplicateFilesDeletedMediaItems = useCallback((mediaItemIds: readonly string[]) => {
-    setDuplicateFilesSession((prev) => {
-      if (prev?.kind !== "ready") {
-        return prev;
-      }
-      return {
-        kind: "ready",
-        payload: filterDuplicateScanPayloadAfterMediaDeleted(prev.payload, mediaItemIds),
-      };
-    });
-  }, []);
-
-  const resetDocumentsFlow = useCallback((): void => {
-    setDocumentsSubSection(null);
-  }, []);
-
-  const resetInsightsFlow = useCallback((): void => {
-    setInsightsSubSection(null);
-    setInsightsDuplicateFilesHubOpen(false);
-    setInsightsFolderAnalysisHubOpen(false);
-    setInsightsWronglyRotatedHubOpen(false);
-    setFolderAiSummaryPathOverride(null);
-    folderAiSummaryOpenedFromInsightsRef.current = false;
-    rotationReviewOpenedFromInsightsRef.current = false;
-    setRotationReviewScope(null);
-    setMainPaneViewMode((mode) =>
-      mode === "folderAiSummary" || mode === "imageEditSuggestions" ? "media" : mode,
-    );
-  }, []);
-
-  const openInsightsDuplicateFilesFlow = useCallback((): void => {
-    resetDocumentsFlow();
-    closeSimilarImagesView();
-    closeDuplicateFilesView();
-    setFolderAiSummaryPathOverride(null);
-    folderAiSummaryOpenedFromInsightsRef.current = false;
-    rotationReviewOpenedFromInsightsRef.current = false;
-    setRotationReviewScope(null);
-    setMainPaneViewMode((m) =>
-      m === "folderAiSummary" || m === "imageEditSuggestions" ? "media" : m,
-    );
-    setInsightsSubSection("duplicate-files");
-    setInsightsFolderAnalysisHubOpen(false);
-    setInsightsWronglyRotatedHubOpen(false);
-    setExpandedSidebarSection("insights");
-    if (sidebarCollapsed) {
-      store.getState().setSidebarCollapsed(false);
-    }
-    if (libraryRoots.length === 1) {
-      setInsightsDuplicateFilesHubOpen(false);
-      const root = libraryRoots[0].trim();
-      if (root) {
-        duplicateScanLaunchedFromInsightsRef.current = true;
-        void enqueueFolderDuplicateScan({ folderPath: root, recursive: true }).then((result) => {
-          if (!result.ok) {
-            window.desktopApi._logToMain(`[duplicate-scan] ${result.error}`);
-            return;
-          }
-          setDuplicateFilesSession({
-            kind: "scanning",
-            bundleId: result.bundleId,
-            jobId: result.jobId,
-            folderPath: root,
-            recursive: true,
-          });
-          setDuplicateFilesPage(0);
-          setProgressPanelCollapsed(false);
-        });
-      }
-      return;
-    }
-    setInsightsDuplicateFilesHubOpen(true);
-  }, [closeDuplicateFilesView, closeSimilarImagesView, libraryRoots, resetDocumentsFlow, sidebarCollapsed, store]);
-
-  const openInsightsFolderAnalysisFlow = useCallback((): void => {
-    resetDocumentsFlow();
-    closeSimilarImagesView();
-    closeDuplicateFilesView();
-    setFolderAiSummaryPathOverride(null);
-    folderAiSummaryOpenedFromInsightsRef.current = false;
-    rotationReviewOpenedFromInsightsRef.current = false;
-    setRotationReviewScope(null);
-    setMainPaneViewMode((m) =>
-      m === "folderAiSummary" || m === "imageEditSuggestions" ? "media" : m,
-    );
-    setInsightsSubSection("folder-analysis-status");
-    setInsightsDuplicateFilesHubOpen(false);
-    setInsightsWronglyRotatedHubOpen(false);
-    setExpandedSidebarSection("insights");
-    if (sidebarCollapsed) {
-      store.getState().setSidebarCollapsed(false);
-    }
-    if (libraryRoots.length === 1) {
-      setInsightsFolderAnalysisHubOpen(false);
-      const root = libraryRoots[0].trim();
-      if (root) {
-        folderAiSummaryOpenedFromInsightsRef.current = true;
-        setFolderAiSummaryPathOverride(root);
-        setMainPaneViewMode("folderAiSummary");
-      }
-      return;
-    }
-    setInsightsFolderAnalysisHubOpen(true);
-  }, [
-    closeSimilarImagesView,
-    closeDuplicateFilesView,
-    libraryRoots,
-    resetDocumentsFlow,
-    sidebarCollapsed,
-    store,
-  ]);
-
-  const handleCheckDuplicateFilesFromInsightsHub = useCallback((folderPath: string): void => {
-    setInsightsDuplicateFilesHubOpen(false);
-    duplicateScanLaunchedFromInsightsRef.current = true;
-    void enqueueFolderDuplicateScan({ folderPath, recursive: true }).then((result) => {
-      if (!result.ok) {
-        window.desktopApi._logToMain(`[duplicate-scan] ${result.error}`);
-        return;
-      }
-      setDuplicateFilesSession({
-        kind: "scanning",
-        bundleId: result.bundleId,
-        jobId: result.jobId,
-        folderPath,
-        recursive: true,
-      });
-      setDuplicateFilesPage(0);
-      setProgressPanelCollapsed(false);
-    });
-  }, []);
-
-  const handleOpenFolderAiSummaryFromInsightsHub = useCallback((folderPath: string): void => {
-    setInsightsFolderAnalysisHubOpen(false);
-    folderAiSummaryOpenedFromInsightsRef.current = true;
-    setFolderAiSummaryPathOverride(folderPath);
-    setMainPaneViewMode("folderAiSummary");
-  }, []);
-
-  const openRotationReviewFromInsights = useCallback((folderPath: string, includeSubfolders: boolean): void => {
-    rotationReviewOpenedFromInsightsRef.current = true;
-    setInsightsWronglyRotatedHubOpen(false);
-    setMainPaneViewMode((current) => {
-      if (current !== "imageEditSuggestions") {
-        mainPaneReturnTargetRef.current = current;
-      }
-      return "imageEditSuggestions";
-    });
-    setRotationReviewScope({ folderPath, includeSubfolders });
-  }, []);
-
-  const openInsightsWronglyRotatedFlow = useCallback((): void => {
-    resetDocumentsFlow();
-    closeSimilarImagesView();
-    closeDuplicateFilesView();
-    setFolderAiSummaryPathOverride(null);
-    folderAiSummaryOpenedFromInsightsRef.current = false;
-    rotationReviewOpenedFromInsightsRef.current = false;
-    setRotationReviewScope(null);
-    setMainPaneViewMode((m) =>
-      m === "folderAiSummary" || m === "imageEditSuggestions" ? "media" : m,
-    );
-    setInsightsSubSection("wrongly-rotated-images");
-    setInsightsDuplicateFilesHubOpen(false);
-    setInsightsFolderAnalysisHubOpen(false);
-    setExpandedSidebarSection("insights");
-    if (sidebarCollapsed) {
-      store.getState().setSidebarCollapsed(false);
-    }
-    if (libraryRoots.length === 1) {
-      setInsightsWronglyRotatedHubOpen(false);
-      const root = libraryRoots[0].trim();
-      if (root) {
-        openRotationReviewFromInsights(root, true);
-      }
-      return;
-    }
-    setInsightsWronglyRotatedHubOpen(true);
-  }, [
-    closeDuplicateFilesView,
-    closeSimilarImagesView,
-    libraryRoots,
-    openRotationReviewFromInsights,
-    resetDocumentsFlow,
-    sidebarCollapsed,
-    store,
-  ]);
-
-  const handleOpenWronglyRotatedFromInsightsHub = useCallback(
-    (folderPath: string): void => {
-      openRotationReviewFromInsights(folderPath, true);
-    },
-    [openRotationReviewFromInsights],
-  );
-
-  const handleFolderAiSummaryClosed = useCallback((): void => {
-    setFolderAiSummaryPathOverride(null);
-    setMainPaneViewMode("media");
-    if (folderAiSummaryOpenedFromInsightsRef.current) {
-      folderAiSummaryOpenedFromInsightsRef.current = false;
-      setInsightsSubSection("folder-analysis-status");
-      setInsightsFolderAnalysisHubOpen(true);
-    }
-  }, []);
-
-  const handleOpenFolderAiSummaryFromTree = useCallback(
-    (folderPath: string): void => {
-      setFolderAiSummaryPathOverride(null);
-      folderAiSummaryOpenedFromInsightsRef.current = false;
-      closeSimilarImagesView();
-      folderTree.handleOpenFolderAiSummary(folderPath);
-    },
-    [closeSimilarImagesView, folderTree],
-  );
-
-  const openInvoicesReceiptsFromSidebar = useCallback((): void => {
-    closeSimilarImagesView();
-    closeDuplicateFilesView();
-    resetInsightsFlow();
-    setDocumentsSubSection("invoices-receipts");
-    setExpandedSidebarSection("documents");
-    if (sidebarCollapsed) {
-      store.getState().setSidebarCollapsed(false);
-    }
-  }, [closeDuplicateFilesView, closeSimilarImagesView, resetInsightsFlow, sidebarCollapsed, store]);
-
-  const handleSidebarSectionToggle = (sectionId: string): void => {
-    if (sectionId === "insights") {
-      if (sidebarCollapsed) {
-        store.getState().setSidebarCollapsed(false);
-        setExpandedSidebarSection("insights");
-        return;
-      }
-      setExpandedSidebarSection((current) => (current === "insights" ? null : "insights"));
-      return;
-    }
-
-    if (sectionId === "documents") {
-      if (sidebarCollapsed) {
-        store.getState().setSidebarCollapsed(false);
-        setExpandedSidebarSection("documents");
-        return;
-      }
-      setExpandedSidebarSection((current) => (current === "documents" ? null : "documents"));
-      return;
-    }
-
-    if (sectionId === "folders" || sectionId === "albums" || sectionId === "people" || sectionId === "settings") {
-      closeSimilarImagesView();
-      closeDuplicateFilesView();
-      resetInsightsFlow();
-      resetDocumentsFlow();
-      if (sectionId === "albums" && primarySidebarSection !== "albums") {
-        setAlbumSearchControlsOpen(false);
-      }
-      setPrimarySidebarSection(sectionId);
-      if (sidebarCollapsed) {
-        if (sectionId === "folders" || sectionId === "albums") {
-          store.getState().setSidebarCollapsed(false);
-          setExpandedSidebarSection(sectionId);
-          return;
-        }
-        setExpandedSidebarSection(null);
-        return;
-      }
-      setExpandedSidebarSection((current) => (current === sectionId ? null : sectionId));
-    }
-  };
-
-  const openAlbumsSection = (): void => {
-    closeSimilarImagesView();
-    closeDuplicateFilesView();
-    resetInsightsFlow();
-    resetDocumentsFlow();
-    setPrimarySidebarSection("albums");
-    setExpandedSidebarSection("albums");
-    if (sidebarCollapsed) {
-      store.getState().setSidebarCollapsed(false);
-    }
-  };
-
-  const handleCreateAlbumFromSidebar = (): void => {
-    openAlbumsSection();
-    store.getState().selectAlbum(null);
-    setAlbumWorkspaceMode("create");
-  };
-
-  const handleAlbumSelectedFromSidebar = (): void => {
-    openAlbumsSection();
-    setAlbumWorkspaceMode("detail");
-  };
-
-  const handleShowAlbumListFromSidebar = (): void => {
-    openAlbumsSection();
-    store.getState().selectAlbum(null);
-    setAlbumWorkspaceMode("list");
-    setAlbumSearchControlsOpen(true);
-  };
-
-  const handleSmartAlbumSelectedFromSidebar = (kind: SmartAlbumRootKind): void => {
-    openAlbumsSection();
-    store.getState().selectAlbum(null);
-    setSmartAlbumRootKind(kind);
-    setAlbumWorkspaceMode("smart");
-    setAlbumSearchControlsOpen(false);
-  };
-
-  const openImageEditSuggestions = useCallback((): void => {
-    setMainPaneViewMode((current) => {
-      if (current !== "imageEditSuggestions") {
-        mainPaneReturnTargetRef.current = current;
-      }
-      return "imageEditSuggestions";
-    });
-    setRotationReviewScope(null);
-  }, []);
-
-  const openRotationReview = useCallback((folderPath: string, includeSubfolders: boolean): void => {
-    rotationReviewOpenedFromInsightsRef.current = false;
-    setMainPaneViewMode((current) => {
-      if (current !== "imageEditSuggestions") {
-        mainPaneReturnTargetRef.current = current;
-      }
-      return "imageEditSuggestions";
-    });
-    setRotationReviewScope({ folderPath, includeSubfolders });
-  }, []);
-
-  const closeSpecialMainPaneView = useCallback((): void => {
-    const fromInsights = rotationReviewOpenedFromInsightsRef.current;
-    setRotationReviewScope(null);
-    setMainPaneViewMode(mainPaneReturnTargetRef.current ?? "media");
-    if (fromInsights) {
-      rotationReviewOpenedFromInsightsRef.current = false;
-      setInsightsSubSection("wrongly-rotated-images");
-      setInsightsWronglyRotatedHubOpen(true);
-    }
-  }, []);
-
-  const handleFindSimilar = useCallback((sourcePath: string): void => {
-    resetInsightsFlow();
-    resetDocumentsFlow();
-    closeDuplicateFilesView();
-    setSimilarImagesSession({ sourcePath, minSimilarity: 0.9 });
-    setSimilarImagesPage(0);
-  }, [closeDuplicateFilesView, resetDocumentsFlow, resetInsightsFlow]);
-
-  const handleSimilarImagesMinSimilarityChange = useCallback((minSimilarity: number): void => {
-    setSimilarImagesSession((session) => (session ? { ...session, minSimilarity } : null));
-    setSimilarImagesPage(0);
-  }, []);
-
+  const { primarySection, documentsSubSection, insightsSubSection, insightsHubOpen } = navigation;
   const isInvoicesReceiptsWorkspaceOpen = documentsSubSection === "invoices-receipts";
-  const isPeopleSectionOpen = primarySidebarSection === "people";
-  const isAlbumsSectionOpen = primarySidebarSection === "albums";
-  const isInsightsDuplicateFilesHubOpen = insightsDuplicateFilesHubOpen;
-  const isInsightsFolderAnalysisHubOpen = insightsFolderAnalysisHubOpen;
-  const isInsightsWronglyRotatedHubOpen = insightsWronglyRotatedHubOpen;
-  const isSettingsSectionOpen = primarySidebarSection === "settings";
+  const isAlbumsSectionOpen = primarySection === "albums";
 
   return (
     <div
@@ -807,11 +364,11 @@ export function App(): ReactElement {
       <DesktopAppSidebar
         store={store}
         sidebarCollapsed={sidebarCollapsed}
-        primarySidebarSection={primarySidebarSection}
+        primarySidebarSection={primarySection}
         insightsSubSection={insightsSubSection}
         documentsSubSection={documentsSubSection}
-        expandedSidebarSection={expandedSidebarSection}
-        onSectionToggle={handleSidebarSectionToggle}
+        expandedSidebarSection={navigation.expandedSidebarSection}
+        onSectionToggle={navigationActions.toggleSidebarSection}
         libraryRoots={libraryRoots}
         selectedFolder={selectedFolder}
         expandedFolders={expandedFolders}
@@ -819,73 +376,55 @@ export function App(): ReactElement {
         folderAnalysisByPath={folderAnalysisByPath}
         folderRollupByPath={folderRollupByPath}
         pipeline={pipeline}
-        onCreateAlbum={handleCreateAlbumFromSidebar}
-        onAlbumSelected={handleAlbumSelectedFromSidebar}
-        onSmartAlbumSelected={handleSmartAlbumSelectedFromSidebar}
-        onShowAlbumList={handleShowAlbumListFromSidebar}
-        onOpenInsightsDuplicateFiles={openInsightsDuplicateFilesFlow}
-        onOpenInsightsFolderAnalysis={openInsightsFolderAnalysisFlow}
-        onOpenInsightsWronglyRotatedImages={openInsightsWronglyRotatedFlow}
-        onOpenInvoicesReceipts={openInvoicesReceiptsFromSidebar}
+        onCreateAlbum={navigationActions.openAlbumCreation}
+        onAlbumSelected={navigationActions.openAlbum}
+        onSmartAlbumSelected={navigationActions.openSmartAlbum}
+        onShowAlbumList={navigationActions.openAlbumList}
+        onOpenInsightsDuplicateFiles={() => void navigationActions.openDuplicateFiles()}
+        onOpenInsightsFolderAnalysis={navigationActions.openFolderAnalysisStatus}
+        onOpenInsightsWronglyRotatedImages={navigationActions.openWronglyRotatedImages}
+        onOpenInvoicesReceipts={navigationActions.openInvoicesReceipts}
         insightsDuplicateFilesActive={insightsSubSection === "duplicate-files"}
         insightsFolderAnalysisActive={insightsSubSection === "folder-analysis-status"}
         insightsWronglyRotatedImagesActive={insightsSubSection === "wrongly-rotated-images"}
         invoicesReceiptsActive={isInvoicesReceiptsWorkspaceOpen}
         sidebarHighlightedSmartAlbumKind={
-          isAlbumsSectionOpen && albumWorkspaceMode === "smart" ? smartAlbumRootKind : null
+          isAlbumsSectionOpen && navigation.albumWorkspaceMode === "smart" ? navigation.smartAlbumRootKind : null
         }
         folderTree={{
           ...folderTree,
-          handleSelectFolder: async (folderPath) => {
-            closeSimilarImagesView();
-            closeDuplicateFilesView();
-            resetInsightsFlow();
-            resetDocumentsFlow();
-            await folderTree.handleSelectFolder(folderPath);
-          },
-          handleOpenFolderAiSummary: handleOpenFolderAiSummaryFromTree,
-          handleCheckDuplicateFiles: (folderPath, recursive) => {
-            duplicateScanLaunchedFromInsightsRef.current = false;
-            void enqueueFolderDuplicateScan({ folderPath, recursive }).then((result) => {
-              if (!result.ok) {
-                window.desktopApi._logToMain(`[duplicate-scan] ${result.error}`);
-                return;
-              }
-              setDuplicateFilesSession({
-                kind: "scanning",
-                bundleId: result.bundleId,
-                jobId: result.jobId,
-                folderPath,
-                recursive,
-              });
-              setDuplicateFilesPage(0);
-              setProgressPanelCollapsed(false);
-            });
-          },
+          handleSelectFolder: folderNavigation.openFolder,
+          handleOpenFolderAiSummary: folderNavigation.openFolderDashboard,
+          handleCheckDuplicateFiles: (folderPath, recursive) =>
+            void mainPane.checkDuplicateFiles({ folderPath, recursive, fromInsights: false }),
         }}
       />
 
       <DesktopAppMain
         store={store}
         isInvoicesReceiptsWorkspaceOpen={isInvoicesReceiptsWorkspaceOpen}
-        isPeopleSectionOpen={isPeopleSectionOpen}
+        isPeopleSectionOpen={primarySection === "people"}
         isAlbumsSectionOpen={isAlbumsSectionOpen}
-        mainPaneViewMode={mainPaneViewMode}
-        isInsightsDuplicateFilesHubOpen={isInsightsDuplicateFilesHubOpen}
-        isInsightsFolderAnalysisHubOpen={isInsightsFolderAnalysisHubOpen}
-        isInsightsWronglyRotatedHubOpen={isInsightsWronglyRotatedHubOpen}
+        mainPaneViewMode={navigation.mainPaneViewMode}
+        isInsightsDuplicateFilesHubOpen={insightsHubOpen && insightsSubSection === "duplicate-files"}
+        isInsightsFolderAnalysisHubOpen={insightsHubOpen && insightsSubSection === "folder-analysis-status"}
+        isInsightsWronglyRotatedHubOpen={insightsHubOpen && insightsSubSection === "wrongly-rotated-images"}
         libraryRoots={libraryRoots}
-        onCheckDuplicateFilesFromInsightsHub={handleCheckDuplicateFilesFromInsightsHub}
-        onOpenFolderAiSummaryFromInsightsHub={handleOpenFolderAiSummaryFromInsightsHub}
-        onOpenWronglyRotatedFromInsightsHub={handleOpenWronglyRotatedFromInsightsHub}
-        albumWorkspaceMode={albumWorkspaceMode}
-        setAlbumWorkspaceMode={setAlbumWorkspaceMode}
-        smartAlbumRootKind={smartAlbumRootKind}
-        yearAreaSubView={yearAreaSubView}
-        onYearAreaSubViewChange={setYearAreaSubView}
-        albumSearchControlsOpen={albumSearchControlsOpen}
-        setAlbumSearchControlsOpen={setAlbumSearchControlsOpen}
-        isSettingsSectionOpen={isSettingsSectionOpen}
+        onCheckDuplicateFilesFromInsightsHub={(folderPath) =>
+          void mainPane.checkDuplicateFiles({ folderPath, recursive: true, fromInsights: true })
+        }
+        onOpenFolderAiSummaryFromInsightsHub={mainPane.openInsightsDashboard}
+        onOpenWronglyRotatedFromInsightsHub={(folderPath) =>
+          mainPane.openRotationReview({ folderPath, includeSubfolders: true, fromInsights: true })
+        }
+        albumWorkspaceMode={navigation.albumWorkspaceMode}
+        setAlbumWorkspaceMode={navigationSetters.setAlbumWorkspaceMode}
+        smartAlbumRootKind={navigation.smartAlbumRootKind}
+        yearAreaSubView={navigation.yearAreaSubView}
+        onYearAreaSubViewChange={navigationSetters.setYearAreaSubView}
+        albumSearchControlsOpen={navigation.albumSearchControlsOpen}
+        setAlbumSearchControlsOpen={navigationSetters.setAlbumSearchControlsOpen}
+        isSettingsSectionOpen={primarySection === "settings"}
         openFacePhotoInViewer={openFacePhotoInViewer}
         faceDetectionSettings={faceDetectionSettings}
         wrongImageRotationDetectionSettings={wrongImageRotationDetectionSettings}
@@ -920,16 +459,18 @@ export function App(): ReactElement {
         actionsMenuOpen={actionsMenuOpen}
         setActionsMenuOpen={setActionsMenuOpen}
         actionsMenuWrapRef={actionsMenuWrapRef}
-        setMainPaneViewMode={setMainPaneViewMode}
-        rotationReviewScope={rotationReviewScope}
-        setRotationReviewScope={setRotationReviewScope}
-        onOpenRotationReview={openRotationReview}
-        onOpenImageEditSuggestions={openImageEditSuggestions}
-        onCloseSpecialMainPaneView={closeSpecialMainPaneView}
+        setMainPaneViewMode={navigationSetters.setMainPaneViewMode}
+        rotationReviewScope={navigation.rotationReviewScope}
+        setRotationReviewScope={navigationSetters.setRotationReviewScope}
+        onOpenRotationReview={(folderPath, includeSubfolders) =>
+          mainPane.openRotationReview({ folderPath, includeSubfolders, fromInsights: false })
+        }
+        onOpenImageEditSuggestions={mainPane.openImageEditSuggestions}
+        onCloseSpecialMainPaneView={mainPane.closeMainPaneView}
         pipeline={pipeline}
-        handleOpenFolderAiSummary={handleOpenFolderAiSummaryFromTree}
-        folderAiSummaryPathOverride={folderAiSummaryPathOverride}
-        onFolderAiSummaryClosed={handleFolderAiSummaryClosed}
+        handleOpenFolderAiSummary={folderNavigation.openFolderDashboard}
+        folderAiSummaryPathOverride={navigation.folderAiSummaryPathOverride}
+        onFolderAiSummaryClosed={mainPane.closeDashboard}
         imageEditSuggestionItems={imageEditSuggestionItems}
         isFolderLoading={isFolderLoading}
         folderLoadProgress={folderLoadProgress}
@@ -947,17 +488,17 @@ export function App(): ReactElement {
         semanticIndexEta={semanticIndexEta}
         descEmbedBackfill={descEmbedBackfill}
         setDescEmbedBackfill={setDescEmbedBackfill}
-        similarImagesSession={similarImagesSession}
-        similarImagesPage={similarImagesPage}
-        onSimilarImagesPageChange={setSimilarImagesPage}
-        onCloseSimilarImages={closeSimilarImagesView}
-        onSimilarImagesMinSimilarityChange={handleSimilarImagesMinSimilarityChange}
-        onFindSimilar={handleFindSimilar}
-        duplicateFilesSession={duplicateFilesSession}
-        duplicateFilesPage={duplicateFilesPage}
-        onDuplicateFilesPageChange={setDuplicateFilesPage}
-        onCloseDuplicateFiles={handleCloseDuplicateFilesWorkspace}
-        onDuplicateFilesDeletedMediaItems={handleDuplicateFilesDeletedMediaItems}
+        similarImagesSession={navigation.similarImagesSession}
+        similarImagesPage={navigation.similarImagesPage}
+        onSimilarImagesPageChange={navigationSetters.setSimilarImagesPage}
+        onCloseSimilarImages={mainPane.closeSimilarImages}
+        onSimilarImagesMinSimilarityChange={mainPane.changeSimilarImagesMinSimilarity}
+        onFindSimilar={mainPane.findSimilarImages}
+        duplicateFilesSession={navigation.duplicateFilesSession}
+        duplicateFilesPage={navigation.duplicateFilesPage}
+        onDuplicateFilesPageChange={navigationSetters.setDuplicateFilesPage}
+        onCloseDuplicateFiles={mainPane.closeDuplicateFiles}
+        onDuplicateFilesDeletedMediaItems={mainPane.removeDeletedDuplicates}
         tvBroadcastEnabled={tvBroadcastSettings.enabled}
         tvBroadcastActive={tvBroadcastStatus.active}
         onTvBroadcastClick={() => {

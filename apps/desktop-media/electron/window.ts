@@ -1,7 +1,8 @@
 import path from "node:path";
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, shell } from "electron";
 import { APP_DISPLAY_NAME, APP_ID } from "./app-links";
 import { resetFrameSendErrorFlag } from "./ipc/progress-emitters";
+import { installNavigationGuard } from "./navigation-guard";
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
 const isDev = Boolean(DEV_SERVER_URL);
@@ -106,6 +107,7 @@ export function createMainWindow(): BrowserWindow {
     }
   });
 
+  installNavigationGuard(window.webContents, (url) => shell.openExternal(url));
   loadRenderer(window);
 
   return window;

@@ -61,6 +61,15 @@ src/
 - Action functions receive explicit parameters and call store actions or IPC — they never read React component state directly.
 - UI components and automation scripts call the same action functions.
 
+### Navigation
+
+- `src/renderer/hooks/use-desktop-navigation.ts` owns which view is open: one state object (`DesktopNavigationState`). It returns the state, the actions and a few setters. Actions and setters keep their identity between renders, because effects depend on them.
+- Pure transitions in `src/renderer/lib/navigation-state.ts` (sections and pages) and `navigation-main-pane.ts` (dashboard, rotation review, duplicates, similar images) are the only place that changes the state. They return the same object when nothing changes.
+- `src/renderer/actions/navigation-actions.ts` has one action per destination, `folder-navigation-actions.ts` opens folders, and `main-pane-actions.ts` holds the special views.
+- `src/renderer/lib/navigation-path.ts` maps each destination to its path and back.
+- Add a new page in these files (type, path, transition, action), not in `App.tsx`.
+- Keep a state change and the sidebar expansion in one synchronous call, without an `await` between them.
+
 ### SQLite Database
 
 - Modules in `electron/db/` — one file per domain (media-analysis, face-embeddings, face-tags, semantic-search, etc.).

@@ -1,6 +1,6 @@
 # P2: `@emk/app-nav` 0.1.1
 
-Master plan: [master-plan.md](./master-plan.md) · Status: todo
+Master plan: [master-plan.md](./master-plan.md) · Status: merged, waits for the release tag
 
 ## Context
 

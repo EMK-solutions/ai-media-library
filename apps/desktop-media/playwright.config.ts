@@ -2,6 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  /** Vitest files (`*.test.ts`) live next to the fixtures. Playwright cannot load them. */
+  testMatch: "**/*.spec.ts",
   /** Electron cold start + first window on GitHub windows-latest often needs >2m under load. */
   timeout: 180_000,
   expect: { timeout: 20_000 },
