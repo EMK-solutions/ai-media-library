@@ -114,7 +114,7 @@ export function DesktopAlbumDetailPanel({
               });
             }}
             renderActions={(item) => (
-              <div className="flex flex-col gap-1 rounded-md bg-background/95 p-1 text-xs shadow">
+              <div className="flex flex-col gap-1 rounded-md bg-background/95 p-1 text-xs shadow-sm">
                 <button
                   type="button"
                   className="px-2 py-1 text-left hover:bg-muted"

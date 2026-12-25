@@ -30,9 +30,10 @@ For full coding rules, see `CLAUDE.md` at the repo root and `AGENTS.md` files at
 
 ### Tailwind + Theming
 
-* Tailwind is the primary styling method for the desktop renderer.
+* Tailwind CSS 4 is the primary styling method for the desktop renderer.
 * Use theme tokens: `primary`, `secondary`, `background`, `foreground`, `muted`, `accent`, `destructive`.
-* Dark mode via `darkMode: ["class"]` with `class="dark"` on `<html>`.
+* Theme values are in `:root` of `src/renderer/styles.css`, and the `@theme inline` blocks there map them to classes.
+* Dark mode via `@custom-variant dark` with `class="dark"` on `<html>`.
 * Desktop renderer uses `src/renderer/lib/cn.ts` (`clsx` + `tailwind-merge`) for conditional classes.
 * `@emk/media-viewer` must NOT use `lucide-react`, `next/image`, or shadcn. Use inline SVGs.
 

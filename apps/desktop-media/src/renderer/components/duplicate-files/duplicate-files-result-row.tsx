@@ -102,7 +102,7 @@ function ToDeleteCheckbox({
       aria-checked={checked}
       className={cn(
         "inline-flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left select-none",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       )}
       onClick={() => {

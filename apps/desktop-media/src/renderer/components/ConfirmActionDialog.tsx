@@ -44,11 +44,11 @@ export function ConfirmActionDialog({
         : "border-primary bg-primary/10 text-primary hover:bg-primary/15";
 
   const cancelClass = emphasizeCancel
-    ? "border-2 border-primary bg-background px-3 font-medium text-foreground shadow-sm ring-2 ring-ring/40 hover:bg-muted"
+    ? "border-2 border-primary bg-background px-3 font-medium text-foreground shadow-xs ring-2 ring-ring/40 hover:bg-muted"
     : "border border-border px-3 hover:bg-muted";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-5 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-5 backdrop-blur-xs">
       <div className="w-full max-w-md rounded-xl border border-border bg-background p-5 shadow-2xl">
         <div className="flex items-start gap-3">
           <AlertTriangle

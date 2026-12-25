@@ -139,7 +139,7 @@ export function DesktopPeopleGroupsTab({
             return (
               <li
                 key={g.id}
-                className="rounded-xl border border-border bg-card p-4 shadow-sm"
+                className="rounded-xl border border-border bg-card p-4 shadow-xs"
               >
                 <div className="group/groupRow">
                   <div className="flex flex-wrap items-center gap-2">

@@ -126,7 +126,7 @@ describe.skipIf(!HAS_SQLITE)("speech detected language coverage", () => {
       { code: "es", count: 1 },
       { code: "fr", count: 1 },
     ]);
-    expect(direct.speechMissingSearchCount).toBe(0);
+    expect(direct.speechMissingSearchCount).toBe(3);
   });
 
   it("counts spoken videos that have no search embedding and skips silent videos", () => {

@@ -138,7 +138,7 @@ export function SemanticSearchPanel({
             onChange={(event) => store.getState().setSemanticQuery(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={UI_TEXT.semanticSearchPlaceholder}
-            className="min-w-0 flex-1 rounded-md border border-ai-search-border bg-ai-search-control px-3 py-1.5 text-left text-[15px] text-ai-search-text shadow-none placeholder:text-ai-search-muted/75 focus:border-ai-search-accent focus:outline-none focus:ring-1 focus:ring-ai-search-accent/45"
+            className="min-w-0 flex-1 rounded-md border border-ai-search-border bg-ai-search-control px-3 py-1.5 text-left text-[15px] text-ai-search-text shadow-none placeholder:text-ai-search-muted/75 focus:border-ai-search-accent focus:outline-hidden focus:ring-1 focus:ring-ai-search-accent/45"
           />
           <div className="relative flex shrink-0 gap-2">
             <button
@@ -251,7 +251,7 @@ export function SemanticSearchPanel({
               <label className="flex shrink-0 items-center gap-1.5 text-xs text-ai-search-text/80">
                 <span className="shrink-0">{UI_TEXT.semanticSearchSignalModeLabel}</span>
                 <select
-                  className="max-w-[11.5rem] cursor-pointer rounded border border-ai-search-border bg-ai-search-control px-1.5 py-0.5 text-xs text-ai-search-text shadow-none focus:border-ai-search-accent focus:outline-none focus:ring-1 focus:ring-ai-search-accent/45"
+                  className="max-w-[11.5rem] cursor-pointer rounded border border-ai-search-border bg-ai-search-control px-1.5 py-0.5 text-xs text-ai-search-text shadow-none focus:border-ai-search-accent focus:outline-hidden focus:ring-1 focus:ring-ai-search-accent/45"
                   aria-label={UI_TEXT.semanticSearchSignalModeLabel}
                   value={semanticSearchSignalMode}
                   onChange={(e) =>

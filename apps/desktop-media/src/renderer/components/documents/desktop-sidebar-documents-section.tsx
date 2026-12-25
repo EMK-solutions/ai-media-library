@@ -4,7 +4,7 @@ import { UI_TEXT } from "../../lib/ui-text";
 
 function documentsSubRowClassName(selected: boolean): string {
   return cn(
-    "block w-full truncate rounded-md border text-left text-sm font-normal shadow-none outline-none hover:bg-muted",
+    "block w-full truncate rounded-md border text-left text-sm font-normal shadow-none outline-hidden hover:bg-muted",
     "py-1.5 pl-7 pr-5",
     selected
       ? "border-primary bg-primary/10 text-foreground hover:bg-primary/10"

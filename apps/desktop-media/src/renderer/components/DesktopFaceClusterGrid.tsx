@@ -922,7 +922,7 @@ export function DesktopFaceClusterGrid({
             return (
               <div
                 key={cluster.clusterId}
-                className="rounded-xl border border-border bg-card shadow-sm"
+                className="rounded-xl border border-border bg-card shadow-xs"
               >
                 <div
                   className={`flex cursor-pointer items-center gap-4 border border-transparent p-4 transition-colors duration-150 hover:border-border hover:bg-muted/50 ${

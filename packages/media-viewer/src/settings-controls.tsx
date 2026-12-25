@@ -15,9 +15,9 @@ interface SettingsSectionCardProps {
 }
 
 const SETTINGS_SECTION_CARD_CLASS =
-  "group rounded-lg border border-border/70 bg-card/40 p-0 shadow-sm [&_summary::-webkit-details-marker]:hidden";
+  "group rounded-lg border border-border/70 bg-card/40 p-0 shadow-xs [&_summary::-webkit-details-marker]:hidden";
 const SETTINGS_SECTION_HEADER_CLASS =
-  "flex cursor-pointer list-none items-center gap-2 rounded-t-lg border-b border-border/60 bg-muted/35 px-4 py-3 text-base font-medium text-foreground transition-colors hover:bg-muted/55 group-open:bg-muted/55";
+  "flex cursor-pointer list-none items-center gap-2 rounded-lg group-open:rounded-b-none border-b border-border/60 bg-muted/35 px-4 py-3 text-base font-medium text-foreground transition-colors hover:bg-muted/55 group-open:bg-muted/55";
 const SETTINGS_SECTION_BODY_CLASS = "mt-3 px-4 pb-4";
 const SETTINGS_FIELD_SURFACE_CLASS = "rounded-md border border-border/70 bg-background/40 p-3";
 

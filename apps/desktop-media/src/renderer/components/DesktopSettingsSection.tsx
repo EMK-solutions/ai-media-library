@@ -491,7 +491,7 @@ export function DesktopSettingsSection({
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6 md:px-8">
-      <h1 className="m-0 text-3xl font-bold text-foreground md:text-4xl">{UI_TEXT.title}</h1>
+      <h1 className="text-3xl font-bold text-foreground md:text-4xl">{UI_TEXT.title}</h1>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border/70 bg-card/40 px-3 py-2 text-sm text-foreground">
           <input
@@ -1033,12 +1033,12 @@ export function DesktopSettingsSection({
             </button>
             {showWindowsGpuGuide ? (
               <div className="mt-2 space-y-2 text-sm leading-relaxed text-muted-foreground">
-                <p className="m-0">
+                <p>
                   Windows may ignore the GPU selection above on some devices. If your computer has multiple GPUs
                   (for example NVIDIA + built-in Intel Graphics), applying the Windows Graphics setting below is
                   highly recommended.
                 </p>
-                <ol className="m-0 list-decimal space-y-1 pl-5">
+                <ol className="list-decimal space-y-1 pl-5">
                   <li>Open Windows Settings -{">"} System -{">"} Display -{">"} Graphics.</li>
                   <li>Add this app executable if it is not listed.</li>
                   <li>Open Options for the app and choose High performance.</li>
@@ -1127,7 +1127,7 @@ export function DesktopSettingsSection({
 
       <SettingsSectionCard title={UI_TEXT.aiImageSearch}>
         <div className="space-y-3">
-          <p className="m-0 whitespace-pre-line text-sm text-muted-foreground md:text-base">
+          <p className="whitespace-pre-line text-sm text-muted-foreground md:text-base">
             The search uses two methods: (1) visual similarity to VLM [Visual Language Model] embeddings and (2)
             similarity to image title and description obtained earlier from Analysis and data extraction. The two results are
             combined using RRF (Reciprocal Rank Fusion). The search prompt must be in English, but can be automatically
@@ -1249,7 +1249,7 @@ export function DesktopSettingsSection({
                         }}
                       />
                     </label>
-                    <p className="m-0 text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Minimum keyword-to-image-embedding cosine score for counting a visual keyword hit; set to 0 to ignore VLM keyword hits.
                     </p>
                     <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -1274,7 +1274,7 @@ export function DesktopSettingsSection({
                         }}
                       />
                     </label>
-                    <p className="m-0 text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Minimum keyword-to-caption-embedding cosine score for counting a description keyword hit; set to 0 to ignore description keyword hits.
                     </p>
                   </div>

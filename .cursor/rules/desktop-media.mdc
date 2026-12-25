@@ -40,9 +40,11 @@ See also: `apps/desktop-media/AGENTS.md` for full conventions.
 
 ### Styling (renderer)
 
-- **Tailwind** is the primary styling method for `src/renderer/`. Prefer utilities on components over growing `styles.css`.
-- Use **theme tokens** (`bg-card`, `text-foreground`, `border-border`, etc.) aligned with `:root` HSL variables.
-- **No new large class blocks in `styles.css`** — keep that file to `@tailwind` directives, design tokens, `@layer base`, and rare unpurgeable CSS.
+- **Tailwind CSS 4** is the primary styling method for `src/renderer/`. Prefer utilities on components over growing `styles.css`.
+- Use **theme tokens** (`bg-card`, `text-foreground`, `border-border`, etc.). Theme values are in `:root` of `src/renderer/styles.css`, and the `@theme inline` blocks there map them to classes.
+- **No new large class blocks in `styles.css`** — keep that file to `@import`, `@source`, `@theme`, `:root` values, `@layer base`, and rare unpurgeable CSS.
+- `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
+- Inside `space-y-*`, children must not set their own `m-0`.
 - Use **`cn()`** from `src/renderer/lib/cn.ts` (`clsx` + `tailwind-merge`) for conditional classes.
 
 ---

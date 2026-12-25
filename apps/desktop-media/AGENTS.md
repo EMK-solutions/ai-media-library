@@ -121,11 +121,13 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 
 ## Styling (renderer)
 
-- **Tailwind** is the primary styling method for `src/renderer/`. Prefer utility classes on `className` over new rules in [`styles.css`](src/renderer/styles.css).
-- Use **theme tokens** from [`tailwind.config.ts`](tailwind.config.ts) / `:root` CSS variables (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). Avoid hardcoded hex unless bridging a one-off color.
-- **Do not add new BEM-style class blocks** to `styles.css` for new UI. Reserve `styles.css` for `@tailwind` layers, `:root` tokens, `@layer base` resets, and rare cases Tailwind cannot express (e.g. some `::webkit-details-marker` rules).
+- **Tailwind CSS 4** is the primary styling method for `src/renderer/`. Prefer utility classes on `className` over new rules in [`styles.css`](src/renderer/styles.css).
+- Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). Avoid hardcoded hex unless bridging a one-off color.
+- **Do not add new BEM-style class blocks** to `styles.css` for new UI. Reserve it for `@import`, `@source`, `@theme`, `:root` values, `@layer base` resets, and rare cases Tailwind cannot express (e.g. some `::webkit-details-marker` rules).
+- `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
+- Inside `space-y-*`, children must not set their own `m-0`.
 - Use **`cn()`** from [`src/renderer/lib/cn.ts`](src/renderer/lib/cn.ts) (`clsx` + `tailwind-merge`) for conditional / merged classes. Shared `@emk/media-viewer` components stay Tailwind-free inside the package; the desktop app wraps them with Tailwind as needed.
-- **`dark` class:** The root layout should keep `class="dark"` on `<html>` (see `main.tsx`) so `darkMode: ["class"]` tokens apply consistently.
+- **`dark` class:** The root layout should keep `class="dark"` on `<html>` (see `main.tsx`) so the `dark:` variant (`@custom-variant dark` in `styles.css`) applies.
 
 ---
 
@@ -138,6 +140,8 @@ pnpm run dist:win         # From apps/desktop-media: NSIS installer under releas
 pnpm run dist:linux       # AppImage + deb under release/artifacts (run on Linux or WSL2; needs build-essential + python3)
 pnpm run dist:linux:dir   # Unpacked linux dir only (faster smoke); output under release/artifacts/linux-unpacked
 pnpm test                 # Run tests (Vitest)
+pnpm run test:visual:capture  # Screenshots of the built app into EMK_VISUAL_OUT_DIR (build first)
+pnpm run test:visual:compare  # Compares EMK_VISUAL_BEFORE_DIR with EMK_VISUAL_AFTER_DIR into EMK_VISUAL_DIFF_DIR
 ```
 
 Linux packaging requires compiling native addons (`better-sqlite3`, etc.) for Electron on that OS. Do not run `dist:linux` from Windows against the same tree unless using a Linux environment (WSL2, container, CI). Step-by-step WSL2 setup, packages, and manual AppImage/deb tests: [docs/desktop-wsl-linux-build.md](../../docs/desktop-wsl-linux-build.md).
