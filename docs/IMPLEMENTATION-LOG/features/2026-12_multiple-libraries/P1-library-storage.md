@@ -242,7 +242,7 @@ None of the new modules may import `electron`. They receive `userDataPath`.
 - Acceptance: `pnpm typecheck` and `pnpm test` pass. No production code imports the new modules yet. Every new source file is at most 150 lines.
 - Parallel: no
 
-### [ ] P1.2 Resolve the active library at startup
+### [x] P1.2 Resolve the active library at startup
 
 - Files:
   - `electron/library-profiles/active-library.ts` (create): as in Design.

@@ -7,6 +7,7 @@ import { resolveInstalledUserDataPath } from "./install-config";
 import { releaseAllPowerSave } from "./ipc/power-save-manager";
 import { stopTvBroadcastOnQuit } from "./ipc/tv-broadcast-handlers";
 import { exiftool } from "./lib/exiftool-runtime";
+import { resolveActiveLibrary } from "./library-profiles/active-library";
 import { emitDatabaseStartupProgress } from "./startup/database-startup-state";
 import { initializeDesktopDatabaseForLaunch } from "./startup/initialize-database";
 import { runDesktopLaunch } from "./startup/launch-sequence";
@@ -26,6 +27,10 @@ app.setName(APP_DISPLAY_NAME);
 if (process.platform === "win32") {
   app.setAppUserModelId(APP_ID);
 }
+
+// Not before setName: the default userData folder can depend on the app name.
+// Nothing in our code reads userData earlier. A failure is kept for the startup overlay.
+resolveActiveLibrary(app.getPath("userData"));
 
 app.whenReady().then(() => {
   if (isVerboseElectronLogsEnabled()) {
