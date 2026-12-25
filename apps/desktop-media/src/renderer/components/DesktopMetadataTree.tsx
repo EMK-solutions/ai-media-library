@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactElement } from "react";
+import { buttonClass } from "./ui/button-class";
 
 interface DesktopMetadataTreeProps {
   data: unknown;
@@ -74,30 +75,30 @@ function MetadataTreeNode({
 
   return (
     <div>
-      <div className="flex min-h-7 items-center gap-1.5 rounded px-1 py-0.5 hover:bg-muted/70" style={indentStyle}>
+      <div className="flex min-h-7 items-start gap-1.5 leading-6 rounded px-1 py-0.5 hover:bg-accent" style={indentStyle}>
         {expandable ? (
           <button
             type="button"
             onClick={() => onTogglePath(path)}
-            className="inline-flex h-4 w-4 items-center justify-center rounded-sm hover:bg-muted"
+            className={buttonClass({ variant: "ghost", size: "iconSm" })}
             aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`}
             aria-expanded={expanded}
           >
             <ExpandIcon expanded={expanded} />
           </button>
         ) : (
-          <span className="inline-block h-4 w-4 shrink-0" />
+          <span className="size-6 shrink-0" />
         )}
         <span className="font-medium text-foreground">{label}</span>
         <span className="text-muted-foreground">:</span>
         {expandable ? (
           <span className="text-muted-foreground">{getCollapsedSummary(value)}</span>
         ) : (
-          <span className="break-all text-foreground">{formatPrimitiveValue(value)}</span>
+          <span className="min-w-0 text-foreground [overflow-wrap:anywhere]">{formatPrimitiveValue(value)}</span>
         )}
       </div>
       {expandable && expanded ? (
-        <div className="ml-2 border-l border-border/70">
+        <div className="ml-2 border-l border-border">
           {children.map(([childLabel, childValue]) => (
             <MetadataTreeNode
               key={`${path}.${childLabel}`}
@@ -138,7 +139,7 @@ export function DesktopMetadataTree({ data }: DesktopMetadataTreeProps): ReactEl
   };
 
   return (
-    <div className="rounded-lg border border-border bg-muted/50 p-2 text-xs">
+    <div className="rounded-lg border border-border p-2 text-xs">
       <div className="grid gap-0.5 font-mono">
         {rootEntries.map(([label, value]) => (
           <MetadataTreeNode

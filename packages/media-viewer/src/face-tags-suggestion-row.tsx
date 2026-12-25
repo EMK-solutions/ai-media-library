@@ -2,10 +2,6 @@
 
 import type { ReactElement } from "react";
 
-function joinClasses(...values: Array<string | false | null | undefined>): string {
-  return values.filter(Boolean).join(" ");
-}
-
 export interface FaceTagPersonSuggestionRowProps {
   tagLabel: string;
   /** Cosine similarity in 0–1: this face vs the person’s embedding centroid (not detection confidence). */
@@ -39,17 +35,14 @@ export function FaceTagPersonSuggestionRow({
         title={`${pctLabel} similar (face embedding vs ${tagLabel}'s person centroid). Click to assign.`}
         className={
           assignButtonClassName ??
-          joinClasses(
-            "inline-flex h-8 max-w-[200px] shrink-0 items-center truncate rounded-md border border-border",
-            "bg-secondary/80 px-2 font-medium text-foreground hover:bg-muted disabled:opacity-50",
-          )
+          "inline-flex h-7 min-w-0 max-w-full items-center rounded-md border border-border bg-transparent px-2.5 py-0 text-xs font-medium text-foreground hover:bg-accent"
         }
         onClick={(event) => {
           event.stopPropagation();
           onAssign();
         }}
       >
-        {tagLabel} ?
+        <span className="truncate">{tagLabel}</span>&nbsp;?
       </button>
       <span className={metricsClassName ?? "tabular-nums"}>Similarity: {pctLabel}</span>
     </div>

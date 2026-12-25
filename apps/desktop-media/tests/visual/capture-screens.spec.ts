@@ -104,7 +104,7 @@ test("folders and viewer", async ({ electronApp, mainWindow }) => {
   await openAllDetails(mainWindow.locator("body"));
   await capture(mainWindow, "11-viewer-info");
 
-  await mainWindow.getByRole("button", { name: "Face tags", exact: true }).click();
+  await mainWindow.getByRole("tab", { name: "Face tags", exact: true }).click();
   await capture(mainWindow, "12-viewer-face-tags");
 });
 

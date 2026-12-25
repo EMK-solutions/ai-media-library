@@ -400,7 +400,7 @@ test.describe("Video speech to text pipeline", () => {
       await mainWindow.getByRole("button", { name: "Show info" }).click();
       await expect(mainWindow.getByRole("heading", { name: "Speech" })).toBeVisible();
       await expect(mainWindow.getByText("hello um there")).toBeVisible();
-      await mainWindow.getByRole("button", { name: "Metadata" }).click();
+      await mainWindow.getByRole("tab", { name: "Metadata" }).click();
       await mainWindow.getByRole("button", { name: "Expand speech_analysis" }).click();
       await expect(mainWindow.getByText("hello um there").last()).toBeVisible();
     } finally {

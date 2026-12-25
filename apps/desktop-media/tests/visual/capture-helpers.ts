@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "../e2e/fixtures/app-fixture";
 import { mainDesktopSidebar } from "../e2e/fixtures/desktop-sidebar";
-import { captureScreen, VISUAL_VIEWPORT, type CaptureOptions } from "../e2e/fixtures/visual-capture";
+import { captureScreen, SMALL_VIEWPORT, VISUAL_VIEWPORT, type CaptureOptions } from "../e2e/fixtures/visual-capture";
 
 function requiredOutDir(): string {
   const value = process.env.EMK_VISUAL_OUT_DIR?.trim();
@@ -13,6 +13,12 @@ const outDir = requiredOutDir();
 
 export function capture(page: Page, name: string, options?: CaptureOptions): Promise<void> {
   return captureScreen(page, outDir, name, options);
+}
+
+/** One picture in the normal window and one in the smallest window the design supports. */
+export async function captureBothSizes(page: Page, name: string): Promise<void> {
+  await capture(page, name);
+  await capture(page, `${name}-small`, { size: SMALL_VIEWPORT });
 }
 
 export function sidebarButton(page: Page, name: string): Locator {

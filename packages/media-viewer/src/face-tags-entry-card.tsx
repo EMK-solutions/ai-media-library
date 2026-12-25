@@ -35,10 +35,8 @@ export function FaceTagsEntryCard({
     <div
       onClick={() => onSelect(index)}
       className={joinClasses(
-        "rounded-lg border p-4 transition-colors",
-        isSelected
-          ? "border-primary bg-primary/10"
-          : "border-border hover:border-primary/50 hover:bg-muted/50",
+        "rounded-lg border p-3 transition-colors",
+        isSelected ? "border-primary bg-tint" : "border-border hover:bg-accent",
       )}
     >
       <div className="flex gap-3">

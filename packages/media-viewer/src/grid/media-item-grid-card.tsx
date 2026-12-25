@@ -186,6 +186,7 @@ export function MediaItemGridCard({
   return (
     <div
       ref={cardRef}
+      className="@container"
       draggable={Boolean(dragReorder)}
       style={{
         ...styles.card,
@@ -312,6 +313,8 @@ export function MediaItemGridCard({
       {actions ? (
         <div
           ref={actionsChromeRef}
+          // A narrow card has no room for the five stars and the menu button side by side.
+          className="@max-[13.25rem]:!top-10"
           style={{
             ...styles.actions,
             opacity: isHovered ? 1 : 0,

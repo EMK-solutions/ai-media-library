@@ -26,7 +26,7 @@ const styles: Record<string, CSSProperties> = {
     width: "100%",
     height: "100%",
     display: "flex",
-    background: "hsl(var(--background, 0 0% 3.9%) / 1)",
+    background: "hsl(var(--sidebar-background, 0 0% 3.9%) / 1)",
     color: "hsl(var(--foreground, 0 0% 98%) / 1)",
   },
   photoPane: {
@@ -35,7 +35,7 @@ const styles: Record<string, CSSProperties> = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    background: "hsl(var(--background, 0 0% 3.9%) / 1)",
+    background: "hsl(var(--sidebar-background, 0 0% 3.9%) / 1)",
   },
   image: {
     maxWidth: "100%",
@@ -45,70 +45,67 @@ const styles: Record<string, CSSProperties> = {
   sidePane: {
     width: "40%",
     borderLeft: "1px solid hsl(var(--border, 0 0% 14.9%) / 1)",
+    background: "hsl(var(--card, 0 0% 3.9%))",
     display: "flex",
     flexDirection: "column",
     minWidth: 0,
   },
   tabsHeader: {
     display: "flex",
-    flexDirection: "row",
-    alignItems: "stretch",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 8,
-    padding: 12,
+    padding: "0 12px 0 16px",
     borderBottom: "1px solid hsl(var(--border, 0 0% 14.9%) / 1)",
   },
-  tabsHeaderTabs: {
-    flex: 1,
+  tabs: {
+    display: "flex",
+    gap: 20,
     minWidth: 0,
-    display: "grid",
-    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-    gap: 8,
+    // The line of the active tab lies on the line of the header.
+    marginBottom: -1,
   },
   closePanelButton: {
     flexShrink: 0,
-    width: 40,
-    minHeight: 40,
+    width: 32,
+    height: 32,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    border: "1px solid hsl(var(--border, 0 0% 14.9%) / 1)",
-    borderRadius: 8,
-    background: "hsl(var(--muted, 0 0% 14.9%) / 1)",
+    border: "none",
+    borderRadius: 6,
+    background: "transparent",
     color: "hsl(var(--muted-foreground, 0 0% 63.9%) / 1)",
     padding: 0,
     cursor: "pointer",
   },
   tabButton: {
-    border: "1px solid hsl(var(--border, 0 0% 14.9%) / 1)",
-    borderRadius: 8,
-    background: "hsl(var(--muted, 0 0% 14.9%) / 1)",
+    border: "none",
+    borderBottom: "2px solid transparent",
+    borderRadius: 0,
+    background: "transparent",
     color: "hsl(var(--muted-foreground, 0 0% 63.9%) / 1)",
-    padding: "8px 10px",
-    fontSize: 12,
+    height: 48,
+    padding: 0,
+    fontSize: 14,
+    whiteSpace: "nowrap",
     display: "inline-flex",
     alignItems: "center",
-    justifyContent: "center",
     gap: 6,
+    cursor: "pointer",
   },
   tabButtonActive: {
-    borderColor: "hsl(var(--primary, 214 100% 50%) / 0.9)",
-    background: "hsl(var(--primary, 214 100% 50%) / 0.22)",
-    color: "hsl(var(--primary-foreground, 0 0% 99%) / 1)",
+    borderBottom: "2px solid hsl(var(--highlight, 214 100% 50%))",
+    color: "hsl(var(--foreground, 0 0% 98%))",
+    fontWeight: 600,
   },
   tabBadge: {
-    minWidth: 16,
-    height: 16,
-    borderRadius: 999,
-    border: "1px solid hsl(var(--border, 0 0% 14.9%) / 1)",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: 10,
-    lineHeight: 1,
-    paddingInline: 4,
+    color: "hsl(var(--muted-foreground, 0 0% 63.9%))",
+    fontSize: 12,
+    fontWeight: 400,
   },
   content: {
-    padding: 12,
+    padding: 16,
     overflow: "auto",
     flex: 1,
   },
@@ -152,11 +149,14 @@ export function PhotoWithInfoPanel({
       </div>
       <div style={styles.sidePane}>
         <div style={styles.tabsHeader}>
-          <div style={styles.tabsHeaderTabs}>
+          <div role="tablist" aria-label="Info panel" style={styles.tabs}>
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={resolvedActiveTab === tab.id}
+                className="hover:!text-foreground"
                 onClick={() => selectTab(tab.id)}
                 style={{
                   ...styles.tabButton,
@@ -174,6 +174,7 @@ export function PhotoWithInfoPanel({
             <button
               type="button"
               style={styles.closePanelButton}
+              className="hover:!bg-accent hover:!text-foreground"
               onClick={onClosePanel}
               title="Close info panel"
               aria-label="Close info panel"

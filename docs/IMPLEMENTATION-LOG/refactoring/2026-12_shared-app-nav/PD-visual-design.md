@@ -527,15 +527,18 @@ No visual change, no preview.
 - Acceptance: check passes. By hand: a real scan, watch it run and finish, collapse and expand.
 - Parallel: no
 
-### [ ] PD.6 Photo viewer and info panel
+### [x] PD.6 Photo viewer and info panel
 
 - Files: all of PD.6 in the inventory.
-  - `MV/viewer-styles.ts`, `MV/swiper-viewer.tsx`: photo background `hsl(var(--sidebar-background, <old>))`, thumbnail rail the same with a `--border` line, round buttons over the photo per M14, active thumbnail 2px `--highlight` with a 2px dark gap. Every variable has today's value as fallback.
-  - `MV/swiper-viewer.css`: `background: hsl(var(--sidebar-background, 228.6 84% 4.9%))`. The fallback is today's `#020617`. No Tailwind in this file.
+  - `MV/viewer-styles.ts`, `MV/swiper-viewer.tsx`: photo background `hsl(var(--sidebar-background, <old>))`, thumbnail rail the same with a `--border` line, buttons over the photo per M14 with 0.72 (the TV value; one opacity cannot differ between app and TV) and with their size and 8px corners as before, active thumbnail 2px `--highlight` with a 2px dark gap. Every variable has today's value as fallback.
+  - `MV/swiper-viewer.css`: `background: hsl(var(--sidebar-background, 222 47% 11%) / 1)`. The file also has `background: #020617` before it, but the later line wins, so `222 47% 11%` is what the TV page shows. No Tailwind in this file.
   - `MV/photo-with-info-panel.tsx`: tabs with the look of `TabList` as inline styles: no box, 2px underline, `role="tab"`. The panel is `--card`, the close button 32px.
   - `MV/face-bounding-box-overlay.tsx`: unchanged. Blue marks a face, yellow the selected one.
   - Info panel files: section titles `text-sm font-semibold`, labels muted, `text-amber-500` → `text-warning`. The classes `desktop-info-section-title` and `desktop-info-field` stay.
-- Tests: `photo-with-info-panel.test.tsx` and `swiper-viewer-thumb-active.test.tsx` where they check a color. `viewer-info-panel.spec.ts` lines 65 and 66 and `capture-screens.spec.ts` line 141 click the tabs by role `button`: change it to `tab`. Search `tests/` for others. A new unit test reads `swiper-viewer.css` and expects no `@apply`, `@import` or `@theme`.
+  - `RC/DesktopSpeechInfoSection.tsx`, `RC/FaceTagSelect.tsx`: surface, and a width that fits the panel at 1024.
+  - `MV/grid/media-item-grid-card.tsx`: on a card narrower than 212px the dots button lies below the stars instead of on them.
+- Tests: `photo-with-info-panel.test.tsx` and `swiper-viewer-thumb-active.test.tsx` where they check a color. `viewer-info-panel.spec.ts` lines 65 and 66 and `capture-screens.spec.ts` line 141 click the tabs by role `button`: change it to `tab`. Search `tests/` for others. A new unit test reads `swiper-viewer.css` and expects no `@apply`, `@import` or `@theme`, and a fallback for every variable of the viewer files. It is `R/lib/viewer-tv-colors.test.ts`, because `MV` has no node types.
+- Captures: `capture-viewer.spec.ts` (new), screens `94` to `103`.
 - Docs: `01-library-browsing-and-media-viewer/04-photo-info-panel.md`, if it names a changed color.
 - Preview: `10-viewer`, `11-viewer-info`, `12-viewer-face-tags`, `59-viewer-face-selected`. **Parts**: (1) viewer, (2) info panel.
 - Acceptance: check passes, `viewer*` specs pass. `dist-renderer/tv.html` still links one stylesheet without Tailwind output, and the TV page looks as before. By hand: video, slideshow, zoom, a white and a black photo.

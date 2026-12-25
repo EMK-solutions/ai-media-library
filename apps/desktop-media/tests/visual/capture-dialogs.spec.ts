@@ -5,15 +5,9 @@ import type { PipelineQueueSnapshot } from "../../src/shared/pipeline-types";
 import { expect, test } from "../e2e/fixtures/app-fixture";
 import { E2E_PHOTOS_DIR, openE2ePhotoLibrary } from "../e2e/fixtures/e2e-photos-library";
 import { SMALL_VIEWPORT } from "../e2e/fixtures/visual-capture";
-import { capture, mainPanel, openAllDetails, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
+import { capture, captureBothSizes, mainPanel, openAllDetails, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
 import { dockEndedSnapshot, dockStatesSnapshot } from "./dock-snapshot";
 import { openVisualLibrary, selectFolder } from "./visual-library-steps";
-
-/** One picture in the normal window and one in the smallest window the design supports. */
-async function captureBothSizes(page: Page, name: string): Promise<void> {
-  await capture(page, name);
-  await capture(page, `${name}-small`, { size: SMALL_VIEWPORT });
-}
 
 /** Opens a section and scrolls it to the top, so its options also show in the small window. */
 async function openSettingsSection(panel: Locator, title: string): Promise<void> {

@@ -223,3 +223,4 @@ None.
 - Known, not part of this plan: the OR / AND choice in the quick filters has no effect
 - 2026-12-25: PD.4 confirmed by the user, with the large icons kept on the number cards of Duplicates
 - 2026-12-25: PD.5 confirmed by the user, with a TV icon in the TV questions. The user asked to continue in auto-approved mode: later parts are committed without waiting for a confirmation, the pictures are still sent. A release tag still needs an explicit yes
+- 2026-12-25: PD.6 done in auto-approved mode, pictures sent to the user

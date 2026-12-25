@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactElement } from "react";
-import { AlertCircle, Loader2, ScanFace, Tag, Trash2 } from "lucide-react";
+import { Loader2, ScanFace, Tag, Trash2 } from "lucide-react";
 import { FaceTagPersonSuggestionRow, FaceTagsEntryCard } from "@emk/media-viewer";
 import type { BeingBoundingBox } from "@emk/media-metadata-core";
 import type {
@@ -7,7 +7,9 @@ import type {
   DesktopFacePersonTagSuggestion,
   DesktopPersonTagWithFaceCount,
 } from "../../shared/ipc";
+import { buttonClass } from "./ui/button-class";
 import { Input } from "./ui/input";
+import { Notice } from "./ui/notice";
 import { useDesktopStore } from "../stores/desktop-store";
 import { computeFaceBackgroundCropStyle } from "./face-cluster-utils";
 import { FaceTagSelect, SELECT_NONE } from "./FaceTagSelect";
@@ -122,6 +124,8 @@ export function DesktopFaceTagsTabContent({
   const [faceInstances, setFaceInstances] = useState<DesktopFaceInstance[]>([]);
   const [pendingFaceId, setPendingFaceId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  /** Not a failure: a field to fill in, or a detection that found nothing. */
+  const [hint, setHint] = useState<{ kind: "input" | "result"; text: string } | null>(null);
   const [isDetectingLocal, setIsDetectingLocal] = useState(false);
   const [createTagFaceInstance, setCreateTagFaceInstance] =
     useState<DesktopFaceInstance | null>(null);
@@ -184,6 +188,11 @@ export function DesktopFaceTagsTabContent({
     };
   }, []);
 
+  const clearMessages = useCallback((): void => {
+    setErrorMessage(null);
+    setHint(null);
+  }, []);
+
   const resolveMediaItemId = useCallback(async (): Promise<string | null> => {
     if (mediaItemId) return mediaItemId;
     if (!sourcePath.trim()) return null;
@@ -212,9 +221,9 @@ export function DesktopFaceTagsTabContent({
     setFaceInstances([]);
     setEmbeddingSuggestions({});
     setPendingFaceId(null);
-    setErrorMessage(null);
+    clearMessages();
     void loadFaceInstances();
-  }, [loadFaceInstances, mediaItemId, sourcePath]);
+  }, [clearMessages, loadFaceInstances, mediaItemId, sourcePath]);
 
   useEffect(() => {
     if (usePlaceholderThumbnail) return;
@@ -289,7 +298,7 @@ export function DesktopFaceTagsTabContent({
       return;
     }
 
-    setErrorMessage(null);
+    clearMessages();
     setPendingFaceId(faceInstance.id);
     try {
       const updated =
@@ -314,7 +323,7 @@ export function DesktopFaceTagsTabContent({
       setErrorMessage("Face metadata is missing for this bounding box. Re-run detection.");
       return;
     }
-    setErrorMessage(null);
+    clearMessages();
     setCreateTagFaceInstance(faceInstance);
     setNewTagLabel("");
   };
@@ -325,11 +334,11 @@ export function DesktopFaceTagsTabContent({
     }
     const label = newTagLabel.trim();
     if (!label) {
-      setErrorMessage("Please enter a person tag name.");
+      setHint({ kind: "input", text: "Please enter a person tag name." });
       return;
     }
 
-    setErrorMessage(null);
+    clearMessages();
     setPendingFaceId(createTagFaceInstance.id);
     setIsCreatingTag(true);
     try {
@@ -361,7 +370,7 @@ export function DesktopFaceTagsTabContent({
       setErrorMessage("Face metadata is missing for this bounding box. Re-run detection.");
       return;
     }
-    setErrorMessage(null);
+    clearMessages();
     setPendingFaceId(faceInstance.id);
     try {
       const deleted = await window.desktopApi.deleteFaceInstance(faceInstance.id);
@@ -389,7 +398,7 @@ export function DesktopFaceTagsTabContent({
   };
 
   const handleDetectFacesLocal = async () => {
-    setErrorMessage(null);
+    clearMessages();
     setIsDetectingLocal(true);
     try {
       const result = await window.desktopApi.detectFacesForMediaItem(sourcePath, faceDetectionSettings);
@@ -397,7 +406,7 @@ export function DesktopFaceTagsTabContent({
       const nextBoxes = await onRefreshMetadataBoxes();
       onBoundingBoxesReplace(nextBoxes);
       if (result.faceCount === 0) {
-        setErrorMessage("No faces detected for this photo.");
+        setHint({ kind: "result", text: "No faces detected for this photo." });
       }
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Failed to detect faces.");
@@ -409,34 +418,37 @@ export function DesktopFaceTagsTabContent({
   return (
     <div className="space-y-4">
       {errorMessage ? (
-        <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
+        <Notice tone="failed">{errorMessage}</Notice>
+      ) : null}
+      {hint?.kind === "input" ? <Notice tone="attention">{hint.text}</Notice> : null}
+      {hint?.kind === "result" ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {hint.text}
+        </p>
       ) : null}
 
       {createTagFaceInstance ? (
-        <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2">
+        <div className="space-y-2 rounded-lg border border-border bg-background p-3">
           <p className="text-sm text-muted-foreground">
             Create a new person tag and assign it to the selected face.
           </p>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-wrap gap-2">
             <Input
               value={newTagLabel}
               onChange={(event) => setNewTagLabel(event.target.value)}
               placeholder="Enter person name..."
-              className="sm:max-w-xs"
+              className="h-8 min-w-40 flex-1"
               autoFocus
             />
             <button
               type="button"
-              className="inline-flex h-8 items-center justify-center rounded-md border border-border px-3 text-sm"
+              className={buttonClass({ variant: "primary" })}
               onClick={() => void handleSubmitCreateTag()}
               disabled={isCreatingTag}
             >
               {isCreatingTag ? (
                 <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" />
                   Creating...
                 </>
               ) : (
@@ -445,7 +457,7 @@ export function DesktopFaceTagsTabContent({
             </button>
             <button
               type="button"
-              className="inline-flex h-8 items-center justify-center rounded-md border border-border px-3 text-sm"
+              className={buttonClass()}
               onClick={() => {
                 setCreateTagFaceInstance(null);
                 setNewTagLabel("");
@@ -509,7 +521,7 @@ export function DesktopFaceTagsTabContent({
                     />
                     <button
                       type="button"
-                      className="inline-flex size-8 items-center justify-center rounded-md border border-border text-destructive hover:bg-muted disabled:opacity-50"
+                      className={buttonClass({ size: "icon", className: "text-destructive" })}
                       onClick={(event) => {
                         event.stopPropagation();
                         void handleDeleteFace(faceInstance);
@@ -549,31 +561,31 @@ export function DesktopFaceTagsTabContent({
           })}
         </>
       ) : (
-        <div className="rounded-md border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
           <Tag size={32} className="mx-auto mb-2 opacity-60" />
           <p>No faces detected for this media item yet.</p>
-          <p className="mt-1 text-xs opacity-80">
+          <p className="mt-1 text-xs">
             Run face detection to create face entries and assign tags.
           </p>
         </div>
       )}
 
       {usePlaceholderThumbnail ? null : (
-      <div className="pt-2">
+      <div>
         <button
           type="button"
           onClick={() => void handleDetectFacesLocal()}
           disabled={isDetectingLocal}
-          className="inline-flex w-full items-center justify-center rounded-md border border-border bg-secondary px-3 py-2 text-sm text-foreground hover:bg-muted sm:w-auto"
+          className={buttonClass()}
         >
           {isDetectingLocal ? (
             <>
-              <Loader2 className="mr-2 size-4 animate-spin" />
+              <Loader2 className="size-4 animate-spin" />
               Detecting faces - local...
             </>
           ) : (
             <>
-              <ScanFace className="mr-2 size-4" />
+              <ScanFace className="size-4" />
               Detect faces - local
             </>
           )}

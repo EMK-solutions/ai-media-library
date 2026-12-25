@@ -1,19 +1,13 @@
 import path from "node:path";
-import type { ElectronApplication, Page } from "@playwright/test";
+import type { ElectronApplication } from "@playwright/test";
 import type { SmartAlbumPlacesResult, SmartAlbumYearsResult } from "@emk/shared-contracts";
 import { IPC_CHANNELS } from "../../src/shared/ipc";
 import { expect, test } from "../e2e/fixtures/app-fixture";
 import { SMALL_VIEWPORT } from "../e2e/fixtures/visual-capture";
-import { capture, mainPanel, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
+import { capture, captureBothSizes, mainPanel, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
 import { mockFaces } from "./mock-faces";
 import { mockDocuments, mockSmartAlbumItems } from "./mock-library-content";
 import { mockPeople, openRootDashboard, openVisualLibrary } from "./visual-library-steps";
-
-/** One picture in the normal window and one in the smallest window the design supports. */
-async function captureBothSizes(page: Page, name: string): Promise<void> {
-  await capture(page, name);
-  await capture(page, `${name}-small`, { size: SMALL_VIEWPORT });
-}
 
 async function replaceHandler(electronApp: ElectronApplication, channel: string, result: unknown): Promise<void> {
   await electronApp.evaluate(

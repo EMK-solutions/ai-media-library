@@ -176,7 +176,7 @@ pnpm run test:visual:compare  # Compares EMK_VISUAL_BEFORE_DIR with EMK_VISUAL_A
 
 Visual suite (`tests/visual/`):
 
-- `capture-screens.spec.ts` captures the main screens with the E2E photos. `capture-states.spec.ts` captures folder states (done, in progress, failed, not started) and the 1024x720 window. `capture-dialogs.spec.ts` captures help slides, open settings, dialogs and ended jobs in the dock. All use `capture-helpers.ts`.
+- `capture-screens.spec.ts` captures the main screens with the E2E photos. `capture-states.spec.ts` captures folder states (done, in progress, failed, not started) and the 1024x720 window. `capture-dialogs.spec.ts` captures help slides, open settings, dialogs and ended jobs in the dock. `capture-viewer.spec.ts` captures the photo viewer (white and black photo, video, slideshow) and every tab of the info panel, with the library and handlers of `mock-viewer-content.ts`. All use `capture-helpers.ts`.
 - `visual-library.ts` deletes and creates the library `<temp folder>/emk-visual/Family archive` in every run, so paths on the screens stay the same. `mock-folder-states.ts` replaces the folder coverage and summary handlers with fixed numbers from `folder-state-reports.ts` and `folder-state-details.ts`.
 - `captureScreen` takes `{ tall: true }` or `{ size: SMALL_VIEWPORT }` (1024x720).
 

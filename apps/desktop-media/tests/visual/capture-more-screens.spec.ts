@@ -145,7 +145,7 @@ test("viewer with a selected face", async ({ electronApp, mainWindow }) => {
   await mainPanel(mainWindow).locator(`img[alt*="${FACE_PHOTO}"]`).locator("xpath=../..").click();
   await expect(mainWindow.locator(".media-swiper-theme")).toBeVisible();
   await mainWindow.getByRole("button", { name: "Show info" }).click();
-  await mainWindow.getByRole("button", { name: /^Face tags/ }).click();
+  await mainWindow.getByRole("tab", { name: /^Face tags/ }).click();
   await mainWindow.getByRole("img", { name: "Face #1" }).click();
   await capture(mainWindow, "59-viewer-face-selected");
 });
