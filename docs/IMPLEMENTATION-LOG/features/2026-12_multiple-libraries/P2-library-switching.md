@@ -342,7 +342,7 @@ P2 adds no single-instance lock. Today a user can open the app twice, and a lock
 - Acceptance: check command green. By hand: recent albums of an existing data folder are still there after the update.
 - Parallel: yes, with P2.4, after P2.1
 
-### [ ] P2.6 E2E with two starts
+### [x] P2.6 E2E with two starts
 
 - Files:
   - `tests/e2e/fixtures/app-fixture.ts` (change, no change in behaviour): export `MAIN_JS`, `resolveElectronExecutablePath`, and a new `createBaseAppEnv({ userDataPath, runtimeRootPath, ollamaBaseUrl })` with the variables that every launch sets. The fixture uses it.
