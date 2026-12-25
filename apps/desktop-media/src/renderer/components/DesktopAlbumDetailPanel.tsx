@@ -6,6 +6,7 @@ import type { DesktopAlbumActions } from "../actions/album-actions";
 import type { DesktopStore } from "../stores/desktop-store";
 import { toFileUrl } from "./face-cluster-utils";
 import { PeoplePaginationBar } from "./people-pagination-bar";
+import { buttonClass } from "./ui/button-class";
 import { Input } from "./ui/input";
 
 export const ALBUM_ITEMS_PAGE_SIZE = 48;
@@ -67,7 +68,7 @@ export function DesktopAlbumDetailPanel({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted"
+            className={buttonClass()}
             onClick={() =>
               void actions.renameAlbum(selectedAlbum.id, renameTitle).then(onRefreshSelectedAlbum)
             }
@@ -76,14 +77,14 @@ export function DesktopAlbumDetailPanel({
           </button>
           <button
             type="button"
-            className="rounded-md border border-destructive/60 px-3 py-2 text-sm text-destructive hover:bg-destructive/10"
+            className={buttonClass({ variant: "danger" })}
             onClick={() => void actions.deleteAlbum(selectedAlbum.id)}
           >
             Delete
           </button>
           <button
             type="button"
-            className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50"
+            className={buttonClass()}
             disabled={folderMediaIds.length === 0}
             onClick={() =>
               void actions.addMediaItemsToAlbum(selectedAlbum.id, folderMediaIds).then(onRefreshSelectedAlbum)
@@ -94,7 +95,7 @@ export function DesktopAlbumDetailPanel({
         </div>
       </div>
       {albumItems.length === 0 ? (
-        <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
           This album is empty. Open a folder first, then use “Add current folder media”.
         </div>
       ) : (
@@ -114,10 +115,10 @@ export function DesktopAlbumDetailPanel({
               });
             }}
             renderActions={(item) => (
-              <div className="flex flex-col gap-1 rounded-md bg-background/95 p-1 text-xs shadow-sm">
+              <div className="flex flex-col gap-1 rounded-md bg-popover p-1 text-xs shadow-sm">
                 <button
                   type="button"
-                  className="px-2 py-1 text-left hover:bg-muted"
+                  className="border-0 px-2 py-1 text-left text-xs"
                   onClick={() =>
                     void actions.setAlbumCover(selectedAlbum.id, item.id).then(onRefreshSelectedAlbum)
                   }
@@ -126,7 +127,7 @@ export function DesktopAlbumDetailPanel({
                 </button>
                 <button
                   type="button"
-                  className="px-2 py-1 text-left text-destructive hover:bg-muted"
+                  className="border-0 px-2 py-1 text-left text-xs text-destructive"
                   onClick={() =>
                     void actions
                       .removeMediaItemFromAlbum(selectedAlbum.id, item.id)

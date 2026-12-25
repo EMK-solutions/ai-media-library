@@ -32,6 +32,7 @@ src/
 
 - Prefer **thin route/workspace files** (under ~200 lines) that compose hooks and children.
 - When a screen grows past the [file size limits](../../CLAUDE.md#2-file-size-and-decomposition), extract **sub-components** into `src/renderer/components/<feature>/` (examples: `smart-albums/`, `progress-dock/`, `folder-ai-summary/`). Keep the public import path stable when it is wired from many parents (for example `SmartAlbumsWorkspace.tsx` importing from `./smart-albums/…`).
+- The folder dashboard has two presentations, `folder-ai-summary/` ("Compact cards") and `folder-ai-summary-classic/` ("Classic"), of one model from `use-folder-ai-summary-view-model.ts`. A change to data or actions goes into the shared hooks and must work in both.
 - **Pure helpers** for UI-specific trees, labels, or toggles live in `src/renderer/lib/` with co-located `*.test.ts` files — not inside hooks unless they need React.
 
 ---
@@ -132,11 +133,32 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 ## Styling (renderer)
 
 - **Tailwind CSS 4** is the primary styling method for `src/renderer/`. Prefer utility classes on `className` over new rules in [`styles.css`](src/renderer/styles.css).
-- Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). Avoid hardcoded hex unless bridging a one-off color.
+- Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). `lib/theme-contrast.test.ts` checks the contrast of the values.
+- **No fixed colors.** `lib/design-tokens-guard.test.ts` fails on hex, `rgb()`, `hsl()` and `oklch()` with numbers, named colors in inline styles, palette classes (`bg-slate-700`, `text-white`), `text-[13px]`, `outline-hidden`, and `bg-primary` outside `buttonClass`, here and in `packages/media-viewer`. Its short list of exceptions names a reason for each. Add to it only what no token can express. The folder `folder-ai-summary-classic/` is exempt, because it keeps the old look.
+
+| Token | Used for |
+|---|---|
+| `background`, `card`, `popover` | page; cards, tables, menus and dialogs |
+| `sidebar`, `scrim`, `overlay` | sidebar and dock; controls over a photo; behind dialogs |
+| `accent`, `muted`, `secondary` | hover and quiet fills. `accent` is not the blue |
+| `foreground`, `muted-foreground` | text; secondary text, without opacity |
+| `border`, `input` | lines and card edges; edge of text fields and selects |
+| `highlight`, `tint` | selection, focus, progress; background of what is selected |
+| `primary` | see the rule for the blue |
+| `success`, `warning`, `destructive` | done; needs attention; failed |
+
+- **One rule for the blue:** `text-primary`, `border-primary` and `ring-primary` are the light blue. Other solid fills are `bg-highlight` with `text-background`. Selected surfaces are `bg-tint` without a hover color. `bg-primary` is the darker fill of the main button, only through `buttonClass({ variant: "primary" })`.
+- **Three text sizes:** `text-base font-semibold` for page and dialog titles, `text-sm` for everything else (default of the page), `text-xs` for status words, captions and badges.
+- **Focus:** the base rule draws the outline. Do not remove it with `outline-hidden`, `focus:outline-none` or `focus:ring-0`; the guard test fails on them. Inside a box that cuts its content, add `focus-visible:-outline-offset-2`.
+- **Shared primitives** in `components/ui/`, use them before writing classes:
+  - `buttonClass()` for every button: `primary` (one per screen), `secondary`, `ghost` for icon buttons, `danger`, and `selected` for toggles.
+  - `TabList`, `PageHeader` (`titleAccessory` for the help button), `HelpButton`, `RefreshButton`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.
+  - Every dialog has `role="dialog"`, `aria-modal`, a name, and `useDialogFocus(open)` from `hooks/use-dialog-focus.ts` on its container (`tabIndex={-1}`). Questions use `ConfirmActionDialog`.
+- **Status** comes from `lib/work-status.ts`: not started gray, in progress blue, needs attention amber, done green. Red means that every file failed. A finished run with some failed files is done, with `failedCountLabel()` in red beside it. Never show a status by color alone.
 - **Do not add new BEM-style class blocks** to `styles.css` for new UI. Reserve it for `@import`, `@source`, `@theme`, `:root` values, `@layer base` resets, and rare cases Tailwind cannot express (e.g. some `::webkit-details-marker` rules).
 - `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
 - Inside `space-y-*`, children must not set their own `m-0`.
-- Use **`cn()`** from [`src/renderer/lib/cn.ts`](src/renderer/lib/cn.ts) (`clsx` + `tailwind-merge`) for conditional / merged classes. Shared `@emk/media-viewer` components stay Tailwind-free inside the package; the desktop app wraps them with Tailwind as needed.
+- Use **`cn()`** from [`src/renderer/lib/cn.ts`](src/renderer/lib/cn.ts) (`clsx` + `tailwind-merge`) for conditional / merged classes. Shared `@emk/media-viewer` components use the same theme classes, except the photo viewer, see [its AGENTS.md](../../packages/media-viewer/AGENTS.md).
 - **`dark` class:** The root layout should keep `class="dark"` on `<html>` (see `main.tsx`) so the `dark:` variant (`@custom-variant dark` in `styles.css`) applies.
 
 ---
@@ -153,6 +175,12 @@ pnpm test                 # Run tests (Vitest)
 pnpm run test:visual:capture  # Screenshots of the built app into EMK_VISUAL_OUT_DIR (build first)
 pnpm run test:visual:compare  # Compares EMK_VISUAL_BEFORE_DIR with EMK_VISUAL_AFTER_DIR into EMK_VISUAL_DIFF_DIR
 ```
+
+Visual suite (`tests/visual/`):
+
+- `capture-screens.spec.ts` captures the main screens with the E2E photos. `capture-states.spec.ts` captures folder states (done, in progress, failed, not started) and the 1024x720 window. `capture-dialogs.spec.ts` captures help slides, open settings, dialogs and ended jobs in the dock. `capture-viewer.spec.ts` captures the photo viewer (white and black photo, video, slideshow) and every tab of the info panel, with the library and handlers of `mock-viewer-content.ts`. All use `capture-helpers.ts`.
+- `visual-library.ts` deletes and creates the library `<temp folder>/emk-visual/Family archive` in every run, so paths on the screens stay the same. `mock-folder-states.ts` replaces the folder coverage and summary handlers with fixed numbers from `folder-state-reports.ts` and `folder-state-details.ts`.
+- `captureScreen` takes `{ tall: true }` or `{ size: SMALL_VIEWPORT }` (1024x720).
 
 Linux packaging requires compiling native addons (`better-sqlite3`, etc.) for Electron on that OS. Do not run `dist:linux` from Windows against the same tree unless using a Linux environment (WSL2, container, CI). Step-by-step WSL2 setup, packages, and manual AppImage/deb tests: [docs/desktop-wsl-linux-build.md](../../docs/desktop-wsl-linux-build.md).
 

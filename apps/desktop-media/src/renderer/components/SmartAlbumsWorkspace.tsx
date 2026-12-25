@@ -42,7 +42,6 @@ export function SmartAlbumsWorkspace({
   onFindSimilar,
   emptyAlbumMessage,
   emptyAlbumMessageEmphasis,
-  thumbScrollPaddingClass,
 }: {
   isLoading: boolean;
   activeSmartAlbum: ActiveSmartAlbum;
@@ -70,10 +69,8 @@ export function SmartAlbumsWorkspace({
   onSmartItemsPageChange: (page: number) => void;
   onFindSimilar?: (filePath: string) => void;
   emptyAlbumMessage?: string;
-  /** Larger amber copy for guided empty states (e.g. Best of People group). */
+  /** Amber copy for guided empty states (e.g. Best of People group). */
   emptyAlbumMessageEmphasis?: boolean;
-  /** Horizontal padding for thumb/list scroll area inside smart album detail (viewport-right scrollbar). */
-  thumbScrollPaddingClass?: string;
 }): ReactElement {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -82,7 +79,7 @@ export function SmartAlbumsWorkspace({
         <div className="min-h-0 flex-1 overflow-auto p-4">
           {smartPlaceRequest ? (
             smartPlaceCountries.length === 0 && !isLoading ? (
-              <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+              <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
                 {smartPlaceRequest.source === "gps"
                   ? "No GPS countries found yet. Run metadata scan with GPS location detection to generate country smart albums."
                   : "No non-GPS country-like locations found yet."}
@@ -106,15 +103,15 @@ export function SmartAlbumsWorkspace({
               />
             )
           ) : smartAlbumRootKind === "best-of-people-group" ? (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
               Loading Best of People group…
             </div>
           ) : smartAlbumRootKind === "best-of-person-people" ? (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
               Use the filter panel to choose person tags, then browse matching media here.
             </div>
           ) : smartYears.length === 0 && !isLoading ? (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
               No dated media found yet. Run metadata scan to generate Best of Year smart albums.
             </div>
           ) : (
@@ -134,7 +131,6 @@ export function SmartAlbumsWorkspace({
             onFindSimilar={onFindSimilar}
             emptyAlbumMessage={emptyAlbumMessage}
             emptyAlbumMessageEmphasis={emptyAlbumMessageEmphasis}
-            thumbScrollPaddingClass={thumbScrollPaddingClass}
           />
         </div>
       )}

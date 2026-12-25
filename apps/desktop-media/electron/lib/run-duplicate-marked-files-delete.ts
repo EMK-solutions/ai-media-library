@@ -59,6 +59,7 @@ export async function runDuplicateMarkedFilesDelete(
         phase: "deleting",
         processed: i + 1,
         total,
+        details: { failed: failed.length },
         message: `${path.basename(t.sourcePath)}: ${err}`,
       });
       continue;
@@ -81,6 +82,7 @@ export async function runDuplicateMarkedFilesDelete(
         phase: "deleting",
         processed: i + 1,
         total,
+        details: { failed: failed.length },
         message: `${label}: ${msg}`,
       });
       continue;
@@ -105,6 +107,7 @@ export async function runDuplicateMarkedFilesDelete(
       phase: "deleting",
       processed: i + 1,
       total,
+      details: { failed: failed.length },
       message: useTrash ? `Trashed ${label}` : `Deleted ${label}`,
     });
   }

@@ -7,6 +7,8 @@ last_reviewed: 2026-08-29
 source_of_truth:
   - apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryView.tsx
   - apps/desktop-media/src/renderer/components/folder-ai-summary/
+  - apps/desktop-media/src/renderer/components/folder-ai-summary-classic/
+  - apps/desktop-media/src/renderer/hooks/use-folder-ai-summary-view-model.ts
   - apps/desktop-media/electron/ipc/folder-ai-summary-handlers.ts
   - apps/desktop-media/src/renderer/hooks/use-folder-ai-summary-pipeline-actions.ts
 related:
@@ -28,22 +30,26 @@ related:
 The dashboard answers "is this folder ready?" before the user has to read a table. Image and
 video counts appear first; scan freshness, geo-location, AI search index, face detection, image
 analysis and wrongly rotated images each have their own card, which stays on a spinner until
-*that* card's data arrives so the user never sees a misleading zero. Play controls enqueue the
+*that* card's data arrives so the user never sees a misleading zero. **Run** buttons enqueue the
 matching job in Background operations and always cover the folder **and its sub-folders**, in
 **missing only** mode. The Face detection card shows images and videos as two columns. Each
-column has its own status, percent, and analyzed / to-analyze lines. The photo mark sits above the
-image percent or check, and the video mark sits above the video status. Images and Videos share
-the top row. The card color defaults to balanced: green or red only when both columns agree,
-otherwise amber. The card settings menu can switch that to Left column or Worst status.
+column has its own status word, progress bar, and analyzed / to-analyze lines. Images and Videos
+share the top row. The status word of the card combines both columns, by default balanced. The card
+settings menu can switch that to Left column or Worst status.
 An expand control on the title row, left of settings, toggles Details and Summary. Details is the
-default and shows the With faces lines; Summary hides them. Both choices are saved with app settings. A finished card shows
-a green check with no percent; partial and not-started cards show the percent alone, including 0%.
+default and shows the With faces lines; Summary hides them. Both choices are saved with app settings.
+Every card names its status in words, with the same colors everywhere: not started is gray, in progress is blue, needs attention is amber, all failed is red, done is green.
+A finished job with some failed files stays green, with a small red count beside it.
 The sidebar and the Subfolders face column still use one blended total.
+
+The dashboard has two layouts, chosen with **Dashboard layout** in Settings. **Compact cards** is the
+default and is what these pages describe. **Classic** is the earlier look: large cards with play icons,
+card borders colored by status, and the earlier tables. Both show the same numbers and start the same jobs.
 
 Tabs keep the detail: **Subfolders** (AI pipelines plus a nested quick-scan table), **Face
 detection** statistics, and **Geo-location**. Insights → **Folder analysis status** and the
 folder-row **AI analysis dashboard** action open the same view. Opening it is read-only
-until the user presses Play — it does not start a scan by itself.
+until the user presses **Run** — it does not start a scan by itself.
 
 ## 2. User stories
 
@@ -64,7 +70,7 @@ This is not a photo browser. Thumbnails stay on the grid; this view replaces tha
 **In scope**
 
 - Dashboard cards, progressive loading, Refresh and Close
-- Play on scan, geo-location, search index, faces, image analysis and rotation
+- **Run** on scan, geo-location, search index, faces, image analysis and rotation
 - Tabs: Summary, Subfolders, Face detection, Speech to text, Geo-location
 - Auto-open on empty folder selection
 - Insights library pick hub for **Folder analysis status**
@@ -89,7 +95,7 @@ This is not a photo browser. Thumbnails stay on the grid; this view replaces tha
 |---|---|---|---|
 | F-08-01.1 | Summary cards | Counts, scan freshness, geo, four image-pipeline cards | shipped |
 | F-08-01.2 | Progressive load | Each card group paints when its data is ready | shipped |
-| F-08-01.3 | Run from a card | Play enqueues the job for the folder tree, missing-only | shipped |
+| F-08-01.3 | Run from a card | **Run** enqueues the job for the folder tree, missing-only | shipped |
 | F-08-01.4 | Subfolders tables | Per-child AI coverage and a nested quick-scan table | shipped |
 | F-08-01.5 | Face detection tab | Faces found/tagged, suggested matches, people per image; image vs video analyzed counts when videos are included | shipped |
 | F-08-01.6 | Geo-location tab | GPS coverage, extracted place names, path-LLM location | shipped |
@@ -113,7 +119,7 @@ when the folder has immediate children, otherwise **Folder analysis summary**; C
 
 ## 7. Business rules
 
-Card loading, scan-card colours, recursive Play, and "already queued" behaviour are in
+Card loading, status colours, recursive Run, and "already queued" behaviour are in
 [business-rules.md](business-rules.md). Defaults that change the dashboard live in
 [configuration.md](configuration.md).
 
@@ -124,6 +130,7 @@ See [configuration.md](configuration.md). Settings this feature owns:
 - **On empty folder selection show AI analysis status summary for subfolders** (default on), also
   offered as **Automatically show this summary on empty folder selection** on the dashboard itself.
 - **Dashboard summary data refresh** (default 4 hours).
+- **Dashboard layout** (default **Compact cards**, or **Classic**).
 
 ## 9. Data & persistence
 

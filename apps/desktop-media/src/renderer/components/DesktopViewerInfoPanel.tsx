@@ -613,25 +613,25 @@ export function DesktopViewerInfoPanel({
           id: "info",
           label: "Info",
           content: infoMetadata ? (
-            <div className="grid gap-3">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
               <DesktopViewerInfoRatingRow
                 sourcePath={item.sourcePath}
                 starRating={infoMetadata.starRating}
                 leftContent={
                   topDate.dateText ? (
-                    <span className="text-base font-semibold text-foreground">{topDate.dateText}</span>
+                    <span className="text-sm font-semibold text-foreground">{topDate.dateText}</span>
                   ) : null
                 }
                 belowRowContent={
                   topDate.showPathDateWarning ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-amber-500">
-                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 text-xs text-warning">
+                      <AlertTriangle className="size-3.5" aria-hidden="true" />
                       Date extracted from file path
                     </span>
                   ) : null
                 }
               />
-              <h3 className="mb-1 text-lg text-foreground">{primaryInfoHeadline(item, infoMetadata)}</h3>
+              <h3 className="m-0 text-base font-semibold text-foreground [overflow-wrap:anywhere]">{primaryInfoHeadline(item, infoMetadata)}</h3>
               {(() => {
                 const locLine = formatCatalogLocationLine(infoMetadata);
                 if (!locLine) return null;
@@ -678,8 +678,8 @@ export function DesktopViewerInfoPanel({
               ) : null}
             </div>
           ) : (
-            <div className="grid gap-3">
-              <h3 className="mb-3.5 text-lg text-foreground">{item.title}</h3>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+              <h3 className="m-0 text-base font-semibold text-foreground [overflow-wrap:anywhere]">{item.title}</h3>
               <p className="m-0 text-muted-foreground">Metadata is not available yet for this file.</p>
             </div>
           ),
@@ -695,7 +695,7 @@ export function DesktopViewerInfoPanel({
               ? currentBoundingBoxes.length
               : undefined,
           content: (
-            <div className="grid gap-3">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
               <DesktopFaceTagsTabContent
                 mediaItemId={item.mediaItemId ?? infoMetadata?.id ?? null}
                 sourcePath={item.sourcePath}
@@ -730,8 +730,8 @@ export function DesktopViewerInfoPanel({
           id: "metadata",
           label: "Metadata",
           content: (
-            <div className="grid gap-3">
-              <h3 className="mb-3.5 text-lg text-foreground">Metadata</h3>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+              <h3 className="sr-only">Metadata</h3>
               {infoMetadata ? (
                 <DesktopMetadataTree data={infoMetadata.aiMetadata ?? infoMetadata} />
               ) : (

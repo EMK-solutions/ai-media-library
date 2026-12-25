@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { FolderDuplicateScanResultPayload, FolderDuplicateScanRow } from "../../../shared/ipc";
 import { PeoplePaginationBar } from "../people-pagination-bar";
+import { buttonClass } from "../ui/button-class";
 import { ALBUM_ITEMS_PAGE_SIZE } from "../DesktopAlbumDetailPanel";
 import { enqueueDuplicateMarkedFilesDelete } from "../../actions/duplicate-files-actions";
 import { cn } from "../../lib/cn";
@@ -32,10 +33,9 @@ import {
 } from "../../lib/duplicate-files-outside-selection-stats";
 import { useDuplicateMarkedFilesDeleteCompletion } from "../../hooks/use-duplicate-marked-files-delete-completion";
 import { DuplicateFilesByFolderPanel, type DuplicateFolderPickRegion } from "./duplicate-files-by-folder-panel";
+import { DuplicateFilesHeader, type DuplicateViewMode } from "./duplicate-files-header";
 import { DuplicateFilesDeleteConfirmDialog } from "./DuplicateFilesDeleteConfirmDialog";
 import { DuplicateResultRow } from "./duplicate-files-result-row";
-
-type DuplicateViewMode = "by-folder" | "by-file";
 
 function isDuplicateMarkedFilesDeletePipelineBusy(s: {
   pipelineRunning: { jobs: { pipelineId: string; state: string }[] }[];
@@ -73,12 +73,12 @@ function DupColumnToolbarRow({
   onRequestDelete: () => void;
 }): ReactElement {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-2 pt-2 text-sm text-muted-foreground">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-sm text-muted-foreground">
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {showSelectAll ? (
           <button
             type="button"
-            className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+            className={buttonClass({ size: "sm" })}
             onClick={onSelectAll}
           >
             Select all
@@ -87,7 +87,7 @@ function DupColumnToolbarRow({
         {showClearAll ? (
           <button
             type="button"
-            className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+            className={buttonClass({ size: "sm" })}
             onClick={onClearAll}
           >
             Clear all
@@ -99,12 +99,7 @@ function DupColumnToolbarRow({
         <button
           type="button"
           disabled={deleteDisabled}
-          className={cn(
-            "inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors",
-            deleteDisabled
-              ? "cursor-not-allowed opacity-50"
-              : "hover:bg-muted/40 hover:text-foreground",
-          )}
+          className={buttonClass({ variant: deleteDisabled ? "ghost" : "danger", size: "icon" })}
           title={deleteDisabled ? "Nothing to delete or deletion in progress" : "Delete marked files in this column"}
           aria-label={deleteDisabled ? "Delete marked in this column (unavailable)" : "Delete marked in this column"}
           onClick={onRequestDelete}
@@ -123,7 +118,7 @@ function FoldersWithDupHeaderLine({ text }: { text: string | null }): ReactEleme
   if (/\d+ folders$/.test(text)) {
     return <span className="text-sm font-medium text-muted-foreground">{text}</span>;
   }
-  return <span className="break-all font-mono text-sm font-medium text-foreground">{text}</span>;
+  return <span className="break-all text-sm text-foreground">{text}</span>;
 }
 
 export function DesktopDuplicateFilesWorkspace({
@@ -556,67 +551,21 @@ export function DesktopDuplicateFilesWorkspace({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border px-4 py-3">
-        <button
-          type="button"
-          className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm text-foreground hover:bg-muted/40"
-          onClick={handlePrimaryBack}
-          aria-label={primaryBackLabel}
-          title={primaryBackLabel}
-        >
-          <ArrowLeft size={18} aria-hidden="true" />
-          Back
-        </button>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold leading-tight text-foreground">
-            <span>Duplicates in folder</span>
-            {payload.recursive ? (
-              <span className="ml-1.5 align-middle text-sm font-normal text-muted-foreground">(with subfolders)</span>
-            ) : null}
-          </h1>
-          <p className="mt-0.5 truncate text-sm text-muted-foreground" title={payload.folderPath}>
-            {payload.folderPath}
-          </p>
-          {summaryParts.length > 0 ? (
-            <div className="mt-1 space-y-1 text-xs text-amber-400/90">
-              {summaryParts.map((line, i) => (
-                <p key={i} className="leading-snug">
-                  {line}
-                </p>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-md border border-border p-0.5">
-            <button
-              type="button"
-              className={cn(
-                "rounded px-3 py-1.5 text-sm transition-colors",
-                viewMode === "by-folder" ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-              onClick={() => {
-                setFilterFolder(null);
-                setFilterFolderRegion(null);
-                setViewMode("by-folder");
-              }}
-            >
-              By folder
-            </button>
-            <button
-              type="button"
-              className={cn(
-                "rounded px-3 py-1.5 text-sm transition-colors",
-                viewMode === "by-file" ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-              onClick={() => setViewMode("by-file")}
-            >
-              By file
-            </button>
-          </div>
-        </div>
-      </header>
+      <DuplicateFilesHeader
+        folderPath={payload.folderPath}
+        recursive={payload.recursive}
+        warnings={summaryParts}
+        backLabel={primaryBackLabel}
+        onBack={handlePrimaryBack}
+        viewMode={viewMode}
+        onViewModeChange={(next) => {
+          if (next === "by-folder") {
+            setFilterFolder(null);
+            setFilterFolderRegion(null);
+          }
+          setViewMode(next);
+        }}
+      />
 
       <div
         className={cn(
@@ -648,8 +597,8 @@ export function DesktopDuplicateFilesWorkspace({
             <div className="sticky top-0 z-10 -mx-4 border-b border-border bg-background px-4 py-2.5">
               <div className="hidden max-lg:block space-y-5">
                 <div className="space-y-1.5">
-                  <div className="text-base font-semibold uppercase tracking-wide text-primary">Selected folder</div>
-                  <div className="break-all font-mono text-sm font-medium text-foreground">{selectedFolderSubheaderDisplay}</div>
+                  <div className="text-sm font-semibold">Selected folder</div>
+                  <div className="break-all text-sm text-foreground">{selectedFolderSubheaderDisplay}</div>
                   <DupColumnToolbarRow
                     markedInColumn={scopedColumnTargets.length}
                     showSelectAll={scopedSelectAllVisible}
@@ -663,7 +612,7 @@ export function DesktopDuplicateFilesWorkspace({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <div className="text-base font-semibold uppercase tracking-wide text-primary">Folders with duplicates</div>
+                  <div className="text-sm font-semibold">Folders with duplicates</div>
                   <div className="min-h-[1.25rem]">
                     <FoldersWithDupHeaderLine text={foldersWithDupSubheaderText} />
                   </div>
@@ -681,12 +630,12 @@ export function DesktopDuplicateFilesWorkspace({
                 </div>
               </div>
 
-              <div className="max-lg:hidden grid grid-cols-[144px_1fr_1fr] gap-x-3 gap-y-2">
+              <div className="max-lg:hidden grid grid-cols-[144px_1fr_1fr] gap-x-3 gap-y-2 border border-transparent px-3">
                 <div className="row-span-3" aria-hidden="true" />
-                <div className="text-base font-semibold uppercase tracking-wide text-primary">Selected folder</div>
-                <div className="text-base font-semibold uppercase tracking-wide text-primary">Folders with duplicates</div>
+                <div className="text-sm font-semibold">Selected folder</div>
+                <div className="text-sm font-semibold">Folders with duplicates</div>
 
-                <div className="min-w-0 break-all font-mono text-sm font-medium text-foreground">{selectedFolderSubheaderDisplay}</div>
+                <div className="min-w-0 break-all text-sm text-foreground">{selectedFolderSubheaderDisplay}</div>
                 <div className="min-w-0">
                   <FoldersWithDupHeaderLine text={foldersWithDupSubheaderText} />
                 </div>
@@ -715,7 +664,7 @@ export function DesktopDuplicateFilesWorkspace({
                 />
               </div>
             </div>
-            <div className="mt-4 grid gap-4">
+            <div className="mt-3 grid gap-3">
               {pageSliceFullList.map((row: FolderDuplicateScanRow) => (
                 <DuplicateResultRow
                   key={row.mediaItemId}

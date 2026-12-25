@@ -118,6 +118,7 @@ export function ProgressDockCards({
           isSemanticIndexing={d.isSemanticIndexing}
           semanticIndexJobId={d.semanticIndexJobId}
           semanticIndexError={d.semanticIndexError}
+          semanticIndexCompleted={d.semanticIndexCompleted}
           semanticIndexCurrentFolderPath={d.semanticIndexCurrentFolderPath}
           semanticIndexPhase={d.semanticIndexPhase}
           onCancelSemanticIndex={onCancelSemanticIndex}
@@ -130,6 +131,7 @@ export function ProgressDockCards({
           isPathAnalysisRunning={d.isPathAnalysisRunning}
           pathAnalysisJobId={d.pathAnalysisJobId}
           pathAnalysisProcessed={d.pathAnalysisProcessed}
+          pathAnalysisFailed={d.pathAnalysisFailed}
           pathAnalysisTotal={d.pathAnalysisTotal}
           pathAnalysisFolderPath={d.pathAnalysisFolderPath}
           pathAnalysisError={d.pathAnalysisError}

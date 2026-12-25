@@ -21,6 +21,7 @@ import {
   type ThumbnailQuickFilterState,
 } from "@emk/media-metadata-core";
 import { cn } from "../lib/cn";
+import { buttonClass } from "./ui/button-class";
 
 const FILTER_TEXT = {
   title: "Quick filters",
@@ -34,7 +35,7 @@ const FILTER_TEXT = {
   locationPlaceholder: "e.g. Paris",
   yearFrom: "From year",
   yearTo: "To year",
-  multiChoice: "Mutli-choice:",
+  multiChoice: "Multi-choice:",
   clearAll: "Clear all filters",
 } as const;
 
@@ -83,17 +84,17 @@ function CustomSelect({ value, options, onChange, buttonDataTestId }: CustomSele
       <button
         type="button"
         data-testid={buttonDataTestId}
-        className="flex w-full min-w-[180px] cursor-pointer items-center justify-between rounded-md border border-input bg-secondary px-1.5 py-1 text-left text-[13px] leading-snug text-muted-foreground shadow-none hover:border-[#4a5575]"
+        className="flex h-8 w-full min-w-[180px] items-center justify-between border-input bg-background px-2 py-0 text-left text-foreground"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
         <span className="min-w-0 flex-1 truncate">{selectedLabel}</span>
-        <ChevronDown size={14} aria-hidden="true" className="ml-1 shrink-0 opacity-60" />
+        <ChevronDown size={16} aria-hidden="true" className="ml-1 shrink-0 text-muted-foreground" />
       </button>
       {open ? (
         <ul
-          className="absolute left-0 right-0 top-[calc(100%+2px)] z-[60] m-0 max-h-[220px] list-none overflow-y-auto rounded-md border border-input bg-card p-0 py-1 shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
+          className="absolute left-0 right-0 top-[calc(100%+2px)] z-[60] m-0 max-h-[220px] list-none overflow-y-auto rounded-lg border border-border bg-popover p-0 py-1 shadow-md"
           role="listbox"
         >
           {options.map((opt) => (
@@ -102,8 +103,8 @@ function CustomSelect({ value, options, onChange, buttonDataTestId }: CustomSele
               role="option"
               aria-selected={opt.value === value}
               className={cn(
-                "cursor-pointer whitespace-nowrap px-2.5 py-1.5 text-[13px] text-muted-foreground hover:bg-[#1f2740]",
-                opt.value === value && "bg-[#2a2f50] text-white",
+                "cursor-pointer whitespace-nowrap px-2 py-1.5 text-sm",
+                opt.value === value ? "bg-tint text-primary" : "hover:bg-accent",
               )}
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -141,12 +142,12 @@ function FilterCheckboxRow({
   select,
 }: FilterCheckboxRowProps) {
   return (
-    <div className="flex min-h-8 items-center justify-between gap-2 text-[13px] leading-snug text-muted-foreground">
+    <div className="flex min-h-8 items-center justify-between gap-3 text-sm">
       <label className="inline-flex cursor-pointer items-center gap-2">
         <input
           type="checkbox"
           data-testid={checkboxDataTestId}
-          className="h-4 w-4 min-w-0 cursor-pointer accent-indigo-500"
+          className="size-4 cursor-pointer"
           checked={checked}
           onChange={(event) => onCheckedChange(event.target.checked)}
         />
@@ -199,7 +200,7 @@ export const QuickFiltersMenu = memo(function QuickFiltersMenu({
   isOpen,
   filters,
   onFiltersChange,
-  placementClassName = "absolute -right-11 top-9",
+  placementClassName = "absolute -right-9 top-9",
 }: QuickFiltersMenuProps) {
   const activeCount = useMemo(() => countActiveQuickFilters(filters), [filters]);
 
@@ -345,10 +346,10 @@ export const QuickFiltersMenu = memo(function QuickFiltersMenu({
       data-testid="desktop-quick-filters-menu"
       className={cn(
         placementClassName,
-        "z-40 grid min-w-[300px] gap-1 rounded-lg border border-border bg-card p-2",
+        "z-40 grid min-w-[320px] gap-1 rounded-lg border border-border bg-popover p-3 shadow-md",
       )}
     >
-      <div className="px-1 pb-1.5 pt-1 text-[13px] font-semibold text-[#d3def6]">{FILTER_TEXT.title}</div>
+      <div className="pb-1 text-sm font-semibold">{FILTER_TEXT.title}</div>
 
       <FilterCheckboxRow
         label={FILTER_TEXT.people}
@@ -415,11 +416,11 @@ export const QuickFiltersMenu = memo(function QuickFiltersMenu({
         }}
       />
 
-      <div className="flex flex-col gap-2 border-t border-border/60 pt-2 text-[13px] leading-snug text-muted-foreground">
+      <div className="flex flex-col mt-1 gap-2 border-t border-border py-2 text-sm">
         <label className="inline-flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-indigo-500"
+            className="size-4 cursor-pointer"
             checked={filters.dateRangeEnabled}
             onChange={(e) => handleDateRangeToggle(e.target.checked)}
           />
@@ -428,10 +429,10 @@ export const QuickFiltersMenu = memo(function QuickFiltersMenu({
         {filters.dateRangeEnabled ? (
           <div className="ml-6 flex flex-wrap items-center gap-2">
             <label className="inline-flex items-center gap-1">
-              <span className="text-xs">{FILTER_TEXT.yearFrom}</span>
+              <span className="text-xs text-muted-foreground">{FILTER_TEXT.yearFrom}</span>
               <input
                 type="number"
-                className="h-8 w-20 rounded-md border border-input bg-secondary px-1.5 text-[13px]"
+                className="h-8 w-20 rounded-md border border-input bg-background px-2 text-sm"
                 min={1800}
                 max={2200}
                 placeholder="—"
@@ -446,10 +447,10 @@ export const QuickFiltersMenu = memo(function QuickFiltersMenu({
               />
             </label>
             <label className="inline-flex items-center gap-1">
-              <span className="text-xs">{FILTER_TEXT.yearTo}</span>
+              <span className="text-xs text-muted-foreground">{FILTER_TEXT.yearTo}</span>
               <input
                 type="number"
-                className="h-8 w-20 rounded-md border border-input bg-secondary px-1.5 text-[13px]"
+                className="h-8 w-20 rounded-md border border-input bg-background px-2 text-sm"
                 min={1800}
                 max={2200}
                 placeholder="—"
@@ -468,7 +469,7 @@ export const QuickFiltersMenu = memo(function QuickFiltersMenu({
         <label className="inline-flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-indigo-500"
+            className="size-4 cursor-pointer"
             checked={filters.locationEnabled}
             onChange={(e) => handleLocationToggle(e.target.checked)}
           />
@@ -477,7 +478,7 @@ export const QuickFiltersMenu = memo(function QuickFiltersMenu({
         {filters.locationEnabled ? (
           <input
             type="search"
-            className="ml-6 h-8 w-full min-w-[200px] rounded-md border border-input bg-secondary px-2 text-[13px]"
+            className="ml-6 h-8 min-w-[200px] rounded-md border border-input bg-background px-2 text-sm"
             placeholder={FILTER_TEXT.locationPlaceholder}
             value={filters.locationQuery}
             onChange={(e) =>
@@ -487,25 +488,21 @@ export const QuickFiltersMenu = memo(function QuickFiltersMenu({
         ) : null}
       </div>
 
-      <div className="flex min-h-8 items-center justify-between gap-2 text-[13px] leading-snug text-muted-foreground">
+      <div className="flex min-h-8 items-center justify-between gap-3 text-sm">
         <span>{FILTER_TEXT.multiChoice}</span>
-        <div className="inline-flex items-center gap-1.5" role="group" aria-label={FILTER_TEXT.multiChoice}>
+        <div className="inline-flex items-center gap-1" role="group" aria-label={FILTER_TEXT.multiChoice}>
           <button
             type="button"
-            className={cn(
-              "min-w-11 cursor-pointer rounded-md border border-input bg-secondary px-2 py-0.5 text-xs text-muted-foreground shadow-none",
-              filters.multiChoiceMode === "or" && "border-indigo-500 bg-[#2a2f50] text-white",
-            )}
+            aria-pressed={filters.multiChoiceMode === "or"}
+            className={buttonClass({ size: "sm", selected: filters.multiChoiceMode === "or" })}
             onClick={() => handleMultiChoiceChange("or")}
           >
             OR
           </button>
           <button
             type="button"
-            className={cn(
-              "min-w-11 cursor-pointer rounded-md border border-input bg-secondary px-2 py-0.5 text-xs text-muted-foreground shadow-none",
-              filters.multiChoiceMode === "and" && "border-indigo-500 bg-[#2a2f50] text-white",
-            )}
+            aria-pressed={filters.multiChoiceMode === "and"}
+            className={buttonClass({ size: "sm", selected: filters.multiChoiceMode === "and" })}
             onClick={() => handleMultiChoiceChange("and")}
           >
             AND
@@ -513,11 +510,11 @@ export const QuickFiltersMenu = memo(function QuickFiltersMenu({
         </div>
       </div>
 
-      <div className="mt-1.5 border-t border-border pt-1.5">
+      <div className="mt-1 border-t border-border pt-2">
         <button
           type="button"
           data-testid="quick-filter-clear-all"
-          className="w-full cursor-pointer border-0 bg-transparent p-0 px-0.5 text-left font-inherit leading-snug text-inherit shadow-none"
+          className={buttonClass({ variant: "ghost", size: "sm", className: "-ml-2.5" })}
           onClick={handleClearAll}
           disabled={activeCount === 0}
         >

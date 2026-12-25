@@ -26,6 +26,7 @@ describe("readSettings (no auto-writeback)", () => {
     expect(after.includes("media-settings.json")).toBe(false);
     expect(settings.folderScanning.writeEmbeddedMetadataOnUserEdit).toBe(false);
     expect(settings.folderScanning.folderAiSummaryCacheTtlHours).toBe(4);
+    expect(settings.folderScanning.folderDashboardLayout).toBe("compact");
     expect(settings.folderScanning.faceSummaryCardToneMode).toBe("balanced");
     expect(settings.folderScanning.summaryCardDetailLevelByCard).toEqual({});
     expect(typeof settings.clientId).toBe("string");
@@ -82,6 +83,23 @@ describe("readSettings (no auto-writeback)", () => {
     const ttlSanitized = await readSettings(userDataPath);
     expect(ttlSanitized.folderScanning.folderAiSummaryCacheTtlHours).toBe(4);
     expect(sanitized.folderScanning.summaryCardDetailLevelByCard).toEqual({ face: "summary" });
+  });
+
+  it("keeps the dashboard layout and drops an unknown value", async () => {
+    await writeSettings(userDataPath, {
+      ...DEFAULT_APP_SETTINGS,
+      clientId: "test-client-id",
+      folderScanning: { ...DEFAULT_APP_SETTINGS.folderScanning, folderDashboardLayout: "classic" },
+    });
+    expect((await readSettings(userDataPath)).folderScanning.folderDashboardLayout).toBe("classic");
+
+    const settingsPath = path.join(userDataPath, "media-settings.json");
+    const raw = JSON.parse(await fs.readFile(settingsPath, "utf8")) as {
+      folderScanning: { folderDashboardLayout: string };
+    };
+    raw.folderScanning.folderDashboardLayout = "nope";
+    await fs.writeFile(settingsPath, JSON.stringify(raw));
+    expect((await readSettings(userDataPath)).folderScanning.folderDashboardLayout).toBe("compact");
   });
 
   it("sanitizes guidedExperience helpTopics (drops unknown ids) and round-trips valid topics", async () => {

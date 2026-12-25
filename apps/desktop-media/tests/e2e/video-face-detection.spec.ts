@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test } from "./fixtures/app-fixture";
 import { clickSidebarLibraryRoot } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
+import { removeLibraryFolderInUse } from "./fixtures/test-images";
 
 test.use({ e2eVideoFaceStub: true });
 
@@ -96,7 +97,7 @@ test.describe("Video face detection", () => {
         await completed.click();
       }
       await expect(queue.getByText("2 / 2", { exact: true })).toBeVisible();
-      await expect(queue.getByText(", with faces: 1", { exact: true })).toBeVisible();
+      await expect(queue.getByText("with faces: 1", { exact: true })).toBeVisible();
 
       const collapse = mainWindow.getByRole("button", { name: "Collapse background operations panel" });
       if (await collapse.isVisible().catch(() => false)) {
@@ -105,7 +106,7 @@ test.describe("Video face detection", () => {
       await mainWindow.getByText("person.mp4", { exact: true }).click();
       await expect(mainWindow.locator(".media-swiper-theme")).toBeVisible({ timeout: 20_000 });
       await mainWindow.getByRole("button", { name: "Show info" }).click();
-      await mainWindow.getByRole("button", { name: /Face tags/ }).click();
+      await mainWindow.getByRole("tab", { name: /Face tags/ }).click();
       await expect(mainWindow.getByRole("img", { name: "Face #1" })).toBeVisible();
       await expect(mainWindow.getByRole("button", { name: "Remove person tag from face" })).toBeVisible();
       await expect(mainWindow.getByText("Face tags are available for images only.")).toHaveCount(0);
@@ -118,7 +119,7 @@ test.describe("Video face detection", () => {
       await mainWindow.getByText("no-face-video.mp4", { exact: true }).click();
       await expect(mainWindow.locator(".media-swiper-theme")).toBeVisible({ timeout: 20_000 });
       await mainWindow.getByRole("button", { name: "Show info" }).click();
-      await mainWindow.getByRole("button", { name: /Face tags/ }).click();
+      await mainWindow.getByRole("tab", { name: /Face tags/ }).click();
       await expect(mainWindow.getByText("No faces detected for this media item yet.")).toBeVisible();
       await expect(mainWindow.locator('div[style*="border-radius: 16"]')).toHaveCount(0);
     } finally {
@@ -128,7 +129,7 @@ test.describe("Video face detection", () => {
         // @ts-expect-error test probe
         window.__dockObs?.disconnect();
       });
-      fs.rmSync(folder, { recursive: true, force: true });
+      await removeLibraryFolderInUse(folder);
     }
   });
 });

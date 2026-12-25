@@ -12,7 +12,7 @@ export function SimilarImagesViewModeToggle({
   onViewModeChange: (mode: DesktopStoreState["viewMode"]) => void;
 }): ReactElement {
   return (
-    <div className="ml-auto flex items-center gap-2">
+    <div className="flex items-center gap-1">
       <ToolbarIconButton
         title={UI_TEXT.gridView}
         ariaPressed={viewMode === "grid"}

@@ -4,6 +4,7 @@ import type { AlbumMembership, MediaAlbumSummary } from "@emk/shared-contracts";
 import { UI_TEXT } from "../lib/ui-text";
 import { createDesktopAlbumActions } from "../actions/album-actions";
 import { useDesktopStore, useDesktopStoreApi } from "../stores/desktop-store";
+import { buttonClass } from "./ui/button-class";
 import { Input } from "./ui/input";
 
 function ChevronLeftIcon(): ReactElement {
@@ -23,7 +24,7 @@ function ChevronLeftIcon(): ReactElement {
 
 function CloseIcon(): ReactElement {
   return (
-    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
       <path
         d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5"
         fill="none"
@@ -128,7 +129,7 @@ function AlbumsMenuPanel({
   }, [albums, albumsById, memberships, normalizedQuery, orderingMembershipIds, recentAlbumIds]);
 
   return (
-    <div className="mt-1 w-72 border-t border-slate-700 pt-2 text-slate-100">
+    <div className="mt-1 w-72 border-t border-border pt-2 text-sm">
       <div className="px-2">
         <Input
           value={query}
@@ -137,21 +138,21 @@ function AlbumsMenuPanel({
             if (albums.length === 0) void loadPanel();
           }}
           placeholder="Find album"
-          className="h-9 border-slate-600 bg-slate-950 text-sm text-slate-100 placeholder:text-slate-500"
+          className="h-8"
         />
       </div>
-      {status ? <div className="px-2 py-1 text-sm text-slate-400">{status}</div> : null}
+      {status ? <div className="px-2 py-1 text-muted-foreground">{status}</div> : null}
       <div className="mt-2">
         {loading ? (
-          <div className="px-2 py-2 text-sm text-slate-400">Loading...</div>
+          <div className="px-2 py-1.5 text-muted-foreground">Loading...</div>
         ) : visibleAlbums.length === 0 ? (
-          <div className="px-2 py-2 text-sm text-slate-400">No albums found.</div>
+          <div className="px-2 py-1.5 text-muted-foreground">No albums found.</div>
         ) : (
           visibleAlbums.map((album) => (
             <button
               key={album.id}
               type="button"
-              className="flex w-full items-center gap-2 rounded-md border-0 bg-transparent px-3 py-2.5 text-left text-sm text-slate-200 shadow-none outline-hidden hover:bg-slate-800"
+              className="flex w-full items-center gap-2 border-0 px-2.5 py-1.5 text-left focus-visible:-outline-offset-2"
               onClick={() => void toggleAlbum(album)}
             >
               <input type="checkbox" checked={membershipIds.has(album.id)} readOnly className="size-4 shrink-0" />
@@ -268,7 +269,7 @@ export function DesktopMediaItemActionsMenu({
             <div
               role="menuitem"
               tabIndex={0}
-              className="flex w-full items-center gap-2 rounded-md border-0 bg-transparent px-3 py-2.5 text-left text-[15px] text-slate-200 hover:bg-slate-800"
+              className="flex w-full cursor-pointer items-center gap-2 rounded-md py-1 pl-2.5 pr-1 text-left text-sm font-semibold hover:bg-accent focus-visible:-outline-offset-2"
               onClick={() => setAlbumsPanelOpen(false)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
@@ -281,8 +282,9 @@ export function DesktopMediaItemActionsMenu({
               <span className="min-w-0 flex-1 truncate">Albums</span>
               <button
                 type="button"
+                title="Close menu"
                 aria-label="Close menu"
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded text-slate-300 hover:bg-slate-700 hover:text-slate-100"
+                className={buttonClass({ variant: "ghost", size: "iconSm" })}
                 onClick={(event) => {
                   event.stopPropagation();
                   closeMenu();

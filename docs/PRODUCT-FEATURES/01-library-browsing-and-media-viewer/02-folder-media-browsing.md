@@ -199,12 +199,14 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
   video previews only start loading when the card is within roughly a screen of being visible.
 - Videos carry a small circular play badge in the corner and are labelled as video items for
   assistive technology; they preview muted and never play sound in the grid.
-- Hovering a grid card zooms the picture slightly, darkens it and reveals the file name, the
+- Hovering a grid card zooms the picture slightly, darkens its lower part and reveals the file name, the
   actions menu and the full star row — so an unhovered grid stays clean.
 - When any quick filter is active the toolbar shows "Filtered: 12/240", making it obvious that
   the pane is not showing everything.
-- Above the grid, a strip of pipeline chips reports the counts of images and videos in the folder
-  and how far each AI pipeline has got, and links to the folder analysis summary.
+- Above the grid, one line reports the counts of photos and videos in the folder and how far each AI
+  pipeline has got: a colored dot, the name, and a percent or word. A finished pipeline shows only its
+  green dot, and a red count when files failed. One that has not started shows only an empty circle.
+  The line links to the folder analysis summary.
 
 ## 7. Business rules
 

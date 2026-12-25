@@ -33,6 +33,24 @@ describe("SummaryPipelineCard", () => {
     expect(screen.getByText("8")).toBeVisible();
     expect(screen.getByText("Failed")).toBeVisible();
     expect(screen.getByText("2")).toBeVisible();
+    expect(screen.getByText("2 failed")).toHaveAttribute("data-failed-count");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
+  });
+
+  it("is done with a red count when some files failed, and failed only when all did", () => {
+    const pipeline = { doneCount: 7, failedCount: 3, totalImages: 10, label: "done" as const };
+    const { container, rerender } = render(<SummaryPipelineCard icon={RotateCw} title="Faces" pipeline={pipeline} />);
+    const card = container.querySelector("section");
+    expect(card).toHaveAttribute("data-status", "done");
+    expect(screen.getByText("Done")).toHaveClass("text-success");
+    expect(screen.getByText("3 failed")).toHaveClass("text-destructive");
+
+    rerender(
+      <SummaryPipelineCard icon={RotateCw} title="Faces" pipeline={{ ...pipeline, doneCount: 0, failedCount: 10 }} />,
+    );
+    expect(card).toHaveAttribute("data-status", "failed");
+    expect(screen.getByText("All failed")).toHaveClass("text-destructive");
+    expect(screen.queryByText("10 failed")).toBeNull();
   });
 
   it("shows a spinner instead of the play icon while the run action is pending", () => {
@@ -57,7 +75,7 @@ describe("SummaryPipelineCard", () => {
     expect(container.querySelector(".animate-spin")).not.toBeNull();
   });
 
-  it("shows a details column without changing the card color or adding a status icon", () => {
+  it("shows a details column without changing the card status or adding a status icon", () => {
     const { container } = render(
       <SummaryPipelineCard
         icon={RotateCw}
@@ -83,6 +101,6 @@ describe("SummaryPipelineCard", () => {
     expect(screen.getByText("4 (66%)")).toBeVisible();
     expect(column.querySelector("svg")).toBeNull();
     expect(container.querySelector(".grid-cols-2")).not.toBeNull();
-    expect(container.querySelector("section")?.className).toContain("border-success/70");
+    expect(container.querySelector("section")).toHaveAttribute("data-status", "done");
   });
 });

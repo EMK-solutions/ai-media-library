@@ -21,7 +21,7 @@ export function DesktopSpeechInfoSection({ speech }: { speech: SpeechAnalysisMet
       {typeof speech.speaker_count === "number" ? (
         <p className="m-0 text-sm text-muted-foreground">Speakers: {speech.speaker_count}</p>
       ) : null}
-      <pre className="m-0 max-h-40 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-2 text-sm text-foreground">
+      <pre className="m-0 max-h-40 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-background p-2 text-sm text-foreground">
         {speech.text || "No speech detected."}
       </pre>
     </section>

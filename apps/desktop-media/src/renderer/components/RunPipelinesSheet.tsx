@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 import type { EnqueueBundleRequest } from "../../shared/pipeline-ipc";
+import { useDialogFocus } from "../hooks/use-dialog-focus";
+import { buttonClass } from "./ui/button-class";
 
 /**
  * UI-friendly description of a preset offered in the sheet. The `args`
@@ -73,6 +75,7 @@ export function RunPipelinesSheet({
   isAnyPipelineRunning,
   onClose,
 }: RunPipelinesSheetProps): ReactElement {
+  const dialogRef = useDialogFocus(true);
   const [presetId, setPresetId] = useState<string>(PRESET_OPTIONS[0]!.id);
   const [folderPath, setFolderPath] = useState<string>(defaultFolderPath ?? "");
   const [recursive, setRecursive] = useState<boolean>(true);
@@ -114,13 +117,15 @@ export function RunPipelinesSheet({
   const submitLabel = isAnyPipelineRunning ? "Add to queue" : "Run now";
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Run pipelines"
-    >
-      <div className="flex w-full max-w-[640px] flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Run pipelines"
+        tabIndex={-1}
+        className="flex w-full max-w-[640px] flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-2xl outline-none"
+      >
         <h2 className="text-base font-semibold text-foreground">Run pipelines</h2>
 
         <div className="flex flex-col gap-1">
@@ -128,7 +133,7 @@ export function RunPipelinesSheet({
           <select
             value={presetId}
             onChange={(e) => setPresetId(e.target.value)}
-            className="h-8 rounded border border-input bg-background px-2 text-sm"
+            className="h-9 rounded-md border border-input bg-background px-2 text-sm"
           >
             {PRESET_OPTIONS.map((option) => (
               <option key={option.id} value={option.id}>
@@ -151,7 +156,7 @@ export function RunPipelinesSheet({
                 value={folderPath}
                 onChange={(e) => setFolderPath(e.target.value)}
                 placeholder="/path/to/folder"
-                className="h-8 rounded border border-input bg-background px-2 text-sm"
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
               />
             </div>
             <label className="flex items-center gap-2 text-sm">
@@ -165,19 +170,19 @@ export function RunPipelinesSheet({
           </>
         ) : null}
 
-        {error ? <p className="text-sm text-red-400">{error}</p> : null}
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
         <div className="mt-2 flex justify-end gap-2">
           <button
             type="button"
-            className="inline-flex h-8 items-center justify-center rounded-md border border-input bg-secondary px-3 text-sm"
+            className={buttonClass()}
             onClick={onClose}
           >
             Cancel
           </button>
           <button
             type="button"
-            className="inline-flex h-8 items-center justify-center rounded-md border border-emerald-600 bg-emerald-600 px-3 text-sm text-white disabled:opacity-50"
+            className={buttonClass({ variant: "primary" })}
             onClick={() => {
               void handleSubmit();
             }}

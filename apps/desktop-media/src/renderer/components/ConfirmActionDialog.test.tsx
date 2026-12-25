@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { ConfirmActionDialog } from "./ConfirmActionDialog";
+
+function dialog(open: boolean, props: { tone?: "default" | "destructive"; onHelp?: () => void } = {}): ReactElement {
+  return (
+    <ConfirmActionDialog open={open} title="Delete album?" confirmLabel="Delete" isBusy={false} onConfirm={vi.fn()} onCancel={vi.fn()} {...props}>
+      <p>The photos stay in their folders.</p>
+    </ConfirmActionDialog>
+  );
+}
+
+describe("ConfirmActionDialog", () => {
+  afterEach(cleanup);
+
+  it("is a modal dialog named by its title, with the focus on Cancel", () => {
+    render(dialog(true));
+    expect(screen.getByRole("dialog", { name: "Delete album?" })).toHaveAttribute("aria-modal", "true");
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  });
+
+  it("keeps Tab between its buttons", () => {
+    render(dialog(true));
+    const confirm = screen.getByRole("button", { name: "Delete" });
+    confirm.focus();
+    fireEvent.keyDown(confirm, { key: "Tab" });
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  });
+
+  it("gives the focus back to the button that opened it", () => {
+    const opener = <button type="button">Open</button>;
+    const { rerender } = render(<>{opener}{dialog(false)}</>);
+    screen.getByRole("button", { name: "Open" }).focus();
+    rerender(<>{opener}{dialog(true)}</>);
+    rerender(<>{opener}{dialog(false)}</>);
+    expect(screen.getByRole("button", { name: "Open" })).toHaveFocus();
+  });
+
+  it("uses red only for a destructive question", () => {
+    const { rerender } = render(dialog(true));
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("text-destructive");
+    rerender(dialog(true, { tone: "default" }));
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("bg-primary");
+  });
+
+  it("shows the help button only when there is help", () => {
+    const onHelp = vi.fn();
+    const { rerender } = render(dialog(true));
+    expect(screen.queryByRole("button", { name: "Help" })).toBeNull();
+    rerender(dialog(true, { onHelp }));
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    expect(onHelp).toHaveBeenCalledOnce();
+  });
+});

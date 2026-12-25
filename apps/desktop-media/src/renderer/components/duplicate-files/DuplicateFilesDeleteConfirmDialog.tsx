@@ -42,7 +42,7 @@ export function DuplicateFilesDeleteConfirmDialog({
       isBusy={isBusy}
       emphasizeCancel
       tone="destructive"
-      contentTextClassName="text-base leading-relaxed text-foreground"
+      contentTextClassName="text-foreground"
       onConfirm={() => {
         onConfirm(useTrash);
       }}
@@ -54,16 +54,16 @@ export function DuplicateFilesDeleteConfirmDialog({
           {folderCount === 1 ? "" : "s"} ({sizeLabel})?
         </p>
         <p className="text-muted-foreground">This action cannot be undone.</p>
-        <label className="flex cursor-pointer items-start gap-2.5 pt-0.5">
+        <label className="flex cursor-pointer items-center gap-2.5">
           <input
             type="checkbox"
-            className="mt-1 size-[1.125rem] shrink-0 rounded border-border"
+            className="size-4 shrink-0 cursor-pointer"
             checked={useTrash}
             onChange={(e) => {
               setUseTrash(e.target.checked);
             }}
           />
-          <span className="leading-snug">Move deleted files to Recycle Bin or Trash</span>
+          <span>Move deleted files to Recycle Bin or Trash</span>
         </label>
       </div>
     </ConfirmActionDialog>

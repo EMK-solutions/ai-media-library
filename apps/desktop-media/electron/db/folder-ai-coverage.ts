@@ -42,6 +42,13 @@ function buildVideoFilePredicate(): string {
   return `(mi.media_kind = 'video' OR mi.mime_type LIKE 'video/%' OR ${extClauses.join(" OR ")})`;
 }
 
+// A later success clears a failure and a later failure clears a success. The dashboard and the folder tree
+// must use the same conditions, or a folder is done in one and open in the other.
+const PHOTO_DONE_SQL = `mi.photo_analysis_processed_at IS NOT NULL AND (mi.photo_analysis_failed_at IS NULL OR mi.photo_analysis_processed_at > mi.photo_analysis_failed_at)`;
+const PHOTO_FAILED_SQL = `mi.photo_analysis_failed_at IS NOT NULL AND (mi.photo_analysis_processed_at IS NULL OR mi.photo_analysis_failed_at >= mi.photo_analysis_processed_at)`;
+const FACE_DONE_SQL = `mi.face_detection_processed_at IS NOT NULL AND (mi.face_detection_failed_at IS NULL OR mi.face_detection_processed_at > mi.face_detection_failed_at)`;
+const FACE_FAILED_SQL = `mi.face_detection_failed_at IS NOT NULL AND (mi.face_detection_processed_at IS NULL OR mi.face_detection_failed_at >= mi.face_detection_processed_at)`;
+
 function pipelineLabel(done: number, total: number): FolderAiPipelineLabel {
   if (total === 0) return "empty";
   if (done === 0) return "not_done";
@@ -220,8 +227,8 @@ export function getFolderAiCoverage(params: {
   const sql = `
     SELECT
       COUNT(*) AS total,
-      SUM(CASE WHEN mi.photo_analysis_processed_at IS NOT NULL AND (mi.photo_analysis_failed_at IS NULL OR mi.photo_analysis_processed_at > mi.photo_analysis_failed_at) THEN 1 ELSE 0 END) AS photo_done,
-      SUM(CASE WHEN mi.face_detection_processed_at IS NOT NULL AND (mi.face_detection_failed_at IS NULL OR mi.face_detection_processed_at > mi.face_detection_failed_at) THEN 1 ELSE 0 END) AS face_done,
+      SUM(CASE WHEN ${PHOTO_DONE_SQL} THEN 1 ELSE 0 END) AS photo_done,
+      SUM(CASE WHEN ${FACE_DONE_SQL} THEN 1 ELSE 0 END) AS face_done,
       SUM(CASE WHEN me_img.embedding_status = 'ready' THEN 1 ELSE 0 END) AS semantic_done,
       SUM(CASE WHEN json_extract(mi.ai_metadata, '$.orientation_detection') IS NOT NULL
         AND (
@@ -244,8 +251,8 @@ export function getFolderAiCoverage(params: {
           OR json_extract(mi.ai_metadata, '$.orientation_detection_error.failed_at') >= json_extract(mi.ai_metadata, '$.orientation_detection.processed_at')
         )
         THEN 1 ELSE 0 END) AS rotation_failed,
-      SUM(CASE WHEN mi.photo_analysis_failed_at IS NOT NULL AND (mi.photo_analysis_processed_at IS NULL OR mi.photo_analysis_failed_at >= mi.photo_analysis_processed_at) THEN 1 ELSE 0 END) AS photo_failed,
-      SUM(CASE WHEN mi.face_detection_failed_at IS NOT NULL AND (mi.face_detection_processed_at IS NULL OR mi.face_detection_failed_at >= mi.face_detection_processed_at) THEN 1 ELSE 0 END) AS face_failed,
+      SUM(CASE WHEN ${PHOTO_FAILED_SQL} THEN 1 ELSE 0 END) AS photo_failed,
+      SUM(CASE WHEN ${FACE_FAILED_SQL} THEN 1 ELSE 0 END) AS face_failed,
       SUM(CASE WHEN me_img.embedding_status = 'failed' THEN 1 ELSE 0 END) AS semantic_failed,
       SUM(CASE WHEN fi.has_faces = 1 THEN 1 ELSE 0 END) AS face_images_with_faces,
       SUM(CASE WHEN fi.has_tagged_faces = 1 THEN 1 ELSE 0 END) AS face_images_with_tagged_faces
@@ -349,8 +356,8 @@ export function getFolderAiCoverage(params: {
     const videoSql = `
       SELECT
         COUNT(*) AS total,
-        SUM(CASE WHEN mi.face_detection_processed_at IS NOT NULL AND (mi.face_detection_failed_at IS NULL OR mi.face_detection_processed_at > mi.face_detection_failed_at) THEN 1 ELSE 0 END) AS face_done,
-        SUM(CASE WHEN mi.face_detection_failed_at IS NOT NULL AND (mi.face_detection_processed_at IS NULL OR mi.face_detection_failed_at >= mi.face_detection_processed_at) THEN 1 ELSE 0 END) AS face_failed
+        SUM(CASE WHEN ${FACE_DONE_SQL} THEN 1 ELSE 0 END) AS face_done,
+        SUM(CASE WHEN ${FACE_FAILED_SQL} THEN 1 ELSE 0 END) AS face_failed
       FROM media_items mi
       WHERE mi.library_id = ?
         AND mi.deleted_at IS NULL
@@ -624,26 +631,25 @@ function emptyReport(folderPath: string, recursive: boolean): FolderAiCoverageRe
   };
 }
 
+/** Every file was tried. A failed file counts as tried, as on the dashboard. */
+function isPipelineFinished(pipeline: FolderAiPipelineCounts): boolean {
+  return pipeline.doneCount + pipeline.failedCount >= pipeline.totalImages;
+}
+
+/** `failed` only when no job has a single success. Some failed files leave a finished folder `all_done`. */
 export function folderCoverageToSidebarRollup(coverage: FolderAiCoverageReport): FolderAiSidebarRollup {
   if (coverage.totalImages === 0 && coverage.face.totalImages === 0) return "empty";
   const { photo, face, semantic } = coverage;
-  if (
-    face.label === "done" &&
-    semantic.label === "done" &&
-    photo.label !== "done"
-  ) {
+  const pipelines = [photo, face, semantic];
+  const open = pipelines.filter((pipeline) => !isPipelineFinished(pipeline));
+  if (open.length === 0) {
+    return pipelines.some((pipeline) => pipeline.doneCount > 0) ? "all_done" : "failed";
+  }
+  const othersSucceeded = face.doneCount > 0 || semantic.doneCount > 0;
+  if (open.length === 1 && open[0] === photo && othersSucceeded) {
     return "photo_analysis_waiting";
   }
-  if (photo.label === "done" && face.label === "done" && semantic.label === "done") {
-    return "all_done";
-  }
-  if (photo.label === "partial" || face.label === "partial" || semantic.label === "partial") {
-    return "partial";
-  }
-  if (photo.label === "not_done" || face.label === "not_done" || semantic.label === "not_done") {
-    return "not_done";
-  }
-  return "all_done";
+  return open.some((pipeline) => pipeline.label === "partial") ? "partial" : "not_done";
 }
 
 /**
@@ -679,9 +685,12 @@ export function getFolderAiRollupsForPaths(
     SELECT
       fp.column1 AS folder_idx,
       COUNT(*) AS total,
-      SUM(CASE WHEN mi.photo_analysis_processed_at IS NOT NULL THEN 1 ELSE 0 END) AS photo_done,
-      SUM(CASE WHEN mi.face_detection_processed_at IS NOT NULL THEN 1 ELSE 0 END) AS face_done,
-      SUM(CASE WHEN me_img.embedding_status = 'ready' THEN 1 ELSE 0 END) AS semantic_done
+      SUM(CASE WHEN ${PHOTO_DONE_SQL} THEN 1 ELSE 0 END) AS photo_done,
+      SUM(CASE WHEN ${PHOTO_FAILED_SQL} THEN 1 ELSE 0 END) AS photo_failed,
+      SUM(CASE WHEN ${FACE_DONE_SQL} THEN 1 ELSE 0 END) AS face_done,
+      SUM(CASE WHEN ${FACE_FAILED_SQL} THEN 1 ELSE 0 END) AS face_failed,
+      SUM(CASE WHEN me_img.embedding_status = 'ready' THEN 1 ELSE 0 END) AS semantic_done,
+      SUM(CASE WHEN me_img.embedding_status = 'failed' THEN 1 ELSE 0 END) AS semantic_failed
     FROM (VALUES ${valuesRows.join(", ")}) AS fp
     JOIN media_items mi
       ON mi.source_path LIKE fp.column2 ESCAPE '~'
@@ -701,18 +710,22 @@ export function getFolderAiRollupsForPaths(
     folder_idx: number;
     total: number | null;
     photo_done: number | null;
+    photo_failed: number | null;
     face_done: number | null;
+    face_failed: number | null;
     semantic_done: number | null;
+    semantic_failed: number | null;
   }>;
 
-  const videoFaceByIdx = new Map<number, { total: number; faceDone: number }>();
+  const videoFaceByIdx = new Map<number, { total: number; faceDone: number; faceFailed: number }>();
   if (includeVideosInFaceCoverage) {
     const videoPred = buildVideoFilePredicate();
     const videoSql = `
       SELECT
         fp.column1 AS folder_idx,
         COUNT(*) AS total,
-        SUM(CASE WHEN mi.face_detection_processed_at IS NOT NULL THEN 1 ELSE 0 END) AS face_done
+        SUM(CASE WHEN ${FACE_DONE_SQL} THEN 1 ELSE 0 END) AS face_done,
+        SUM(CASE WHEN ${FACE_FAILED_SQL} THEN 1 ELSE 0 END) AS face_failed
       FROM (VALUES ${valuesRows.join(", ")}) AS fp
       JOIN media_items mi
         ON mi.source_path LIKE fp.column2 ESCAPE '~'
@@ -725,11 +738,13 @@ export function getFolderAiRollupsForPaths(
       folder_idx: number;
       total: number | null;
       face_done: number | null;
+      face_failed: number | null;
     }>;
     for (const videoRow of videoRows) {
       videoFaceByIdx.set(videoRow.folder_idx, {
         total: Number(videoRow.total ?? 0),
         faceDone: Number(videoRow.face_done ?? 0),
+        faceFailed: Number(videoRow.face_failed ?? 0),
       });
     }
   }
@@ -741,19 +756,23 @@ export function getFolderAiRollupsForPaths(
     const row = rowByIdx.get(i);
     const total = Number(row?.total ?? 0);
     const photoDone = Number(row?.photo_done ?? 0);
+    const photoFailed = Number(row?.photo_failed ?? 0);
     const faceDone = Number(row?.face_done ?? 0);
+    const faceFailed = Number(row?.face_failed ?? 0);
     const semanticDone = Number(row?.semantic_done ?? 0);
+    const semanticFailed = Number(row?.semantic_failed ?? 0);
     const videoFace = videoFaceByIdx.get(i);
     const faceTotal = total + (videoFace?.total ?? 0);
     const faceDoneTotal = faceDone + (videoFace?.faceDone ?? 0);
+    const faceFailedTotal = faceFailed + (videoFace?.faceFailed ?? 0);
 
     const cov: FolderAiCoverageReport = {
       folderPath: trimmedPaths[i],
       recursive: true,
       totalImages: total,
-      photo: toPipelineCounts(photoDone, 0, total),
-      face: toPipelineCounts(faceDoneTotal, 0, faceTotal),
-      semantic: toPipelineCounts(semanticDone, 0, total),
+      photo: toPipelineCounts(photoDone, photoFailed, total),
+      face: toPipelineCounts(faceDoneTotal, faceFailedTotal, faceTotal),
+      semantic: toPipelineCounts(semanticDone, semanticFailed, total),
       rotation: toPipelineCounts(0, 0, total),
       speech: emptySpeechCounts(),
       geo: {

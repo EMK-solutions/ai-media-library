@@ -50,7 +50,7 @@ function renderListThumbnail(item: AlbumMediaItem): ReactElement {
   if (item.mediaKind === "video") {
     return (
       <video
-        className="h-36 w-36 shrink-0 rounded object-cover"
+        className="h-36 w-36 shrink-0 rounded-md object-cover"
         src={imageUrl}
         muted
         preload="metadata"
@@ -60,7 +60,7 @@ function renderListThumbnail(item: AlbumMediaItem): ReactElement {
   }
   return (
     <img
-      className="h-36 w-36 shrink-0 rounded object-cover"
+      className="h-36 w-36 shrink-0 rounded-md object-cover"
       src={imageUrl}
       alt={item.title}
       loading="lazy"
@@ -88,7 +88,6 @@ export function DesktopAlbumContentGrid({
   onFindSimilar,
   emptyAlbumMessage,
   emptyAlbumMessageEmphasis,
-  thumbScrollPaddingClass,
 }: {
   store: DesktopStore;
   albumId?: string;
@@ -106,8 +105,6 @@ export function DesktopAlbumContentGrid({
   emptyAlbumMessage?: string;
   /** When true with `emptyAlbumMessage`, empty copy uses larger amber styling. */
   emptyAlbumMessageEmphasis?: boolean;
-  /** Extra classes on the scrollable thumb/list region (e.g. smart album horizontal inset). */
-  thumbScrollPaddingClass?: string;
 }): ReactElement {
   const mediaMetadataByItemId = useDesktopStore((s) => s.mediaMetadataByItemId);
   const dateFormat = useDesktopStore((s) => s.mediaViewerSettings.dateFormat);
@@ -181,7 +178,7 @@ export function DesktopAlbumContentGrid({
               className={cn(
                 "m-0",
                 emphasizeEmpty
-                  ? "text-base font-medium text-amber-600 dark:text-amber-400 md:text-lg"
+                  ? "text-sm font-medium text-warning"
                   : "text-sm text-muted-foreground",
               )}
             >
@@ -216,7 +213,7 @@ export function DesktopAlbumContentGrid({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className={cn("min-h-0 flex-1 overflow-auto", thumbScrollPaddingClass ?? "")}>
+      <div className="min-h-0 flex-1 overflow-auto">
         {viewMode === "grid" ? (
           <MediaThumbnailGrid
             items={filteredAlbumItems.map((item) => ({
@@ -253,12 +250,7 @@ export function DesktopAlbumContentGrid({
             scrollable={false}
           />
         ) : (
-          <div
-            className={cn(
-              "grid grid-cols-1 gap-2 overflow-visible lg:grid-cols-2 lg:gap-3",
-              thumbScrollPaddingClass ?? "p-4",
-            )}
-          >
+          <div className="grid grid-cols-1 gap-2 overflow-visible p-4 lg:grid-cols-2 lg:gap-3">
             {filteredAlbumItems.map((item, index) =>
               (() => {
                 const metadata = lookupMediaMetadataByItemId<DesktopMediaItemMetadata>(

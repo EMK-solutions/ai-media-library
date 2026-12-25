@@ -5,7 +5,7 @@ import {
   useState,
   type ReactElement,
 } from "react";
-import { HelpCircle, Loader2, Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import {
   DEFAULT_PHOTO_ANALYSIS_SETTINGS,
   type InvoiceReceiptDocumentsListRequest,
@@ -17,6 +17,9 @@ import { INVOICE_RECEIPT_SAMPLE_ROWS } from "../../lib/invoice-receipt-mock-rows
 import { UI_TEXT } from "../../lib/ui-text";
 import { ToolbarIconButton } from "../ToolbarIconButton";
 import { PeoplePaginationBar } from "../people-pagination-bar";
+import { HelpButton } from "../ui/help-button";
+import { Notice } from "../ui/notice";
+import { PageHeader } from "../ui/page-header";
 import { ALBUM_ITEMS_PAGE_SIZE } from "../DesktopAlbumDetailPanel";
 import { countActiveInvoiceFilters } from "../../lib/invoice-receipt-filter-count";
 import { markGuidedHelpTopicDismissed } from "../../actions/guided-experience-actions";
@@ -202,33 +205,26 @@ export function DesktopInvoicesReceiptsWorkspace({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-card/90 p-4 backdrop-blur">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="mr-auto flex items-center gap-2">
-            <h1 className="text-xl font-semibold">{UI_TEXT.documentsInvoicesReceiptsNav}</h1>
-            <button
-              type="button"
-              onClick={() => setHelpOpen(true)}
-              className="inline-flex size-[33px] shrink-0 items-center justify-center rounded-full border border-border p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label={UI_TEXT.invoicesReceiptsHelpAria}
-              title={UI_TEXT.invoicesReceiptsHelpAria}
-            >
-              <HelpCircle className="size-[29px]" aria-hidden="true" />
-            </button>
-          </div>
-          {!sampleMode ? (
-            <ToolbarIconButton
-              title={searchControlsOpen ? UI_TEXT.invoicesReceiptsFiltersClose : UI_TEXT.invoicesReceiptsFiltersOpen}
-              ariaExpanded={searchControlsOpen}
-              ariaPressed={activeFilterCount > 0}
-              isActive={searchControlsOpen || activeFilterCount > 0}
-              badgeCount={activeFilterCount}
-              onClick={() => setSearchControlsOpen(!searchControlsOpen)}
-            >
-              <Search size={16} aria-hidden="true" />
-            </ToolbarIconButton>
-          ) : null}
-        </div>
+      <div className="shrink-0">
+        <PageHeader
+          className="min-h-12 justify-center border-b border-border px-4 py-2"
+          title={UI_TEXT.documentsInvoicesReceiptsNav}
+          titleAccessory={<HelpButton label={UI_TEXT.invoicesReceiptsHelpAria} onClick={() => setHelpOpen(true)} />}
+          actions={
+            sampleMode ? null : (
+              <ToolbarIconButton
+                title={searchControlsOpen ? UI_TEXT.invoicesReceiptsFiltersClose : UI_TEXT.invoicesReceiptsFiltersOpen}
+                ariaExpanded={searchControlsOpen}
+                ariaPressed={activeFilterCount > 0}
+                isActive={searchControlsOpen || activeFilterCount > 0}
+                badgeCount={activeFilterCount}
+                onClick={() => setSearchControlsOpen(!searchControlsOpen)}
+              >
+                <Search size={16} aria-hidden="true" />
+              </ToolbarIconButton>
+            )
+          }
+        />
         {!sampleMode && searchControlsOpen ? (
           <InvoiceReceiptFiltersPanel
             issuedByDraft={issuedByDraft}
@@ -249,21 +245,18 @@ export function DesktopInvoicesReceiptsWorkspace({
       </div>
 
       {sampleMode ? (
-        <div
-          className="mx-4 mt-3 rounded-md border border-amber-600/50 bg-amber-500/15 px-3 py-2 text-sm text-amber-950 dark:text-amber-100"
-          role="status"
-        >
-          {UI_TEXT.invoicesReceiptsSampleBanner}
+        <div role="status" className="mx-4 mt-3">
+          <Notice tone="attention">{UI_TEXT.invoicesReceiptsSampleBanner}</Notice>
         </div>
       ) : null}
 
       {errorMessage ? (
-        <div className="mx-4 mt-3 rounded-md border border-destructive/60 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <Notice tone="failed" className="mx-4 mt-3">
           {errorMessage}
-        </div>
+        </Notice>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-auto px-4 pb-4 pt-0">
+      <div className="min-h-0 flex-1 overflow-auto px-4 py-3">
         {loading && !sampleMode ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />

@@ -23,6 +23,7 @@ export function GeocoderQueueRecentCard(): ReactElement {
         />
       }
       progressPercent={100}
+      status="done"
       statsText={`${UI_TEXT.geocoderInitReady} — Completed`}
       showProgress
       ariaLabel={UI_TEXT.geocoderInitPanelTitle}

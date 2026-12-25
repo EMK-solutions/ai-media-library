@@ -12,6 +12,7 @@ import {
   FaceHoverPhotoPreviewLayer,
   getFaceHoverPreviewOuterWidth,
 } from "./face-hover-photo-preview";
+import { iconButtonClass, pageTitleClass, secondaryButtonClass, selectedButtonClass } from "./ui-classes";
 
 export interface PeopleWorkspaceTag {
   id: string;
@@ -87,8 +88,8 @@ function RefreshCwIcon(): ReactElement {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="20"
-      height="20"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -109,8 +110,8 @@ function SpinnerIcon(): ReactElement {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="20"
-      height="20"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -256,7 +257,7 @@ function HoverPreviewThumb({
           }`}
         >
           <div
-            className="box-border rounded-lg border-4 border-white bg-muted shadow-xl"
+            className="box-border rounded-lg border-4 border-card bg-muted shadow-xl"
             style={{ width: 432 + 8, height: 432 + 8 }}
           >
             <div
@@ -269,7 +270,7 @@ function HoverPreviewThumb({
         </div>
       ) : null}
       {subtitle ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg bg-black/60 px-1 py-0.5 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg bg-scrim px-1.5 py-0.5 text-xs text-foreground opacity-0 transition-opacity group-hover:opacity-100">
           {subtitle}
         </div>
       ) : null}
@@ -336,44 +337,44 @@ export function PeopleFaceWorkspace({
   })();
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-8">
-      <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-3xl font-bold md:text-4xl">{title}</h1>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:px-8">
+      <header className="flex flex-col gap-1">
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <h1 className={pageTitleClass}>{title}</h1>
             {titleAccessory}
           </div>
-          <p className="max-w-3xl text-sm text-muted-foreground md:text-base">{description}</p>
+          <div className="flex shrink-0 items-center gap-2">
+            {headerActions}
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              title={refreshAriaLabel}
+              aria-label={refreshAriaLabel}
+              className={iconButtonClass}
+            >
+              {isRefreshing ? <SpinnerIcon /> : <RefreshCwIcon />}
+            </button>
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2 md:items-start md:pt-1">
-          {headerActions}
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            title={refreshAriaLabel}
-            aria-label={refreshAriaLabel}
-            className="inline-flex size-10 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-          >
-            {isRefreshing ? <SpinnerIcon /> : <RefreshCwIcon />}
-          </button>
-        </div>
+        <p className="m-0 text-sm text-muted-foreground">{description}</p>
       </header>
 
       {errorMessage ? (
-        <p className="rounded-md border border-destructive/60 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <p role="alert" className="m-0 rounded-lg border border-destructive bg-destructive/15 px-3 py-2 text-sm text-foreground">
           {errorMessage}
         </p>
       ) : null}
 
       {libraryMissingPersonTagsMessage !== null ? (
-        <div className="rounded-xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
           {libraryMissingPersonTagsMessage}
         </div>
       ) : (
         <>
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            <h2 className="text-sm font-semibold">
               {tagsHeading}
             </h2>
             {tags.length === 0 ? (
@@ -381,7 +382,7 @@ export function PeopleFaceWorkspace({
                 {tagsToolbar ? (
                   <div className="flex flex-wrap items-center gap-2">{tagsToolbar}</div>
                 ) : null}
-                <div className="rounded-md border border-dashed border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
+                <div className="rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
                   {emptyTagsLabel}
                 </div>
               </div>
@@ -395,11 +396,7 @@ export function PeopleFaceWorkspace({
                       key={tag.id}
                       type="button"
                       onClick={() => onTagSelect(tag.id)}
-                      className={`inline-flex h-8 shrink-0 items-center rounded-md border px-3 text-sm transition ${
-                        isActive
-                          ? "border-primary bg-primary/10"
-                          : "border-border hover:border-primary/50"
-                      }`}
+                      className={isActive ? selectedButtonClass : secondaryButtonClass}
                     >
                       {tag.label}
                     </button>
@@ -411,24 +408,24 @@ export function PeopleFaceWorkspace({
 
           {taggedFaces !== undefined && selectedTagId ? (
             <section className="space-y-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="text-sm font-semibold">
                 {taggedFacesHeading ?? "Tagged faces"}
               </h2>
               {isTaggedFacesLoading ? (
                 <div
-                  className="flex min-h-[72px] items-center justify-center rounded-md border border-dashed border-border bg-muted/20 px-4 py-8"
+                  className="flex min-h-[72px] items-center justify-center rounded-lg border border-dashed border-border px-4 py-8"
                   role="status"
                   aria-live="polite"
                   aria-busy="true"
                   aria-label="Loading thumbnails"
                 >
                   <div
-                    className="size-8 shrink-0 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"
+                    className="size-6 shrink-0 animate-spin rounded-full border-2 border-border border-t-primary"
                     aria-hidden
                   />
                 </div>
               ) : taggedFaces.length === 0 ? (
-                <div className="rounded-md border border-dashed border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
+                <div className="rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
                   {emptyTaggedFacesLabel ?? "No faces tagged for this person yet."}
                 </div>
               ) : (
@@ -453,13 +450,13 @@ export function PeopleFaceWorkspace({
                     <button
                       type="button"
                       onClick={() => setShowAllTaggedFaces(true)}
-                      className="w-full rounded-md border border-border bg-muted/30 py-2 text-sm font-medium text-muted-foreground hover:bg-muted"
+                      className={`${secondaryButtonClass} w-full`}
                     >
                       Show all
                     </button>
                   ) : null}
                   {usePagedTaggedFaces && taggedTotalPages > 1 ? (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm">
                       <span className="text-muted-foreground">
                         {taggedFaceCount === 0
                           ? "No faces"
@@ -473,7 +470,7 @@ export function PeopleFaceWorkspace({
                           type="button"
                           disabled={safeTaggedPage <= 0}
                           onClick={() => setTaggedFacesPage((p) => Math.max(0, p - 1))}
-                          className="inline-flex size-8 items-center justify-center rounded-md border border-border hover:bg-muted disabled:opacity-50"
+                          className={iconButtonClass}
                           aria-label="Previous page"
                           title="Previous page"
                         >
@@ -488,7 +485,7 @@ export function PeopleFaceWorkspace({
                           onClick={() =>
                             setTaggedFacesPage((p) => Math.min(taggedTotalPages - 1, p + 1))
                           }
-                          className="inline-flex size-8 items-center justify-center rounded-md border border-border hover:bg-muted disabled:opacity-50"
+                          className={iconButtonClass}
                           aria-label="Next page"
                           title="Next page"
                         >
@@ -502,8 +499,8 @@ export function PeopleFaceWorkspace({
             </section>
           ) : null}
 
-          <section className="space-y-4">
-            <h2 className="text-lg font-semibold">
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold">
               {matchesHeading}{" "}
               <span className="font-normal text-muted-foreground">{matchesCountLabel}</span>
             </h2>
@@ -511,7 +508,7 @@ export function PeopleFaceWorkspace({
             {matchesContent ? (
               matchesContent
             ) : matches.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
+              <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center">
                 <p className="text-sm text-muted-foreground">{emptyMatchesLabel}</p>
               </div>
             ) : (
@@ -519,7 +516,7 @@ export function PeopleFaceWorkspace({
                 {matches.map((match) => (
                   <div
                     key={match.id}
-                    className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-xs"
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3"
                   >
                     <HoverPreviewThumb
                       thumbnailStyle={match.backgroundStyle}
@@ -544,7 +541,7 @@ export function PeopleFaceWorkspace({
                       type="button"
                       onClick={match.onAction}
                       disabled={match.actionDisabled}
-                      className="inline-flex h-8 items-center justify-center rounded-md border border-border px-3 text-sm"
+                      className={secondaryButtonClass}
                     >
                       {match.actionLabel}
                     </button>

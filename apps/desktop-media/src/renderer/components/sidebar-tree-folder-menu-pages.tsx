@@ -90,7 +90,7 @@ export function FolderMenuBackButton({
         onClick={onBack}
         icon={<ChevronLeft size={POPOVER_MENU_ICON_SIZE} aria-hidden="true" />}
       />
-      <PopoverMenuSeparator className="mb-3" />
+      <PopoverMenuSeparator />
     </>
   );
 }

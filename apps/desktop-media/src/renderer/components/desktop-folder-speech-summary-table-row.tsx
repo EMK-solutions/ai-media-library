@@ -4,7 +4,6 @@ import {
   FOLDER_SPEECH_SUMMARY_STREAM_ROW_IDS,
   FOLDER_SPEECH_SUMMARY_SUBFOLDER_ROW_PREFIX,
 } from "../../shared/ipc";
-import { cn } from "../lib/cn";
 import { folderDisplayNameFromPath, formatGroupedInt } from "../lib/folder-ai-summary-formatters";
 import { formatTopSpeechLanguages } from "../lib/speech-language-label";
 import { speechSearchIndexPipeline } from "./folder-ai-summary/speech-coverage-items";
@@ -12,6 +11,8 @@ import { UI_TEXT } from "../lib/ui-text";
 import type { SummaryPipelineKind } from "../types/folder-ai-summary-types";
 import { CellSpinner, TableCellEmDash } from "./desktop-folder-face-summary-table-cells";
 import { PipelineStatusCell } from "./DesktopFolderAiPipelineStatusCell";
+import { SummaryFolderName, summaryTableCellClass } from "./folder-ai-summary/SummaryTableParts";
+import { dataTableRowClass } from "./ui/data-table";
 
 function rowFolderLabel(spec: FolderSpeechSummaryStreamRowSpec, rootFolderPath: string): string {
   if (spec.rowId === FOLDER_SPEECH_SUMMARY_STREAM_ROW_IDS.selectedRecursive) {
@@ -26,38 +27,13 @@ function rowFolderLabel(spec: FolderSpeechSummaryStreamRowSpec, rootFolderPath: 
   return spec.name;
 }
 
-function FolderCell({
-  label,
-  subfolderPath,
-  onOpenFolderSummary,
-}: {
-  label: string;
-  subfolderPath?: string;
-  onOpenFolderSummary?: (folderPath: string) => void;
-}): ReactElement {
-  if (subfolderPath && onOpenFolderSummary) {
-    return (
-      <button
-        type="button"
-        className="m-0 cursor-pointer border-0 bg-transparent p-0 text-left font-inherit font-medium text-primary underline decoration-primary/45 underline-offset-2 shadow-none hover:decoration-primary focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--ring))]"
-        onClick={() => onOpenFolderSummary(subfolderPath)}
-        title={UI_TEXT.folderAiAnalysisSummary}
-        aria-label={`${UI_TEXT.folderAiAnalysisSummary}: ${label}`}
-      >
-        {label}
-      </button>
-    );
-  }
-  return <>{label}</>;
-}
-
 function TranscribedBody({ speech }: { speech: FolderAiPipelineCounts }): ReactElement {
   if (speech.totalImages <= 0) return <TableCellEmDash />;
   return (
     <div className="flex flex-col gap-0.5">
       <span>{formatGroupedInt(speech.doneCount)}</span>
       {(speech.videosWithoutVoiceCount ?? 0) > 0 ? (
-        <span className="text-[11px] leading-snug text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {UI_TEXT.folderAiSummarySpeechWithoutVoice}: {formatGroupedInt(speech.videosWithoutVoiceCount ?? 0)}
         </span>
       ) : null}
@@ -71,7 +47,7 @@ function LanguagesBody({ speech }: { speech: FolderAiPipelineCounts }): ReactEle
   return (
     <div className="flex flex-col gap-0.5">
       <span>{formatGroupedInt(speech.languageCount ?? 0)}</span>
-      {top ? <span className="text-[11px] leading-snug text-muted-foreground">{top}</span> : null}
+      {top ? <span className="whitespace-normal text-xs text-muted-foreground">{top}</span> : null}
     </div>
   );
 }
@@ -110,7 +86,8 @@ export function SpeechSummaryRow({
     ? spec.folderPath
     : undefined;
   const showPipelineActions = spec.rowId === FOLDER_SPEECH_SUMMARY_STREAM_ROW_IDS.selectedDirect;
-  const cellClass = cn("border-b border-border px-3 py-2.5 text-left align-top", noBottomBorder && "border-b-0");
+  const cellClass = summaryTableCellClass({ last: noBottomBorder });
+  const numberCellClass = summaryTableCellClass({ last: noBottomBorder, number: true });
 
   const failedHandler =
     speech && onOpenFailedList
@@ -118,11 +95,11 @@ export function SpeechSummaryRow({
       : undefined;
 
   return (
-    <tr className={highlighted ? "bg-primary/12" : undefined}>
-      <td className={cn(cellClass, "font-medium", highlighted && "text-sm font-semibold")}>
-        <FolderCell label={folderLabel} subfolderPath={subfolderPath} onOpenFolderSummary={onOpenFolderSummary} />
+    <tr className={dataTableRowClass({ selected: highlighted })}>
+      <td className={summaryTableCellClass({ last: noBottomBorder, folder: true })}>
+        <SummaryFolderName label={folderLabel} folderPath={subfolderPath} onOpen={onOpenFolderSummary} />
       </td>
-      <td className={cellClass}>{loading ? <CellSpinner /> : formatGroupedInt(speech.totalImages)}</td>
+      <td className={numberCellClass}>{loading ? <CellSpinner /> : formatGroupedInt(speech.totalImages)}</td>
       <td className={cellClass}>
         {loading ? (
           <CellSpinner />
@@ -140,8 +117,8 @@ export function SpeechSummaryRow({
       <td className={cellClass}>
         {loading ? <CellSpinner /> : <PipelineStatusCell pipeline={speechSearchIndexPipeline(speech)} hideProcessedCount />}
       </td>
-      <td className={cellClass}>{loading ? <CellSpinner /> : <TranscribedBody speech={speech} />}</td>
-      <td className={cellClass}>{loading ? <CellSpinner /> : <LanguagesBody speech={speech} />}</td>
+      <td className={numberCellClass}>{loading ? <CellSpinner /> : <TranscribedBody speech={speech} />}</td>
+      <td className={numberCellClass}>{loading ? <CellSpinner /> : <LanguagesBody speech={speech} />}</td>
     </tr>
   );
 }

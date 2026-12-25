@@ -268,11 +268,11 @@ test.describe("Semantic image search", () => {
     await waitForSemanticIndexIdle(mainWindow);
 
     // Open semantic search panel via toolbar button
-    await mainWindow.locator(`button[title="Open AI image search"]`).click();
+    await mainWindow.locator(`button[title="Open AI search"]`).click();
     await mainWindow.waitForTimeout(500);
 
     // Type a query and press Enter
-    const searchInput = mainWindow.locator('input[placeholder*="Lady in white dress near piano"]');
+    const searchInput = mainWindow.locator('input[placeholder*="Lady in white dress"]');
     await searchInput.fill("Mountains with cloudy sky");
     await searchInput.press("Enter");
 
@@ -314,11 +314,11 @@ test.describe("Semantic image search", () => {
     }, e2ePhotosDir);
     await waitForSemanticIndexIdle(mainWindow);
 
-    const semanticButton = mainWindow.locator('button[title="Open AI image search"]');
+    const semanticButton = mainWindow.locator('button[title="Open AI search"]');
     await expect(semanticButton).toHaveAttribute("aria-pressed", "false");
 
     await semanticButton.click();
-    const searchInput = mainWindow.locator('input[placeholder*="Lady in white dress near piano"]');
+    const searchInput = mainWindow.locator('input[placeholder*="Lady in white dress"]');
     await expect(searchInput).toBeVisible();
     await searchInput.fill("Mountains with cloudy sky");
     await searchInput.press("Enter");
@@ -368,10 +368,10 @@ test.describe("Semantic image search", () => {
     }, e2ePhotosDir);
     await waitForSemanticIndexIdle(mainWindow);
 
-    const semanticButton = mainWindow.locator('button[title="Open AI image search"]');
+    const semanticButton = mainWindow.locator('button[title="Open AI search"]');
     await semanticButton.click();
 
-    const searchInput = mainWindow.locator('input[placeholder*="Lady in white dress near piano"]');
+    const searchInput = mainWindow.locator('input[placeholder*="Lady in white dress"]');
     await searchInput.fill("Mountains with cloudy sky");
     await searchInput.press("Enter");
     await expect(mainWindow.getByTestId("desktop-search-results-grid")).toBeVisible({ timeout: 60_000 });

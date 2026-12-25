@@ -23,10 +23,11 @@ describe("QuickScanFolderStatusCell", () => {
       </table>,
     );
     expect(container.querySelector("svg")).toBeTruthy();
+    expect(screen.getByText("Done")).toHaveClass("text-success");
     expect(screen.queryByText("0%")).not.toBeInTheDocument();
   });
 
-  it("renders amber 99% when coverage rounds to 100% but new/modified files remain", () => {
+  it("renders 99% when coverage rounds to 100% but new/modified files remain", () => {
     const { container } = render(
       <table>
         <tbody>
@@ -40,11 +41,11 @@ describe("QuickScanFolderStatusCell", () => {
         </tbody>
       </table>,
     );
-    expect(container.textContent).toContain("99%");
+    expect(screen.getByText("99%")).toHaveClass("text-warning");
     expect(container.querySelector("svg")).toBeNull();
   });
 
-  it("renders red 0% when no folders have a scan record yet", () => {
+  it("says Not started when no folders have a scan record yet", () => {
     render(
       <table>
         <tbody>
@@ -58,6 +59,6 @@ describe("QuickScanFolderStatusCell", () => {
         </tbody>
       </table>,
     );
-    expect(screen.getByText("0%")).toBeVisible();
+    expect(screen.getByText("Not started")).toBeVisible();
   });
 });

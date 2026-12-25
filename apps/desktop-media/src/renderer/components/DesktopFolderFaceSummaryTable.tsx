@@ -1,4 +1,3 @@
-import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEffect, useState, type ReactElement } from "react";
 import type {
   FolderAiCoverageReport,
@@ -10,11 +9,13 @@ import { FOLDER_FACE_SUMMARY_STREAM_ROW_IDS, FOLDER_FACE_SUMMARY_SUBFOLDER_ROW_P
 import type { SummaryPipelineKind } from "../types/folder-ai-summary-types";
 import { UI_TEXT } from "../lib/ui-text";
 import { FaceSummaryRow } from "./desktop-folder-face-summary-table-row";
-import { PendingSpinner } from "./folder-ai-summary/SummaryStatusPrimitives";
-
-/** `top` from `--folder-ai-sticky-stack-offset` (set on Folder AI summary page root). -1px closes subpixel bleed above thead. */
-const headerClass =
-  "sticky z-[2] border-b border-border bg-[#151d2e] px-3 py-2.5 text-left text-sm font-semibold tracking-wide text-foreground shadow-[0_1px_0_#2a3040] [top:calc(var(--folder-ai-sticky-stack-offset,88px)_-_1px)]";
+import {
+  SummarySubfoldersBand,
+  SummaryTableMessages,
+  summaryTableHeadClass,
+  summaryTableNumberHeadClass,
+} from "./folder-ai-summary/SummaryTableParts";
+import { dataTableClass, dataTableFrameClass } from "./ui/data-table";
 
 export interface DesktopFolderFaceSummaryTableProps {
   rootFolderPath: string;
@@ -69,37 +70,31 @@ export function DesktopFolderFaceSummaryTable({
 
   return (
     <div className="flex flex-col gap-3 pb-10">
-      {streamError ? <p className="m-0 text-sm text-red-400">{streamError}</p> : null}
-      {rowSpecs.length > 0 && !allDone ? (
-        <div
-          className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm text-muted-foreground"
-          aria-live="polite"
-        >
-          <PendingSpinner className="h-4 w-4 shrink-0" />
-          <span>{UI_TEXT.folderFaceTableComputing}</span>
-        </div>
-      ) : null}
+      <SummaryTableMessages
+        error={streamError}
+        computingText={rowSpecs.length > 0 && !allDone ? UI_TEXT.folderFaceTableComputing : null}
+      />
 
-      <div className="min-w-fit overflow-clip rounded-[10px] border border-border bg-card">
-        <table className="w-full border-collapse text-[15px]">
+      <div className={dataTableFrameClass}>
+        <table className={dataTableClass}>
           <thead>
             <tr>
-              <th className={headerClass}>{UI_TEXT.folderAiSummaryColumnFolder}</th>
-              <th className={headerClass}>{UI_TEXT.folderFaceTableColumnMedia}</th>
-              <th className={headerClass}>
-                <div className="flex flex-col gap-0.5">
+              <th className={summaryTableHeadClass}>{UI_TEXT.folderAiSummaryColumnFolder}</th>
+              <th className={summaryTableNumberHeadClass}>{UI_TEXT.folderFaceTableColumnMedia}</th>
+              <th className={summaryTableHeadClass}>
+                <div className="flex flex-col gap-0.5 whitespace-nowrap">
                   <span>{UI_TEXT.folderFaceTableColumnFaceDetectionLine1}</span>
                   <span>{UI_TEXT.folderFaceTableColumnFaceDetectionLine2}</span>
                 </div>
               </th>
-              <th className={headerClass}>
-                <div className="flex flex-col gap-0.5">
+              <th className={summaryTableNumberHeadClass}>
+                <div className="flex flex-col gap-0.5 whitespace-nowrap">
                   <span title={UI_TEXT.folderFaceTableTaggedHelp}>{UI_TEXT.folderFaceTableColumnFacesTaggedLine1}</span>
                   <span>{UI_TEXT.folderFaceTableColumnFacesTaggedLine2}</span>
                 </div>
               </th>
-              <th className={headerClass}>{UI_TEXT.folderFaceTableColumnSuggestedMatches}</th>
-              <th className={headerClass}>{UI_TEXT.folderFaceTableColumnPeoplePerImage}</th>
+              <th className={summaryTableNumberHeadClass}>{UI_TEXT.folderFaceTableColumnSuggestedMatches}</th>
+              <th className={summaryTableHeadClass}>{UI_TEXT.folderFaceTableColumnPeoplePerImage}</th>
             </tr>
           </thead>
           <tbody>
@@ -151,33 +146,13 @@ export function DesktopFolderFaceSummaryTable({
                       actionPendingPipeline={actionPendingPipeline}
                     />
                   ))}
-                <tr>
-                  <td className="h-6 border-0 border-x-0 border-y-0 bg-transparent p-0" colSpan={6} aria-hidden="true" />
-                </tr>
                 {subfolderSpecs.length > 0 ? (
-                  <tr>
-                    <td
-                      className="border-b border-border bg-[#151d2e] px-3 py-2.5 text-left text-sm font-semibold uppercase tracking-wide text-foreground"
-                      colSpan={6}
-                    >
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1.5 border-0 bg-transparent p-0 font-semibold uppercase tracking-wide text-foreground shadow-none"
-                        aria-expanded={subfoldersOpen}
-                        onClick={toggleSubfolders}
-                      >
-                        {subfoldersOpen ? (
-                          <ChevronDown size={16} aria-hidden="true" />
-                        ) : (
-                          <ChevronRight size={16} aria-hidden="true" />
-                        )}
-                        {UI_TEXT.folderAiSummarySubfolders}
-                        {subfoldersOpen && subfoldersLoading ? (
-                          <PendingSpinner className="h-3.5 w-3.5" />
-                        ) : null}
-                      </button>
-                    </td>
-                  </tr>
+                  <SummarySubfoldersBand
+                    colSpan={6}
+                    open={subfoldersOpen}
+                    loading={subfoldersLoading}
+                    onToggle={toggleSubfolders}
+                  />
                 ) : null}
                 {subfoldersOpen
                   ? subfolderSpecs.map((spec, index) => (

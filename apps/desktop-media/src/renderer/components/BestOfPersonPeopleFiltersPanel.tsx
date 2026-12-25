@@ -15,6 +15,7 @@ import {
 } from "../lib/album-list-search-ui";
 import { SMART_ALBUM_AI_SEARCH_QUERY_DEBOUNCE_MS } from "../lib/smart-album-search-ui";
 import { cn } from "../lib/cn";
+import { buttonClass } from "./ui/button-class";
 import { Input } from "./ui/input";
 import { SemanticSearchPersonTagsBar } from "./semantic-search-person-tags-bar";
 import {
@@ -190,13 +191,13 @@ export function BestOfPersonPeopleFiltersPanel({
   };
 
   return (
-    <section className="shrink-0 border-b border-ai-search-border bg-ai-search-panel px-4 py-2.5 text-ai-search-text">
+    <section className="shrink-0 border-b border-border bg-card px-4 py-3">
       <div className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
         <div className="flex min-w-0 w-max max-w-full flex-col gap-2">
           {showMoreFilters ? (
             <div className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
               <div className="min-w-0 flex-1 basis-[min(100%,18rem)]">
-                <span className="mb-1 block text-xs font-medium text-ai-search-muted">AI search prompt (optional)</span>
+                <span className="mb-1 block text-xs font-medium text-muted-foreground">AI search prompt (optional)</span>
                 <div className="flex min-w-0 items-center gap-1.5">
                   <Input
                     value={draftQuery}
@@ -204,43 +205,39 @@ export function BestOfPersonPeopleFiltersPanel({
                     onKeyDown={handlePromptKeyDown}
                     placeholder="AI search prompt (optional)"
                     className={cn(
-                      "h-9 min-w-0 w-full border-ai-search-border bg-ai-search-control text-ai-search-text placeholder:text-ai-search-muted/75",
-                      aiPromptActive
-                        ? albumFilterActiveInputClasses
-                        : "focus-visible:border-ai-search-accent focus-visible:ring-ai-search-accent/45",
+                      "h-8 min-w-0 w-full",
+                      aiPromptActive && albumFilterActiveInputClasses,
                     )}
                   />
                   {showPromptClear ? (
                     <button
                       type="button"
-                      className="inline-flex shrink-0 items-center justify-center rounded-sm border-0 bg-transparent p-1 text-ai-search-text hover:bg-ai-search-control/60"
+                      className={buttonClass({ variant: "ghost", size: "iconSm" })}
                       onClick={clearAiPrompt}
                       aria-label="Clear AI search prompt"
                       title="Clear AI search prompt"
                     >
-                      <X size={22} strokeWidth={2} aria-hidden="true" />
+                      <X size={16} aria-hidden="true" />
                     </button>
                   ) : null}
                 </div>
               </div>
               <label className={`grid min-w-0 gap-1 ${ALBUM_LIST_LOCATION_INPUT_MAX_CLASS}`}>
-                <span className="text-xs font-medium text-ai-search-muted">Location</span>
+                <span className="text-xs font-medium text-muted-foreground">Location</span>
                 <Input
                   value={locationDraft}
                   onChange={(event) => setLocationDraft(event.target.value)}
                   placeholder="Country, area, or city"
                   className={cn(
-                    "h-9 border-ai-search-border bg-ai-search-control text-ai-search-text placeholder:text-ai-search-muted/75",
-                    locationActive
-                      ? albumFilterActiveInputClasses
-                      : "focus-visible:border-ai-search-accent focus-visible:ring-ai-search-accent/45",
+                    "h-8",
+                    locationActive && albumFilterActiveInputClasses,
                   )}
                 />
               </label>
               <div ref={dateRangeShellRef} className="flex min-w-0 flex-col gap-1">
                 <div className="flex flex-wrap items-start gap-3">
                   <label className="grid w-fit max-w-full gap-1">
-                    <span className="text-xs font-medium text-ai-search-muted">From</span>
+                    <span className="text-xs font-medium text-muted-foreground">From</span>
                     <Input
                       value={yearMonthFromDraft}
                       onChange={(event) =>
@@ -251,15 +248,14 @@ export function BestOfPersonPeopleFiltersPanel({
                       autoComplete="off"
                       spellCheck={false}
                       className={cn(
-                        `${ALBUM_YEAR_MONTH_INPUT_WIDTH_CLASS} border-ai-search-border bg-ai-search-control font-mono text-sm tabular-nums text-ai-search-text placeholder:text-ai-search-muted/75`,
-                        yearMonthFromDraft.trim() || (filters.dateFrom ?? "").trim()
-                          ? albumFilterActiveInputClasses
-                          : "focus-visible:border-ai-search-accent focus-visible:ring-ai-search-accent/45",
+                        `${ALBUM_YEAR_MONTH_INPUT_WIDTH_CLASS} h-8 font-mono text-sm tabular-nums`,
+                        (yearMonthFromDraft.trim() || (filters.dateFrom ?? "").trim()) &&
+                          albumFilterActiveInputClasses,
                       )}
                     />
                   </label>
                   <label className="grid w-fit max-w-full gap-1">
-                    <span className="text-xs font-medium text-ai-search-muted">To</span>
+                    <span className="text-xs font-medium text-muted-foreground">To</span>
                     <Input
                       value={yearMonthToDraft}
                       onChange={(event) =>
@@ -270,16 +266,15 @@ export function BestOfPersonPeopleFiltersPanel({
                       autoComplete="off"
                       spellCheck={false}
                       className={cn(
-                        `${ALBUM_YEAR_MONTH_INPUT_WIDTH_CLASS} border-ai-search-border bg-ai-search-control font-mono text-sm tabular-nums text-ai-search-text placeholder:text-ai-search-muted/75`,
-                        yearMonthToDraft.trim() || (filters.dateTo ?? "").trim()
-                          ? albumFilterActiveInputClasses
-                          : "focus-visible:border-ai-search-accent focus-visible:ring-ai-search-accent/45",
+                        `${ALBUM_YEAR_MONTH_INPUT_WIDTH_CLASS} h-8 font-mono text-sm tabular-nums`,
+                        (yearMonthToDraft.trim() || (filters.dateTo ?? "").trim()) &&
+                          albumFilterActiveInputClasses,
                       )}
                     />
                   </label>
                 </div>
                 <p
-                  className={`min-h-[1.25rem] text-xs text-ai-search-muted ${
+                  className={`min-h-[1.25rem] text-xs text-muted-foreground ${
                     showDateRangeHint ? "" : "invisible"
                   }`}
                   aria-hidden={!showDateRangeHint}
@@ -297,7 +292,7 @@ export function BestOfPersonPeopleFiltersPanel({
               onOperatorChange={(next) => onFiltersChange((current) => ({ ...current, starRatingOperator: next }))}
               onChange={(next) => onFiltersChange((current) => ({ ...current, starRatingMin: next ?? undefined }))}
             />
-            <span className="mx-4 shrink-0 text-xs font-semibold text-ai-search-muted">OR</span>
+            <span className="mx-4 shrink-0 text-xs text-muted-foreground">OR</span>
             <SmartAlbumRatingFilterRow
               label="AI rating"
               value={aestheticMinToAiRatingStars(filters.aiAestheticMin)}
@@ -315,7 +310,7 @@ export function BestOfPersonPeopleFiltersPanel({
         <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-2">
           <button
             type="button"
-            className="rounded-md border border-ai-search-border bg-ai-search-control px-2.5 py-1.5 text-sm font-medium text-ai-search-text hover:bg-ai-search-control/80"
+            className={buttonClass()}
             onClick={() => setShowMoreFilters((open) => !open)}
             aria-expanded={showMoreFilters}
           >
@@ -323,14 +318,14 @@ export function BestOfPersonPeopleFiltersPanel({
           </button>
           <button
             type="button"
-            className="rounded-md border border-ai-search-border bg-ai-search-control px-2.5 py-1.5 text-sm font-medium text-ai-search-text hover:bg-ai-search-control/80"
+            className={buttonClass()}
             onClick={onClear}
           >
             Clear filters
           </button>
           <button
             type="button"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-ai-search-border bg-ai-search-control text-ai-search-text hover:bg-ai-search-control/80"
+            className={buttonClass({ variant: "ghost", size: "icon" })}
             onClick={onClose}
             aria-label="Close search inputs"
             title="Close search inputs"
@@ -347,12 +342,12 @@ export function BestOfPersonPeopleFiltersPanel({
           onToggleTag={handleToggleTag}
         />
         <label
-          className="mt-2 flex cursor-pointer items-center gap-1.5 text-xs text-ai-search-text/80 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+          className="mt-2 flex cursor-pointer items-center gap-1.5 justify-self-start text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55"
           title={!canToggleUnconfirmed ? "Select at least one person tag" : undefined}
         >
           <input
             type="checkbox"
-            className="cursor-pointer accent-ai-search-accent"
+            className="cursor-pointer"
             checked={includeUnconfirmedFaces}
             disabled={!canToggleUnconfirmed}
             onChange={(event) =>

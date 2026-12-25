@@ -407,14 +407,14 @@ export function MediaThumbnailGrid({
             width: dragPreview.width,
             height: dragPreview.height,
             opacity: 0.78,
-            border: "3px solid #ffffff",
+            border: "3px solid hsl(var(--foreground, 0 0% 100%))",
             borderRadius: 8,
             boxSizing: "border-box",
             overflow: "hidden",
             pointerEvents: "none",
             zIndex: 10001,
-            backgroundColor: "#0f172a",
-            boxShadow: "0 12px 32px rgba(2, 6, 23, 0.45)",
+            backgroundColor: "hsl(var(--card, 222.2 47.4% 11.2%))",
+            boxShadow: "0 12px 32px hsl(var(--sidebar-background, 228.6 84% 4.9%) / 0.45)",
           }}
         >
           {dragPreview.imageUrl ? (
@@ -442,7 +442,7 @@ export function MediaThumbnailGrid({
                 height: "100%",
                 alignItems: "center",
                 justifyContent: "center",
-                color: "#e2e8f0",
+                color: "hsl(var(--foreground, 214.3 31.8% 91.4%))",
                 fontSize: 14,
               }}
             >
@@ -460,11 +460,11 @@ export function MediaThumbnailGrid({
             top: gapRect.top,
             width: gapRect.width,
             height: gapRect.height,
-            backgroundColor: "#3b82f6",
+            backgroundColor: "hsl(var(--highlight, 217.2 91.2% 59.8%))",
             borderRadius: 1,
             zIndex: 10000,
             pointerEvents: "none",
-            boxShadow: "0 0 0 1px rgba(15, 23, 42, 0.35)",
+            boxShadow: "0 0 0 1px hsl(var(--background, 222.2 47.4% 11.2%) / 0.6)",
           }}
         />
       ) : null}

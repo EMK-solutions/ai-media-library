@@ -11,6 +11,7 @@ import {
 } from "react";
 import { MediaItemStarRating } from "./media-item-star-rating";
 import { cleanupReorderDragPreview, installReorderDragPreview } from "./reorder-drag-preview";
+import { useFocusWithin } from "./use-focus-within";
 
 export interface MediaItemGridCardDragReorder {
   onDragStart: (event: DragEvent<HTMLDivElement>) => void;
@@ -36,12 +37,16 @@ interface MediaItemGridCardProps {
   dragReorder?: MediaItemGridCardDragReorder;
 }
 
+/** Behind text and controls on a photo. The fallbacks are for pages without the app's variables. */
+const SCRIM = "hsl(var(--sidebar-background, 222.2 47.4% 11.2%) / 0.75)";
+
 const styles: Record<string, CSSProperties> = {
   card: {
     position: "relative",
     width: "100%",
     overflow: "hidden",
     borderRadius: 8,
+    background: "hsl(var(--card, 217.2 32.6% 17.5%))",
     cursor: "pointer",
   },
   imageWrap: {
@@ -63,9 +68,9 @@ const styles: Record<string, CSSProperties> = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    color: "#94a3b8",
-    fontSize: 13,
-    background: "#1e293b",
+    color: "hsl(var(--muted-foreground, 215 20.2% 65.1%))",
+    fontSize: 14,
+    background: "hsl(var(--accent, 217.2 32.6% 17.5%))",
   },
   actions: {
     position: "absolute",
@@ -78,14 +83,17 @@ const styles: Record<string, CSSProperties> = {
     inset: 0,
     display: "flex",
     alignItems: "flex-end",
-    padding: 16,
-    transition: "background-color 180ms ease",
+    padding: 12,
+    // Dark only behind the text, so the photo stays visible while the pointer is on it.
+    background: `linear-gradient(to top, ${SCRIM} 0, ${SCRIM} 48px, transparent 128px)`,
+    transition: "opacity 180ms ease",
   },
   caption: {
-    color: "#f8fafc",
+    color: "hsl(var(--foreground, 210 40% 98%))",
     display: "grid",
-    gap: 4,
-    textShadow: "0 2px 6px rgba(2, 6, 23, 0.8)",
+    gap: 2,
+    minWidth: 0,
+    overflowWrap: "anywhere",
   },
   title: {
     fontWeight: 600,
@@ -93,7 +101,6 @@ const styles: Record<string, CSSProperties> = {
   },
   subtitle: {
     fontSize: 12,
-    opacity: 0.9,
   },
   mediaBadge: {
     position: "absolute",
@@ -103,13 +110,11 @@ const styles: Record<string, CSSProperties> = {
     width: 24,
     height: 24,
     borderRadius: 999,
-    background: "rgba(15, 23, 42, 0.82)",
-    border: "1px solid rgba(148, 163, 184, 0.5)",
+    background: SCRIM,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    color: "#f8fafc",
-    boxShadow: "0 2px 6px rgba(2, 6, 23, 0.45)",
+    color: "hsl(var(--foreground, 210 40% 98%))",
   },
 };
 
@@ -139,6 +144,8 @@ export function MediaItemGridCard({
   const actionsChromeRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [ratingFocused, setRatingFocused] = useState(false);
+  const { focusWithin: actionsFocused, focusProps: actionsFocusProps } = useFocusWithin();
+  const showActions = isHovered || actionsFocused;
   const [videoVisible, setVideoVisible] = useState(priority);
   const ratingExpanded = Boolean(onStarRatingChange) && (isHovered || ratingFocused);
 
@@ -182,6 +189,7 @@ export function MediaItemGridCard({
   return (
     <div
       ref={cardRef}
+      className="@container"
       draggable={Boolean(dragReorder)}
       style={{
         ...styles.card,
@@ -239,11 +247,11 @@ export function MediaItemGridCard({
               <div
                 style={{
                   ...styles.image,
-                  background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+                  background: "hsl(var(--accent, 217.2 32.6% 17.5%))",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#e2e8f0",
+                  color: "hsl(var(--muted-foreground, 214.3 31.8% 91.4%))",
                   fontSize: 14,
                 }}
                 onClick={onClick}
@@ -308,11 +316,14 @@ export function MediaItemGridCard({
       {actions ? (
         <div
           ref={actionsChromeRef}
+          {...actionsFocusProps}
+          // A narrow card has no room for the five stars and the menu button side by side.
+          className="@max-[13.25rem]:!top-10"
           style={{
             ...styles.actions,
-            opacity: isHovered ? 1 : 0,
+            opacity: showActions ? 1 : 0,
             transition: "opacity 180ms ease",
-            pointerEvents: isHovered ? "auto" : "none",
+            pointerEvents: showActions ? "auto" : "none",
           }}
         >
           {actions}
@@ -321,16 +332,10 @@ export function MediaItemGridCard({
       <div
         style={{
           ...styles.overlay,
-          backgroundColor: isHovered ? "rgba(0, 0, 0, 0.5)" : "rgba(0, 0, 0, 0)",
+          opacity: isHovered ? 1 : 0,
         }}
       >
-        <div
-          style={{
-            ...styles.caption,
-            opacity: isHovered ? 1 : 0,
-            transition: "opacity 180ms ease",
-          }}
-        >
+        <div style={styles.caption}>
           <div style={styles.title}>{title}</div>
           {subtitle ? <div style={styles.subtitle}>{subtitle}</div> : null}
         </div>

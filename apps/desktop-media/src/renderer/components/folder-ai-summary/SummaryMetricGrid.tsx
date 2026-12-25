@@ -29,7 +29,7 @@ export function SummaryMetricGrid({
     <div
       className={cn(
         "inline-grid max-w-full items-start gap-x-3 gap-y-0.5 text-sm text-muted-foreground",
-        fitContent ? "w-max grid-cols-[max-content_max-content]" : "grid-cols-[max-content_auto]",
+        fitContent ? "w-max grid-cols-[max-content_max-content]" : "grid-cols-[minmax(0,max-content)_max-content]",
         className,
       )}
     >
@@ -37,7 +37,7 @@ export function SummaryMetricGrid({
         <div key={index} className="contents">
           <span
             className={cn(
-              fitContent ? "whitespace-nowrap" : "min-w-0 truncate",
+              fitContent ? "whitespace-nowrap" : "min-w-0",
               "text-muted-foreground",
               item.labelClassName,
             )}

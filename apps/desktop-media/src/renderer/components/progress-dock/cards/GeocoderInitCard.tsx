@@ -60,6 +60,7 @@ export function GeocoderInitCard({
       }
       progressPercent={progressPercent}
       ariaLabel={UI_TEXT.geocoderInitPanelTitle}
+      status={geocoderInitStatus === "ready" ? "done" : "inProgress"}
       statsText={statsText}
       showProgress={isGeocoderInitRunning || geocoderInitStatus === "ready"}
       error={geocoderInitError ? `${UI_TEXT.geocoderInitError} ${geocoderInitError}` : null}

@@ -56,7 +56,7 @@ export function FaceHoverPhotoPreviewLayer({
       }`}
     >
       <div
-        className="box-border rounded-lg border-4 border-white bg-muted shadow-xl"
+        className="box-border rounded-lg border-4 border-card bg-muted shadow-xl"
         style={{ width: width + 8, height: height + 8 }}
       >
         <img

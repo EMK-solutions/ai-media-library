@@ -97,11 +97,11 @@ test.describe("Search UI timing measurement", () => {
     console.log(`[test] Indexed job ${indexResult.jobId} (${indexResult.total} items scheduled)`);
 
     // Open the semantic search panel via toolbar
-    await mainWindow.locator('button[title="Open AI image search"]').click();
+    await mainWindow.locator('button[title="Open AI search"]').click();
     await mainWindow.waitForTimeout(500);
 
     // Fill query and search via UI interaction (not evaluate)
-    const searchInput = mainWindow.locator('input[placeholder*="Lady in white dress near piano"]');
+    const searchInput = mainWindow.locator('input[placeholder*="Lady in white dress"]');
     await searchInput.fill("Mountains with cloudy sky");
 
     // Clear any logs from before the search

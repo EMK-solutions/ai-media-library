@@ -34,6 +34,7 @@ import {
   type GuidedHelpTopicId,
   type ProductWelcomeDeckVariant,
 } from "../../shared/guided-experience-types";
+import type { ClosedFolderDashboard } from "../types/folder-ai-summary-types";
 import {
   DEFAULT_PIPELINE_CONCURRENCY,
   type PipelineConcurrencyConfig,
@@ -77,6 +78,9 @@ export interface DesktopSlice {
   photoAnalysisSettings: PhotoAnalysisSettings;
   speechAnalysisSettings: SpeechAnalysisSettings;
   folderScanningSettings: FolderScanningSettings;
+  /** Session only. A dashboard opened again in the other layout returns to these tabs. */
+  closedFolderDashboard: ClosedFolderDashboard | null;
+  setClosedFolderDashboard: (dashboard: ClosedFolderDashboard) => void;
   smartAlbumSettings: SmartAlbumSettings;
   aiImageSearchSettings: AiImageSearchSettings;
   mediaViewerSettings: MediaViewerSettings;
@@ -108,10 +112,13 @@ export interface DesktopSlice {
   /** LLM path metadata extraction (folder menu). */
   pathAnalysisJobId: string | null;
   pathAnalysisStatus: "idle" | "running" | "completed";
+  /** Files that worked. `pathAnalysisFailed` is known when the job ends. */
   pathAnalysisProcessed: number;
+  pathAnalysisFailed: number;
   pathAnalysisTotal: number;
   pathAnalysisFolderPath: string | null;
   pathAnalysisPanelVisible: boolean;
+  /** The job could not start. */
   pathAnalysisError: string | null;
 
   imageRotationJobId: string | null;
@@ -258,6 +265,7 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   photoAnalysisSettings: { ...DEFAULT_PHOTO_ANALYSIS_SETTINGS },
   speechAnalysisSettings: { ...DEFAULT_SPEECH_ANALYSIS_SETTINGS },
   folderScanningSettings: { ...DEFAULT_FOLDER_SCANNING_SETTINGS },
+  closedFolderDashboard: null,
   smartAlbumSettings: { ...DEFAULT_SMART_ALBUM_SETTINGS },
   aiImageSearchSettings: { ...DEFAULT_AI_IMAGE_SEARCH_SETTINGS },
   mediaViewerSettings: { ...DEFAULT_MEDIA_VIEWER_SETTINGS },
@@ -286,6 +294,7 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   pathAnalysisJobId: null,
   pathAnalysisStatus: "idle",
   pathAnalysisProcessed: 0,
+  pathAnalysisFailed: 0,
   pathAnalysisTotal: 0,
   pathAnalysisFolderPath: null,
   pathAnalysisPanelVisible: false,
@@ -471,6 +480,11 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   setFolderScanningSettings: (settings) =>
     set((state) => {
       state.folderScanningSettings = settings;
+    }),
+
+  setClosedFolderDashboard: (dashboard) =>
+    set((state) => {
+      state.closedFolderDashboard = dashboard;
     }),
 
   updateFolderScanningSetting: (key, value) =>

@@ -14,7 +14,7 @@ describe("SmartAlbumYearAreaSubviewBar", () => {
     const onSubViewChange = vi.fn();
     render(<SmartAlbumYearAreaSubviewBar subView="year-city" onSubViewChange={onSubViewChange} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Country > YYYY-MM Area" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Country > YYYY-MM Area" }));
 
     expect(onSubViewChange).toHaveBeenCalledWith("month-area");
   });
@@ -23,7 +23,7 @@ describe("SmartAlbumYearAreaSubviewBar", () => {
     const onSubViewChange = vi.fn();
     render(<SmartAlbumYearAreaSubviewBar subView="month-area" onSubViewChange={onSubViewChange} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Country > YYYY-MM Area" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Country > YYYY-MM Area" }));
 
     expect(onSubViewChange).not.toHaveBeenCalled();
   });

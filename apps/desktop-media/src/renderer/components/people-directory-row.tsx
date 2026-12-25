@@ -5,6 +5,9 @@ import type {
   DesktopPersonTagWithFaceCount,
 } from "../../shared/ipc";
 import { formatIsoDateInput } from "../lib/birth-date-input";
+import { cn } from "../lib/cn";
+import { buttonClass } from "./ui/button-class";
+import { dataTableCellClass, dataTableNumberClass, dataTableRowClass } from "./ui/data-table";
 import { Input } from "./ui/input";
 import { PeopleDirectoryGroupCell } from "./people-directory-group-cell";
 
@@ -14,7 +17,6 @@ const UI_TEXT = {
   editName: "Edit name",
   birthDateHiddenLabel: "Birth date hidden",
   birthDateEmpty: "No birth date set",
-  /** Single em dash (U+2014) — wider than hyphen for empty date cell */
   birthDateEmptyDash: "\u2014",
   birthDatePlaceholder: "YYYY-MM-DD",
   deletePerson: "Delete person",
@@ -77,17 +79,18 @@ export function PeopleDirectoryRow({
 }): ReactElement {
   const revealOnRowHover =
     "transition-opacity duration-150 max-sm:opacity-100 sm:opacity-0 sm:group-hover/peopleRow:opacity-100 sm:group-focus-within/peopleRow:opacity-100";
+  const cellClass = cn(dataTableCellClass, !isEditing && "align-middle");
 
   return (
-    <tr className="group/peopleRow border-b border-border last:border-0">
-      <td className="px-3 py-3 align-top">
+    <tr className={cn("group/peopleRow last:[&>td]:border-b-0", !isEditing && dataTableRowClass())}>
+      <td className={cellClass}>
         <div className="flex flex-wrap items-center gap-2">
           {isEditing ? (
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <Input
                 value={draftLabel}
                 onChange={(event) => onDraftLabelChange(event.target.value)}
-                className="h-9 min-w-[10rem] flex-1"
+                className="h-8 min-w-[10rem] flex-1"
                 autoFocus
                 disabled={isSaving}
                 onKeyDown={(event) => {
@@ -101,7 +104,7 @@ export function PeopleDirectoryRow({
                     type="button"
                     onClick={() => void onSaveEdit()}
                     disabled={isSaving || !draftLabel.trim()}
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-primary bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50"
+                    className={buttonClass({ variant: "primary", size: "iconSm" })}
                     aria-label={UI_TEXT.save}
                     title={UI_TEXT.save}
                   >
@@ -115,7 +118,7 @@ export function PeopleDirectoryRow({
                     type="button"
                     onClick={onCancelEdit}
                     disabled={isSaving}
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border hover:bg-muted disabled:opacity-50"
+                    className={buttonClass({ variant: "ghost", size: "iconSm" })}
                     aria-label={UI_TEXT.cancel}
                     title={UI_TEXT.cancel}
                   >
@@ -126,7 +129,7 @@ export function PeopleDirectoryRow({
                   type="button"
                   onClick={onDelete}
                   disabled={isSaving}
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-destructive/60 text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                  className={buttonClass({ variant: "danger", size: "iconSm" })}
                   aria-label={`${UI_TEXT.deletePerson}: ${row.label}`}
                   title={UI_TEXT.deletePerson}
                 >
@@ -141,7 +144,7 @@ export function PeopleDirectoryRow({
                   type="button"
                   onClick={() => void onUnpin()}
                   disabled={isPinBusy}
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/50 bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50"
+                  className={buttonClass({ variant: "ghost", size: "iconSm", selected: true })}
                   aria-label={`${UI_TEXT.unpinPerson}: ${row.label}`}
                   title={UI_TEXT.unpinPerson}
                 >
@@ -154,7 +157,7 @@ export function PeopleDirectoryRow({
                   type="button"
                   onClick={() => void onPin()}
                   disabled={isPinBusy}
-                  className={`inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 ${revealOnRowHover}`}
+                  className={buttonClass({ variant: "ghost", size: "iconSm", className: revealOnRowHover })}
                   aria-label={`${UI_TEXT.pinPerson}: ${row.label}`}
                   title={UI_TEXT.pinPerson}
                 >
@@ -164,7 +167,7 @@ export function PeopleDirectoryRow({
               <button
                 type="button"
                 onClick={onStartEdit}
-                className={`inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-muted hover:text-foreground ${revealOnRowHover}`}
+                className={buttonClass({ variant: "ghost", size: "iconSm", className: revealOnRowHover })}
                 aria-label={`${UI_TEXT.editName}: ${row.label}`}
                 title={UI_TEXT.editName}
               >
@@ -174,7 +177,7 @@ export function PeopleDirectoryRow({
           )}
         </div>
       </td>
-      <td className="px-3 py-3 align-top">
+      <td className={cellClass}>
         <div className="flex flex-wrap items-center gap-2">
           {isEditing ? (
             <>
@@ -189,7 +192,7 @@ export function PeopleDirectoryRow({
                 autoComplete="off"
                 spellCheck={false}
                 disabled={isSaving}
-                className="flex h-9 min-w-[9rem] rounded-md border border-input bg-background px-2 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                className="flex h-8 w-32 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50"
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void onSaveEdit();
                   if (event.key === "Escape") onCancelEdit();
@@ -217,7 +220,7 @@ export function PeopleDirectoryRow({
                   row.birthDate
                 ) : (
                   <span
-                    className="inline-block min-w-[4.5rem] text-center text-xl font-medium tracking-wide text-muted-foreground"
+                    className="text-muted-foreground"
                     aria-hidden
                   >
                     {UI_TEXT.birthDateEmptyDash}
@@ -228,10 +231,10 @@ export function PeopleDirectoryRow({
           )}
         </div>
       </td>
-      <td className="px-3 py-3 text-right tabular-nums text-muted-foreground align-top">
+      <td className={cn(cellClass, dataTableNumberClass, "text-muted-foreground")}>
         {row.taggedFaceCount}
       </td>
-      <td className="px-3 py-3 text-right tabular-nums text-muted-foreground align-top">
+      <td className={cn(cellClass, dataTableNumberClass, "text-muted-foreground")}>
         {similarDisplay.kind === "loading" ? (
           <span className="inline-flex justify-end">
             <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />
@@ -243,7 +246,7 @@ export function PeopleDirectoryRow({
           </span>
         )}
       </td>
-      <td className="px-3 py-3 align-top">
+      <td className={cellClass}>
         <PeopleDirectoryGroupCell
           assignedGroups={assignedGroups}
           allGroups={allGroups}

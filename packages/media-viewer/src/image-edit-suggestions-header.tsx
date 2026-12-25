@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import type { ImageEditSuggestionsPagination } from "./image-edit-suggestions-types";
+import { iconButtonClass } from "./ui-classes";
 
 const UI_TEXT = {
   previousPage: "Previous page",
@@ -61,13 +62,13 @@ function HeaderPagination({
 
   return (
     <nav
-      className="flex items-center gap-2 whitespace-nowrap text-sm text-muted-foreground"
+      className="flex items-center gap-1 whitespace-nowrap text-sm text-muted-foreground"
       aria-label="Image edit suggestions pages"
     >
       <span>{`Page ${normalizedPage} of ${pageCount}`}</span>
       <button
         type="button"
-        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border bg-muted p-0 text-muted-foreground disabled:cursor-not-allowed disabled:opacity-45"
+        className={iconButtonClass}
         disabled={normalizedPage <= 1}
         onClick={() => onPageChange(normalizedPage - 1)}
         title={UI_TEXT.previousPage}
@@ -77,7 +78,7 @@ function HeaderPagination({
       </button>
       <button
         type="button"
-        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border bg-muted p-0 text-muted-foreground disabled:cursor-not-allowed disabled:opacity-45"
+        className={iconButtonClass}
         disabled={normalizedPage >= pageCount}
         onClick={() => onPageChange(normalizedPage + 1)}
         title={UI_TEXT.nextPage}
@@ -117,8 +118,8 @@ export function ImageEditSuggestionsHeader({
 }): ReactElement {
   const fullTitle = titleSuffix?.trim() ? `${title} - ${titleSuffix.trim()}` : title;
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between gap-3 rounded-b-lg border border-border bg-card px-3.5 py-3 max-lg:flex-col max-lg:items-start">
-      <div className="flex min-w-0 flex-col gap-1.5">
+    <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background px-4 py-2">
+      <div className="flex min-w-0 flex-col gap-1">
         <h3
           className="m-0 min-w-0 max-w-full truncate text-base text-foreground"
           title={fullTitle}
@@ -144,13 +145,13 @@ export function ImageEditSuggestionsHeader({
         ) : null}
         {summary ? <p className="m-0 text-sm text-muted-foreground">{summary}</p> : null}
       </div>
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-3 max-lg:ml-0 max-lg:justify-start">
+      <div className="ml-auto flex shrink-0 items-center justify-end gap-2">
         {headerExtra}
         {pagination ? <HeaderPagination {...pagination} /> : null}
         {onClose ? (
           <button
             type="button"
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border bg-muted p-0 text-muted-foreground disabled:cursor-not-allowed disabled:opacity-45"
+            className={iconButtonClass}
             onClick={onClose}
             title={closeAriaLabel}
             aria-label={closeAriaLabel}

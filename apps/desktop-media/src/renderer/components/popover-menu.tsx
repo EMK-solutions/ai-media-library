@@ -2,20 +2,22 @@ import { Check, Square } from "lucide-react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { cn } from "../lib/cn";
 
-export const POPOVER_MENU_ICON_SIZE = 25;
-export const POPOVER_MENU_CHECK_ICON_SIZE = 16;
+export const POPOVER_MENU_ICON_SIZE = 16;
 
-/** Visual shell shared by folder menus and dashboard card menus. */
+/** Visual shell shared by folder menus and dashboard card menus. The classic dashboard has its own copy. */
 export const popoverMenuClass =
-  "overflow-hidden rounded-xl border border-border bg-popover py-1 text-popover-foreground shadow-md";
+  "overflow-hidden rounded-lg border border-border bg-popover py-1 text-popover-foreground shadow-md";
 
 /** Same shell, anchored under a card icon button. */
 export const popoverMenuAnchoredClass = cn(popoverMenuClass, "absolute right-0 top-full z-50 mt-1");
+/** Same shell, under the action row of a card. The row is `relative`, so a menu near the page edge stays visible. */
+const popoverMenuAnchoredStartClass = cn(popoverMenuClass, "absolute left-0 top-full z-50 mt-1");
 
 const itemClass =
-  "flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-foreground";
+  // The menu cuts its content, so the focus mark is drawn inside the item.
+  "flex w-full cursor-pointer items-center gap-2 rounded-none border-0 bg-transparent px-3 py-1.5 text-left text-sm text-foreground hover:bg-accent focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
 
-const iconBoxClass = "inline-flex h-[25px] w-[25px] shrink-0 items-center justify-center";
+const iconBoxClass = "inline-flex h-4 min-w-4 shrink-0 items-center justify-center gap-0.5";
 
 export function PopoverMenu({
   label,
@@ -29,17 +31,19 @@ export function PopoverMenu({
   label: string;
   children: ReactNode;
   className?: string;
-  anchored?: boolean;
+  /** `"start"` lines the menu up with the left edge of its container, `true` with the right edge. */
+  anchored?: boolean | "start";
   menuRef?: Ref<HTMLDivElement | null>;
   style?: CSSProperties;
   sidebarTreeMenu?: boolean;
 }): ReactElement {
+  const anchoredClass = anchored === "start" ? popoverMenuAnchoredStartClass : popoverMenuAnchoredClass;
   return (
     <div
       ref={menuRef}
       role="menu"
       aria-label={label}
-      className={cn(anchored ? popoverMenuAnchoredClass : popoverMenuClass, className)}
+      className={cn(anchored ? anchoredClass : popoverMenuClass, className)}
       style={style}
       data-sidebar-tree-menu={sidebarTreeMenu ? "" : undefined}
     >
@@ -76,12 +80,12 @@ export function PopoverMenuItem({
         if (!disabled) onClick();
       }}
     >
-      {icon ? <span className={iconBoxClass}>{icon}</span> : null}
+      {icon ? <span className={cn(iconBoxClass, "text-muted-foreground")}>{icon}</span> : null}
       <span className="flex min-w-0 flex-1 flex-col">
         <span>{label}</span>
         {description ? <span className="text-xs text-muted-foreground">{description}</span> : null}
       </span>
-      {trailing ? <span className={iconBoxClass}>{trailing}</span> : null}
+      {trailing ? <span className={cn(iconBoxClass, "text-muted-foreground")}>{trailing}</span> : null}
     </button>
   );
 }
@@ -113,9 +117,9 @@ export function PopoverMenuCheckbox({
     >
       <span className={iconBoxClass}>
         {checked ? (
-          <Check size={POPOVER_MENU_CHECK_ICON_SIZE} aria-hidden="true" />
+          <Check size={POPOVER_MENU_ICON_SIZE} aria-hidden="true" className="text-primary" />
         ) : (
-          <Square size={POPOVER_MENU_CHECK_ICON_SIZE} aria-hidden="true" />
+          <Square size={POPOVER_MENU_ICON_SIZE} aria-hidden="true" className="text-muted-foreground" />
         )}
       </span>
       <span className="min-w-0 flex-1">{label}</span>
@@ -141,7 +145,7 @@ export function PopoverMenuRadio({
       onClick={onChoose}
     >
       <span className={iconBoxClass}>
-        {selected ? <Check size={POPOVER_MENU_CHECK_ICON_SIZE} aria-hidden="true" /> : null}
+        {selected ? <Check size={POPOVER_MENU_ICON_SIZE} aria-hidden="true" className="text-primary" /> : null}
       </span>
       {label}
     </button>
@@ -163,7 +167,7 @@ export function PopoverMenuLabel({
     <div
       className={
         emphasis
-          ? "px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          ? "px-3 py-1.5 text-xs font-semibold text-muted-foreground"
           : "px-3 py-1 text-xs text-muted-foreground"
       }
     >

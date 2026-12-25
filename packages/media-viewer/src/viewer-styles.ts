@@ -1,6 +1,17 @@
 import type { CSSProperties } from "react";
 
-export const themeBg = "hsl(var(--background, 222 47% 11%) / 1)";
+/*
+ * The TV page uses the viewer without the app's variables and without Tailwind. Each fallback below is the
+ * color of the TV page, so change it only when the TV page should change.
+ */
+
+/** Behind the photo. */
+export const viewerBg = "hsl(var(--sidebar-background, 222 47% 11%) / 1)";
+/** Controls over a photo. */
+const controlBg = "hsl(var(--sidebar-background, 222.2 47.4% 11.2%) / 0.72)";
+const controlBorder = "1px solid hsl(var(--border, 215 20.2% 65.1% / 0.4))";
+const controlText = "hsl(var(--foreground, 210 40% 98%))";
+
 export const DEFAULT_MAX_IMAGE_UPSCALE_FACTOR = 1.5;
 export const DEFAULT_COVER_ASPECT_MISMATCH_THRESHOLD = 0.15;
 
@@ -30,7 +41,7 @@ export const viewerStyles: Record<string, CSSProperties> = {
     inset: 0,
     zIndex: 2147483647,
     display: "flex",
-    background: themeBg,
+    background: viewerBg,
   },
   shell: {
     display: "grid",
@@ -41,9 +52,9 @@ export const viewerStyles: Record<string, CSSProperties> = {
   thumbsRail: {
     height: "100%",
     padding: 10,
-    borderRight: "1px solid rgba(148, 163, 184, 0.25)",
+    borderRight: "1px solid hsl(var(--border, 215 20.2% 65.1% / 0.25))",
     boxSizing: "border-box",
-    background: "rgba(15, 23, 42, 0.7)",
+    background: "hsl(var(--sidebar-background, 222.2 47.4% 11.2% / 0.7))",
     overflow: "hidden",
   },
   thumbSlide: {
@@ -53,7 +64,9 @@ export const viewerStyles: Record<string, CSSProperties> = {
     boxSizing: "border-box",
   },
   thumbSlideActive: {
-    boxShadow: "0 0 0 2px hsl(var(--primary, 217 91% 60%) / 1)",
+    // In the app this is the dark gap between the photo and the blue line of `ACTIVE_THUMB_CLASS`. On the TV page
+    // it is the blue line.
+    boxShadow: "0 0 0 2px hsl(var(--sidebar-background, 217 91% 60%) / 1)",
   },
   thumbButtonActive: {
     opacity: 1,
@@ -71,7 +84,7 @@ export const viewerStyles: Record<string, CSSProperties> = {
     overflow: "hidden",
     minWidth: 0,
     minHeight: 0,
-    background: themeBg,
+    background: viewerBg,
   },
   mainImageWrap: {
     width: "100%",
@@ -80,7 +93,7 @@ export const viewerStyles: Record<string, CSSProperties> = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    background: themeBg,
+    background: viewerBg,
   },
   mainImage: {
     maxWidth: "100%",
@@ -121,12 +134,12 @@ export const viewerStyles: Record<string, CSSProperties> = {
     top: 0,
   },
   button: {
-    border: "1px solid rgba(148, 163, 184, 0.4)",
+    border: controlBorder,
     borderRadius: 8,
     width: 36,
     height: 36,
-    background: "rgba(15, 23, 42, 0.72)",
-    color: "#f8fafc",
+    background: controlBg,
+    color: controlText,
     cursor: "pointer",
     fontSize: 16,
     display: "inline-flex",
@@ -141,9 +154,9 @@ export const viewerStyles: Record<string, CSSProperties> = {
     width: 42,
     height: 42,
     borderRadius: 8,
-    border: "1px solid rgba(148, 163, 184, 0.4)",
-    background: "rgba(15, 23, 42, 0.72)",
-    color: "#f8fafc",
+    border: controlBorder,
+    background: controlBg,
+    color: controlText,
     cursor: "pointer",
     zIndex: 35,
     display: "inline-flex",
@@ -163,7 +176,7 @@ export const viewerStyles: Record<string, CSSProperties> = {
     inset: 0,
     zIndex: 40,
     overflow: "auto",
-    background: themeBg,
+    background: viewerBg,
   },
   srOnly: {
     position: "absolute",

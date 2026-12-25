@@ -127,6 +127,7 @@ treat `packages/media-store` `BottomPanel` as the shipped UI.
 - Completed queue cards: at most three bundles plus an optional geocoder-recent card.
 - Dismissed recent bundle ids stay dismissed for the session (`dismissedRecentBundleIds`).
 - `aria-label` of the dock is **Background operations**.
+- The bar is blue while a job runs and green when it is finished. It is amber when work is left because the job was stopped. It is red only when the job itself or every file failed. Some failed files leave the bar green, and **Failed: N** is red beside the counts.
 - Face-detection queue cards count the tree before detection. The folder step reads **Counting images and videos. Folders: X / Y**.
   A mixed run uses two bars. The line above the image bar is `Images X / Y | with faces: A`. The line above the video bar is `Videos X / Y | with faces: B`. **Failed** is appended when files fail. Each pipe has three characters of padding on both sides. The old combined **Processed** line is hidden while both bars are showing. Progress lines do not show **Skipped**. The ratio is work finished in this run versus work still to do. Files already processed before the run are left out of that total.
   A photo-only or video-only run keeps one bar and the **Processed** line: photo icon `X / Y | with faces: A`, or the video group alone.

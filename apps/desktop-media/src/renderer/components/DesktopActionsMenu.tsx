@@ -3,6 +3,7 @@ import { cn } from "../lib/cn";
 import { UI_TEXT } from "../lib/ui-text";
 import { useDesktopStore } from "../stores/desktop-store";
 import { FolderAnalysisMenuSection } from "./FolderAnalysisMenuSection";
+import { analysisMenuRowLabelClass } from "./folder-analysis-menu-classes";
 import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 import type { MainPaneViewMode } from "../types/app-types";
 
@@ -42,27 +43,23 @@ export function DesktopActionsMenu({
 
   return (
     <div
-      className={cn(
-        "desktop-actions-menu absolute right-0 top-9 z-40 grid min-w-[260px] gap-1.5 rounded-lg border border-border bg-card p-2",
-      )}
+      className="desktop-actions-menu absolute right-0 top-9 z-40 grid min-w-[280px] rounded-lg border border-border bg-popover py-1 shadow-md"
     >
-      <div className="box-border flex min-h-[34px] w-full items-center px-2.5 py-2 text-left text-sm leading-snug">
-        <button
-          type="button"
-          className="w-full cursor-pointer border-0 bg-transparent p-0 px-0.5 text-left font-inherit leading-snug text-inherit shadow-none"
-          disabled={!selectedFolder}
-          onClick={() => {
-            if (onOpenImageEditSuggestions) {
-              onOpenImageEditSuggestions();
-            } else {
-              onSetMainPaneViewMode("imageEditSuggestions");
-            }
-            onCloseMenu();
-          }}
-        >
-          {UI_TEXT.imageEditSuggestions}
-        </button>
-      </div>
+      <button
+        type="button"
+        className={cn(analysisMenuRowLabelClass, "w-full pl-[30px] hover:bg-accent")}
+        disabled={!selectedFolder}
+        onClick={() => {
+          if (onOpenImageEditSuggestions) {
+            onOpenImageEditSuggestions();
+          } else {
+            onSetMainPaneViewMode("imageEditSuggestions");
+          }
+          onCloseMenu();
+        }}
+      >
+        {UI_TEXT.imageEditSuggestions}
+      </button>
       <FolderAnalysisMenuSection
         targetFolderPath={selectedFolder}
         onAnalyzePhotos={onAnalyzePhotos}

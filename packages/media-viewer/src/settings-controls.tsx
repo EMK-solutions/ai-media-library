@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
+import { selectedToggleClass, smallGhostIconButtonClass } from "./ui-classes";
 
 function joinClasses(...values: Array<string | false | null | undefined>): string {
   return values.filter(Boolean).join(" ");
@@ -15,31 +16,51 @@ interface SettingsSectionCardProps {
 }
 
 const SETTINGS_SECTION_CARD_CLASS =
-  "group rounded-lg border border-border/70 bg-card/40 p-0 shadow-xs [&_summary::-webkit-details-marker]:hidden";
+  "group rounded-lg border border-border bg-card [&_summary::-webkit-details-marker]:hidden";
 const SETTINGS_SECTION_HEADER_CLASS =
-  "flex cursor-pointer list-none items-center gap-2 rounded-lg group-open:rounded-b-none border-b border-border/60 bg-muted/35 px-4 py-3 text-base font-medium text-foreground transition-colors hover:bg-muted/55 group-open:bg-muted/55";
-const SETTINGS_SECTION_BODY_CLASS = "mt-3 px-4 pb-4";
-const SETTINGS_FIELD_SURFACE_CLASS = "rounded-md border border-border/70 bg-background/40 p-3";
+  "flex cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent group-open:rounded-b-none group-open:border-b group-open:border-border";
+const SETTINGS_SECTION_BODY_CLASS = "p-4";
 
 export type SettingsOptionSurfaceVariant = "default" | "soft-selected" | "accent-stripe" | "muted";
 
-function settingsOptionSurfaceClass(
-  variant: SettingsOptionSurfaceVariant,
-  selected = false,
-): string {
+/** The checkbox or field shows the state, so the box around an option stays neutral. */
+function settingsOptionSurfaceClass(variant: SettingsOptionSurfaceVariant): string {
   if (variant === "soft-selected") {
-    return "rounded-md border border-primary/45 bg-primary/10 p-3";
-  }
-  if (variant === "accent-stripe") {
-    return joinClasses(
-      "rounded-md border border-border/70 border-l-4 bg-background/40 p-3",
-      selected ? "border-l-primary/70" : "border-l-border",
-    );
+    return "rounded-md border border-primary bg-tint p-3";
   }
   if (variant === "muted") {
-    return "rounded-md border border-border/70 bg-muted/20 p-3";
+    return "rounded-md border border-border bg-muted p-3";
   }
-  return SETTINGS_FIELD_SURFACE_CLASS;
+  return "rounded-md border border-border bg-background p-3";
+}
+
+/** Question mark that shows or hides the description of an option. */
+export function SettingsHelpToggle({
+  title,
+  expanded,
+  onToggle,
+}: {
+  title: string;
+  expanded: boolean;
+  onToggle: () => void;
+}): ReactElement {
+  const label = `Toggle description for ${title}`;
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-expanded={expanded}
+      className={joinClasses(smallGhostIconButtonClass, expanded && selectedToggleClass)}
+      onClick={onToggle}
+    >
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+        <path d="M12 17h.01" />
+      </svg>
+    </button>
+  );
 }
 
 export function AdvancedSettingsStar(): ReactElement {
@@ -77,7 +98,7 @@ export function SettingsSectionCard({
       <summary className={SETTINGS_SECTION_HEADER_CLASS}>
         <span
           aria-hidden="true"
-          className="inline-flex h-5 w-5 items-center justify-center text-muted-foreground transition-transform group-open:rotate-90"
+          className="inline-flex size-5 items-center justify-center text-muted-foreground transition-transform group-open:rotate-90"
         >
           <svg
             viewBox="0 0 16 16"
@@ -121,6 +142,7 @@ export function SettingsNumberField({
   advanced = false,
   surfaceVariant = "accent-stripe",
 }: SettingsNumberFieldProps): ReactElement {
+  const titleId = useId();
   const [inputValue, setInputValue] = useState(() => String(value));
   const [showDescription, setShowDescription] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -146,23 +168,20 @@ export function SettingsNumberField({
   return (
     <div
       className={joinClasses(
-        settingsOptionSurfaceClass(surfaceVariant, !disabled),
+        settingsOptionSurfaceClass(surfaceVariant),
         disabled && "opacity-50",
       )}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h4 className="m-0 text-base font-medium text-foreground">{title}</h4>
+            <h4 id={titleId} className="m-0 text-sm font-medium text-foreground">{title}</h4>
             {advanced ? <AdvancedSettingsStar /> : null}
-            <button
-              type="button"
-              aria-label={`Toggle description for ${title}`}
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-sm text-muted-foreground"
-              onClick={() => setShowDescription((current) => !current)}
-            >
-              ?
-            </button>
+            <SettingsHelpToggle
+              title={title}
+              expanded={showDescription}
+              onToggle={() => setShowDescription((current) => !current)}
+            />
           </div>
           {showDescription ? (
             <div className="mt-1 whitespace-pre-line text-sm leading-6 text-muted-foreground">
@@ -172,12 +191,13 @@ export function SettingsNumberField({
         </div>
         <input
           type="number"
+          aria-labelledby={titleId}
           value={inputValue}
           min={min}
           max={max}
           step={step}
           disabled={disabled}
-          className="h-9 w-32 rounded-md border border-border bg-background px-2 text-base disabled:cursor-not-allowed"
+          className="h-9 w-32 rounded-md border border-input bg-background px-2 text-sm disabled:cursor-not-allowed"
           onChange={(event) => setInputValue(event.target.value)}
           onBlur={commit}
           onKeyDown={(event) => {
@@ -222,7 +242,7 @@ export function SettingsCheckboxField({
   const fieldId = useId();
 
   return (
-    <div className={settingsOptionSurfaceClass(surfaceVariant, checked)}>
+    <div className={settingsOptionSurfaceClass(surfaceVariant)}>
       <div className="flex items-start gap-3">
         <input
           id={fieldId}
@@ -240,19 +260,16 @@ export function SettingsCheckboxField({
           <div className="flex items-center gap-2">
             <label
               htmlFor={fieldId}
-              className={`m-0 text-base font-medium text-foreground ${disabled ? "cursor-default opacity-80" : "cursor-pointer"}`}
+              className={`m-0 text-sm font-medium text-foreground ${disabled ? "cursor-default opacity-80" : "cursor-pointer"}`}
             >
               {title}
             </label>
             {advanced ? <AdvancedSettingsStar /> : null}
-            <button
-              type="button"
-              aria-label={`Toggle description for ${title}`}
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-sm text-muted-foreground"
-              onClick={() => setShowDescription((current) => !current)}
-            >
-              ?
-            </button>
+            <SettingsHelpToggle
+              title={title}
+              expanded={showDescription}
+              onToggle={() => setShowDescription((current) => !current)}
+            />
           </div>
           {showDescription ? (
             <div className="mt-1 whitespace-pre-line text-sm leading-6 text-muted-foreground">

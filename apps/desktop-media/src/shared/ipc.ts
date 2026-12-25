@@ -29,6 +29,7 @@ import {
   DEFAULT_FOLDER_AI_SUMMARY_CACHE_TTL_HOURS,
   type FolderAiSummaryCacheTtlHours,
 } from "./folder-ai-summary-cache";
+import { DEFAULT_FOLDER_DASHBOARD_LAYOUT, type FolderDashboardLayout } from "./folder-dashboard-layout";
 
 export type {
   GuidedExperienceSettings,
@@ -764,6 +765,8 @@ export interface FolderScanningSettings {
    * `0` recalculates every time the summary opens. Refresh and finished scans or AI jobs still recalculate.
    */
   folderAiSummaryCacheTtlHours: FolderAiSummaryCacheTtlHours;
+  /** Look of the folder dashboard: the compact cards, or the classic large cards and tables. */
+  folderDashboardLayout: FolderDashboardLayout;
   /**
    * When pairing "deleted + new" paths as moves in the normal quick scan: match by filename + size (fast),
    * or verify with SHA-256 of the new file vs catalog `content_hash` (slower, fewer false positives).
@@ -911,6 +914,7 @@ export const DEFAULT_FOLDER_SCANNING_SETTINGS: FolderScanningSettings = {
   detectLocationFromGps: false,
   markFolderScanOutdatedAfterDays: 30,
   folderAiSummaryCacheTtlHours: DEFAULT_FOLDER_AI_SUMMARY_CACHE_TTL_HOURS,
+  folderDashboardLayout: DEFAULT_FOLDER_DASHBOARD_LAYOUT,
   quickScanMovedFileMatchMode: "name-size",
   faceSummaryCardToneMode: "balanced",
   summaryCardDetailLevelByCard: {},
@@ -1165,7 +1169,9 @@ export type FolderAiSidebarRollup =
   | "partial"
   | "not_done"
   /** Face + search index complete; image analysis still pending (icon color from settings). */
-  | "photo_analysis_waiting";
+  | "photo_analysis_waiting"
+  /** Every file of all three jobs was tried and none succeeded. */
+  | "failed";
 
 export interface FolderAiPipelineCounts {
   doneCount: number;

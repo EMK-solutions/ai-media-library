@@ -1,5 +1,6 @@
 import { type ReactElement } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { buttonClass } from "./ui/button-class";
 import { peoplePaginationTotalPages } from "../lib/people-pagination-total-pages";
 
 export { peoplePaginationTotalPages };
@@ -30,7 +31,7 @@ export function PeoplePaginationBar({
 
   return (
     <div
-      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm"
+      className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm"
       role="navigation"
       aria-label={ariaLabel ?? "Pagination"}
     >
@@ -42,7 +43,7 @@ export function PeoplePaginationBar({
           type="button"
           disabled={disabled || safePage <= 0}
           onClick={() => onPageChange(safePage - 1)}
-          className="inline-flex size-8 items-center justify-center rounded-md border border-border hover:bg-muted disabled:opacity-50"
+          className={buttonClass({ variant: "ghost", size: "iconSm" })}
           aria-label="Previous page"
           title="Previous page"
         >
@@ -55,7 +56,7 @@ export function PeoplePaginationBar({
           type="button"
           disabled={disabled || safePage >= totalPages - 1}
           onClick={() => onPageChange(safePage + 1)}
-          className="inline-flex size-8 items-center justify-center rounded-md border border-border hover:bg-muted disabled:opacity-50"
+          className={buttonClass({ variant: "ghost", size: "iconSm" })}
           aria-label="Next page"
           title="Next page"
         >

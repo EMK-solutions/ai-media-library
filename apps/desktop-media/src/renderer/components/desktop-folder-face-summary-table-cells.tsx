@@ -9,8 +9,8 @@ import { PendingSpinner } from "./folder-ai-summary/SummaryStatusPrimitives";
 
 export function CellSpinner(): ReactElement {
   return (
-    <div className="flex min-h-[2.5rem] items-center justify-start py-1">
-      <PendingSpinner className="h-6 w-6" />
+    <div className="flex min-h-8 items-center">
+      <PendingSpinner className="size-4" />
     </div>
   );
 }
@@ -27,10 +27,10 @@ export function FacesTaggedBody({
   showTaggedSubline: boolean;
 }): ReactElement {
   return (
-    <div className="space-y-0.5 text-left">
-      <div className="font-semibold text-foreground">{formatGroupedInt(summary.detectedFaces)}</div>
+    <div className="flex flex-col gap-0.5">
+      <div className="text-foreground">{formatGroupedInt(summary.detectedFaces)}</div>
       {showTaggedSubline ? (
-        <div className="text-sm text-muted-foreground">{formatGroupedInt(summary.confirmedTaggedFaces)}</div>
+        <div className="text-muted-foreground">{formatGroupedInt(summary.confirmedTaggedFaces)}</div>
       ) : null}
     </div>
   );
@@ -41,7 +41,7 @@ export function SuggestedMatchesBody({
 }: {
   summary: FolderFaceSummary;
 }): ReactElement {
-  return <span className="font-medium text-foreground">{formatGroupedInt(summary.suggestedUntaggedFaces)}</span>;
+  return <span className="text-foreground">{formatGroupedInt(summary.suggestedUntaggedFaces)}</span>;
 }
 
 export function PeoplePerImageBody({
@@ -52,12 +52,12 @@ export function PeoplePerImageBody({
   const buckets = summarizeMainSubjectsBuckets(summary.mainSubjectHistogram);
   const iconClass = "text-muted-foreground shrink-0";
   /** Fixed width so counts line up vertically within each column. */
-  const iconTrackOneTwo = "inline-flex h-[1.125rem] w-10 shrink-0 items-center justify-start";
-  const iconTrackThreeFour = "inline-flex h-[1.125rem] w-[3.75rem] shrink-0 items-center justify-start gap-0.5";
-  const numClass = "min-w-0 font-medium tabular-nums text-foreground";
+  const iconTrackOneTwo = "inline-flex h-[1.125rem] w-6 shrink-0 items-center justify-start";
+  const iconTrackThreeFour = "inline-flex h-[1.125rem] w-10 shrink-0 items-center justify-start gap-0.5";
+  const numClass = "whitespace-nowrap tabular-nums text-foreground";
 
   return (
-    <div className="grid grid-cols-2 gap-x-6 text-sm">
+    <div className="grid grid-cols-[max-content_max-content] gap-x-5">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <span className={iconTrackOneTwo} aria-hidden="true">
@@ -84,7 +84,7 @@ export function PeoplePerImageBody({
         </div>
         <div className="flex items-center gap-2">
           <span className={iconTrackThreeFour} aria-hidden="true">
-            <span className="font-medium tabular-nums text-muted-foreground">
+            <span className="tabular-nums text-muted-foreground">
               {UI_TEXT.folderFaceTablePeoplePerImageFourPlusPrefix}
             </span>
             <User size={14} className={iconClass} />

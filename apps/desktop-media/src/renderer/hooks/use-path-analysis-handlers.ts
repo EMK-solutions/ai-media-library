@@ -38,6 +38,9 @@ export function usePathAnalysisHandlers(opts: {
             s.pathAnalysisJobId = null;
             s.pathAnalysisPanelVisible = true;
             s.pathAnalysisError = message;
+            s.pathAnalysisProcessed = 0;
+            s.pathAnalysisFailed = 0;
+            s.pathAnalysisTotal = 0;
           });
         }
       },

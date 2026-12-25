@@ -22,7 +22,7 @@ export function DesktopViewerInfoRatingRow({
   };
 
   return (
-    <div className="border-b border-border py-2.5">
+    <div className="border-b border-border pb-2">
       <div className="flex min-h-[40px] items-center justify-between gap-3">
         <div className="min-w-0">{leftContent}</div>
         <div

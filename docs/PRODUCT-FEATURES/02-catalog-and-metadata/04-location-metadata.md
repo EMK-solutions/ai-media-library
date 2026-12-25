@@ -191,8 +191,8 @@ setting before the scan.
 | Database missing | The confirmation dialog, then a download card |
 | Database cached | Initialisation reports **Loading cached GeoNames data…** and finishes quickly |
 | Folder with no GPS files | The Geo-location card stays neutral, showing **Files with GPS** as zero |
-| Partly geocoded | Amber card with the number already done |
-| Fully geocoded | Green card with **Location extracted** at 100% |
+| Partly geocoded | A blue percent with the number already done. Amber card in the **Classic** dashboard layout |
+| Fully geocoded | A green **Done** with **Location extracted** at 100%. Green card in the **Classic** dashboard layout |
 | Database failed | **Location database initialization failed.**; the geocoding step is skipped |
 
 **UX notes**

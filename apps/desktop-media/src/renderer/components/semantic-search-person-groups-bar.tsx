@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactElement } from "react";
-import { albumFilterActiveChipClasses } from "../lib/album-filter-active-styles";
 import { cn } from "../lib/cn";
 import { PeopleTagsNameSearchRow } from "./people-tags-name-search-header";
+import { buttonClass } from "./ui/button-class";
 import {
   getSemanticSearchVisiblePersonGroupIds,
   semanticSearchPersonGroupsShouldOfferShowAll,
@@ -104,7 +104,7 @@ export function SemanticSearchPersonGroupsBar({
           <button
             type="button"
             onClick={() => setGroupsListExpanded((expanded) => !expanded)}
-            className="inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-ai-search-border bg-ai-search-control px-3 text-sm text-ai-search-text hover:border-ai-search-accent/60 hover:bg-ai-search-control/80"
+            className={buttonClass()}
           >
             {groupsListExpanded ? UI_TEXT.hideAllGroups : UI_TEXT.showAllGroups}
           </button>
@@ -116,21 +116,20 @@ export function SemanticSearchPersonGroupsBar({
   return (
     <div
       className={cn(
-        "space-y-2",
-        !suppressTopDivider && "mt-3 border-t border-ai-search-border pt-3",
+        "grid gap-2",
+        !suppressTopDivider && "mt-3 border-t border-border pt-3",
         suppressTopDivider && "mt-2",
       )}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h3
           className={cn(
-            "text-xs font-semibold uppercase tracking-wide",
-            warnNoGroupSelected ? "text-amber-600 dark:text-amber-400" : "text-ai-search-muted",
+            "m-0 text-sm font-semibold", warnNoGroupSelected && "text-warning"
           )}
         >
           {UI_TEXT.heading}
         </h3>
-        <span className="text-xs font-normal normal-case tracking-normal text-ai-search-muted/90">
+        <span className="text-xs text-muted-foreground">
           {UI_TEXT.maxGroupsHint}
         </span>
       </div>
@@ -146,13 +145,8 @@ export function SemanticSearchPersonGroupsBar({
                 type="button"
                 disabled={atMax}
                 onClick={() => handleChipClick(group.id)}
-                className={cn(
-                  "inline-flex h-8 shrink-0 items-center rounded-md border px-3 text-sm transition",
-                  isSelected
-                    ? albumFilterActiveChipClasses
-                    : "border-ai-search-border bg-ai-search-control/60 text-ai-search-text/85 hover:border-ai-search-accent/60",
-                  atMax && "cursor-not-allowed opacity-50",
-                )}
+                aria-pressed={isSelected}
+                className={buttonClass({ size: "sm", selected: isSelected })}
               >
                 {group.label}
               </button>
@@ -160,17 +154,17 @@ export function SemanticSearchPersonGroupsBar({
           })}
         </div>
         {visibleGroups.length === 0 && nameFilterTrimmed.length > 0 ? (
-          <p className="text-sm text-ai-search-muted">{UI_TEXT.noFilterMatches}</p>
+          <p className="text-sm text-muted-foreground">{UI_TEXT.noFilterMatches}</p>
         ) : null}
       </div>
       {showUnconfirmed ? (
         <label
-          className="mt-1 flex cursor-pointer items-center gap-1.5 text-xs text-ai-search-text/80 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+          className="flex cursor-pointer items-center gap-1.5 justify-self-start text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55"
           title={includeUnconfirmedDisabled ? "Select at least one people group" : undefined}
         >
           <input
             type="checkbox"
-            className="cursor-pointer accent-ai-search-accent"
+            className="cursor-pointer"
             checked={includeUnconfirmedFaces}
             disabled={includeUnconfirmedDisabled}
             onChange={(event) => onIncludeUnconfirmedFacesChange(event.target.checked)}

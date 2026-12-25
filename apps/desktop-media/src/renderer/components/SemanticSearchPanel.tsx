@@ -15,19 +15,14 @@ import type { DesktopPersonTagWithFaceCount } from "../../shared/ipc";
 import type { PersonTagListMeta } from "../lib/tagged-faces-tab-visible-tags";
 import { SemanticSearchMediaKindControl } from "./semantic-search-media-kind";
 import { SemanticSearchPersonTagsBar } from "./semantic-search-person-tags-bar";
+import { buttonClass } from "./ui/button-class";
 
 interface SemanticSearchPanelProps {
   onSearch: () => void;
 }
 
-const scopeLabelClass = (active: boolean): string =>
-  cn(
-    "flex cursor-pointer select-none items-center gap-1 text-xs text-ai-search-text/80 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40",
-    active && "font-medium text-ai-search-text",
-  );
-
-const panelButtonClass =
-  "inline-flex h-9 items-center justify-center rounded-md border border-ai-search-border bg-ai-search-control px-3 text-sm text-ai-search-text shadow-none transition-colors hover:border-ai-search-accent/60 hover:bg-ai-search-control/80 disabled:cursor-not-allowed disabled:opacity-45";
+const optionLabelClass =
+  "flex shrink-0 cursor-pointer select-none items-center gap-1.5 text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55";
 
 export function SemanticSearchPanel({
   onSearch,
@@ -114,14 +109,14 @@ export function SemanticSearchPanel({
         : semanticStatus;
 
   return (
-    <section className="shrink-0 border-b border-ai-search-border bg-ai-search-panel px-4 py-2.5 text-ai-search-text">
+    <section className="shrink-0 border-b border-border bg-card px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="m-0 text-sm font-semibold">{UI_TEXT.semanticPanelTitle}</h2>
         <div className="analysis-header-actions flex items-center gap-2">
-          <span className="text-sm text-ai-search-muted">{statusLabel}</span>
+          <span className="text-sm text-muted-foreground">{statusLabel}</span>
           <button
             type="button"
-            className="border-0 bg-transparent p-1 text-ai-search-text shadow-none hover:bg-ai-search-control/70"
+            className={buttonClass({ variant: "ghost", size: "iconSm" })}
             title={UI_TEXT.semanticClose}
             aria-label={UI_TEXT.semanticClose}
             onClick={() => store.getState().setSemanticPanelOpen(false)}
@@ -131,19 +126,19 @@ export function SemanticSearchPanel({
         </div>
       </div>
 
-      <div className="mt-2 flex flex-col gap-2">
+      <div className="mt-2 flex flex-col gap-3">
         <div className="flex w-full flex-nowrap items-center gap-2">
           <input
             value={semanticQuery}
             onChange={(event) => store.getState().setSemanticQuery(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={UI_TEXT.semanticSearchPlaceholder}
-            className="min-w-0 flex-1 rounded-md border border-ai-search-border bg-ai-search-control px-3 py-1.5 text-left text-[15px] text-ai-search-text shadow-none placeholder:text-ai-search-muted/75 focus:border-ai-search-accent focus:outline-hidden focus:ring-1 focus:ring-ai-search-accent/45"
+            className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"
           />
           <div className="relative flex shrink-0 gap-2">
             <button
               type="button"
-              className={panelButtonClass}
+              className={buttonClass({ variant: "primary" })}
               onClick={onSearch}
               disabled={semanticSearching || !semanticQuery.trim()}
             >
@@ -151,7 +146,7 @@ export function SemanticSearchPanel({
             </button>
             <button
               type="button"
-              className={panelButtonClass}
+              className={buttonClass()}
               onClick={() => {
                 store.setState((s) => {
                   s.semanticResults = [];
@@ -165,24 +160,23 @@ export function SemanticSearchPanel({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-start gap-x-2 gap-y-1">
+        <div className="flex flex-wrap items-center justify-start gap-x-8 gap-y-2">
           <SemanticSearchMediaKindControl
             value={semanticMediaKind}
             onChange={(kind) => store.getState().setSemanticMediaKind(kind)}
           />
-          <span className="mx-2.5 h-5 w-px shrink-0 self-center bg-ai-search-border" aria-hidden="true" />
           <div
-            className="m-0 flex min-w-0 flex-[0_1_auto] flex-wrap items-center gap-x-3 gap-y-1.5 border-0 p-0 text-xs text-ai-search-muted"
+            className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
             role="radiogroup"
             aria-labelledby="semantic-search-scope-label"
           >
-            <span id="semantic-search-scope-label" className="m-0 mr-2 shrink-0 p-0 text-xs leading-relaxed text-ai-search-muted">
+            <span id="semantic-search-scope-label" className="shrink-0 text-sm text-muted-foreground">
               Scope
             </span>
-            <label className={scopeLabelClass(semanticSearchScope === "global")}>
+            <label className={optionLabelClass}>
               <input
                 type="radio"
-                className="cursor-pointer accent-[#6e9fff]"
+                className="cursor-pointer"
                 name="semantic-scope"
                 value="global"
                 checked={semanticSearchScope === "global"}
@@ -191,12 +185,12 @@ export function SemanticSearchPanel({
               Global
             </label>
             <label
-              className={scopeLabelClass(hasFolderScope && semanticSearchScope === "selected")}
+              className={optionLabelClass}
               title={!selectedFolder ? "Select a folder first" : undefined}
             >
               <input
                 type="radio"
-                className="cursor-pointer accent-[#6e9fff]"
+                className="cursor-pointer"
                 name="semantic-scope"
                 value="selected"
                 checked={semanticSearchScope === "selected"}
@@ -206,12 +200,12 @@ export function SemanticSearchPanel({
               Selected folder
             </label>
             <label
-              className={scopeLabelClass(hasFolderScope && semanticSearchScope === "recursive")}
+              className={optionLabelClass}
               title={!selectedFolder ? "Select a folder first" : undefined}
             >
               <input
                 type="radio"
-                className="cursor-pointer accent-[#6e9fff]"
+                className="cursor-pointer"
                 name="semantic-scope"
                 value="recursive"
                 checked={semanticSearchScope === "recursive"}
@@ -222,18 +216,17 @@ export function SemanticSearchPanel({
             </label>
           </div>
 
-          <span className="mx-2.5 ml-3.5 h-5 w-px shrink-0 self-center bg-ai-search-border" aria-hidden="true" />
 
-          <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-ai-search-text/80">
+          <label className={optionLabelClass}>
             <input
               type="checkbox"
-              className="cursor-pointer accent-ai-search-accent"
+              className="cursor-pointer"
               checked={semanticTranslateToEnglish}
               onChange={(e) => store.getState().setSemanticTranslateToEnglish(e.target.checked)}
             />
             <span>Translate to English</span>
             <span
-              className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-ai-search-border text-[11px] text-ai-search-muted"
+              className="inline-flex size-5 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
               title="Applies to photo visual search. Spoken words and descriptions are matched in the language you type."
               aria-label="Applies to photo visual search. Spoken words and descriptions are matched in the language you type."
             >
@@ -243,15 +236,11 @@ export function SemanticSearchPanel({
 
           {experimentalAdvancedSearch ? (
             <>
-              <span
-                className="mx-2.5 ml-3.5 h-5 w-px shrink-0 self-center bg-ai-search-border"
-                aria-hidden="true"
-              />
 
-              <label className="flex shrink-0 items-center gap-1.5 text-xs text-ai-search-text/80">
-                <span className="shrink-0">{UI_TEXT.semanticSearchSignalModeLabel}</span>
+              <label className="flex shrink-0 items-center gap-2 text-sm">
+                <span className="shrink-0 text-muted-foreground">{UI_TEXT.semanticSearchSignalModeLabel}</span>
                 <select
-                  className="max-w-[11.5rem] cursor-pointer rounded border border-ai-search-border bg-ai-search-control px-1.5 py-0.5 text-xs text-ai-search-text shadow-none focus:border-ai-search-accent focus:outline-hidden focus:ring-1 focus:ring-ai-search-accent/45"
+                  className="h-7 max-w-[11.5rem] cursor-pointer rounded-md border border-input bg-background px-2 text-sm"
                   aria-label={UI_TEXT.semanticSearchSignalModeLabel}
                   value={semanticSearchSignalMode}
                   onChange={(e) =>
@@ -274,12 +263,12 @@ export function SemanticSearchPanel({
         />
 
         <label
-          className="flex cursor-pointer items-center gap-1.5 text-xs text-ai-search-text/80 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+          className={cn(optionLabelClass, "self-start")}
           title={semanticPersonTagIds.length === 0 ? "Select at least one person tag" : undefined}
         >
           <input
             type="checkbox"
-            className="cursor-pointer accent-ai-search-accent"
+            className="cursor-pointer"
             checked={semanticIncludeUnconfirmedFaces}
             disabled={semanticPersonTagIds.length === 0}
             onChange={(e) =>

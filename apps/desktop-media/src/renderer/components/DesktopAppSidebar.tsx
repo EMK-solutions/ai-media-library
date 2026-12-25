@@ -94,7 +94,7 @@ export function DesktopAppSidebar({
   return (
     <aside
       className={cn(
-        "overflow-auto border-r border-border bg-card p-3",
+        "overflow-auto border-r border-border bg-sidebar p-3",
         sidebarCollapsed && "w-[84px]",
       )}
     >
@@ -121,7 +121,7 @@ export function DesktopAppSidebar({
                     event.stopPropagation();
                     void folderTree.handleAddLibrary();
                   }}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-0 border-transparent bg-transparent px-0 text-inherit shadow-none outline-hidden hover:bg-muted/70"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-0 border-transparent bg-transparent px-0 text-inherit shadow-none hover:bg-muted/70 focus-visible:-outline-offset-2"
                   aria-label={UI_TEXT.addLibrary}
                   title={UI_TEXT.addLibrary}
                 >
@@ -159,7 +159,7 @@ export function DesktopAppSidebar({
                       event.stopPropagation();
                       onCreateAlbum();
                     }}
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-0 bg-transparent px-0 text-inherit shadow-none outline-hidden hover:bg-muted/70"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-0 bg-transparent px-0 text-inherit shadow-none hover:bg-muted/70 focus-visible:-outline-offset-2"
                     aria-label="Create album"
                     title="Create album"
                   >

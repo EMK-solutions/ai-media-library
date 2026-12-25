@@ -203,7 +203,7 @@ describe("DesktopSidebarAlbumsSection", () => {
     });
     fireEvent.click(await screen.findByRole("button", { name: "SMART ALBUMS" }));
     const bestOfYearRow = screen.getByRole("button", { name: "Best of Year" });
-    expect(bestOfYearRow).toHaveClass("bg-primary/10");
-    expect(bestOfYearRow).toHaveClass("border-primary");
+    expect(bestOfYearRow).toHaveClass("bg-tint");
+    expect(screen.getByRole("button", { name: "Best of Person / People" })).not.toHaveClass("bg-tint");
   });
 });

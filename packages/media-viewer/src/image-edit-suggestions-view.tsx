@@ -14,6 +14,7 @@ import {
   getPriorityLevel,
   getPriorityRank,
 } from "./image-edit-suggestions-utils";
+import { secondaryButtonClass } from "./ui-classes";
 
 export type {
   ImageEditSuggestion,
@@ -66,7 +67,7 @@ function OriginalImage({
   return (
     <button
       type="button"
-      className="block cursor-pointer rounded-md bg-transparent p-0 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="block w-full border-0 p-0 text-left hover:bg-transparent"
       onClick={() => onOriginalImageClick(item)}
       title={`Open ${item.title}`}
       aria-label={`Open ${item.title}`}
@@ -161,7 +162,7 @@ export function ImageEditSuggestionsView({
   }
 
   return (
-    <section className="flex flex-col gap-3.5">
+    <section className="flex flex-col gap-3">
       <ImageEditSuggestionsHeader
         title={title}
         titleSuffix={titleSuffix}
@@ -172,7 +173,7 @@ export function ImageEditSuggestionsView({
         onClose={onClose}
         closeAriaLabel={closeAriaLabel}
         fallbackAction={(
-          <button type="button" onClick={onBackToPhotos}>
+          <button type="button" className={secondaryButtonClass} onClick={onBackToPhotos}>
             {UI_TEXT.backToPhotos}
           </button>
         )}
@@ -191,19 +192,19 @@ export function ImageEditSuggestionsView({
             {rows.map((row) => (
               <article
                 key={row.item.id}
-                className="grid grid-cols-1 gap-3.5 rounded-lg border border-border bg-card p-3 xl:grid-cols-[minmax(220px,360px)_1fr]"
+                className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-card p-3 xl:grid-cols-[minmax(220px,360px)_1fr]"
               >
-                <div className="flex flex-col gap-2.5">
-                  <h4 className="m-0 text-sm font-semibold text-foreground">{UI_TEXT.originalLabel}</h4>
+                <div className="flex flex-col gap-2">
+                  <h4 className="m-0 text-sm font-semibold leading-6">{UI_TEXT.originalLabel}</h4>
                   <OriginalImage item={row.item} onOriginalImageClick={onOriginalImageClick} />
                   <div className="break-words text-xs text-muted-foreground">{row.item.title}</div>
                   {row.item.folderPathRelative ? (
-                    <div className="break-words text-[11px] text-muted-foreground/80">
+                    <div className="break-words text-xs text-muted-foreground">
                       {row.item.folderPathRelative}
                     </div>
                   ) : null}
                 </div>
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-2">
                   <SuggestionPreview
                     title={row.item.title}
                     imageUrl={row.item.imageUrl ?? null}

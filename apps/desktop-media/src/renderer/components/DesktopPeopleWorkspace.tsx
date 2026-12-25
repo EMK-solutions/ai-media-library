@@ -13,7 +13,7 @@ import {
   taggedFacesTabShouldOfferShowAll,
   type PersonTagListMeta,
 } from "../lib/tagged-faces-tab-visible-tags";
-import { Check, HelpCircle, Loader2, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { chunkArray } from "@emk/shared-contracts";
 import {
   FaceHoverPhotoPreviewLayer,
@@ -25,6 +25,8 @@ import {
 } from "@emk/media-viewer";
 import type { TaggedFaceInfo } from "../../shared/ipc";
 import { FaceSelectionFooter } from "./FaceSelectionFooter";
+import { buttonClass } from "./ui/button-class";
+import { HelpButton } from "./ui/help-button";
 import { computeFaceBackgroundCropStyle, toFileUrl } from "./face-cluster-utils";
 import { PeoplePaginationBar } from "./people-pagination-bar";
 import { useDesktopStore } from "../stores/desktop-store";
@@ -501,7 +503,7 @@ export function DesktopPeopleWorkspace({
           }}
           disabled={isRecomputingProfile || isRefreshing}
           title="Recompute this person’s face profile (centroid) from every face currently tagged for them, then reload similar faces below."
-          className="inline-flex h-9 items-center justify-center rounded-md border border-border px-3 text-sm hover:bg-muted disabled:opacity-50"
+          className={buttonClass()}
         >
           {isRecomputingProfile ? "Recalculating…" : "Recalculate profile"}
         </button>
@@ -512,7 +514,7 @@ export function DesktopPeopleWorkspace({
           onClick={() => void handleReprocess()}
           disabled={isReprocessing}
           title="Generate face embeddings for detected faces that don’t have a stored vector yet (missing or failed). Does not recompute person centroids unless you assign tags or use Recalculate profile."
-          className="inline-flex h-9 items-center justify-center rounded-md border border-primary bg-primary/10 px-3 text-sm text-primary hover:bg-primary/20 disabled:opacity-50"
+          className={buttonClass({ variant: "primary" })}
         >
           {isReprocessing
             ? "Processing..."
@@ -539,18 +541,17 @@ export function DesktopPeopleWorkspace({
                   void handleAssignFaces(rowIndex, assignableIds);
                 }}
                 disabled={isAnyAssigning || assignableIds.length === 0}
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-md border hover:bg-primary/20 disabled:opacity-50 ${
-                  isAcceptedRow
-                    ? "border-green-600 bg-green-100 text-green-700"
-                    : "border-primary/60 bg-primary/10 text-primary"
-                }`}
+                className={buttonClass({
+                  size: "icon",
+                  className: isAcceptedRow ? "border-success text-success" : "text-primary",
+                })}
                 aria-label="Assign row"
                 title="Assign row"
               >
                 {pendingAssignRowKey === `${matchesListPage}-${rowIndex}` ? (
-                  <Loader2 className="size-5 animate-spin" aria-hidden />
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
                 ) : (
-                  <Check className="size-5" />
+                  <Check className="size-4" />
                 )}
               </button>
               <button
@@ -570,15 +571,11 @@ export function DesktopPeopleWorkspace({
                   }
                 }}
                 disabled={isAnyAssigning}
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-md border hover:bg-muted disabled:opacity-50 ${
-                  allDeclined
-                    ? "border-destructive bg-destructive/15 text-destructive hover:bg-destructive/25"
-                    : "border-border text-muted-foreground"
-                }`}
+                className={buttonClass({ variant: "ghost", size: "icon", selected: allDeclined })}
                 aria-label={allDeclined ? "Undo hide for row" : "Hide row from accept"}
                 title={allDeclined ? "Undo hide for row" : "Hide row from accept"}
               >
-                <X className="size-5" />
+                <X className="size-4" />
               </button>
             </div>
             <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
@@ -646,19 +643,7 @@ export function DesktopPeopleWorkspace({
         void loadMatches(selectedTagId);
         void loadTaggedFaces(selectedTagId);
       }}
-      titleAccessory={
-        <button
-          type="button"
-          onClick={() => {
-            onOpenPeopleModuleHelp();
-          }}
-          className="inline-flex size-[33px] shrink-0 items-center justify-center rounded-full border border-border p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-          aria-label={UI_TEXT.taggingHelpAria}
-          title={UI_TEXT.taggingHelpAria}
-        >
-          <HelpCircle className="size-[29px]" aria-hidden />
-        </button>
-      }
+      titleAccessory={<HelpButton label={UI_TEXT.taggingHelpAria} onClick={onOpenPeopleModuleHelp} />}
       tagsHeading={UI_TEXT.tagsHeading}
       tags={visibleTags}
       selectedTagId={selectedTagId}
@@ -680,7 +665,7 @@ export function DesktopPeopleWorkspace({
                 <button
                   type="button"
                   onClick={() => setTagsListExpanded((expanded) => !expanded)}
-                  className="inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-border px-3 text-sm hover:bg-muted"
+                  className={buttonClass()}
                 >
                   {tagsListExpanded ? UI_TEXT.hideAllPersonTags : UI_TEXT.showAllPersonTags}
                 </button>

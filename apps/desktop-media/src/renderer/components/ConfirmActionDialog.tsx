@@ -1,6 +1,9 @@
-import { type ReactElement, type ReactNode } from "react";
-import { AlertTriangle, CircleHelp, Loader2 } from "lucide-react";
+import { useId, type ReactElement, type ReactNode } from "react";
+import { AlertTriangle, Loader2, type LucideIcon } from "lucide-react";
+import { useDialogFocus } from "../hooks/use-dialog-focus";
 import { cn } from "../lib/cn";
+import { buttonClass } from "./ui/button-class";
+import { HelpButton } from "./ui/help-button";
 
 export function ConfirmActionDialog({
   open,
@@ -9,7 +12,7 @@ export function ConfirmActionDialog({
   cancelLabel = "Cancel",
   isBusy,
   tone = "destructive",
-  emphasizeCancel = tone === "destructive",
+  icon: Icon = AlertTriangle,
   contentTextClassName,
   helpAriaLabel = "Help",
   onHelp,
@@ -23,7 +26,9 @@ export function ConfirmActionDialog({
   cancelLabel?: string;
   isBusy: boolean;
   tone?: "destructive" | "default";
-  /** When true, Cancel looks like the primary/safe choice (keyboard default stays Cancel). */
+  /** Pass one for a neutral question, where the warning triangle would be wrong. */
+  icon?: LucideIcon;
+  /** Has no effect on the look any more: Cancel always has the first focus and the red button stands out. */
   emphasizeCancel?: boolean;
   /** Optional typography for the body region below the title (defaults to small muted text). */
   contentTextClassName?: string;
@@ -34,64 +39,45 @@ export function ConfirmActionDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }): ReactElement | null {
+  const titleId = useId();
+  const dialogRef = useDialogFocus(open);
   if (!open) return null;
-
-  const confirmClass =
-    emphasizeCancel && tone === "destructive"
-      ? "border border-destructive/55 bg-transparent text-destructive hover:bg-destructive/10"
-      : tone === "destructive"
-        ? "border-destructive bg-destructive/10 text-destructive hover:bg-destructive/15"
-        : "border-primary bg-primary/10 text-primary hover:bg-primary/15";
-
-  const cancelClass = emphasizeCancel
-    ? "border-2 border-primary bg-background px-3 font-medium text-foreground shadow-xs ring-2 ring-ring/40 hover:bg-muted"
-    : "border border-border px-3 hover:bg-muted";
+  const destructive = tone === "destructive";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-5 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-xl border border-border bg-background p-5 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-5">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-2xl outline-none"
+      >
         <div className="flex items-start gap-3">
-          <AlertTriangle
-            className={`mt-1 size-6 shrink-0 ${tone === "destructive" ? "text-destructive" : "text-primary"}`}
+          <Icon
+            className={cn("size-6 shrink-0", destructive ? "text-destructive" : "text-primary")}
             aria-hidden
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-              {onHelp ? (
-                <button
-                  type="button"
-                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label={helpAriaLabel}
-                  title={helpAriaLabel}
-                  onClick={onHelp}
-                >
-                  <CircleHelp className="size-4" aria-hidden />
-                </button>
-              ) : null}
+              <h3 id={titleId} className="min-w-0 break-words text-base font-semibold text-foreground">
+                {title}
+              </h3>
+              {onHelp ? <HelpButton label={helpAriaLabel} onClick={onHelp} /> : null}
             </div>
-            <div
-              className={cn("mt-2 text-sm leading-6 text-muted-foreground", contentTextClassName)}
-            >
-              {children}
-            </div>
+            <div className={cn("mt-2 text-sm leading-6 text-muted-foreground", contentTextClassName)}>{children}</div>
           </div>
         </div>
-        <div className="mt-5 flex justify-end gap-4">
-          <button
-            type="button"
-            autoFocus
-            disabled={isBusy}
-            onClick={onCancel}
-            className={`inline-flex h-9 items-center justify-center rounded-md text-sm disabled:opacity-50 ${cancelClass}`}
-          >
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" autoFocus disabled={isBusy} onClick={onCancel} className={buttonClass()}>
             {cancelLabel}
           </button>
           <button
             type="button"
             disabled={isBusy}
             onClick={onConfirm}
-            className={`inline-flex h-9 items-center justify-center gap-2 rounded-md border px-3 text-sm disabled:opacity-50 ${confirmClass}`}
+            className={buttonClass({ variant: destructive ? "danger" : "primary" })}
           >
             {isBusy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
             {confirmLabel}

@@ -38,7 +38,7 @@ export function PipelineQueueCards(): ReactElement | null {
   }
 
   return (
-    <div className="flex flex-col gap-1" aria-label="Pipeline queue">
+    <div className="flex flex-col gap-2" aria-label="Pipeline queue">
       {running.length > 0 ? (
         <div className="flex flex-col gap-1">
           {running.map((bundle) => (
@@ -57,11 +57,11 @@ export function PipelineQueueCards(): ReactElement | null {
         <div className="flex flex-col gap-1">
           <button
             type="button"
-            className="m-0 inline-flex w-fit items-center gap-1 border-0 bg-transparent p-0 text-[11px] uppercase tracking-wide text-muted-foreground/80 shadow-none"
+            className="inline-flex w-fit items-center gap-1 border-0 bg-transparent p-0 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
             aria-expanded={recentExpanded}
             onClick={() => setRecentExpanded((expanded) => !expanded)}
           >
-            {recentExpanded ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
+            {recentExpanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
             <span>{`Completed (${completedTotalCount})`}</span>
           </button>
           {recentExpanded ? (
@@ -86,7 +86,7 @@ interface SectionProps {
 function Section({ title, children }: SectionProps): ReactElement {
   return (
     <div className="flex flex-col gap-1">
-      <h3 className="text-[11px] uppercase tracking-wide text-muted-foreground">{title}</h3>
+      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
       <div className="flex flex-col gap-1">{children}</div>
     </div>
   );

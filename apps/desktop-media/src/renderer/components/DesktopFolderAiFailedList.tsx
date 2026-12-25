@@ -1,8 +1,11 @@
 import { Loader2 } from "lucide-react";
 import type { ReactElement } from "react";
 import type { DesktopMediaItemMetadata, FolderAiFailedFileItem } from "../../shared/ipc";
+import { cn } from "../lib/cn";
 import { UI_TEXT } from "../lib/ui-text";
 import { toFileUrl } from "./face-cluster-utils";
+import { dashboardPaneWidthClass } from "./folder-ai-summary/dashboard-pane-width";
+import { dataTableFrameClass } from "./ui/data-table";
 
 function formatResolution(meta: DesktopMediaItemMetadata | undefined): string | null {
   if (!meta || !meta.width || !meta.height) return null;
@@ -23,15 +26,15 @@ export function DesktopFolderAiFailedList({
   metaByPath,
 }: DesktopFolderAiFailedListProps): ReactElement {
   return (
-    <div className="overflow-hidden rounded-[10px] border border-border bg-card">
+    <div className={cn(dataTableFrameClass, dashboardPaneWidthClass)}>
       {loading ? (
         <div className="flex items-center justify-center py-8">
           <Loader2 size={24} className="animate-spin text-muted-foreground" aria-hidden="true" />
         </div>
       ) : error ? (
-        <p className="m-0 px-4 py-4 text-sm text-destructive">{error}</p>
+        <p className="m-0 px-3 py-4 text-sm text-destructive">{error}</p>
       ) : items.length === 0 ? (
-        <p className="m-0 px-4 py-4 text-sm text-muted-foreground">
+        <p className="m-0 px-3 py-4 text-sm text-muted-foreground">
           {UI_TEXT.folderAiSummaryFailedListEmpty}
         </p>
       ) : (
@@ -39,7 +42,7 @@ export function DesktopFolderAiFailedList({
           {items.map((item) => (
             <div
               key={`${item.path}-${item.failedAt ?? ""}`}
-              className="border-b border-border px-4 py-2.5 last:border-b-0"
+              className="border-b border-border px-3 py-2 last:border-b-0"
             >
               <div className="flex items-start gap-3">
                 <img
