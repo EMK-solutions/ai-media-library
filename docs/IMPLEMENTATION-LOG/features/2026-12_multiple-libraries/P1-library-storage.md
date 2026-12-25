@@ -288,7 +288,7 @@ None of the new modules may import `electron`. They receive `userDataPath`.
 - Acceptance: check command green, and the Electron-as-Node test run above shows these tests as passed, not skipped. By hand: in a temp data folder, write a list with a second library that is active and has `initializedAt` set but no files. The app shows "Could not open the database" with the path, and no folder is created.
 - Parallel: no
 
-### [ ] P1.4 Keep each library's folders apart
+### [x] P1.4 Keep each library's folders apart
 
 - Files:
   - `electron/library-profiles/library-roots.ts` (create):

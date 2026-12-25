@@ -2,6 +2,12 @@ import { randomUUID } from "node:crypto";
 import { sanitizeSpeechLanguage } from "./speech/speech-language";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { writeFileAtomic } from "./lib/atomic-file";
+import {
+  getLibraryRootsWriteTarget,
+  readActiveLibraryRoots,
+  writeLibraryRootsFile,
+} from "./library-profiles/library-roots";
 import {
   AUX_MODEL_OPTIONS,
   DEFAULT_AI_IMAGE_SEARCH_SETTINGS,
@@ -49,10 +55,10 @@ import {
 const DEFAULT_SETTINGS: Omit<AppSettings, "clientId"> = DEFAULT_APP_SETTINGS;
 
 /**
- * In-process serializer for settings file I/O. `fs.writeFile` is not atomic on Windows — a
- * concurrent reader can otherwise see a half-written file. Routing every read and write through
- * the same FIFO ensures readers always observe a previously committed snapshot, even when the
- * renderer's auto-persist subscriber and a parallel IPC handler both race to touch settings.
+ * In-process serializer for settings file I/O. A save can touch two files (the shared settings and
+ * the folder list of the active library) and reads one before it writes. Routing every read and
+ * write through the same FIFO ensures readers always observe a previously committed snapshot, even
+ * when the renderer's auto-persist subscriber and a parallel IPC handler both race to touch settings.
  */
 let settingsIoChain: Promise<unknown> = Promise.resolve();
 function withSettingsLock<T>(work: () => Promise<T>): Promise<T> {
@@ -81,8 +87,10 @@ async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
       ? parsed.clientId
       : randomUUID();
 
+  const sharedRoots = Array.isArray(parsed.libraryRoots) ? parsed.libraryRoots : [];
+
   const settings: AppSettings = {
-    libraryRoots: Array.isArray(parsed.libraryRoots) ? parsed.libraryRoots : [],
+    libraryRoots: await readActiveLibraryRoots(sharedRoots),
     sidebarCollapsed:
       typeof parsed.sidebarCollapsed === "boolean"
         ? parsed.sidebarCollapsed
@@ -249,11 +257,11 @@ function sanitizeSmartAlbumSettings(candidate: unknown): SmartAlbumSettings {
 }
 
 /**
- * Atomic settings write: serializes to a sibling temp file, then `rename` to the final path.
- * On Windows `fs.writeFile` is NOT atomic — between truncate and write there is a window where a
- * concurrent reader observes an empty file, treats it as "missing clientId", and could otherwise
- * overwrite the in-flight save with sanitized defaults (we removed that fallback in `readSettings`,
- * but tmp+rename also protects against any other concurrent reader seeing a half-written file).
+ * Atomic settings write: `writeFileAtomic` writes a sibling temp file, then renames it to the final
+ * path, so no reader sees a half-written file and a failed save keeps the old one.
+ *
+ * `libraryRoots` go to the active library, all other settings to the shared `media-settings.json`.
+ * That file also holds the roots of the default library, which a save for another library keeps.
  */
 export async function writeSettings(
   userDataPath: string,
@@ -269,8 +277,16 @@ async function writeSettingsLocked(
   callerStack: string,
 ): Promise<void> {
   const settingsPath = getSettingsPath(userDataPath);
-  await fs.mkdir(path.dirname(settingsPath), { recursive: true });
-  await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2), "utf-8");
+  const target = getLibraryRootsWriteTarget();
+  if (target.kind === "library-file") {
+    await writeLibraryRootsFile(target.filePath, settings.libraryRoots);
+  }
+  // A copy, because the caller still uses `settings` after the save.
+  const sharedSettings: AppSettings =
+    target.kind === "shared"
+      ? settings
+      : { ...settings, libraryRoots: await readStoredSharedRoots(settingsPath) };
+  await writeFileAtomic(settingsPath, JSON.stringify(sharedSettings, null, 2));
   if (process.env.EMK_E2E_RUN_PIPELINES_UI === "1") {
     const logPath = path.join(userDataPath, "settings-writes.log");
     await fs.appendFile(
@@ -279,6 +295,25 @@ async function writeSettingsLocked(
         `roots=${settings.libraryRoots.length}\n${callerStack}\n---\n`,
       "utf-8",
     );
+  }
+}
+
+/** Throws when the file exists but cannot be read, so that a save never drops roots it could not see. */
+async function readStoredSharedRoots(settingsPath: string): Promise<string[]> {
+  let raw: string;
+  try {
+    raw = await fs.readFile(settingsPath, "utf-8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return [];
+    }
+    throw error;
+  }
+  try {
+    const parsed = JSON.parse(raw) as Partial<AppSettings> | null;
+    return Array.isArray(parsed?.libraryRoots) ? parsed.libraryRoots : [];
+  } catch {
+    return [];
   }
 }
 
