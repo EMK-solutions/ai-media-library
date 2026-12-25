@@ -4,6 +4,7 @@ import type { AnalysisEtaState } from "../../../hooks/use-eta-tracking";
 import { UI_TEXT } from "../../../lib/ui-text";
 import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { ProgressCardBody } from "./ProgressCardBody";
 
@@ -72,6 +73,11 @@ export function AnalysisCard({
       }
       progressPercent={progressPercent}
       ariaLabel="Local AI analysis progress"
+      status={dockCardStatus({
+        running: isAnalyzing,
+        error: aiError,
+        stoppedEarly: analysisEta.analysisCounts.cancelled > 0 || analysisEta.analysisProcessed < analysisEta.analysisTotal,
+      })}
       statsText={statsText}
       rightText={rightText}
       error={aiError}

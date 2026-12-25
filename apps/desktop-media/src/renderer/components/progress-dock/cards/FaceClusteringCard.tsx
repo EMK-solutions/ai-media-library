@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from "react";
 import { UI_TEXT } from "../../../lib/ui-text";
 import { buildFaceClusteringStatsText } from "../../../lib/face-clustering-progress-stats";
 import type { DesktopStore } from "../../../stores/desktop-store";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { ProgressClauseText } from "../ProgressClauseText";
 import { useProgressEta } from "./use-progress-eta";
@@ -55,7 +56,7 @@ export function FaceClusteringCard({
   const statsText: ReactNode =
     faceClusteringStatus === "cancelled" ? (
       <>
-        <span className="font-medium text-amber-500">Cancelled</span>
+        <span className="font-medium text-warning">Cancelled</span>
         <span>{" · "}</span>
         <ProgressClauseText text={statsLine} />
       </>
@@ -85,6 +86,11 @@ export function FaceClusteringCard({
       }
       progressPercent={progressPercent}
       ariaLabel="Face grouping progress"
+      status={dockCardStatus({
+        running: isFaceClusteringRunning,
+        error: faceClusteringError,
+        stoppedEarly: faceClusteringStatus === "cancelled",
+      })}
       statsText={statsText}
       rightText={rightText}
       error={faceClusteringError}

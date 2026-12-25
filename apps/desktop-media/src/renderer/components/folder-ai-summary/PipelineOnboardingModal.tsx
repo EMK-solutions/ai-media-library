@@ -1,7 +1,8 @@
-import { AudioLines, CheckCircle2, ChevronLeft, ChevronRight, ListChecks, MapPin, RotateCw, Users, X } from "lucide-react";
+import { AudioLines, CheckCircle2, ListChecks, MapPin, RotateCw, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
-import { cn } from "../../lib/cn";
+import { GUIDED_SLIDE_ICON_RAIL_CLASS } from "../guided-content/guided-slide-body";
+import { GuidedSlideNavFooter, GuidedSlidePanel } from "../guided-content/guided-slide-panel";
 
 export type PipelineOnboardingSlideId = "face" | "geo" | "rotation" | "folderScan" | "speech";
 
@@ -107,84 +108,46 @@ export function PipelineOnboardingModal({
   if (!open) return null;
 
   const slide = SLIDES[index] ?? SLIDES[0];
-  const Icon = slide.icon;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-5 backdrop-blur-xs">
-      <div className="relative flex h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <div className="flex min-w-0 items-center gap-4">
-            <Icon size={76} className="shrink-0 text-primary" aria-hidden="true" />
-            <div className="min-w-0">
-              <h3 className="m-0 truncate text-4xl font-semibold leading-tight text-foreground">{slide.title}</h3>
-              {slide.subtitle ? <p className="m-0 mt-1 text-lg text-muted-foreground">{slide.subtitle}</p> : null}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-input bg-secondary/70 p-0 text-muted-foreground shadow-none hover:text-foreground"
-            aria-label="Close guide"
-            onClick={onClose}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-auto px-6 py-6">
-          <div className="rounded-xl border border-border bg-card p-6">
-            {slide.renderContent ? (
-              slide.renderContent()
-            ) : (
-              <>
-                <h4 className="m-0 text-2xl font-semibold text-foreground">What this pipeline helps with</h4>
-                <div className="mt-5 grid gap-3">
-                  {slide.bullets.map((bullet) => {
-                    const BulletIcon = bullet.icon;
-                    return (
-                      <div key={bullet.text} className="flex items-start gap-3 rounded-lg border border-border/60 bg-secondary/30 px-3 py-3">
-                        {BulletIcon ? <BulletIcon size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" /> : null}
-                        <p className={cn("m-0 text-lg leading-relaxed text-foreground", BulletIcon ? "" : "pl-[30px]")}>
-                          {bullet.text}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
+    <GuidedSlidePanel
+      primaryHeading={slide.title}
+      secondaryHeading={slide.subtitle ?? null}
+      icon={slide.icon}
+      iconSize={76}
+      headerRailClass={GUIDED_SLIDE_ICON_RAIL_CLASS}
+      onClose={onClose}
+      closeLabel="Close guide"
+      footer={
+        <GuidedSlideNavFooter
+          index={index}
+          count={SLIDES.length}
+          onPrevious={() => setIndex((current) => Math.max(0, current - 1))}
+          onNext={() => setIndex((current) => Math.min(SLIDES.length - 1, current + 1))}
+        />
+      }
+    >
+      {slide.renderContent ? (
+        slide.renderContent()
+      ) : (
+        <div className="flex w-full gap-3">
+          <div className={GUIDED_SLIDE_ICON_RAIL_CLASS} aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <h4 className="m-0 text-lg font-semibold text-foreground">What this pipeline helps with</h4>
+            <ul className="mt-4 grid list-none gap-4 p-0">
+              {slide.bullets.map((bullet) => {
+                const BulletIcon = bullet.icon;
+                return (
+                  <li key={bullet.text} className="flex items-start gap-3 text-base leading-7">
+                    {BulletIcon ? <BulletIcon size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" /> : null}
+                    <span className={BulletIcon ? undefined : "pl-8"}>{bullet.text}</span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </div>
-
-        <div className="flex items-center justify-between border-t border-border px-5 py-4">
-          <div className="min-w-[94px]">
-            {index > 0 ? (
-              <button
-                type="button"
-                className="m-0 inline-flex h-9 items-center gap-2 rounded-md border border-input bg-secondary px-3 text-sm text-foreground shadow-none"
-                onClick={() => setIndex((current) => Math.max(0, current - 1))}
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-                Previous
-              </button>
-            ) : null}
-          </div>
-          <div className="text-sm font-semibold text-muted-foreground">
-            {index + 1} / {SLIDES.length}
-          </div>
-          <div className="min-w-[72px] text-right">
-            {index < SLIDES.length - 1 ? (
-              <button
-                type="button"
-                className="m-0 inline-flex h-9 items-center gap-2 rounded-md border border-input bg-secondary px-3 text-sm text-foreground shadow-none"
-                onClick={() => setIndex((current) => Math.min(SLIDES.length - 1, current + 1))}
-              >
-                Next
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
-        </div>
-      </div>
-    </div>
+      )}
+    </GuidedSlidePanel>
   );
 }

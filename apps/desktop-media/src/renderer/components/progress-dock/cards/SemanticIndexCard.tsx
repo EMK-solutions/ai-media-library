@@ -4,6 +4,7 @@ import type { SemanticIndexEtaState } from "../../../hooks/use-eta-tracking";
 import { UI_TEXT } from "../../../lib/ui-text";
 import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { ProgressCardBody } from "./ProgressCardBody";
 
@@ -80,6 +81,13 @@ export function SemanticIndexCard({
       }
       progressPercent={progressPercent}
       ariaLabel="AI search indexing progress"
+      status={dockCardStatus({
+        running: isSemanticIndexing,
+        error: semanticIndexError,
+        stoppedEarly:
+          semanticIndexEta.semanticIndexCounts.cancelled > 0 ||
+          semanticIndexEta.semanticIndexProcessed < semanticIndexEta.semanticIndexTotal,
+      })}
       statsText={statsText}
       rightText={rightText}
       error={semanticIndexError}

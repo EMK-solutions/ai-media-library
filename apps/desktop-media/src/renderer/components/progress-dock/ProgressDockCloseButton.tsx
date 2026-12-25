@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useRef, type ReactElement } from "react";
+import { buttonClass } from "../ui/button-class";
 
 interface ProgressDockCloseButtonProps {
   title: string;
@@ -22,6 +23,7 @@ export function ProgressDockCloseButton({
       title={title}
       aria-label={ariaLabel}
       disabled={disabled}
+      className={buttonClass({ variant: "ghost", size: "iconSm" })}
       onPointerDown={(event) => {
         if (disabled) return;
         handledPointerDownRef.current = true;
@@ -36,7 +38,7 @@ export function ProgressDockCloseButton({
         onClick();
       }}
     >
-      <X size={14} aria-hidden="true" />
+      <X size={16} aria-hidden="true" />
     </button>
   );
 }

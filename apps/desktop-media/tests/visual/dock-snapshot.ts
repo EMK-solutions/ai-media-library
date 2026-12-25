@@ -110,3 +110,41 @@ export function dockStatesSnapshot(library: VisualLibrary): PipelineQueueSnapsho
     ],
   };
 }
+
+/** Ended jobs only: failed, stopped by the user, and done. The dock shows three of them. */
+export function dockEndedSnapshot(library: VisualLibrary): PipelineQueueSnapshot {
+  const failed = dockStatesSnapshot(library).recent[0]!;
+  const ended = (
+    bundleId: string,
+    displayName: string,
+    state: "cancelled" | "succeeded",
+    values: Pick<JobView, "pipelineId"> & { processed: number },
+  ): BundleView => ({
+    ...failed,
+    bundleId,
+    displayName,
+    state,
+    jobs: [
+      job(library.done, {
+        jobId: `${bundleId}-job`,
+        pipelineId: values.pipelineId,
+        state,
+        startedAt: failed.startedAt,
+        finishedAt: failed.finishedAt,
+        progress: { ...failed.jobs[0]!.progress, phase: null, processed: values.processed, total: 148 },
+      }),
+    ],
+  });
+  return {
+    running: [],
+    queued: [],
+    recent: [
+      failed,
+      ended("visual-stopped", `Analysis and data extraction — ${library.photoWaiting}`, "cancelled", {
+        pipelineId: "photo-analysis",
+        processed: 40,
+      }),
+      ended("visual-done", `Face detection — ${library.done}`, "succeeded", { pipelineId: "face-detection", processed: 148 }),
+    ],
+  };
+}

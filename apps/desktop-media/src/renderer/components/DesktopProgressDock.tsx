@@ -8,6 +8,7 @@ import { RunPipelinesSheet } from "./RunPipelinesSheet";
 import type { DescEmbedBackfillState } from "./progress-dock/types";
 import { useDesktopProgressDockState } from "./progress-dock/use-desktop-progress-dock-state";
 import { useDesktopStore } from "../stores/desktop-store";
+import { buttonClass } from "./ui/button-class";
 import { useShowRunPipelinesTestUi } from "../hooks/use-show-run-pipelines-test-ui";
 import type { AnalysisEtaState, FaceEtaState, MetadataProgressState, SemanticIndexEtaState } from "../hooks/use-eta-tracking";
 
@@ -155,17 +156,17 @@ export function DesktopProgressDock({
     return (
       <>
         <section
-          className="absolute bottom-0 left-0 right-0 z-30 flex h-[22px] items-center justify-end border-t border-border bg-[#101623]/85 px-2"
+          className="absolute bottom-0 left-0 right-0 z-30 flex h-[22px] items-center justify-end border-t border-border bg-sidebar px-2"
           aria-label="Background operations idle"
         >
           <button
             type="button"
-            className="inline-flex h-[18px] items-center gap-1 rounded border border-[#3d4a63] bg-[#1a2333] px-1.5 text-[10px] font-medium tracking-wide text-[#a8b8d8] shadow-none transition-colors hover:border-[#556380] hover:bg-[#232d42] hover:text-[#d4dff5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#79d7a4]"
+            className={buttonClass({ variant: "ghost", size: "sm", className: "h-5 px-1.5" })}
             title="Run pipelines"
             aria-label="Run pipelines"
             onClick={handleOpenSheet}
           >
-            <ListPlus size={12} aria-hidden="true" />
+            <ListPlus size={14} aria-hidden="true" />
             Run pipelines
           </button>
         </section>
@@ -182,7 +183,7 @@ export function DesktopProgressDock({
 
   return (
     <section
-      className="absolute bottom-0 left-0 right-0 z-30 flex flex-col border-t border-border bg-[#101623]"
+      className="absolute bottom-0 left-0 right-0 z-30 flex flex-col border-t border-border bg-sidebar"
       aria-label={UI_TEXT.progressPanelTitle}
     >
       <ProgressDockHeader

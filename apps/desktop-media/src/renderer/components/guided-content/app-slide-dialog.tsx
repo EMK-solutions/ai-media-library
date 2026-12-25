@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { useEffect, useId, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { GuidedSlideConfig } from "./guided-slide-types";
 import {
@@ -47,7 +47,6 @@ export function AppSlideDialog({
   onClose: () => void;
   closeLabel?: string;
 }): ReactElement | null {
-  const titleId = useId();
   const [index, setIndex] = useState(0);
   const slideCount = 1 + infoSlides.length;
   const infoSlide = index > 0 ? infoSlides[index - 1] : undefined;
@@ -78,23 +77,19 @@ export function AppSlideDialog({
 
   return (
     <GuidedSlidePanel
-        titleId={titleId}
         primaryHeading={infoSlide ? infoSlide.slideHeadline || title : title}
         secondaryHeading={infoSlide ? null : subtitle}
         icon={infoSlide?.icon ?? icon}
         iconSize={76}
         headerRailClass={GUIDED_SLIDE_ICON_RAIL_CLASS}
-        bodyInsetClass={index > 0 ? "pr-12" : ""}
         onClose={onClose}
         closeLabel={closeLabel}
-        dialog
         onSubmit={submitPrimary}
         footer={
           index > 0 ? (
             <GuidedSlideNavFooter
               index={index}
               count={slideCount}
-              iconRailClass={GUIDED_SLIDE_ICON_RAIL_CLASS}
               onPrevious={() => setIndex((current) => Math.max(0, current - 1))}
               onNext={() => setIndex((current) => Math.min(slideCount - 1, current + 1))}
             />
@@ -108,7 +103,7 @@ export function AppSlideDialog({
         ) : (
           <div className="flex w-full gap-3">
             <div className={GUIDED_SLIDE_ICON_RAIL_CLASS} aria-hidden="true" />
-            <div className="flex min-w-0 flex-1 flex-col gap-10 md:gap-14">{children}</div>
+            <div className="flex min-w-0 flex-1 flex-col gap-8">{children}</div>
           </div>
         )}
       </GuidedSlidePanel>
@@ -125,16 +120,15 @@ function PromptFooter({
   onOpenInfo: () => void;
 }): ReactElement {
   return (
-    <GuidedSlideFooterFrame iconRailClass={GUIDED_SLIDE_ICON_RAIL_CLASS}>
+    <GuidedSlideFooterFrame>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {actions.map((action) => (
           <PromptActionButton key={action.label} action={action} infoCount={infoCount} onOpenInfo={onOpenInfo} />
         ))}
       </div>
-      <div className="text-sm font-semibold text-muted-foreground">
+      <div className="text-sm text-muted-foreground">
         {infoCount > 0 ? `1 / ${infoCount + 1}` : null}
       </div>
-      <div className="min-w-[72px]" />
     </GuidedSlideFooterFrame>
   );
 }

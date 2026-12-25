@@ -488,42 +488,42 @@ No visual change, no preview.
 - Acceptance: check passes, specs for documents, duplicates and image edit suggestions pass. By hand: 1024x720 on the documents table.
 - Parallel: no
 
-### [ ] PD.5a Settings
+### [x] PD.5a Settings
 
 - Files:
-  - `MV/settings-controls.tsx`: `accent-stripe` becomes a flat box without a stripe: `rounded-md border border-border bg-background p-3`, selected `border-primary bg-tint`. This removes the bars that curve at the ends. The variant name stays. Section headers `text-sm font-semibold`, `bg-card`. Rows `text-sm`, descriptions `text-sm text-muted-foreground`. Help buttons `iconButtonClass`.
+  - `MV/settings-controls.tsx`: `accent-stripe` becomes a flat box without a stripe: `rounded-md border border-border bg-background p-3`. A checked option keeps this neutral box: most options are checked, so blue boxes would cover the page, and the checkbox already shows the state. Only the selected folder icon color gets `border-primary bg-tint`. This removes the bars that curve at the ends. The variant name stays. Section headers `text-sm font-semibold`, `bg-card`. Rows `text-sm`, descriptions `text-sm text-muted-foreground`. Help buttons are the new `SettingsHelpToggle` (`smallGhostIconButtonClass`, `aria-expanded`).
   - `RC/DesktopSettingsSection.tsx`: `PageHeader`, delete the 23 `border-l-*` classes, `text-base` → `text-sm`, the amber block → `Notice tone="attention"`, delete the `[accent-color:…]` classes, checkboxes 16px. The text of `folderIconWhenPhotoPendingDescription` ends with "…choose the color of that folder's icon in the folder list." instead of "so the sidebar does not show every folder as urgent red", which is no longer true.
   - `RC/settings/*`, `RC/PipelineConcurrencySettings.tsx`: tokens, `buttonClass`.
 - Tests: unit tests with replaced classes. E2E `settings.spec.ts` finds texts and stays unchanged.
-- Docs: `02-catalog-and-metadata/01-folder-scan-and-catalog/configuration.md` line 17.
-- Preview: `31-settings`, `32-settings-open`, `46-settings-1024`. **Parts**: (1) page and sections, (2) single options.
+- Docs: none. `02-catalog-and-metadata/01-folder-scan-and-catalog/configuration.md` line 17 ("highlighted in amber" for an outdated scan) is still true.
+- Preview: `31-settings`, `32-settings-open`, `46-settings-1024`, and `82` to `85` from `capture-dialogs.spec.ts`. **Parts**: (1) page and sections, (2) single options.
 - Acceptance: check passes. By hand: Tab through one open section. The section header, every field and every help button show the focus mark.
 - Parallel: no
 
-### [ ] PD.5b Dialogs, help and first start
+### [x] PD.5b Dialogs, help and first start
 
 - Files:
   - `R/hooks/use-dialog-focus.ts` (new, Design 5).
   - `RC/ConfirmActionDialog.tsx`: `role="dialog"`, `aria-modal="true"`, `aria-labelledby` from `useId`, `useDialogFocus`. Cancel keeps the first focus. Buttons: Cancel `secondary`, confirm `danger` or `primary`. `emphasizeCancel` with a destructive tone needs no extra border any more, but the prop stays. This fixes the delete dialog of People and all others built on it.
   - The other dialogs of PD.5b: `bg-overlay`, `bg-card`, title `text-base font-semibold`, close button `ghost`, `icon`, `useDialogFocus`, and the three attributes where they are missing (`PipelineBlockedDialog`, `PipelineOnboardingModal`, `SpeechModelDownloadDialog`, `TvBroadcastDialogs`). Escape works as today in each dialog.
-  - `guided-content/*`, `onboarding/*`: slide title 20px (`text-xl font-semibold`), text `text-sm leading-6`. This is reading material, so it is the one place above 16px. Main button `primary`, back `secondary`, numbers and icons on `bg-tint`.
+  - `guided-content/*`, `onboarding/*`: slide title 20px (`text-xl font-semibold`), block headings `text-lg`, text `text-base leading-7`. This is reading material, so it is the one place with larger text. Main button `primary`, back `secondary`. The large icons keep their size and get no tinted background. `GuidedSlidePanel` is always a `role="dialog"`, at most 680px high and 896px wide, without gradients. `PipelineOnboardingModal` uses the same panel. The models sheet lies above the slides that open it.
   - `RC/RunPipelinesSheet.tsx`: M9, M11. Only E2E builds show it.
   - `R/startup/DatabaseStartupOverlay.tsx`: tokens, 16px title.
 - Tests: `use-dialog-focus.test.tsx` (Tab at the end goes to the start, Shift+Tab the other way, disabled buttons are skipped, focus returns, an element with `autoFocus` keeps it, nothing happens while closed). `ConfirmActionDialog.test.tsx`: role, name, Cancel focused. `SidebarTree` treats a click in `[role='dialog']` as inside its menu: run its tests, add one that a click in a `ConfirmActionDialog` does not start a tree action. Capture suite: the delete dialog by `getByRole("dialog")`.
 - Docs: none.
-- Preview: `01-welcome`, `21-people-delete-dialog`, `56-pipeline-help`, `57-people-help`, `58-models-sheet`. **Parts**: (1) questions like "Delete person?", (2) help and first start.
+- Preview: `01-welcome`, `21-people-delete-dialog`, `56-pipeline-help`, `57-people-help`, `58-models-sheet`, and from `capture-dialogs.spec.ts` (new) `78` to `81` and `88` to `93`. **Parts**: (1) questions like "Delete person?", (2) help and first start.
 - Acceptance: check passes, `video-speech-to-text`, `external-links`, `pipeline-orchestration`, `tv` specs pass. By hand: open the delete dialog, press Tab ten times, focus stays inside. Close it, focus is back on the delete button.
 - Parallel: no
 
-### [ ] PD.5c Progress dock
+### [x] PD.5c Progress dock
 
 - Files: all of PD.5c in the inventory.
   - The dock is `bg-sidebar` with `border-t border-border`. The header row is 28px with ghost buttons `h-5`, title `text-xs`.
-  - `cards/ProgressCardBody.tsx`: `ProgressBar`, title `text-sm font-semibold`, error `Notice tone="failed"`. The bar is blue while running, green when done, red when failed. New prop `status?: WorkStatus` (default `inProgress`). Delete `secondaryBarClassName`, nothing passes it.
+  - `cards/ProgressCardBody.tsx`: `ProgressBar`, title `text-sm font-semibold`, error `Notice tone="failed"`. The bar is blue while running, green when done, red when failed, and amber when the job was cancelled or stopped early, because work is left (`lib/dock-card-status.ts`, with unit tests). New prop `status?: WorkStatus` (default `inProgress`). Delete `secondaryBarClassName`, nothing passes it.
   - `PipelineBundleCard.tsx`: state words through `workStatusTextClass`.
 - Tests: `progress-dock` unit tests with replaced classes. `video-speech-to-text.spec.ts:424` finds a card by the class `justify-between`: keep it on the title row.
-- Docs: `docs/PRODUCT-FEATURES/09-background-processing/03-cancellation-and-eta.md`, if it names the bar colors.
-- Preview: `33-progress-dock`, `51-dock-states`, `03-folders-grid` (idle dock). One part.
+- Docs: `docs/PRODUCT-FEATURES/09-background-processing/03-cancellation-and-eta.md` gets the bar colors.
+- Preview: `33-progress-dock`, `51-dock-states`, `03-folders-grid` (idle dock), `86-dock-ended`, `87-dock-collapsed`. One part.
 - Acceptance: check passes. By hand: a real scan, watch it run and finish, collapse and expand.
 - Parallel: no
 

@@ -161,7 +161,7 @@ test("people", async ({ electronApp, mainWindow }) => {
 
   // The delete button only exists while the row is being edited.
   await mainWindow.getByRole("button", { name: `Delete person: ${PERSON}` }).click();
-  const dialog = mainWindow.locator("div.fixed").filter({ hasText: "This removes the person" });
+  const dialog = mainWindow.getByRole("dialog", { name: "Delete Alex Sample ?" });
   await expect(dialog).toBeVisible();
   await capture(mainWindow, "21-people-delete-dialog");
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();

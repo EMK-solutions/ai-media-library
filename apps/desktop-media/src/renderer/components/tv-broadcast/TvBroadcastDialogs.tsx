@@ -1,3 +1,4 @@
+import { Tv } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 import type { TvBroadcastStatus } from "../../../shared/ipc";
 import { startFolderBroadcast, stopBroadcast } from "../../actions/tv-broadcast-actions";
@@ -91,6 +92,7 @@ export function TvBroadcastDialogs({
         cancelLabel="Cancel"
         isBusy={isBusy}
         tone="default"
+        icon={Tv}
         emphasizeCancel={false}
         helpAriaLabel="How to view on TV"
         onHelp={() => setHelpOpen(true)}
@@ -116,6 +118,7 @@ export function TvBroadcastDialogs({
         cancelLabel="Stop broadcast"
         isBusy={false}
         tone="default"
+        icon={Tv}
         emphasizeCancel={false}
         helpAriaLabel="How to view on TV"
         onHelp={() => setHelpOpen(true)}
@@ -135,7 +138,7 @@ export function TvBroadcastDialogs({
         {activeInfo?.requirePin !== false && activeInfo?.pin ? (
           <p className="mt-3 m-0">
             PIN:{" "}
-            <span className="font-mono text-lg font-semibold text-foreground" data-testid="tv-broadcast-pin">
+            <span className="font-mono text-base font-semibold text-foreground" data-testid="tv-broadcast-pin">
               {activeInfo.pin}
             </span>
           </p>

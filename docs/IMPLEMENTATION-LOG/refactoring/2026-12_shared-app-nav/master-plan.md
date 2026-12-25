@@ -222,3 +222,4 @@ None.
 - To do before the PD pull request: repair E2E tests with outdated texts (quick-filters :163, semantic-search :244/:292/:346, photo-analysis-warmup-cancel :18, folder-ai-summary "wrongly rotated")
 - Known, not part of this plan: the OR / AND choice in the quick filters has no effect
 - 2026-12-25: PD.4 confirmed by the user, with the large icons kept on the number cards of Duplicates
+- 2026-12-25: PD.5 confirmed by the user, with a TV icon in the TV questions. The user asked to continue in auto-approved mode: later parts are committed without waiting for a confirmation, the pictures are still sent. A release tag still needs an explicit yes

@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from "react";
 import { pipelineModelDownloadTitle } from "../../../shared/ai-model-download-labels";
 import type { BundleView, JobView } from "../../../shared/pipeline-types";
 import { cn } from "../../lib/cn";
+import { bundleWorkStatus } from "../../lib/dock-card-status";
 import { currentFileLineText, faceDetectionFollowUpProgress } from "../../lib/face-detection-progress-stats";
 import { faceDetectionMediaBars } from "../../lib/face-detection-media-bars";
 import { markDuplicateScanJobCancelRequested } from "../../lib/duplicate-files-cancelled-scan-jobs";
@@ -18,6 +19,7 @@ import {
 import { readSpeechMediaProgress } from "../../lib/pipeline-time-estimate";
 import { formatCountRatio } from "../../lib/progress-stats-format";
 import { queueCardPrimaryPercent } from "../../lib/running-queue-progress-percent";
+import { workStatusTextClass } from "../../lib/work-status";
 import { FaceDetectionProgressStats } from "./FaceDetectionProgressStats";
 import { ProgressClauseText } from "./ProgressClauseText";
 import { ProgressCardBody } from "./cards/ProgressCardBody";
@@ -107,6 +109,7 @@ export function PipelineBundleCard({ bundle, variant, onDismissRecent }: Pipelin
             : 0
       }
       ariaLabel={`${bundle.displayName} progress`}
+      status={bundleWorkStatus(bundle.state)}
       primaryBarLabel={modelLoad ? null : faceMediaBars?.imageLabel}
       statsText={
         modelLoad ? (
@@ -172,7 +175,7 @@ function statsTextForBundle(
     if (bundle.state === "cancelled" && activeJob) {
       return (
         <>
-          <span className="font-medium text-amber-500">Cancelled</span>
+          <span className={cn("font-medium", workStatusTextClass(bundleWorkStatus(bundle.state)))}>Cancelled</span>
           <span>{` · `}</span>
           <JobStats job={activeJob} />
         </>
@@ -228,18 +231,18 @@ function rightTextForBundle(
 
 function BundleBreadcrumb({ jobs }: { jobs: JobView[] }): ReactElement {
   return (
-    <div className="flex flex-wrap gap-1 text-[10px]">
+    <div className="mt-1 flex flex-wrap gap-1 text-xs">
       {jobs.map((job) => (
         <span
           key={job.jobId}
           className={cn(
-            "rounded px-1 py-0.5",
-            job.state === "running" && "bg-muted/30 text-foreground",
-            job.state === "succeeded" && "bg-muted/30 text-muted-foreground",
-            job.state === "failed" && "bg-red-500/20 text-red-200",
-            job.state === "cancelled" && "bg-muted/40 text-muted-foreground line-through",
-            job.state === "skipped" && "bg-muted/40 text-muted-foreground italic",
-            job.state === "pending" && "bg-muted/30 text-muted-foreground",
+            "rounded px-1.5 py-0.5",
+            job.state === "running" && "bg-tint text-primary",
+            job.state === "succeeded" && "bg-muted text-muted-foreground",
+            job.state === "failed" && "bg-destructive/15 text-destructive",
+            job.state === "cancelled" && "bg-muted text-muted-foreground line-through",
+            job.state === "skipped" && "bg-muted text-muted-foreground italic",
+            job.state === "pending" && "bg-muted text-muted-foreground",
           )}
         >
           {pipelineStepLabel(job.pipelineId)}
@@ -253,8 +256,10 @@ function BundleTerminalFailureStats({ bundle }: { bundle: BundleView }): ReactEl
   const reason = failureMessageForBundle(bundle);
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
-      <span className="font-medium text-amber-500">{bundleTerminalStatusLabel(bundle.state)}</span>
-      {reason ? <span className="text-xs leading-snug text-muted-foreground">{reason}</span> : null}
+      <span className={cn("font-medium", workStatusTextClass(bundleWorkStatus(bundle.state)))}>
+        {bundleTerminalStatusLabel(bundle.state)}
+      </span>
+      {reason ? <span className="text-xs">{reason}</span> : null}
     </span>
   );
 }

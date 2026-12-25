@@ -131,7 +131,7 @@ files**).
 | Running, no estimate yet | **Running** `Nmin` on its own row (queue cards). Legacy cards show counts only until their sample window fills. |
 | Estimate ready | **Running** `Nmin` on the first row, **Time left** `Nmin` / `Nh` / `NhNmin` / `Nd Nh Nmin` on the row below |
 | Heavy model still loading | Under the bar: **Loading {model}**, then **It may take about a minute**. File counts, the current file, **Running**, and **Time left** stay hidden. Speech, photo analysis, semantic index, and face detection use this. A light model omits the minute line. |
-| Cancelled | Amber **Cancelled** on the completed card |
+| Cancelled | Amber **Cancelled** and an amber bar on the completed card. Other ended cards have a green bar when done and a red bar when failed |
 
 **UX notes** — `BOTTOM-APP-PANEL-UX.md` §1–4 is still the product rule for the single **X**.
 Pointer-down on the close button is handled so the click is not lost.

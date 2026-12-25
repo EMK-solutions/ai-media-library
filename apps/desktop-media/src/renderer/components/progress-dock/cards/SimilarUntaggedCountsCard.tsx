@@ -3,6 +3,7 @@ import { UI_TEXT } from "../../../lib/ui-text";
 import { formatCountRatio } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import type { TaskStatus } from "@emk/media-store";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { useProgressEta } from "./use-progress-eta";
 import { ProgressCardBody } from "./ProgressCardBody";
@@ -63,6 +64,11 @@ export function SimilarUntaggedCountsCard({
       }
       progressPercent={progressPercent}
       ariaLabel="Similar face counts progress"
+      status={dockCardStatus({
+        running: isSimilarUntaggedCountsRunning,
+        error: similarUntaggedCountsError,
+        stoppedEarly: similarUntaggedCountsStatus === "cancelled",
+      })}
       statsText={`People: ${formatCountRatio(similarUntaggedCountsProcessed, similarUntaggedCountsTotal)}`}
       rightText={rightText}
       error={similarUntaggedCountsError}

@@ -2,6 +2,7 @@ import { Loader2 } from "lucide-react";
 import type { ReactElement } from "react";
 import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { ProgressCardBody } from "./ProgressCardBody";
 
@@ -67,6 +68,11 @@ export function ImageRotationCard({
       }
       progressPercent={progressPercent}
       ariaLabel="Image rotation progress"
+      status={dockCardStatus({
+        running: isImageRotationRunning,
+        error: imageRotationError,
+        stoppedEarly: imageRotationProcessed < imageRotationTotal,
+      })}
       statsText={statsText}
       error={imageRotationError}
       showProgress={isImageRotationRunning || imageRotationTotal > 0}

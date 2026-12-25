@@ -5,6 +5,7 @@ import { UI_TEXT } from "../../../lib/ui-text";
 import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
 import type { MetadataScanPhase } from "../../../../shared/ipc";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { useProgressEta } from "./use-progress-eta";
 import { ProgressCardBody } from "./ProgressCardBody";
@@ -133,6 +134,13 @@ export function MetadataScanCard({
               ? UI_TEXT.metadataScanFinalizing
             : "Metadata scan progress"
       }
+      status={dockCardStatus({
+        running: isMetadataScanning,
+        error: null,
+        stoppedEarly:
+          metadataProgress.metadataCounts.cancelled > 0 ||
+          metadataProgress.metadataProcessed < metadataProgress.metadataTotal,
+      })}
       statsText={statsWithCatchUp}
       rightText={rightText}
       showProgress={isMetadataScanning || metadataProgress.metadataTotal > 0}

@@ -19,15 +19,15 @@ export function DatabaseStartupOverlay({
       aria-live="polite"
       aria-busy={failed ? undefined : true}
     >
-      <div className="flex w-full max-w-lg flex-col items-center gap-5 rounded-xl border border-border bg-card px-10 py-12 text-center shadow-lg">
+      <div className="flex w-full max-w-lg flex-col items-center gap-4 rounded-lg border border-border bg-card px-10 py-12 text-center shadow-2xl">
         {failed ? null : (
           <div
-            className="h-16 w-16 animate-spin rounded-full border-4 border-muted border-t-primary"
+            className="size-16 animate-spin rounded-full border-4 border-border border-t-primary"
             aria-hidden="true"
           />
         )}
-        <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-        <p className="text-base text-muted-foreground">{detail}</p>
+        <h1 className="text-base font-semibold text-foreground">{title}</h1>
+        <p className="text-sm text-muted-foreground">{detail}</p>
       </div>
     </div>
   );

@@ -4,9 +4,9 @@ import {
   AdvancedSettingsStar,
   MediaItemStarRating,
   SettingsCheckboxField,
+  SettingsHelpToggle,
   SettingsNumberField,
   SettingsSectionCard,
-  type SettingsOptionSurfaceVariant,
 } from "@emk/media-viewer";
 import {
   AUX_MODEL_OPTIONS,
@@ -48,6 +48,9 @@ import {
 import { sanitizeFolderAiSummaryCacheTtlHours } from "../../shared/folder-ai-summary-cache";
 import { cn } from "../lib/cn";
 import { useDesktopStore } from "../stores/desktop-store";
+import { buttonClass } from "./ui/button-class";
+import { Notice } from "./ui/notice";
+import { PageHeader } from "./ui/page-header";
 import { FolderDashboardLayoutSetting } from "./settings/FolderDashboardLayoutSetting";
 import { PipelineConcurrencySettings } from "./PipelineConcurrencySettings";
 import { photoPendingTintToSquareClass } from "../lib/photo-pending-folder-tint";
@@ -214,7 +217,7 @@ const UI_TEXT = {
   photoAnalysisModelInstallNote: `The dropdown is not live-checked against Ollama in Settings. When you run Analysis and data extraction, the app sends images to Ollama using the model id you picked; if that model is not installed locally, Ollama fails the request. Labels such as “recommended default” name our built-in presets, not automatic detection of what is installed.`,
   photoAnalysisModelFutureNote: `Possible improvement: allow any Ollama vision model id (keeping our defaults as shortcuts), a “Test model” action that calls Ollama (for example /api/tags or a tiny request), and a clear reachable / missing result before a long batch.`,
   folderIconWhenPhotoPendingTitle: "Image analysis pending — folder icon",
-  folderIconWhenPhotoPendingDescription: `Analysis and data extraction on a large library can take a long time. When face detection and AI search indexing are already complete for a folder but analysis and data extraction is not, choose how the folder icon is tinted so the sidebar does not show every folder as urgent red.`,
+  folderIconWhenPhotoPendingDescription: `Analysis and data extraction on a large library can take a long time. When face detection and AI search indexing are already complete for a folder but analysis and data extraction is not, choose the color of that folder's icon in the folder list.`,
   folderIconWhenPhotoPendingRed: "Red (urgent)",
   folderIconWhenPhotoPendingAmber: "Amber (moderate)",
   folderIconWhenPhotoPendingGreen: "Green (same as fully complete)",
@@ -260,20 +263,9 @@ const UI_TEXT = {
   dateFormatDescription: "How dates are shown throughout the app.",
 };
 
-/** ~1.2× smaller than the prior 26px settings checkbox; aligns with title row. */
-const SETTINGS_OPTION_CHECKBOX_CLASS =
-  "mt-1 h-[calc(26px/1.2)] w-[calc(26px/1.2)] shrink-0 cursor-pointer rounded-sm [accent-color:hsl(var(--primary))]";
-
-const SETTINGS_CUSTOM_OPTION_SURFACE_CLASSES: Record<SettingsOptionSurfaceVariant, string> = {
-  default: "rounded-md border border-border/70 border-l-4 border-l-border bg-background/40 p-3",
-  "soft-selected": "rounded-md border border-border/70 border-l-4 border-l-border bg-background/40 p-3",
-  "accent-stripe": "rounded-md border border-border/70 border-l-4 border-l-border bg-background/40 p-3",
-  muted: "rounded-md border border-border/70 border-l-4 border-l-border bg-background/40 p-3",
-};
-
-function settingsCustomOptionSurfaceClass(variant: SettingsOptionSurfaceVariant): string {
-  return SETTINGS_CUSTOM_OPTION_SURFACE_CLASSES[variant];
-}
+const CHECKBOX_CLASS = "mt-1 size-4 shrink-0 cursor-pointer";
+const OPTION_BOX_CLASS = "rounded-md border border-border bg-background p-3";
+const FIELD_CLASS = "h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground";
 
 function SmartAlbumDefaultRatingSetting({
   title,
@@ -289,12 +281,11 @@ function SmartAlbumDefaultRatingSetting({
   onChange: (value: number | null) => void;
 }): ReactElement {
   return (
-    <div className="rounded-md border border-border bg-background/40 p-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <h4 className="m-0 min-w-36 text-base font-medium text-foreground">{title}</h4>
+    <div className="flex flex-wrap items-center gap-3">
+        <h4 className="m-0 min-w-36 text-sm font-medium text-foreground">{title}</h4>
         <button
           type="button"
-          className="inline-flex h-8 min-w-11 items-center justify-center rounded-md border border-border bg-secondary px-2 text-sm font-semibold text-foreground hover:bg-muted"
+          className={buttonClass({ className: "min-w-11 px-2" })}
           onClick={() => onOperatorChange(operator === "gte" ? "eq" : "gte")}
           aria-label={`${title} operator ${operator === "gte" ? "greater than or equal" : "equals"}`}
           title="Click to switch between ≥ and ="
@@ -307,7 +298,6 @@ function SmartAlbumDefaultRatingSetting({
           expanded
           tone="onCard"
         />
-      </div>
     </div>
   );
 }
@@ -492,37 +482,36 @@ export function DesktopSettingsSection({
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6 md:px-8">
-      <h1 className="text-3xl font-bold text-foreground md:text-4xl">{UI_TEXT.title}</h1>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border/70 bg-card/40 px-3 py-2 text-sm text-foreground">
-          <input
-            type="checkbox"
-            className="h-4 w-4 cursor-pointer [accent-color:hsl(var(--primary))]"
-            checked={hideAdvancedSettings}
-            onChange={(event) => onHideAdvancedSettingsChange(event.target.checked)}
-          />
-          <span>{UI_TEXT.hideAdvancedSettingsTitle}</span>
-          <Star className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-        </label>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            className="inline-flex h-10 w-fit items-center gap-2 rounded-md border border-dashed border-primary/50 bg-card/50 px-3 text-sm font-medium text-foreground hover:bg-card"
-            title="Opens the welcome slides only. Closing the wizard from this preview does not mark the first-run tour as finished."
-            onClick={() => setProductWelcomePreviewOpen(true)}
-          >
-            <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            {UI_TEXT.showWelcomeWizardPreview}
-          </button>
-          <button
-            type="button"
-            className="inline-flex h-10 w-fit items-center gap-2 rounded-md border border-dashed border-border bg-card/50 px-3 text-sm font-medium text-foreground hover:bg-card"
-            onClick={() => setModelsReferenceOpen(true)}
-          >
-            {UI_TEXT.aiModelsReferenceOpen}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={UI_TEXT.title}
+        className="pb-1"
+        actions={
+          <>
+            <label className="mr-2 inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 cursor-pointer"
+                checked={hideAdvancedSettings}
+                onChange={(event) => onHideAdvancedSettingsChange(event.target.checked)}
+              />
+              <span>{UI_TEXT.hideAdvancedSettingsTitle}</span>
+              <Star className="size-3.5 text-muted-foreground" aria-hidden="true" />
+            </label>
+            <button
+              type="button"
+              className={buttonClass()}
+              title="Opens the welcome slides only. Closing the wizard from this preview does not mark the first-run tour as finished."
+              onClick={() => setProductWelcomePreviewOpen(true)}
+            >
+              <Sparkles className="size-4 shrink-0 text-primary" aria-hidden="true" />
+              {UI_TEXT.showWelcomeWizardPreview}
+            </button>
+            <button type="button" className={buttonClass()} onClick={() => setModelsReferenceOpen(true)}>
+              {UI_TEXT.aiModelsReferenceOpen}
+            </button>
+          </>
+        }
+      />
 
       <SettingsSectionCard title={UI_TEXT.mediaViewer}>
         <div className="space-y-3">
@@ -530,26 +519,23 @@ export function DesktopSettingsSection({
             title={UI_TEXT.autoPlayVideoOnSelectionTitle}
             description={UI_TEXT.autoPlayVideoOnSelectionDescription}
             checked={mediaViewerSettings.autoPlayVideoOnOpen}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             onChange={(next) => onMediaViewerSettingChange("autoPlayVideoOnOpen", next)}
           />
           <SettingsCheckboxField
             title={UI_TEXT.skipVideosInSlideshowModeTitle}
             description={UI_TEXT.skipVideosInSlideshowModeDescription}
             checked={mediaViewerSettings.skipVideosInSlideshow}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             onChange={(next) => onMediaViewerSettingChange("skipVideosInSlideshow", next)}
           />
           <label
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "flex flex-col gap-2 border-l-primary/70 p-3",
-            )}
+            className={`${OPTION_BOX_CLASS} flex flex-col gap-2`}
           >
             <span className="text-sm font-medium text-foreground">{UI_TEXT.dateFormatTitle}</span>
             <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.dateFormatDescription}</p>
             <select
-              className="h-9 w-full max-w-sm rounded-md border border-border bg-background px-2 text-base"
+              className={`${FIELD_CLASS} w-full max-w-sm`}
               value={mediaViewerSettings.dateFormat}
               onChange={(event) =>
                 onMediaViewerSettingChange("dateFormat", event.target.value as DateDisplayFormat)
@@ -563,7 +549,7 @@ export function DesktopSettingsSection({
           <div className="pt-1">
             <button
               type="button"
-              className="inline-flex h-10 items-center rounded-md border border-border px-3 text-base"
+              className={buttonClass()}
               onClick={onResetMediaViewerSettings}
               disabled={
                 mediaViewerSettings.autoPlayVideoOnOpen ===
@@ -585,14 +571,14 @@ export function DesktopSettingsSection({
             title={UI_TEXT.tvBroadcastEnabledTitle}
             description={UI_TEXT.tvBroadcastEnabledDescription}
             checked={tvBroadcastSettings.enabled}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             onChange={(next) => onTvBroadcastSettingChange("enabled", next)}
           />
           <SettingsCheckboxField
             title={UI_TEXT.tvBroadcastRequirePinTitle}
             description={UI_TEXT.tvBroadcastRequirePinDescription}
             checked={tvBroadcastSettings.requirePin}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             onChange={(next) => onTvBroadcastSettingChange("requirePin", next)}
           />
           <SettingsNumberField
@@ -614,7 +600,7 @@ export function DesktopSettingsSection({
           <div className="pt-1">
             <button
               type="button"
-              className="inline-flex h-10 items-center rounded-md border border-border px-3 text-base"
+              className={buttonClass()}
               onClick={onResetTvBroadcastSettings}
               disabled={
                 tvBroadcastSettings.enabled === DEFAULT_TV_BROADCAST_SETTINGS.enabled &&
@@ -630,8 +616,8 @@ export function DesktopSettingsSection({
 
       <SettingsSectionCard title={UI_TEXT.albumsSectionTitle}>
         <div className="space-y-3">
-          <div className={cn(settingsCustomOptionSurfaceClass("muted"), "border-l-primary/70")}>
-            <h4 className="m-0 text-base font-medium text-foreground">{UI_TEXT.defaultAlbumFiltersTitle}</h4>
+          <div className={OPTION_BOX_CLASS}>
+            <h4 className="m-0 text-sm font-medium text-foreground">{UI_TEXT.defaultAlbumFiltersTitle}</h4>
             <p className="m-0 mt-1 text-sm text-muted-foreground">{UI_TEXT.defaultAlbumFiltersHint}</p>
             <div className="mt-3 space-y-3">
               <SmartAlbumDefaultRatingSetting
@@ -654,8 +640,8 @@ export function DesktopSettingsSection({
               />
             </div>
           </div>
-          <div className={cn(settingsCustomOptionSurfaceClass("muted"), "border-l-primary/70")}>
-            <h4 className="m-0 text-base font-medium text-foreground">
+          <div className={OPTION_BOX_CLASS}>
+            <h4 className="m-0 text-sm font-medium text-foreground">
               {UI_TEXT.excludedImageCategoriesTitle}
             </h4>
             <p className="m-0 mt-1 text-sm text-muted-foreground">
@@ -667,11 +653,11 @@ export function DesktopSettingsSection({
               {SMART_ALBUM_EXCLUDABLE_IMAGE_CATEGORY_OPTIONS.map(({ pattern, label }) => (
                 <label
                   key={pattern}
-                  className="flex cursor-pointer items-start gap-3 rounded-md border border-border bg-secondary/40 px-3 py-2.5"
+                  className="flex cursor-pointer items-center gap-3"
                 >
                   <input
                     type="checkbox"
-                    className={SETTINGS_OPTION_CHECKBOX_CLASS}
+                    className="size-4 shrink-0 cursor-pointer"
                     checked={smartAlbumSettings.excludedImageCategories.includes(pattern)}
                     onChange={(event) => {
                       const selected = new Set(smartAlbumSettings.excludedImageCategories);
@@ -686,7 +672,7 @@ export function DesktopSettingsSection({
                       onSmartAlbumSettingChange("excludedImageCategories", ordered);
                     }}
                   />
-                  <span className="min-w-0 flex-1 text-sm leading-snug text-foreground">{label}</span>
+                  <span className="min-w-0 flex-1">{label}</span>
                 </label>
               ))}
             </div>
@@ -694,7 +680,7 @@ export function DesktopSettingsSection({
           <div className="pt-1">
             <button
               type="button"
-              className="inline-flex h-10 items-center rounded-md border border-border px-3 text-base"
+              className={buttonClass()}
               onClick={onResetSmartAlbumSettings}
               disabled={
                 smartAlbumSettings.defaultStarRating ===
@@ -721,7 +707,7 @@ export function DesktopSettingsSection({
             title={UI_TEXT.pathExtractDatesTitle}
             description={UI_TEXT.pathExtractDatesDescription}
             checked={pathExtractionSettings.extractDates}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
             onChange={(next) => onPathExtractionSettingChange("extractDates", next)}
           />
@@ -729,26 +715,26 @@ export function DesktopSettingsSection({
             title={UI_TEXT.gpsLocationDetectionTitle}
             description={UI_TEXT.gpsLocationDetectionDescription}
             checked={folderScanningSettings.detectLocationFromGps}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
             onChange={handleGpsToggle}
           />
           {showGpsConfirm ? (
-            <div className="rounded-md border border-amber-700/60 border-l-4 border-l-primary/70 bg-amber-950/40 p-3">
-              <p className="m-0 text-sm font-medium text-amber-200">
+            <Notice tone="attention">
+              <p className="font-medium">
                 {gpsConfirmHasLocalCopy
                   ? UI_TEXT.gpsLocationDetectionLocalCopyTitle
                   : UI_TEXT.gpsLocationDetectionConfirmTitle}
               </p>
-              <p className="m-0 mt-1 text-sm text-amber-200/80">
+              <p className="mt-1 text-muted-foreground">
                 {gpsConfirmHasLocalCopy
                   ? UI_TEXT.gpsLocationDetectionLocalCopyMessage
                   : UI_TEXT.gpsLocationDetectionConfirmMessage}
               </p>
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="inline-flex h-8 items-center rounded-md bg-amber-700 px-3 text-sm text-white hover:bg-amber-600"
+                  className={buttonClass({ variant: "primary" })}
                   onClick={() => enableGpsLocationDetection({ forceRefresh: false })}
                   autoFocus={gpsConfirmHasLocalCopy}
                 >
@@ -759,21 +745,17 @@ export function DesktopSettingsSection({
                 {gpsConfirmHasLocalCopy ? (
                   <button
                     type="button"
-                    className="inline-flex h-8 items-center rounded-md border border-amber-700/70 px-3 text-sm text-amber-100 hover:bg-amber-900/40"
+                    className={buttonClass()}
                     onClick={() => enableGpsLocationDetection({ forceRefresh: true })}
                   >
                     {UI_TEXT.gpsLocationDetectionDownloadAgain}
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm"
-                  onClick={cancelGpsEnable}
-                >
+                <button type="button" className={buttonClass()} onClick={cancelGpsEnable}>
                   {UI_TEXT.gpsLocationDetectionConfirmCancel}
                 </button>
               </div>
-            </div>
+            </Notice>
           ) : null}
           <SettingsNumberField
             title="Mark folder scan as outdated after"
@@ -794,21 +776,18 @@ export function DesktopSettingsSection({
             title={UI_TEXT.emptyFolderAiSummaryTitle}
             description={UI_TEXT.emptyFolderAiSummaryDescription}
             checked={folderScanningSettings.showFolderAiSummaryWhenSelectingEmptyFolder}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
             onChange={(next) =>
               onFolderScanningSettingChange("showFolderAiSummaryWhenSelectingEmptyFolder", next)
             }
           />
           <label
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "flex flex-col gap-2 border-l-primary/70 p-3",
-            )}
+            className={`${OPTION_BOX_CLASS} flex flex-col gap-2`}
           >
             <span className="text-sm font-medium text-foreground">{UI_TEXT.folderAiSummaryCacheTtlTitle}</span>
             <select
-              className="h-9 w-full max-w-lg rounded-md border border-border bg-background px-2 text-base"
+              className={`${FIELD_CLASS} w-full max-w-lg`}
               value={String(folderScanningSettings.folderAiSummaryCacheTtlHours)}
               onChange={(event) =>
                 onFolderScanningSettingChange(
@@ -825,16 +804,13 @@ export function DesktopSettingsSection({
             <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.folderAiSummaryCacheTtlDescription}</p>
           </label>
           <FolderDashboardLayoutSetting
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "flex flex-col gap-2 border-l-primary/70 p-3",
-            )}
+            className={`${OPTION_BOX_CLASS} flex flex-col gap-2`}
           />
           <SettingsCheckboxField
             title={UI_TEXT.fullMetadataScanOnAddLibraryRootTitle}
             description={UI_TEXT.fullMetadataScanOnAddLibraryRootDescription}
             checked={folderScanningSettings.runFullMetadataScanWhenLibraryRootAdded}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
             onChange={(next) => onFolderScanningSettingChange("runFullMetadataScanWhenLibraryRootAdded", next)}
           />
@@ -842,7 +818,7 @@ export function DesktopSettingsSection({
             title="Update file metadata on change of Rating, Title, Description"
             description={`XMP and EXIF are standard metadata blocks inside many image and video files; other apps (Lightroom, Windows) read them for star ratings and titles. When this option is on, after your change is saved in the database the app runs ExifTool to mirror rating into the file. When off, edits stay in the database only—original files on disk are not modified (recommended).`}
             checked={folderScanningSettings.writeEmbeddedMetadataOnUserEdit}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
             onChange={(next) => onFolderScanningSettingChange("writeEmbeddedMetadataOnUserEdit", next)}
           />
@@ -851,7 +827,7 @@ export function DesktopSettingsSection({
               title={UI_TEXT.pathUseLlmTitle}
               description={UI_TEXT.pathUseLlmDescription}
               checked={pathExtractionSettings.useLlm}
-              checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+              checkboxClassName={CHECKBOX_CLASS}
               advanced
               surfaceVariant="accent-stripe"
               onChange={(next) => onPathExtractionSettingChange("useLlm", next)}
@@ -859,10 +835,7 @@ export function DesktopSettingsSection({
           ) : null}
           {showAdvancedSettings && pathExtractionSettings.useLlm ? (
             <div
-              className={cn(
-                settingsCustomOptionSurfaceClass("accent-stripe"),
-                "border-l-primary/70",
-              )}
+              className={OPTION_BOX_CLASS}
             >
               <div className="flex flex-col gap-3">
                 <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.pathLlmModelDescription}</p>
@@ -872,7 +845,7 @@ export function DesktopSettingsSection({
                     type="text"
                     value={pathExtractionSettings.llmModelPrimary}
                     onChange={(e) => onPathExtractionSettingChange("llmModelPrimary", e.target.value)}
-                    className="h-9 w-full max-w-md rounded-md border border-border bg-background px-2 text-base"
+                    className={`${FIELD_CLASS} w-full max-w-md`}
                     autoComplete="off"
                   />
                 </label>
@@ -882,7 +855,7 @@ export function DesktopSettingsSection({
                     type="text"
                     value={pathExtractionSettings.llmModelFallback}
                     onChange={(e) => onPathExtractionSettingChange("llmModelFallback", e.target.value)}
-                    className="h-9 w-full max-w-md rounded-md border border-border bg-background px-2 text-base"
+                    className={`${FIELD_CLASS} w-full max-w-md`}
                     autoComplete="off"
                   />
                 </label>
@@ -909,17 +882,14 @@ export function DesktopSettingsSection({
           ) : null}
           {showAdvancedSettings ? (
             <label
-              className={cn(
-                settingsCustomOptionSurfaceClass("accent-stripe"),
-                "flex flex-col gap-2 border-l-primary/70 p-3",
-              )}
+              className={`${OPTION_BOX_CLASS} flex flex-col gap-2`}
             >
               <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
                 Quick scan: detect moved files using
                 <AdvancedSettingsStar />
               </span>
               <select
-                className="h-9 w-full max-w-lg rounded-md border border-border bg-background px-2 text-base"
+                className={`${FIELD_CLASS} w-full max-w-lg`}
                 value={folderScanningSettings.quickScanMovedFileMatchMode}
                 onChange={(e) =>
                   onFolderScanningSettingChange(
@@ -940,7 +910,7 @@ export function DesktopSettingsSection({
           <div className="pt-1">
             <button
               type="button"
-              className="inline-flex h-10 items-center rounded-md border border-border px-3 text-base"
+              className={buttonClass()}
               onClick={onResetFolderScanningSectionSettings}
               disabled={
                 folderScanningSettings.showFolderAiSummaryWhenSelectingEmptyFolder ===
@@ -984,18 +954,15 @@ export function DesktopSettingsSection({
       >
         <div className="space-y-3">
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
-            <h4 className="m-0 text-base font-medium text-foreground">GPU usage for AI inference</h4>
+            <h4 className="m-0 text-sm font-medium text-foreground">GPU usage for AI inference</h4>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               Select GPU adapter.
             </p>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
               <select
-                className="h-9 min-w-[260px] rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                className={`${FIELD_CLASS} min-w-[260px]`}
                 value={aiInferencePreferredGpuId ?? "auto"}
                 onChange={(event) => {
                   const next = event.target.value;
@@ -1017,26 +984,23 @@ export function DesktopSettingsSection({
             </p>
           </div>
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              showWindowsGpuGuide && "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
             <button
               type="button"
-              className="flex w-full items-center gap-2 text-left"
+              className="flex w-full items-center gap-2 border-0 bg-transparent p-0 text-left hover:bg-transparent"
               aria-expanded={showWindowsGpuGuide}
               onClick={() => setShowWindowsGpuGuide((v) => !v)}
             >
               <ChevronDown
-                size={18}
+                size={16}
                 className={cn(
                   "shrink-0 text-muted-foreground transition-transform",
                   showWindowsGpuGuide ? "rotate-180" : "rotate-0",
                 )}
                 aria-hidden="true"
               />
-              <span className="text-base font-medium text-foreground">
+              <span className="text-sm font-medium text-foreground">
                 Windows settings to enforce GPU use
               </span>
             </button>
@@ -1070,7 +1034,7 @@ export function DesktopSettingsSection({
             title={UI_TEXT.detectWrongImageRotationBeforePipelinesTitle}
             description={UI_TEXT.detectWrongImageRotationBeforePipelinesDescription}
             checked={wrongImageRotationDetectionSettings.enabled}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             onChange={(next) => {
               onWrongImageRotationDetectionSettingChange("enabled", next);
               if (next) {
@@ -1082,7 +1046,7 @@ export function DesktopSettingsSection({
             title={UI_TEXT.faceLandmarkFallbackTitle}
             description={UI_TEXT.faceLandmarkFallbackDescription}
             checked={wrongImageRotationDetectionSettings.useFaceLandmarkFeaturesFallback}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             onChange={(next) =>
               onWrongImageRotationDetectionSettingChange("useFaceLandmarkFeaturesFallback", next)
             }
@@ -1101,7 +1065,7 @@ export function DesktopSettingsSection({
           <div className="pt-1">
             <button
               type="button"
-              className="inline-flex h-10 items-center rounded-md border border-border px-3 text-base"
+              className={buttonClass()}
               onClick={() => {
                 onWrongImageRotationDetectionSettingChange(
                   "enabled",
@@ -1136,22 +1100,19 @@ export function DesktopSettingsSection({
 
       <SettingsSectionCard title={UI_TEXT.aiImageSearch}>
         <div className="space-y-3">
-          <p className="whitespace-pre-line text-sm text-muted-foreground md:text-base">
+          <p className="whitespace-pre-line text-sm text-muted-foreground">
             The search uses two methods: (1) visual similarity to VLM [Visual Language Model] embeddings and (2)
             similarity to image title and description obtained earlier from Analysis and data extraction. The two results are
             combined using RRF (Reciprocal Rank Fusion). The search prompt must be in English, but can be automatically
             translated.
           </p>
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h4 className="m-0 text-base font-medium text-foreground">
+                  <h4 className="m-0 text-sm font-medium text-foreground">
                     {UI_TEXT.aiImageSearchTranslationModelTitle}
                   </h4>
                 </div>
@@ -1161,7 +1122,7 @@ export function DesktopSettingsSection({
               </div>
               <input
                 type="text"
-                className="h-10 min-w-[260px] rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                className={`${FIELD_CLASS} min-w-[260px]`}
                 value={aiImageSearchSettings.searchPromptTranslationModel}
                 onChange={(event) =>
                   onAiImageSearchSettingChange("searchPromptTranslationModel", event.target.value)
@@ -1197,16 +1158,13 @@ export function DesktopSettingsSection({
                 }
               />
               <div
-                className={cn(
-                  settingsCustomOptionSurfaceClass("accent-stripe"),
-                  aiImageSearchSettings.keywordMatchReranking && "border-l-primary/70",
-                )}
+                className={OPTION_BOX_CLASS}
               >
                 <div className="flex items-start gap-3">
                   <input
                     id={advancedSearchCheckboxId}
                     type="checkbox"
-                    className={SETTINGS_OPTION_CHECKBOX_CLASS}
+                    className={CHECKBOX_CLASS}
                     checked={aiImageSearchSettings.keywordMatchReranking}
                     onChange={(event) =>
                       onAiImageSearchSettingChange("keywordMatchReranking", event.target.checked)
@@ -1216,19 +1174,12 @@ export function DesktopSettingsSection({
                     <div className="flex items-center gap-2">
                       <label
                         htmlFor={advancedSearchCheckboxId}
-                        className="m-0 cursor-pointer text-base font-medium text-foreground"
+                        className="m-0 cursor-pointer text-sm font-medium text-foreground"
                       >
                         Experimental - Advanced search
                       </label>
-                      <Star className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                      <button
-                        type="button"
-                        aria-label="Toggle description for Experimental - Advanced search"
-                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-sm text-muted-foreground"
-                        onClick={() => setShowAdvancedSearchDescription((current) => !current)}
-                      >
-                        ?
-                      </button>
+                      <Star className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                      <SettingsHelpToggle title="Experimental - Advanced search" expanded={showAdvancedSearchDescription} onToggle={() => setShowAdvancedSearchDescription((current) => !current)} />
                     </div>
                     {showAdvancedSearchDescription ? (
                       <div className="mt-1 whitespace-pre-line text-sm leading-6 text-muted-foreground">
@@ -1238,7 +1189,7 @@ export function DesktopSettingsSection({
                   </div>
                 </div>
                 {aiImageSearchSettings.keywordMatchReranking ? (
-                  <div className="mt-3 space-y-3 border-t border-border/60 pt-3">
+                  <div className="mt-3 space-y-3 border-t border-border pt-3">
                     <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-sm font-medium text-foreground">
                         Keyword match threshold - VLM
@@ -1248,7 +1199,7 @@ export function DesktopSettingsSection({
                         min={0}
                         max={1}
                         step={0.01}
-                        className="h-9 w-32 rounded-md border border-border bg-background px-2 text-base"
+                        className={`${FIELD_CLASS} w-32`}
                         value={aiImageSearchSettings.keywordMatchThresholdVlm}
                         onChange={(event) => {
                           const next = Number(event.target.value);
@@ -1270,7 +1221,7 @@ export function DesktopSettingsSection({
                         min={0}
                         max={1}
                         step={0.01}
-                        className="h-9 w-32 rounded-md border border-border bg-background px-2 text-base"
+                        className={`${FIELD_CLASS} w-32`}
                         value={aiImageSearchSettings.keywordMatchThresholdDescription}
                         onChange={(event) => {
                           const next = Number(event.target.value);
@@ -1294,7 +1245,7 @@ export function DesktopSettingsSection({
           <div className="pt-1">
             <button
               type="button"
-              className="inline-flex h-10 items-center rounded-md border border-border px-3 text-base"
+              className={buttonClass()}
               onClick={onResetAiImageSearchSettings}
               disabled={
                 aiImageSearchSettings.hideResultsBelowVlmSimilarity ===
@@ -1324,12 +1275,9 @@ export function DesktopSettingsSection({
       >
         <div className="space-y-3">
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
-            <h4 className="m-0 text-base font-medium text-foreground">
+            <h4 className="m-0 text-sm font-medium text-foreground">
               Face detection model
             </h4>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -1337,7 +1285,7 @@ export function DesktopSettingsSection({
             </p>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
               <select
-                className="h-9 min-w-[260px] rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                className={`${FIELD_CLASS} min-w-[260px]`}
                 value={faceDetectionSettings.detectorModel}
                 onChange={(event) => {
                   const nextId = event.target.value as FaceDetectorModelId;
@@ -1364,7 +1312,7 @@ export function DesktopSettingsSection({
             title="Detect faces in video files"
             description="After photos in a folder, the same job samples video files and looks for faces. Turn off to skip videos (faster on folders with long clips)."
             checked={faceDetectionSettings.detectFacesInVideoFiles}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             onChange={(next) =>
               onFaceDetectionSettingChange("detectFacesInVideoFiles", next)
             }
@@ -1385,7 +1333,7 @@ export function DesktopSettingsSection({
             title="Keep tagged faces even when the new detector misses them"
             description="Keeps previously tagged face boxes even if a newly selected detector no longer finds them, preventing named people from disappearing after a re-run."
             checked={faceDetectionSettings.keepUnmatchedTaggedFaces}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             onChange={(next) =>
               onFaceDetectionSettingChange("keepUnmatchedTaggedFaces", next)
             }
@@ -1413,7 +1361,7 @@ export function DesktopSettingsSection({
             title="Show AI age and gender in Face tags panel"
             description='When enabled, each face entry in the photo viewer Face tags tab shows text like "AI age: 45, Male (67%)". Requires face age & gender estimation to be on.'
             checked={faceDetectionSettings.showAiAgeGenderInFaceTagsPanel}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             onChange={(next) => onFaceDetectionSettingChange("showAiAgeGenderInFaceTagsPanel", next)}
           />
           <SettingsNumberField
@@ -1517,7 +1465,7 @@ export function DesktopSettingsSection({
           <div className="pt-1">
             <button
               type="button"
-              className="inline-flex h-10 items-center rounded-md border border-border px-3 text-base"
+              className={buttonClass()}
               onClick={onResetFaceDetectionOnlySettings}
               disabled={
                 faceDetectionSettings.detectorModel ===
@@ -1606,7 +1554,7 @@ export function DesktopSettingsSection({
           <div className="pt-1">
             <button
               type="button"
-              className="inline-flex h-10 items-center rounded-md border border-border px-3 text-base"
+              className={buttonClass()}
               onClick={onResetFaceRecognitionOnlySettings}
               disabled={
                 faceDetectionSettings.faceRecognitionSimilarityThreshold ===
@@ -1626,12 +1574,9 @@ export function DesktopSettingsSection({
       <SettingsSectionCard title={UI_TEXT.photoAnalysis}>
         <div className="space-y-3">
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
-            <h4 className="m-0 text-base font-medium text-foreground">{UI_TEXT.folderIconWhenPhotoPendingTitle}</h4>
+            <h4 className="m-0 text-sm font-medium text-foreground">{UI_TEXT.folderIconWhenPhotoPendingTitle}</h4>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               {UI_TEXT.folderIconWhenPhotoPendingDescription}
             </p>
@@ -1658,11 +1603,11 @@ export function DesktopSettingsSection({
                   aria-label={label}
                   title={label}
                   className={cn(
-                    "inline-flex h-11 w-11 items-center justify-center rounded-md border-2 bg-background p-0 shadow-none transition-colors",
+                    "inline-flex size-11 items-center justify-center rounded-md border-2 p-0 transition-colors",
                     (photoAnalysisSettings.folderIconWhenPhotoAnalysisPending ??
                       DEFAULT_PHOTO_ANALYSIS_SETTINGS.folderIconWhenPhotoAnalysisPending) === tint
-                      ? "border-primary"
-                      : "border-border hover:border-muted-foreground/40",
+                      ? "border-primary bg-tint hover:bg-tint"
+                      : "border-border",
                   )}
                   onClick={() =>
                     onPhotoAnalysisSettingChange(
@@ -1685,31 +1630,21 @@ export function DesktopSettingsSection({
             title={UI_TEXT.extractInvoiceDataTitle}
             description={UI_TEXT.extractInvoiceDataDescription}
             checked={photoAnalysisSettings.extractInvoiceData}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             onChange={(next) =>
               onPhotoAnalysisSettingChange("extractInvoiceData", next)
             }
           />
           {showAdvancedSettings ? (
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h4 className="m-0 text-base font-medium text-foreground">{UI_TEXT.photoAnalysisModelTitle}</h4>
-                  <Star className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                  <button
-                    type="button"
-                    aria-label={`Toggle description for ${UI_TEXT.photoAnalysisModelTitle}`}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-sm text-muted-foreground"
-                    onClick={() => setShowAiModelHelp((v) => !v)}
-                  >
-                    ?
-                  </button>
+                  <h4 className="m-0 text-sm font-medium text-foreground">{UI_TEXT.photoAnalysisModelTitle}</h4>
+                  <Star className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <SettingsHelpToggle title={UI_TEXT.photoAnalysisModelTitle} expanded={showAiModelHelp} onToggle={() => setShowAiModelHelp((current) => !current)} />
                 </div>
                 {showAiModelHelp ? (
                   <div className="mt-1 space-y-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
@@ -1721,7 +1656,7 @@ export function DesktopSettingsSection({
               </div>
               <input
                 type="text"
-                className="h-10 min-w-[260px] rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                className={`${FIELD_CLASS} min-w-[260px]`}
                 value={photoAnalysisModelDraft}
                 onChange={(event) => schedulePhotoAnalysisModelPersist(event.target.value)}
                 onFocus={() => {
@@ -1755,16 +1690,13 @@ export function DesktopSettingsSection({
           ) : null}
           {showAdvancedSettings ? (
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              photoAnalysisSettings.downscaleBeforeLlm && "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
             <div className="flex items-start gap-3">
               <input
                 id={photoDownscaleCheckboxId}
                 type="checkbox"
-                className={SETTINGS_OPTION_CHECKBOX_CLASS}
+                className={CHECKBOX_CLASS}
                 checked={photoAnalysisSettings.downscaleBeforeLlm}
                 onChange={(event) =>
                   onPhotoAnalysisSettingChange("downscaleBeforeLlm", event.target.checked)
@@ -1774,19 +1706,12 @@ export function DesktopSettingsSection({
                 <div className="flex items-center gap-2">
                   <label
                     htmlFor={photoDownscaleCheckboxId}
-                    className="m-0 cursor-pointer text-base font-medium text-foreground"
+                    className="m-0 cursor-pointer text-sm font-medium text-foreground"
                   >
                     {UI_TEXT.photoAnalysisDownscaleTitle}
                   </label>
-                  <Star className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                  <button
-                    type="button"
-                    aria-label={`Toggle description for ${UI_TEXT.photoAnalysisDownscaleTitle}`}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-sm text-muted-foreground"
-                    onClick={() => setShowPhotoDownscaleDescription((current) => !current)}
-                  >
-                    ?
-                  </button>
+                  <Star className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <SettingsHelpToggle title={UI_TEXT.photoAnalysisDownscaleTitle} expanded={showPhotoDownscaleDescription} onToggle={() => setShowPhotoDownscaleDescription((current) => !current)} />
                 </div>
                 {showPhotoDownscaleDescription ? (
                   <div className="mt-1 whitespace-pre-line text-sm leading-6 text-muted-foreground">
@@ -1796,7 +1721,7 @@ export function DesktopSettingsSection({
               </div>
             </div>
             {photoAnalysisSettings.downscaleBeforeLlm ? (
-              <div className="mt-3 flex flex-col gap-2 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
                 <label
                   htmlFor={photoDownscaleLongestSideId}
                   className="m-0 shrink-0 text-sm font-medium text-foreground"
@@ -1810,7 +1735,7 @@ export function DesktopSettingsSection({
                     min={256}
                     max={8192}
                     step={1}
-                    className="h-9 w-32 rounded-md border border-border bg-background px-2 text-base text-foreground"
+                    className={`${FIELD_CLASS} w-32`}
                     value={downscaleLongestSideDraft}
                     onChange={(event) => setDownscaleLongestSideDraft(event.target.value)}
                     onBlur={() => {
@@ -1838,7 +1763,7 @@ export function DesktopSettingsSection({
           <div className="pt-1">
             <button
               type="button"
-              className="inline-flex h-10 items-center rounded-md border border-border px-3 text-base"
+              className={buttonClass()}
               onClick={onResetPhotoAnalysisSettings}
               disabled={
                 photoAnalysisSettings.model ===
@@ -1865,7 +1790,7 @@ export function DesktopSettingsSection({
             {UI_TEXT.photoAnalysisPromptTitle} (version {PHOTO_ANALYSIS_PROMPT_VERSION}) - matches
             web-media JSON schema
           </summary>
-          <pre className="mt-2 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-[13px] text-foreground">
+          <pre className="mt-2 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-xs text-foreground">
             {PHOTO_ANALYSIS_PROMPT}
           </pre>
         </details>
@@ -1875,7 +1800,7 @@ export function DesktopSettingsSection({
           <summary className="cursor-pointer select-none text-sm text-muted-foreground">
             {UI_TEXT.invoicePromptTitle} (version {INVOICE_DATA_EXTRACTION_PROMPT_VERSION})
           </summary>
-          <pre className="mt-2 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-[13px] text-foreground">
+          <pre className="mt-2 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-xs text-foreground">
             {INVOICE_DATA_EXTRACTION_PROMPT}
           </pre>
         </details>
@@ -1888,7 +1813,7 @@ export function DesktopSettingsSection({
             title={UI_TEXT.speechToTextEnableTitle}
             description={UI_TEXT.speechToTextEnableDescription}
             checked={speechSettings.enabled}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
             onChange={(next) => {
               updateSpeechSetting("enabled", next);
@@ -1906,7 +1831,7 @@ export function DesktopSettingsSection({
             description={UI_TEXT.speechTextEmbedDescription}
             checked={speechSettings.enabled && speechSettings.indexForSearch}
             disabled={!speechSettings.enabled}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
             onChange={(next) => {
               if (!speechSettings.enabled) return;
@@ -1919,14 +1844,14 @@ export function DesktopSettingsSection({
               void enqueueTextEmbeddingModelDownload(forceRefresh);
             }}
           />
-          <div className={cn(settingsCustomOptionSurfaceClass("accent-stripe"), "border-l-primary/70")}>
+          <div className={OPTION_BOX_CLASS}>
             <label className="grid gap-1 text-sm text-foreground" htmlFor="speech-language">
-              <span className="text-base font-medium">{UI_TEXT.speechLanguage}</span>
+              <span className="text-sm font-medium">{UI_TEXT.speechLanguage}</span>
               <span className="text-muted-foreground">{UI_TEXT.speechLanguageDescription}</span>
               <input
                 id="speech-language"
                 type="text"
-                className="w-28 rounded-md border border-border bg-background px-2 py-1"
+                className={`${FIELD_CLASS} w-28`}
                 value={speechSettings.language}
                 spellCheck={false}
                 onChange={(event) => updateSpeechSetting("language", event.target.value)}
@@ -1937,7 +1862,7 @@ export function DesktopSettingsSection({
             title={UI_TEXT.speechWordTimestamps}
             description={UI_TEXT.speechWordTimestampsDescription}
             checked={speechSettings.wordTimestamps}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
             onChange={(next) => updateSpeechSetting("wordTimestamps", next)}
           />
@@ -1945,7 +1870,7 @@ export function DesktopSettingsSection({
             title={UI_TEXT.speechSilence}
             description={UI_TEXT.speechSilenceDescription}
             checked={speechSettings.includeSilenceSpans}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
             onChange={(next) => updateSpeechSetting("includeSilenceSpans", next)}
           />
@@ -1963,18 +1888,18 @@ export function DesktopSettingsSection({
             title={UI_TEXT.speechFiller}
             description={UI_TEXT.speechFillerDescription}
             checked={speechSettings.fillerDetection}
-            checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+            checkboxClassName={CHECKBOX_CLASS}
             surfaceVariant="accent-stripe"
             onChange={(next) => updateSpeechSetting("fillerDetection", next)}
           />
-          <div className={cn(settingsCustomOptionSurfaceClass("accent-stripe"), "border-l-primary/70")}>
+          <div className={OPTION_BOX_CLASS}>
             <label className="grid gap-1 text-sm text-foreground" htmlFor="speech-filler-words">
-              <span className="text-base font-medium">{UI_TEXT.speechFillerWords}</span>
+              <span className="text-sm font-medium">{UI_TEXT.speechFillerWords}</span>
               <span className="text-muted-foreground">{UI_TEXT.speechFillerWordsDescription}</span>
               <input
                 id="speech-filler-words"
                 type="text"
-                className="rounded-md border border-border bg-background px-2 py-1"
+                className={FIELD_CLASS}
                 value={speechSettings.fillerWords}
                 onChange={(event) => updateSpeechSetting("fillerWords", event.target.value)}
               />
@@ -1992,10 +1917,7 @@ export function DesktopSettingsSection({
       >
         <div className="space-y-2">
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
             <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.databaseFolder}</p>
             <p className="mt-1 break-all font-mono text-sm text-foreground">
@@ -2003,10 +1925,7 @@ export function DesktopSettingsSection({
             </p>
           </div>
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
             <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.databaseFile}</p>
             <p className="mt-1 break-all font-mono text-sm text-foreground">
@@ -2014,10 +1933,7 @@ export function DesktopSettingsSection({
             </p>
           </div>
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
             <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.modelsPath}</p>
             <p className="mt-1 break-all font-mono text-sm text-foreground">
@@ -2025,10 +1941,7 @@ export function DesktopSettingsSection({
             </p>
           </div>
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
             <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.geonamesPath}</p>
             <p className="mt-1 break-all font-mono text-sm text-foreground">
@@ -2036,10 +1949,7 @@ export function DesktopSettingsSection({
             </p>
           </div>
           <div
-            className={cn(
-              settingsCustomOptionSurfaceClass("accent-stripe"),
-              "border-l-primary/70",
-            )}
+            className={OPTION_BOX_CLASS}
           >
             <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.cachePath}</p>
             <p className="mt-1 break-all font-mono text-sm text-foreground">
@@ -2096,7 +2006,7 @@ function AuxModelToggleRow({
         title={title}
         description={auxModelCheckboxDescription(description, activeOption)}
         checked={enabled}
-        checkboxClassName={SETTINGS_OPTION_CHECKBOX_CLASS}
+        checkboxClassName={CHECKBOX_CLASS}
         onChange={(next) => {
           onEnabledChange(next);
           if (next) {
@@ -2110,13 +2020,10 @@ function AuxModelToggleRow({
       />
       {optionsForKind.length > 1 ? (
         <div
-          className={cn(
-            settingsCustomOptionSurfaceClass("accent-stripe"),
-            enabled && "border-l-primary/70",
-          )}
+          className={OPTION_BOX_CLASS}
         >
           <select
-            className="h-9 min-w-[260px] rounded-md border border-border bg-background px-2 text-sm text-foreground"
+            className={`${FIELD_CLASS} min-w-[260px]`}
             value={modelId}
             disabled={!enabled}
             onChange={(event) => {

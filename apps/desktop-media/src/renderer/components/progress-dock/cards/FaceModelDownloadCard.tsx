@@ -79,6 +79,7 @@ export function FaceModelDownloadCard({
       }
       progressPercent={getModelDownloadProgressPercent(faceModelDownload)}
       ariaLabel={progressAriaLabel}
+      status={faceModelDownload.status === "completed" ? "done" : "inProgress"}
       statsText={getModelDownloadStatsText(faceModelDownload)}
       rightText={titleText}
       showProgress={isRunning || faceModelDownload.status === "completed"}

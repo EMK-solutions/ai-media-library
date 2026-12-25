@@ -63,28 +63,20 @@ export function GuidedSlideModal({
   const highlightsLayout = slide.featureHighlightsLayout ?? "grid";
   const headerRailClass =
     highlightsLayout === "flow-row" ? "flex w-10 shrink-0 justify-center md:w-12" : GUIDED_SLIDE_ICON_RAIL_CLASS;
-  const isFlowRowVisualOnly =
-    highlightsLayout === "flow-row" &&
-    (slide.featureHighlights?.length ?? 0) > 0 &&
-    slide.blocks.length === 0;
-  const bodyInsetClass = isFlowRowVisualOnly ? "" : index > 0 ? "pr-12" : "";
 
   return (
     <GuidedSlidePanel
-      titleId={`guided-slide-title-${slide.id}`}
       primaryHeading={headings.primary}
       secondaryHeading={headings.secondary}
       icon={slide.icon}
       iconSize={highlightsLayout === "flow-row" ? 56 : 76}
       headerRailClass={headerRailClass}
-      bodyInsetClass={bodyInsetClass}
       onClose={onClose}
       closeLabel="Close guide"
       footer={
         <GuidedSlideNavFooter
           index={index}
           count={slides.length}
-          iconRailClass={GUIDED_SLIDE_ICON_RAIL_CLASS}
           onPrevious={() => setIndex((current) => Math.max(0, current - 1))}
           onNext={() => setIndex((current) => Math.min(slides.length - 1, current + 1))}
         />

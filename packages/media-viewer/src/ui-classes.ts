@@ -6,6 +6,7 @@ const buttonBaseClass =
   "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border text-sm font-medium shadow-none transition-colors";
 
 export const iconButtonClass = `${buttonBaseClass} size-8 border-transparent bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground`;
+export const smallGhostIconButtonClass = `${buttonBaseClass} size-6 border-transparent bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground`;
 export const secondaryButtonClass = `${buttonBaseClass} h-8 border-border bg-transparent px-3 py-0 text-foreground hover:bg-accent`;
 /** The main action. */
 export const primaryButtonClass = `${buttonBaseClass} h-8 border-transparent bg-primary px-3 py-0 text-primary-foreground hover:bg-primary/85`;

@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { UI_TEXT } from "../../../lib/ui-text";
 import { formatCountRatio } from "../../../lib/progress-stats-format";
 import type { DesktopStore } from "../../../stores/desktop-store";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { useProgressEta } from "./use-progress-eta";
 import { ProgressCardBody } from "./ProgressCardBody";
@@ -62,6 +63,11 @@ export function PathAnalysisCard({
       }
       progressPercent={pathPercent}
       ariaLabel="Path LLM progress"
+      status={dockCardStatus({
+        running: isPathAnalysisRunning,
+        error: pathAnalysisError,
+        stoppedEarly: pathAnalysisProcessed < pathAnalysisTotal,
+      })}
       statsText={`Processed: ${formatCountRatio(pathAnalysisProcessed, pathAnalysisTotal)}`}
       rightText={rightText}
       error={pathAnalysisError}

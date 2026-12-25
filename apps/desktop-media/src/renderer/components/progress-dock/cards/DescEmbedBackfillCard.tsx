@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { UI_TEXT } from "../../../lib/ui-text";
 import { formatCount, formatCountRatio, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import type { DescEmbedBackfillState } from "../types";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { useProgressEta } from "./use-progress-eta";
 import { ProgressCardBody } from "./ProgressCardBody";
@@ -58,6 +59,11 @@ export function DescEmbedBackfillCard({
       }
       progressPercent={progressPercent}
       ariaLabel="Description embedding progress"
+      status={dockCardStatus({
+        running: descEmbedRunning,
+        error: descEmbedBackfill.error,
+        stoppedEarly: descEmbedBackfill.status === "cancelled",
+      })}
       statsText={statsText}
       rightText={rightText}
       error={descEmbedBackfill.error}

@@ -5,6 +5,7 @@ import { UI_TEXT } from "../../../lib/ui-text";
 import { formatCount, progressClauseSeparator } from "../../../lib/progress-stats-format";
 import { buildFaceDetectionStatsText } from "../../../lib/pipeline-queue-progress-stats";
 import type { DesktopStore } from "../../../stores/desktop-store";
+import { dockCardStatus } from "../../../lib/dock-card-status";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { ProgressCardBody } from "./ProgressCardBody";
 
@@ -76,6 +77,11 @@ export function FaceDetectionCard({
       }
       progressPercent={progressPercent}
       ariaLabel="Face detection progress"
+      status={dockCardStatus({
+        running: isDetectingFaces,
+        error: errorText,
+        stoppedEarly: faceEta.faceCounts.cancelled > 0 || faceEta.faceProcessed < faceEta.faceTotal,
+      })}
       statsText={statsText}
       rightText={rightText}
       error={errorText}

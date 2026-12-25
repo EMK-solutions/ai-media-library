@@ -54,10 +54,10 @@ export function SpeechModelDownloadDialog({
         />
       ) : null}
       {showSkip ? (
-        <label className="flex cursor-pointer items-center gap-3 text-lg text-foreground">
+        <label className="flex cursor-pointer items-center gap-3 text-sm text-foreground">
           <input
             type="checkbox"
-            className="h-5 w-5 cursor-pointer accent-primary"
+            className="size-4 cursor-pointer"
             checked={excludeTextEmbed}
             onChange={(event) => setExcludeTextEmbed(event.target.checked)}
           />

@@ -12,7 +12,7 @@ export function FolderDashboardLayoutSetting({ className }: { className: string 
     <label className={className}>
       <span className="text-sm font-medium text-foreground">{UI_TEXT.folderDashboardLayoutTitle}</span>
       <select
-        className="h-9 w-full max-w-lg rounded-md border border-border bg-background px-2 text-base"
+        className="h-9 w-full max-w-lg rounded-md border border-input bg-background px-2 text-sm text-foreground"
         value={layout}
         onChange={(event) => setFolderDashboardLayout(store, sanitizeFolderDashboardLayout(event.target.value))}
       >

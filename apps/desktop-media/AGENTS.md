@@ -151,6 +151,7 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 - **Shared primitives** in `components/ui/`, use them before writing classes:
   - `buttonClass()` for every button: `primary` (one per screen), `secondary`, `ghost` for icon buttons, `danger`, and `selected` for toggles.
   - `TabList`, `PageHeader` (`titleAccessory` for the help button), `HelpButton`, `RefreshButton`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.
+  - Every dialog has `role="dialog"`, `aria-modal`, a name, and `useDialogFocus(open)` from `hooks/use-dialog-focus.ts` on its container (`tabIndex={-1}`). Questions use `ConfirmActionDialog`.
 - **Status** comes from `lib/work-status.ts`: not started gray, in progress blue, needs attention amber, done green. Red means that every file failed. A finished run with some failed files is done, with `failedCountLabel()` in red beside it. Never show a status by color alone.
 - **Do not add new BEM-style class blocks** to `styles.css` for new UI. Reserve it for `@import`, `@source`, `@theme`, `:root` values, `@layer base` resets, and rare cases Tailwind cannot express (e.g. some `::webkit-details-marker` rules).
 - `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
@@ -175,7 +176,7 @@ pnpm run test:visual:compare  # Compares EMK_VISUAL_BEFORE_DIR with EMK_VISUAL_A
 
 Visual suite (`tests/visual/`):
 
-- `capture-screens.spec.ts` captures the main screens with the E2E photos. `capture-states.spec.ts` captures folder states (done, in progress, failed, not started) and the 1024x720 window. Both use `capture-helpers.ts`.
+- `capture-screens.spec.ts` captures the main screens with the E2E photos. `capture-states.spec.ts` captures folder states (done, in progress, failed, not started) and the 1024x720 window. `capture-dialogs.spec.ts` captures help slides, open settings, dialogs and ended jobs in the dock. All use `capture-helpers.ts`.
 - `visual-library.ts` deletes and creates the library `<temp folder>/emk-visual/Family archive` in every run, so paths on the screens stay the same. `mock-folder-states.ts` replaces the folder coverage and summary handlers with fixed numbers from `folder-state-reports.ts` and `folder-state-details.ts`.
 - `captureScreen` takes `{ tall: true }` or `{ size: SMALL_VIEWPORT }` (1024x720).
 

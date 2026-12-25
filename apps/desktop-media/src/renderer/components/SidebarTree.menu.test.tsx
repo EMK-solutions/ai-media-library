@@ -5,11 +5,12 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { FolderAiSidebarRollup } from "../../shared/ipc";
 import { DesktopStoreProvider } from "../stores/desktop-store";
+import { ConfirmActionDialog } from "./ConfirmActionDialog";
 import { SidebarTree } from "./SidebarTree";
 
 const FOLDER = "Library";
 
-function renderTree(rollup?: FolderAiSidebarRollup): void {
+function renderTree(rollup?: FolderAiSidebarRollup, onSelectFolder = vi.fn()): void {
   render(
     <DesktopStoreProvider>
       <div>
@@ -22,7 +23,7 @@ function renderTree(rollup?: FolderAiSidebarRollup): void {
           folderRollupByPath={rollup ? { [FOLDER]: rollup } : {}}
           collapsed={false}
           onToggleExpand={vi.fn()}
-          onSelectFolder={vi.fn()}
+          onSelectFolder={onSelectFolder}
           onRemoveLibrary={vi.fn()}
           onScanForFileChanges={vi.fn()}
           onCancelMetadataScan={vi.fn()}
@@ -36,6 +37,9 @@ function renderTree(rollup?: FolderAiSidebarRollup): void {
           onCheckDuplicateFiles={vi.fn()}
         />
         <button type="button">Outside the menu</button>
+        <ConfirmActionDialog open title="Download data?" confirmLabel="Download" isBusy={false} onConfirm={vi.fn()} onCancel={vi.fn()}>
+          About 2 GB.
+        </ConfirmActionDialog>
       </div>
     </DesktopStoreProvider>,
   );
@@ -94,5 +98,19 @@ describe("SidebarTree folder menu dismissal", () => {
     fireEvent.pointerDown(screen.getByRole("menuitem", { name: (name: string) => name === "Start" }));
     expect(screen.getByRole("menu", { name: "Folder menu" })).toBeVisible();
     expect(screen.getByText("Settings")).toBeVisible();
+  });
+
+  it("ignores clicks in a confirm dialog: the menu stays open and no folder is selected", () => {
+    const onSelectFolder = vi.fn();
+    renderTree(undefined, onSelectFolder);
+    openMenu();
+    onSelectFolder.mockClear();
+
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    fireEvent.pointerDown(cancel);
+    fireEvent.click(cancel);
+
+    expect(screen.getByRole("menu", { name: "Folder menu" })).toBeVisible();
+    expect(onSelectFolder).not.toHaveBeenCalled();
   });
 });
