@@ -323,7 +323,7 @@ None of the new modules may import `electron`. They receive `userDataPath`.
 - Acceptance: check command green. By hand on a default-only temp data folder: add a folder, restart, and it is still there; only `media-settings.json` holds it.
 - Parallel: yes, with P1.5, after P1.3
 
-### [ ] P1.5 Move the remaining per-library paths and check the rest
+### [x] P1.5 Move the remaining per-library paths and check the rest
 
 - Files:
   - `electron/face-crop.ts` (change): `getFaceCropsDir()` joins `getActiveLibraryDataDir(app.getPath("userData"))` with `face-crops`.
