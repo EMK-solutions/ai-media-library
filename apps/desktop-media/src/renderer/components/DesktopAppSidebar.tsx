@@ -35,7 +35,7 @@ interface DesktopAppSidebarProps {
   folderRollupByPath: DesktopStoreState["folderRollupByPath"];
   pipeline: DesktopPipelineHandlers;
   onCreateAlbum: () => void;
-  onAlbumSelected: () => void;
+  onAlbumSelected: (albumId: string) => void;
   onSmartAlbumSelected: (kind: SmartAlbumRootKind) => void;
   onShowAlbumList: () => void;
   onOpenInsightsDuplicateFiles: () => void;

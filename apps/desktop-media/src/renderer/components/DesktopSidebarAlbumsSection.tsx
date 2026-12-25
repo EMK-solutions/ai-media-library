@@ -73,7 +73,7 @@ export function DesktopSidebarAlbumsSection({
   collapsed: boolean;
   /** When omitted, uses `DEFAULT_SIDEBAR_ALBUMS_EXPAND_RECENT` (for future app settings). */
   expandRecentAlbumsByDefault?: boolean;
-  onAlbumSelected?: () => void;
+  onAlbumSelected?: (albumId: string) => void;
   onSmartAlbumSelected?: (kind: SmartAlbumRootKind) => void;
   onShowAlbumList?: () => void;
   /** Active smart album root when the albums workspace is in smart mode (row highlight). */
@@ -136,7 +136,7 @@ export function DesktopSidebarAlbumsSection({
 
   const selectAlbum = (albumId: string): void => {
     store.getState().selectAlbum(albumId);
-    onAlbumSelected?.();
+    onAlbumSelected?.(albumId);
   };
 
   const selectSmartAlbum = (kind: SmartAlbumRootKind): void => {

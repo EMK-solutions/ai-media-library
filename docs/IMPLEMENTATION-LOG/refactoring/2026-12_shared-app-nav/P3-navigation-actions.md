@@ -372,7 +372,7 @@ Added step. Written and green **before** the code moves, so the same spec proves
 - Acceptance: check passes. `App.tsx` is unchanged.
 - Parallel: no
 
-### [ ] P3.3 Hook, and `App.tsx` uses it
+### [x] P3.3 Hook, and `App.tsx` uses it
 
 - Files:
   - `hooks/use-desktop-navigation.ts` (create, at most 200 lines).
