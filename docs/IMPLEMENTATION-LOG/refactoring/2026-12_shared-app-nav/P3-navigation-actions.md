@@ -350,7 +350,7 @@ Added step. Written and green **before** the code moves, so the same spec proves
 - Acceptance: check passes. Nothing imports the new files yet.
 - Parallel: no
 
-### [ ] P3.2a State transitions
+### [x] P3.2a State transitions
 
 - Files: `lib/navigation-state.ts` (create), `lib/navigation-main-pane.ts` (create). Each at most 150 lines.
 - Tests:
