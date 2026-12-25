@@ -28,6 +28,7 @@ import {
   type AuxModelId,
   type AuxModelKind,
   type AuxModelOption,
+  type DatabaseLocationInfo,
   type FaceAgeGenderModelId,
   type FaceDetectionSettings,
   type FaceDetectorModelId,
@@ -414,17 +415,7 @@ export function DesktopSettingsSection({
     }, 400);
   };
 
-  const [databaseLocation, setDatabaseLocation] = useState<{
-    appDataPath: string;
-    userDataPath: string;
-    dbFileName: string;
-    dbPath: string;
-    modelsPath: string;
-    onnxModelsPath: string;
-    huggingfaceModelsPath: string;
-    geonamesPath: string;
-    cachePath: string;
-  } | null>(null);
+  const [databaseLocation, setDatabaseLocation] = useState<DatabaseLocationInfo | null>(null);
 
   useEffect(() => {
     let disposed = false;
@@ -1921,7 +1912,7 @@ export function DesktopSettingsSection({
           >
             <p className="m-0 text-sm text-muted-foreground">{UI_TEXT.databaseFolder}</p>
             <p className="mt-1 break-all font-mono text-sm text-foreground">
-              {databaseLocation?.userDataPath ?? UI_TEXT.notAvailable}
+              {databaseLocation?.databaseFolderPath ?? UI_TEXT.notAvailable}
             </p>
           </div>
           <div

@@ -16,6 +16,8 @@ import {
   streamFolderMedia,
 } from "../fs-media";
 import { readSettings, writeSettings } from "../storage";
+import { getActiveDatabaseLocation } from "../library-profiles/database-location";
+import { DATABASE_FILE_NAME } from "../library-profiles/library-files";
 import {
   applyAiInferenceGpuPreference,
   detectAiInferenceGpuOptions,
@@ -240,8 +242,8 @@ export function registerFsHandlers(): void {
     return {
       appDataPath,
       userDataPath,
-      dbFileName: "desktop-media.db",
-      dbPath: path.join(userDataPath, "desktop-media.db"),
+      dbFileName: DATABASE_FILE_NAME,
+      ...getActiveDatabaseLocation(userDataPath),
       modelsPath: resolveModelsPath(app),
       onnxModelsPath: resolveOnnxModelsPath(app),
       huggingfaceModelsPath: resolveHuggingfaceModelsRoot(app),

@@ -330,9 +330,12 @@ export type DateDisplayFormat = "YYYY-MM-DD" | "DD.MM.YYYY" | "MM/DD/YYYY";
 
 export interface DatabaseLocationInfo {
   appDataPath: string;
+  /** App data folder shared by all libraries. */
   userDataPath: string;
   dbFileName: string;
-  dbPath: string;
+  /** Data folder of the active library. `null` when the active library could not be resolved. */
+  databaseFolderPath: string | null;
+  dbPath: string | null;
   /** Consolidated AI weights root (`ai-models`). */
   modelsPath: string;
   /** Native face/aux ONNX files (`ai-models/onnx`). */

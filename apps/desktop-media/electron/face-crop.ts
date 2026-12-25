@@ -3,11 +3,12 @@ import path from "node:path";
 import { app } from "electron";
 import { getDesktopDatabase } from "./db/client";
 import { DEFAULT_LIBRARY_ID } from "./db/folder-analysis-status";
+import { getActiveLibraryDataDir } from "./library-profiles/active-library";
 
 const FACE_CROPS_DIR_NAME = "face-crops";
 
 export function getFaceCropsDir(): string {
-  return path.join(app.getPath("userData"), FACE_CROPS_DIR_NAME);
+  return path.join(getActiveLibraryDataDir(app.getPath("userData")), FACE_CROPS_DIR_NAME);
 }
 
 export async function ensureFaceCropsDir(): Promise<string> {

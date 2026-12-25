@@ -76,6 +76,7 @@ src/
 - Modules in `electron/db/` — one file per domain (media-analysis, face-embeddings, face-tags, semantic-search, etc.).
 - Use `getDesktopDatabase()` from `electron/db/client.ts` to get the database instance.
 - Vector search via `SQLiteVectorStoreAdapter` in `electron/db/vector-store.ts` (implements `VectorStoreAdapter` from `@emk/shared-contracts`).
+- Files that belong to one library (database, face crops, folder list) go under `getActiveLibraryDataDir()` from `electron/library-profiles/active-library.ts`, never directly under `userData`.
 
 ### Provider Adapters
 

@@ -67,6 +67,7 @@ See also: `apps/desktop-media/AGENTS.md` for full conventions.
 - Client initialization in `electron/db/client.ts` (`getDesktopDatabase()`, `initDesktopDatabase()`).
 - Use parameterized queries — never interpolate user input into SQL.
 - Vector search via `SQLiteVectorStoreAdapter` in `electron/db/vector-store.ts`.
+- Files that belong to one library (database, face crops, folder list) go under `getActiveLibraryDataDir()` from `electron/library-profiles/active-library.ts`, never directly under `userData`.
 
 ---
 
