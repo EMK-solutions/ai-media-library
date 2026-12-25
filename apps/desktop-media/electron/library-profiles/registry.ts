@@ -29,6 +29,21 @@ function createRegistry(userDataPath: string): LibraryRegistry {
   return { ...initial, libraries: [...initial.libraries, ...findUnlistedLibraries(userDataPath, now)] };
 }
 
+function toRegistry(userDataPath: string, read: LibraryRegistryReadResult): LibraryRegistry {
+  if (read.status === "failed") {
+    throw new LibraryRegistryError(read.reason, read.message);
+  }
+  return read.status === "loaded" ? read.registry : createRegistry(userDataPath);
+}
+
+/**
+ * The stored list, or the one that the first change would create. Writes nothing.
+ * Throws `LibraryRegistryError` when the list cannot be read.
+ */
+export function loadLibraryRegistry(userDataPath: string): LibraryRegistry {
+  return toRegistry(userDataPath, readLibraryRegistry(userDataPath));
+}
+
 async function saveRegistry(
   userDataPath: string,
   text: string,
@@ -64,10 +79,7 @@ async function applyRegistryChange(
   change: (registry: LibraryRegistry) => LibraryRegistry,
   backupContent: BackupContent,
 ): Promise<LibraryRegistry> {
-  if (read.status === "failed") {
-    throw new LibraryRegistryError(read.reason, read.message);
-  }
-  const current = read.status === "loaded" ? read.registry : createRegistry(userDataPath);
+  const current = toRegistry(userDataPath, read);
   const changed = change(current);
   if (changed === current) {
     return current;

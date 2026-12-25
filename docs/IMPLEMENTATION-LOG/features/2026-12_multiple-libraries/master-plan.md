@@ -59,7 +59,7 @@ P1, P2 and P3 run in order. P4 runs last.
 
 ### P1: Per-library storage
 
-- Status: in review
+- Status: done
 - Phase file: `P1-library-storage.md`
 - Delivery: branch `feat/multiple-libraries`, plan worktree, PR "Prepare the desktop app for more than one library" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -74,16 +74,16 @@ No visible change. Steps:
 
 ### P2: Create, switch and remove
 
-- Status: todo
+- Status: in progress
 - Phase file: `P2-library-switching.md`
 - Delivery: branch `feat/multiple-libraries-p2`, plan worktree, PR "Add library switching to the desktop app" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
 - Blocking questions: none. The user chose auto-approved mode on 2026-12-25, so the recommended answer applies: removing hides a library and keeps its files, with a restore option. The default library cannot be removed
 
 No UI yet. Steps:
-- P2.1 `electron/ipc/library-profile-handlers.ts`, `preload.ts` and `src/shared/ipc.ts`: list, create, rename, remove, restore and switch. Register them in `register-ipc-handlers.ts`. They must work when the database failed to open. The open library cannot be removed.
-- P2.2 `electron/library-profiles/running-work.ts`: list active work from `pipelineScheduler.getSnapshot()`, the older job maps in `electron/ipc/state.ts`, and the TV broadcast. Switching with active work returns that list unless the caller confirms.
-- P2.3 `electron/library-profiles/restart-app.ts`: save the new active library, stop work, then restart. Handle these cases:
+- P2.1 `electron/ipc/library-profile-handlers.ts`, `preload.ts` and `src/shared/ipc.ts`: list, create, rename, remove and restore. Register them in `register-ipc-handlers.ts`. They must work when the database failed to open. The open library cannot be removed.
+- P2.2 `electron/library-profiles/running-work.ts`: list active work from `pipelineScheduler.getSnapshot()`, the older job maps in `electron/ipc/state.ts`, and the TV broadcast. Switching with active work returns that list unless the caller confirms. Also protect writes into photo files (ratings, rotation, duplicate deletion), so that a restart cannot cut them.
+- P2.3 `electron/library-profiles/restart-app.ts`: stop work, let file writes finish, save the new active library, then restart. Adds the switch operation, and `reopen` for "Try again" in P3.3. Handle these cases:
   - `electron-updater` installs a downloaded update on quit, so set `autoInstallOnAppQuit = false` before the restart
   - Linux AppImage needs `process.env.APPIMAGE` as the start path
   - in dev, `scripts/dev.mjs` stops Vite when Electron exits, so it restarts Electron on an agreed exit code
@@ -142,3 +142,5 @@ None that block the whole plan. Questions per phase are listed above.
 - 2026-12-25: P1 in review. Steps f28cc08, 82b4ca3, 3c6fd1b, 8c4cf33, b1c487e. Typecheck, build and 43 smoke E2E tests pass. Checked on a copy of the real data (41,208 items): rows, people and folders unchanged, no list file created. With two libraries: folders stay apart, and a missing library folder gives an error and is not recreated
 - 2026-12-26: P1 review round 1: no blocking findings, 7 points fixed in 44bf9b7. Round 2: no blocking findings, small follow-up P1.fix2. 43 smoke E2E tests and the data-copy check pass on 44bf9b7
 - 2026-12-26: P1.fix2 done (bc8e675), all checks pass, pull request opened
+- 2026-12-26: P1 done. CI green, PR 85 squash-merged into `dev` as 69e8d91. P2 started on `feat/multiple-libraries-p2`
+- 2026-12-26: P2 phase file accepted by the lead under auto-approved mode, with its six deviations. The steps above were updated to match
