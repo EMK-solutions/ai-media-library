@@ -28,6 +28,10 @@ interface ProgressEtaParams {
  * Time left for a queue card.
  * The rate is snapshotted when progress changes, then counted down.
  * A long file that has not finished does not push the estimate upward.
+ *
+ * Progress changes only write a ref; the one-second timer is the only thing that sets state.
+ * Setting state from the progress effect leaves an update pending after every progress commit,
+ * and React counts a burst of those as nested updates and throws error 185 after 50 of them.
  */
 export function useProgressEta({
   running,
@@ -42,14 +46,14 @@ export function useProgressEta({
   mediaRateStartedAtMs,
 }: ProgressEtaParams): string | null {
   const rateClock = useRef<{ key: string; startedAtMs: number } | null>(null);
-  const [etaTarget, setEtaTarget] = useState<number | null>(null);
-  const [tickMs, setTickMs] = useState<number>(Date.now());
+  const etaTarget = useRef<number | null>(null);
+  const [shown, setShown] = useState<{ key: string; text: string | null } | null>(null);
   const rateKey = `${jobId ?? ""}|${phase ?? ""}`;
 
   useEffect(() => {
     if (!running) {
       rateClock.current = null;
-      setEtaTarget(null);
+      etaTarget.current = null;
       return;
     }
     const now = Date.now();
@@ -69,7 +73,7 @@ export function useProgressEta({
         : null;
     const fileEta = fileCountEtaSeconds((now - rateClock.current.startedAtMs) / 1000, processed, total);
     const etaSeconds = mediaTotal > 0 ? mediaEta : fileEta;
-    setEtaTarget(etaSeconds == null ? null : etaTargetMs(now, etaSeconds));
+    etaTarget.current = etaSeconds == null ? null : etaTargetMs(now, etaSeconds);
   }, [
     running,
     rateKey,
@@ -83,16 +87,17 @@ export function useProgressEta({
   ]);
 
   useEffect(() => {
-    if (!running || etaTarget === null) return;
-    setTickMs(Date.now());
+    if (!running) return;
     const timer = window.setInterval(() => {
-      setTickMs(Date.now());
+      const target = etaTarget.current;
+      const text = target === null ? null : formatTimeLeftCompact(countdownSeconds(target, Date.now()));
+      setShown((prev) => (prev?.key === rateKey && prev.text === text ? prev : { key: rateKey, text }));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [running, etaTarget]);
+  }, [running, rateKey]);
 
-  if (!running || etaTarget === null) return null;
-  return formatTimeLeftCompact(countdownSeconds(etaTarget, tickMs));
+  // A text left over from the previous job or phase must not show under the new one.
+  return running && shown?.key === rateKey ? shown.text : null;
 }
 
 /** Elapsed time since the job actually started. Independent of the rate snapshot. */

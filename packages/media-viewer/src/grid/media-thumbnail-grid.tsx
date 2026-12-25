@@ -267,6 +267,12 @@ export function MediaThumbnailGrid({
   }, [items.length]);
 
   useEffect(() => {
+    // Parents often pass a new `items` array on every render. Setting state here without a drag
+    // leaves an update pending after each parent commit, and a burst of those hits React's
+    // nested update limit (error 185).
+    if (dragSourceIndexRef.current === null) {
+      return;
+    }
     clearReorderVisual();
   }, [items, clearReorderVisual]);
 
