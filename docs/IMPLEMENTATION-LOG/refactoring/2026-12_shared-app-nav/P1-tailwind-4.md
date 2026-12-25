@@ -1,6 +1,6 @@
 # P1: Tailwind CSS 4 in the desktop client
 
-Master plan: [master-plan.md](./master-plan.md) · Status: todo
+Master plan: [master-plan.md](./master-plan.md) · Status: in review
 
 ## Context
 
@@ -346,6 +346,16 @@ The step list and order stay the same. Additions:
 3. **P1.3** also moves the `ai-search` colors to `:root`, so the design phase finds all theme values in one place, and keeps two rules v4 would lose: search inputs and disabled buttons.
 4. **P1.4** also renames `backdrop-blur-sm` (4) and bare `shadow` (1), which changed their meaning in v4.
 5. **P1.5** adds the `findBreakage` helper with tests, and also updates `.cursor/rules/project-rules.mdc` and the architecture doc.
+6. **P1.5** puts `findBreakage` in `tests/e2e/fixtures/visual-breakage.ts`, not in `visual-diff.ts`, because of the file size limit.
 
 ## Review
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
+
+### Round 1
+
+- **B1 (blocking), fixed in P1.fix.** `overflow-clip` on the frames of the five dashboard tables cut off a table wider than its frame, and the pane could not scroll to the hidden columns. The frames now also set `min-w-fit`. Checked in the built app at 1024x720 with 26 subfolders, one with a long name, and at 1600x1000.
+- **N1 (nit), fixed in P1.fix.** A collapsed settings card showed its header background outside the bottom corners.
+- **N2 (nit), left for the design phase.** Square underline under the rounded People tabs.
+- **N3 (nit).** The capture suite uses a library without subfolders at 1600px, so it cannot show cut-off columns. Checked by hand at 1024x720 in P1.fix. The design phase should capture the dashboard with subfolders at that size.
+- **N4 (nit), fixed in P1.fix.** Status line and the `findBreakage` deviation.
+- **For the design phase, seen during the B1 check.** When a dashboard table is wider than the pane, the sticky title and tab bar stays as wide as the pane. After a sideways scroll, rows show above the table header to the right of that bar. The frames did this under Tailwind 3 too.

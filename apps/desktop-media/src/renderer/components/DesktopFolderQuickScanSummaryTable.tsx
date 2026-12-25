@@ -58,7 +58,7 @@ export function DesktopFolderQuickScanSummaryTable({
 }: DesktopFolderQuickScanSummaryTableProps): ReactElement {
   return (
     <div className="flex flex-col gap-3 pb-10">
-      <div className="overflow-clip rounded-[10px] border border-border bg-card">
+      <div className="min-w-fit overflow-clip rounded-[10px] border border-border bg-card">
         <table className="w-full border-collapse text-[15px]">
           <thead>
             <tr>
