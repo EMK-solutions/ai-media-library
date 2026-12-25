@@ -1,16 +1,13 @@
 import fs from "node:fs";
+import fsPromises from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LibraryProfile } from "../../src/shared/library-profiles";
 import { DATABASE_FILE_NAME } from "./library-files";
-import {
-  LibraryRegistryError,
-  markLibraryInitialized,
-  readLibraryRegistry,
-  updateLibraryRegistry,
-} from "./registry";
+import { markLibraryInitialized, updateLibraryRegistry } from "./registry";
 import { createInitialRegistry, serializeLibraryRegistry, type LibraryRegistry } from "./registry-format";
+import { LibraryRegistryError, readLibraryRegistry } from "./registry-read";
 
 const NOW = "2026-12-25T10:00:00.000Z";
 const LATER = "2026-12-26T10:00:00.000Z";
@@ -61,6 +58,10 @@ function read(filePath: string): string {
 
 function libraryIds(registry: LibraryRegistry): string[] {
   return registry.libraries.map((library) => library.id);
+}
+
+function damagedCopies(): string[] {
+  return fs.readdirSync(userDataPath).filter((name) => name.includes(".damaged-"));
 }
 
 describe("readLibraryRegistry", () => {
@@ -141,13 +142,13 @@ describe("updateLibraryRegistry", () => {
     expect(read(backupPath)).toBe("also damaged");
   });
 
-  it.each([true, false])("creates the list, without a backup (database exists: %s)", async (hasDatabase) => {
+  it.each([true, false])("creates the list and its backup (database exists: %s)", async (hasDatabase) => {
     if (hasDatabase) fs.writeFileSync(path.join(userDataPath, DATABASE_FILE_NAME), "x");
     const saved = await updateLibraryRegistry(userDataPath, (registry) => addLibrary(registry, "new"));
     expect(readLibraryRegistry(userDataPath)).toEqual({ status: "loaded", registry: saved, source: "primary" });
     expect(libraryIds(saved)).toEqual(["default", "new"]);
     expect(saved.libraries[0]?.initializedAt).toEqual(hasDatabase ? expect.any(String) : null);
-    expect(fs.existsSync(backupPath)).toBe(false);
+    expect(read(backupPath)).toBe(read(primaryPath));
   });
 
   it("keeps the previous text as the backup", async () => {
@@ -165,6 +166,51 @@ describe("updateLibraryRegistry", () => {
     expect(libraryIds(saved)).toEqual(["default", "backup", "new"]);
     expect(readLibraryRegistry(userDataPath)).toEqual({ status: "loaded", registry: saved, source: "primary" });
     expect(read(backupPath)).toBe(VALID_BACKUP);
+    const kept = damagedCopies();
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatch(/^libraries\.json\.damaged-[\dTZ-]+$/);
+    expect(read(path.join(userDataPath, String(kept[0])))).toBe(DAMAGED);
+  });
+
+  it("repairs a missing list from the backup without a damaged copy", async () => {
+    writeFiles(null, VALID_BACKUP);
+    await updateLibraryRegistry(userDataPath, (registry) => addLibrary(registry, "new"));
+    expect(fs.readdirSync(userDataPath).sort()).toEqual(["libraries.json", "libraries.json.bak"]);
+  });
+
+  it("saves the list when only its first backup fails", async () => {
+
+    const saved = await updateLibraryRegistry(userDataPath, (registry) => {
+      vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
+        if (to === backupPath) throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
+        fs.renameSync(from, to);
+      });
+      return addLibrary(registry, "new");
+    });
+    expect(readLibraryRegistry(userDataPath)).toMatchObject({ registry: saved, source: "primary" });
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(backupPath), expect.anything());
+  });
+
+  it("adds back library folders when both list files are gone", async () => {
+    for (const id of ["a1", "b2", "default", "Not-valid", "no-database"]) {
+      fs.mkdirSync(path.join(userDataPath, "libraries", id), { recursive: true });
+      if (id !== "no-database") {
+        fs.writeFileSync(path.join(userDataPath, "libraries", id, DATABASE_FILE_NAME), "x");
+      }
+    }
+    fs.writeFileSync(path.join(userDataPath, "libraries", "file"), "x");
+
+    const saved = await updateLibraryRegistry(userDataPath, (registry) => addLibrary(registry, "new"));
+
+    expect(libraryIds(saved)).toEqual(["default", "a1", "b2", "new"]);
+    expect(saved.libraries.slice(1, 3)).toEqual([
+      expect.objectContaining({ name: "Recovered library", dataDir: "libraries/a1", removedAt: null }),
+      expect.objectContaining({ name: "Recovered library 2", dataDir: "libraries/b2", removedAt: null }),
+    ]);
+    expect(saved.libraries[1]?.initializedAt).toEqual(expect.any(String));
+    expect(saved.libraries[2]?.initializedAt).toEqual(expect.any(String));
+    expect(readLibraryRegistry(userDataPath)).toMatchObject({ registry: saved });
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(path.join("libraries", "default")));
   });
 
   it("writes nothing when the same object is returned", async () => {
@@ -210,6 +256,17 @@ describe("markLibraryInitialized", () => {
     expect(readLibraryRegistry(userDataPath)).toMatchObject({
       registry: { ...primaryList, libraries: [defaultLibrary, { ...second, initializedAt: LATER }] },
     });
+  });
+
+  it.each([VALID_PRIMARY, DAMAGED])("keeps the value when the app falls back to the backup", async (primary) => {
+    writeFiles(primary, VALID_PRIMARY);
+    await markLibraryInitialized(userDataPath, "primary", LATER);
+    expect(read(backupPath)).toBe(read(primaryPath));
+
+    fs.writeFileSync(primaryPath, DAMAGED);
+    const result = readLibraryRegistry(userDataPath);
+    expect(result).toMatchObject({ status: "loaded", source: "backup" });
+    expect(result.status === "loaded" && result.registry.libraries[1]?.initializedAt).toBe(LATER);
   });
 
   it.each(["default", "unknown"])("writes nothing for a library that is set or unknown (%s)", async (id) => {

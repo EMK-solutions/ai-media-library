@@ -1,84 +1,18 @@
 import fs from "node:fs";
-import path from "node:path";
-import { writeFileAtomic } from "../lib/atomic-file";
-import { hasDatabaseFile, LIBRARY_REGISTRY_FILE_NAME } from "./library-files";
+import { keepDamagedFile, writeFileAtomic } from "../lib/atomic-file";
+import { hasDatabaseFile } from "./library-files";
+import { findUnlistedLibraries } from "./library-recovery";
+import { createInitialRegistry, serializeLibraryRegistry, type LibraryRegistry } from "./registry-format";
 import {
-  createInitialRegistry,
-  parseLibraryRegistry,
-  serializeLibraryRegistry,
-  type LibraryRegistry,
-  type ParsedLibraryRegistry,
-} from "./registry-format";
+  getRegistryPaths,
+  LibraryRegistryError,
+  readLibraryRegistry,
+  type LibraryRegistryReadResult,
+} from "./registry-read";
 
-export type LibraryRegistryFailureReason = "damaged" | "unreadable" | "newer-version";
-type Failure = { status: "failed"; reason: LibraryRegistryFailureReason; message: string };
-export type LibraryRegistryReadResult =
-  | { status: "missing" }
-  | { status: "loaded"; registry: LibraryRegistry; source: "primary" | "backup" }
-  | Failure;
-type FileReadResult =
-  | { status: "missing" }
-  | Exclude<ParsedLibraryRegistry, { status: "newer-version" }>
-  | Failure;
-
-export class LibraryRegistryError extends Error {
-  constructor(readonly reason: LibraryRegistryFailureReason, message: string) {
-    super(message);
-    this.name = "LibraryRegistryError";
-  }
-}
-
-function getRegistryPaths(userDataPath: string): { primary: string; backup: string } {
-  const primary = path.join(userDataPath, LIBRARY_REGISTRY_FILE_NAME);
-  return { primary, backup: `${primary}.bak` };
-}
-
-function readRegistryFile(filePath: string): FileReadResult {
-  let text: string;
-  try {
-    text = fs.readFileSync(filePath, "utf-8");
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code ?? "unknown error";
-    if (code === "ENOENT") {
-      return { status: "missing" };
-    }
-    const message = `The list of libraries could not be read: ${filePath} (${code}).`;
-    return { status: "failed", reason: "unreadable", message };
-  }
-  const parsed = parseLibraryRegistry(text);
-  if (parsed.status === "newer-version") {
-    const message = `The list of libraries was written by a newer version of the app: ${filePath}. Update the app to open it.`;
-    return { status: "failed", reason: "newer-version", message };
-  }
-  return parsed;
-}
-
-/** Synchronous, because the active library must be known before the window exists. */
-export function readLibraryRegistry(userDataPath: string): LibraryRegistryReadResult {
-  const paths = getRegistryPaths(userDataPath);
-  const primary = readRegistryFile(paths.primary);
-  if (primary.status === "ok") {
-    return { status: "loaded", registry: primary.registry, source: "primary" };
-  }
-  // The backup is only for a damaged or missing list. In other cases the primary may be a
-  // good, newer list, and a later save of the older backup would overwrite it.
-  if (primary.status === "failed") {
-    return primary;
-  }
-  const backup = readRegistryFile(paths.backup);
-  if (backup.status === "ok") {
-    console.warn(`[libraries] ${paths.primary} is ${primary.status}. Using ${paths.backup}.`);
-    return { status: "loaded", registry: backup.registry, source: "backup" };
-  }
-  if (backup.status === "failed") {
-    return backup;
-  }
-  if (primary.status === "missing" && backup.status === "missing") {
-    return primary;
-  }
-  const message = `The list of libraries is damaged and has no usable backup: ${paths.primary}. Nothing was changed.`;
-  return { status: "failed", reason: "damaged", message };
-}
+type LoadedSource = "none" | "primary" | "backup";
+/** What the backup holds after a save: the list before the change, or the changed list. */
+type BackupContent = "previous" | "changed";
 
 let registryUpdateChain: Promise<unknown> = Promise.resolve();
 
@@ -89,36 +23,62 @@ function withRegistryLock<T>(work: () => Promise<T>): Promise<T> {
   return next;
 }
 
+function createRegistry(userDataPath: string): LibraryRegistry {
+  const now = new Date().toISOString();
+  const initial = createInitialRegistry({ now, defaultDatabaseExists: hasDatabaseFile(userDataPath) });
+  return { ...initial, libraries: [...initial.libraries, ...findUnlistedLibraries(userDataPath, now)] };
+}
+
+async function saveRegistry(
+  userDataPath: string,
+  text: string,
+  source: LoadedSource,
+  backupContent: BackupContent,
+): Promise<void> {
+  const paths = getRegistryPaths(userDataPath);
+  if (source === "none") {
+    await writeFileAtomic(paths.primary, text);
+    try {
+      await writeFileAtomic(paths.backup, text);
+    } catch (error) {
+      // The list is saved, so the change did not fail. The next change writes a backup again.
+      console.warn(`[libraries] The backup of the list could not be written: ${paths.backup}`, error);
+    }
+    return;
+  }
+  if (source === "backup" && fs.existsSync(paths.primary)) {
+    await keepDamagedFile(paths.primary);
+  }
+  // The backup comes first: when it fails, the change is not saved and can be tried again.
+  if (backupContent === "changed") {
+    await writeFileAtomic(paths.backup, text);
+  } else if (source === "primary") {
+    await writeFileAtomic(paths.backup, fs.readFileSync(paths.primary, "utf-8"));
+  }
+  await writeFileAtomic(paths.primary, text);
+}
+
 async function applyRegistryChange(
   userDataPath: string,
   read: LibraryRegistryReadResult,
   change: (registry: LibraryRegistry) => LibraryRegistry,
+  backupContent: BackupContent,
 ): Promise<LibraryRegistry> {
   if (read.status === "failed") {
     throw new LibraryRegistryError(read.reason, read.message);
   }
-  const current =
-    read.status === "loaded"
-      ? read.registry
-      : createInitialRegistry({
-          now: new Date().toISOString(),
-          defaultDatabaseExists: hasDatabaseFile(userDataPath),
-        });
+  const current = read.status === "loaded" ? read.registry : createRegistry(userDataPath);
   const changed = change(current);
   if (changed === current) {
     return current;
   }
   const text = serializeLibraryRegistry(changed);
-  const paths = getRegistryPaths(userDataPath);
-  if (read.status === "loaded" && read.source === "primary") {
-    await writeFileAtomic(paths.backup, fs.readFileSync(paths.primary, "utf-8"));
-  }
-  await writeFileAtomic(paths.primary, text);
+  await saveRegistry(userDataPath, text, read.status === "loaded" ? read.source : "none", backupContent);
   return changed;
 }
 
 /**
- * Creates the list when there is none. `change` must return a new object to save it, and the
+ * Creates the list when there is none, with the library folders found on disk. `change` must return a new object to save it, and the
  * same object, not modified, to save nothing. Throws `LibraryRegistryError` when the list cannot be read.
  */
 export function updateLibraryRegistry(
@@ -126,18 +86,21 @@ export function updateLibraryRegistry(
   change: (registry: LibraryRegistry) => LibraryRegistry,
 ): Promise<LibraryRegistry> {
   return withRegistryLock(async () =>
-    applyRegistryChange(userDataPath, readLibraryRegistry(userDataPath), change),
+    applyRegistryChange(userDataPath, readLibraryRegistry(userDataPath), change, "previous"),
   );
 }
 
-/** Never creates the list, and never changes a value that is already set. */
+/**
+ * Never creates the list, and never changes a value that is already set. The backup gets the value
+ * too, because it protects a missing database from being created again.
+ */
 export function markLibraryInitialized(userDataPath: string, libraryId: string, now: string): Promise<void> {
   return withRegistryLock(async () => {
     const read = readLibraryRegistry(userDataPath);
     if (read.status === "missing") {
       return;
     }
-    await applyRegistryChange(userDataPath, read, (registry) => {
+    const markInitialized = (registry: LibraryRegistry): LibraryRegistry => {
       const library = registry.libraries.find((entry) => entry.id === libraryId);
       if (!library || library.initializedAt !== null) {
         return registry;
@@ -145,6 +108,7 @@ export function markLibraryInitialized(userDataPath: string, libraryId: string, 
       const marked = { ...library, initializedAt: now };
       const libraries = registry.libraries.map((entry) => (entry === library ? marked : entry));
       return { ...registry, libraries };
-    });
+    };
+    await applyRegistryChange(userDataPath, read, markInitialized, "changed");
   });
 }

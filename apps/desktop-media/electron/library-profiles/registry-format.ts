@@ -8,6 +8,10 @@ import { isValidLibraryDataDir } from "./library-files";
 const REGISTRY_VERSION = 1;
 const LIBRARY_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 
+export function isValidLibraryId(id: string): boolean {
+  return LIBRARY_ID_PATTERN.test(id);
+}
+
 export interface LibraryRegistry {
   version: 1;
   activeLibraryId: string;
@@ -38,7 +42,7 @@ function parseLibraryProfile(value: unknown): LibraryProfile | null {
   const { id, name, dataDir, createdAt, initializedAt, removedAt } = value;
   if (
     typeof id !== "string" ||
-    !LIBRARY_ID_PATTERN.test(id) ||
+    !isValidLibraryId(id) ||
     typeof name !== "string" ||
     name.trim() === "" ||
     typeof dataDir !== "string" ||

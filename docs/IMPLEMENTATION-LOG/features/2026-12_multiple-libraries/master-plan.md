@@ -40,6 +40,8 @@ A restart is the safe choice: about 200 calls in 60 files read one shared connec
 - Worktree: yes, `C:/EMK-Dev/worktrees/ai-media-library-multiple-libraries`, next to the existing one. Run `pnpm install` and `rebuild:native` there
 - Check: `pnpm typecheck && pnpm test`, then in `apps/desktop-media` `pnpm build` and `pnpm test:e2e:ci-smoke`. There is no `lint` script. The navigation plan reports two `native-face-real-image` tests that already fail locally; compare with `dev` first
 - Database tests: a local `pnpm test` **skips** 74 tests, including the SQLite ones, because `better-sqlite3` is built for Electron. Also run them through Electron, in `apps/desktop-media` with Git Bash: `ELECTRON_RUN_AS_NODE=1 "$(node -p "require('electron')")" node_modules/vitest/vitest.mjs run <files> --pool=forks`
+- Speed: still run every check, but run independent parts at the same time: typecheck, the plain-Node suite and the Electron-as-Node suite together, then the smoke E2E as two shards (`--shard=1/2` and `--shard=2/2`, each with its own `--output` folder). No more than two shards, because another session tests on this machine. Ad hoc check scripts should finish in about a minute
+- E2E setup in a new worktree: run `pnpm run ensure:electron` from PowerShell. From Git Bash it picks up a `tar` that cannot read `C:` paths
 - Commits: `<step id>: <what changed>`, body says why
 - Pull requests: sentence title. Body: functional summary, technical summary, test plan, as in the latest merged ones
 - Merge: green CI, then squash
@@ -57,7 +59,7 @@ P1, P2 and P3 run in order. P4 runs last.
 
 ### P1: Per-library storage
 
-- Status: in progress
+- Status: in review
 - Phase file: `P1-library-storage.md`
 - Delivery: branch `feat/multiple-libraries`, plan worktree, PR "Prepare the desktop app for more than one library" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -101,7 +103,7 @@ No UI yet. Steps:
 Steps (P3.1 to P3.3 each have a **check in the real app before the commit**):
 - P3.1 `components/library-profiles/LibrarySwitcher.tsx` at the top of `DesktopFoldersSidebarPanel`: shows the open library, lists the others, and offers "New library" and "Manage". A dialog warns that the app restarts and names any running work. A new library opens empty with the existing "Add library folder" button.
 - P3.2 `components/library-profiles/LibraryManagementSection.tsx`, one line in `DesktopSettingsSection.tsx` (already 2133 lines): rename, remove, restore, and each library's data folder.
-- P3.3 `startup/DatabaseStartupOverlay.tsx`: when a library cannot be opened, show the reason and path, with buttons to try again or open another library.
+- P3.3 `startup/DatabaseStartupOverlay.tsx`: when a library cannot be opened, show the reason and path, with buttons to try again or open another library. Wrap long paths: today they spill outside the box (seen in the P1 check). Also show a notice when the library list was loaded from its backup, or when a library's folder list could not be read and changes to it are not being saved.
 - P3.4 Folder overlap check in `electron/library-profiles/root-overlap.ts`, reusing the path rules in `electron/db/folder-path-matching.ts` where they fit. Called by `handleAddLibrary` in `use-folder-tree-handlers.ts`. Tests: same folder, parent, child, similar prefix (`D:\Doc` and `D:\Docs`), letter case on Windows, removed libraries ignored.
 - P3.5 Extend `library-profiles.spec.ts` to the UI: create, switch, cancel with running work, blocked folder, failed library. Add it to `test:e2e:ci-smoke`.
 - P3.6 Docs: a new feature page in `docs/PRODUCT-FEATURES/11-settings-and-configuration/` plus updates to `04-app-data-locations.md`, `GLOSSARY.md`, `docs/END-USER-GUIDE/overview.md`, the desktop `AGENTS.md` and `docs/ROADMAP/desktop-media-database-location-and-profiles.md`. State that people are not shared, and that a file moved between libraries is analysed again.
@@ -137,3 +139,4 @@ None that block the whole plan. Questions per phase are listed above.
 - 2026-12-25: plan approved, worktree created from `dev` at bafb445, which already has Tailwind 4 and P3 of the navigation plan. P1 in progress
 - 2026-12-25: user chose auto-approved mode. Recommended answers recorded for P2, P3 and P4
 - 2026-12-25: baseline at bafb445: typecheck passes, 1333 desktop tests pass, only the 2 known `native-face-real-image` tests fail
+- 2026-12-25: P1 in review. Steps f28cc08, 82b4ca3, 3c6fd1b, 8c4cf33, b1c487e. Typecheck, build and 43 smoke E2E tests pass. Checked on a copy of the real data (41,208 items): rows, people and folders unchanged, no list file created. With two libraries: folders stay apart, and a missing library folder gives an error and is not recreated

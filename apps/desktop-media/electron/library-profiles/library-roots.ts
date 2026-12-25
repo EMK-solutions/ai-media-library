@@ -1,11 +1,17 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_LIBRARY_PROFILE_ID } from "../../src/shared/library-profiles";
-import { writeFileAtomic } from "../lib/atomic-file";
-import { getActiveLibrary, getActiveLibraryOpenState } from "./active-library";
+import {
+  getActiveLibrary,
+  getActiveLibraryOpenState,
+  isActiveLibraryRootsProtected,
+  protectActiveLibraryRoots,
+} from "./active-library";
 import { LIBRARY_SETTINGS_FILE_NAME } from "./library-files";
-
-const LIBRARY_SETTINGS_VERSION = 1;
+import {
+  readLibraryRootsFile,
+  replaceLibraryRootsFile,
+  type LibraryRootsFileRead,
+} from "./library-settings-file";
 
 /** Where a save puts `libraryRoots`. "shared" is `media-settings.json`; "keep" leaves the stored roots alone. */
 export type LibraryRootsTarget =
@@ -26,29 +32,31 @@ export function getLibraryRootsWriteTarget(): LibraryRootsTarget {
   if (active.profile.id === DEFAULT_LIBRARY_PROFILE_ID) {
     return openState === "failed" ? { kind: "keep" } : { kind: "shared" };
   }
+  // The renderer keeps the folders of its first read, so a later good read does not lift this.
+  if (isActiveLibraryRootsProtected()) {
+    return { kind: "keep" };
+  }
   // Until the database is open, the folder may turn out to be missing, and a save would create it.
   return openState === "open"
     ? { kind: "library-file", filePath: path.join(active.dataDir, LIBRARY_SETTINGS_FILE_NAME) }
     : { kind: "keep" };
 }
 
-/** `null` for a missing file. Throws when the file is damaged or cannot be read. */
-async function readLibraryRootsFile(filePath: string): Promise<string[] | null> {
-  let text: string;
-  try {
-    text = await fs.readFile(filePath, "utf-8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return null;
+/** The read, with a warning for each problem. A file that must not be replaced is protected from now on. */
+async function readRootsAndProtect(filePath: string): Promise<LibraryRootsFileRead> {
+  const read = await readLibraryRootsFile(filePath);
+  if (read.status === "damaged") {
+    console.warn(`[libraries] The folder list is damaged: ${filePath}. The next save keeps a copy of it.`);
+  } else if (read.status === "unreadable" || read.status === "newer-version") {
+    if (!isActiveLibraryRootsProtected()) {
+      const detail = read.status === "unreadable" ? read.detail : "written by a newer version of the app";
+      console.warn(
+        `[libraries] The folder list could not be read: ${filePath} (${detail}). Changes to it are not saved until the app restarts.`,
+      );
     }
-    throw error;
+    protectActiveLibraryRoots();
   }
-  const value = JSON.parse(text) as { libraryRoots?: unknown } | null;
-  const roots = value?.libraryRoots;
-  if (!Array.isArray(roots)) {
-    throw new Error("it has no list of folders");
-  }
-  return roots.filter((root): root is string => typeof root === "string");
+  return read;
 }
 
 /** Never throws. `sharedRoots` are the roots in `media-settings.json`, which belong to the default library. */
@@ -63,26 +71,21 @@ export async function readActiveLibraryRoots(sharedRoots: string[]): Promise<str
   if (active.profile.id === DEFAULT_LIBRARY_PROFILE_ID) {
     return sharedRoots;
   }
-  const filePath = path.join(active.dataDir, LIBRARY_SETTINGS_FILE_NAME);
-  try {
-    return (await readLibraryRootsFile(filePath)) ?? [];
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    console.warn(`[libraries] The folder list could not be read: ${filePath} (${detail}).`);
-    return [];
-  }
+  const read = await readRootsAndProtect(path.join(active.dataDir, LIBRARY_SETTINGS_FILE_NAME));
+  return read.status === "ok" ? read.roots : [];
 }
 
+/** Writes nothing when the roots are equal, or when the stored ones cannot be read. */
 export async function writeLibraryRootsFile(filePath: string, roots: string[]): Promise<void> {
-  // A damaged or unreadable file counts as different, so it is replaced.
-  const stored = await readLibraryRootsFile(filePath).catch(() => null);
-  const isEqual =
-    stored !== null &&
-    stored.length === roots.length &&
-    stored.every((root, index) => root === roots[index]);
-  if (isEqual) {
+  const stored = await readRootsAndProtect(filePath);
+  if (stored.status === "unreadable" || stored.status === "newer-version") {
     return;
   }
-  const contents = { version: LIBRARY_SETTINGS_VERSION, libraryRoots: roots };
-  await writeFileAtomic(filePath, `${JSON.stringify(contents, null, 2)}\n`);
+  const isEqual =
+    stored.status === "ok" &&
+    stored.roots.length === roots.length &&
+    stored.roots.every((root, index) => root === roots[index]);
+  if (!isEqual) {
+    await replaceLibraryRootsFile(filePath, roots, stored.status === "damaged");
+  }
 }

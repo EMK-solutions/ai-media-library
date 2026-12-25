@@ -4,7 +4,9 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   DATABASE_FILE_NAME,
+  getLibraryFolderKey,
   hasDatabaseFile,
+  isUsableLibraryFolder,
   isValidLibraryDataDir,
   resolveLibraryDataDir,
 } from "./library-files";
@@ -61,6 +63,33 @@ describe("isValidLibraryDataDir", () => {
     "libraries/../abc",
   ])("rejects %j", (dataDir) => {
     expect(isValidLibraryDataDir(dataDir)).toBe(false);
+  });
+});
+
+describe("isUsableLibraryFolder", () => {
+  it.each<[string, boolean, boolean]>([
+    ["D:\\Libraries\\abc", true, false],
+    ["D:/Libraries/abc", true, false],
+    ["\\\\server\\share\\abc", true, false],
+    ["//server/share/abc", true, true],
+    ["/mnt/abc", false, true],
+    ["libraries/abc", false, false],
+  ])("%s: %s on Windows, %s on Linux and macOS", (folder, onWindows, onPosix) => {
+    expect(isUsableLibraryFolder(folder, "win32")).toBe(onWindows);
+    expect(isUsableLibraryFolder(folder, "linux")).toBe(onPosix);
+    expect(isUsableLibraryFolder(folder, "darwin")).toBe(onPosix);
+  });
+});
+
+describe("getLibraryFolderKey", () => {
+  it.each<[string, string, boolean]>([
+    ["C:\\Data\\Abc", "c:/data/x/../abc/", true],
+    ["\\\\NAS\\share\\abc", "\\\\nas\\share\\abc\\", true],
+    ["/mnt/abc", "/mnt/x/../abc/", true],
+    ["/mnt/abc", "/mnt/Abc", false],
+    ["C:\\Data\\abc", "D:\\Data\\abc", false],
+  ])("%s and %s are the same folder: %s", (first, second, isSame) => {
+    expect(getLibraryFolderKey(first) === getLibraryFolderKey(second)).toBe(isSame);
   });
 });
 

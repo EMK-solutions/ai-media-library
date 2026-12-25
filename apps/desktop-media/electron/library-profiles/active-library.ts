@@ -1,7 +1,13 @@
 import type { LibraryProfile } from "../../src/shared/library-profiles";
-import { LIBRARY_REGISTRY_FILE_NAME, resolveLibraryDataDir } from "./library-files";
-import { readLibraryRegistry, type LibraryRegistryFailureReason } from "./registry";
-import { createInitialRegistry } from "./registry-format";
+import {
+  getLibraryFolderKey,
+  isUsableLibraryFolder,
+  LIBRARY_REGISTRY_FILE_NAME,
+  resolveLibraryDataDir,
+} from "./library-files";
+import { warnAboutUnlistedLibraries } from "./library-recovery";
+import { createInitialRegistry, type LibraryRegistry } from "./registry-format";
+import { readLibraryRegistry, type LibraryRegistryFailureReason } from "./registry-read";
 
 export interface ActiveLibrary {
   status: "resolved";
@@ -11,6 +17,8 @@ export interface ActiveLibrary {
   dataDir: string;
   /** False when there is no libraries.json. */
   listed: boolean;
+  /** The file the list came from. "backup" means that libraries.json is damaged or missing. */
+  source: "none" | "primary" | "backup";
 }
 
 export interface ActiveLibraryFailure {
@@ -25,6 +33,22 @@ export type LibraryOpenState = "pending" | "open" | "failed";
 
 let activeLibrary: ActiveLibraryState | null = null;
 let openState: LibraryOpenState = "pending";
+let rootsProtected = false;
+
+/** Two libraries in one folder would write to the same database. */
+function findSharedFolderProblem(userDataPath: string, registry: LibraryRegistry): string | null {
+  const names = new Map<string, string>();
+  for (const { name, dataDir } of registry.libraries) {
+    const folder = resolveLibraryDataDir(userDataPath, dataDir);
+    const key = getLibraryFolderKey(folder);
+    const otherName = names.get(key);
+    if (otherName !== undefined) {
+      return `The libraries "${otherName}" and "${name}" use the same folder: ${folder}. Nothing was changed.`;
+    }
+    names.set(key, name);
+  }
+  return null;
+}
 
 function readActiveLibrary(userDataPath: string): ActiveLibraryState {
   const read = readLibraryRegistry(userDataPath);
@@ -32,16 +56,28 @@ function readActiveLibrary(userDataPath: string): ActiveLibraryState {
     return { status: "failed", userDataPath, reason: read.reason, message: read.message };
   }
   const listed = read.status === "loaded";
+  const now = new Date().toISOString();
+  if (!listed) {
+    warnAboutUnlistedLibraries(userDataPath, now);
+  }
   // Without a list, the default library exists only in memory. Nothing is written.
   const registry = listed
     ? read.registry
-    : createInitialRegistry({ now: new Date().toISOString(), defaultDatabaseExists: false });
+    : createInitialRegistry({ now, defaultDatabaseExists: false });
   const profile = registry.libraries.find((library) => library.id === registry.activeLibraryId);
   if (!profile) {
     throw new Error(`unknown active library "${registry.activeLibraryId}"`);
   }
   const dataDir = resolveLibraryDataDir(userDataPath, profile.dataDir);
-  return { status: "resolved", userDataPath, profile, dataDir, listed };
+  let problem = findSharedFolderProblem(userDataPath, registry);
+  if (problem === null && profile.dataDir !== "." && !isUsableLibraryFolder(dataDir, process.platform)) {
+    problem = `The folder of the library "${profile.name}" cannot be used on this computer: ${dataDir}. Nothing was changed.`;
+  }
+  if (problem !== null) {
+    return { status: "failed", userDataPath, reason: "damaged", message: problem };
+  }
+  const source = listed ? read.source : "none";
+  return { status: "resolved", userDataPath, profile, dataDir, listed, source };
 }
 
 /**
@@ -91,7 +127,17 @@ export function getActiveLibraryOpenState(): LibraryOpenState {
   return openState;
 }
 
+/** From now until the app restarts, a save leaves the stored folder list of the library alone. */
+export function protectActiveLibraryRoots(): void {
+  rootsProtected = true;
+}
+
+export function isActiveLibraryRootsProtected(): boolean {
+  return rootsProtected;
+}
+
 export function __resetActiveLibraryForTesting(): void {
   activeLibrary = null;
   openState = "pending";
+  rootsProtected = false;
 }

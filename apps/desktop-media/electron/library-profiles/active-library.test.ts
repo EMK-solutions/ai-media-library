@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LibraryProfile } from "../../src/shared/library-profiles";
 import {
   __resetActiveLibraryForTesting,
   getActiveLibrary,
@@ -31,7 +32,7 @@ afterEach(() => {
   fs.rmSync(userDataPath, { recursive: true, force: true });
 });
 
-function listWithActive(activeLibraryId: string): string {
+function listWithActive(activeLibraryId: string, changes: Partial<LibraryProfile> = {}): string {
   const initial = createInitialRegistry({ now: NOW, defaultDatabaseExists: true });
   const second = {
     id: "second",
@@ -40,6 +41,7 @@ function listWithActive(activeLibraryId: string): string {
     createdAt: NOW,
     initializedAt: null,
     removedAt: null,
+    ...changes,
   };
   return serializeLibraryRegistry({
     ...initial,
@@ -62,6 +64,7 @@ describe("active library", () => {
       userDataPath,
       dataDir: userDataPath,
       listed: false,
+      source: "none",
       profile: { id: "default", name: "My library", dataDir: ".", initializedAt: null, removedAt: null },
     });
     expect(getActiveLibrary()).toBe(state);
@@ -77,6 +80,7 @@ describe("active library", () => {
       status: "resolved",
       dataDir,
       listed: true,
+      source: "primary",
       profile: { id: "second", name: "Documents" },
     });
     expect(getActiveLibraryDataDir(userDataPath)).toBe(dataDir);
@@ -110,6 +114,7 @@ describe("active library", () => {
     expect(resolveActiveLibrary(userDataPath)).toMatchObject({
       status: "resolved",
       listed: true,
+      source: "backup",
       profile: { id: "second" },
     });
   });
@@ -120,6 +125,49 @@ describe("active library", () => {
     fs.writeFileSync(listPath, listWithActive("default"));
 
     expect(resolveActiveLibrary(userDataPath)).toBe(first);
+  });
+
+  it("warns about library folders when both list files are gone", () => {
+    const dataDir = path.join(userDataPath, "libraries", "second");
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.writeFileSync(path.join(dataDir, "desktop-media.db"), "x");
+
+    expect(resolveActiveLibrary(userDataPath)).toMatchObject({ status: "resolved", source: "none" });
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("second"));
+    expect(fs.readdirSync(userDataPath)).toEqual(["libraries"]);
+  });
+
+  it.each<[string, Partial<LibraryProfile>]>([
+    ["listed", {}],
+    ["removed", { removedAt: NOW }],
+  ])("fails when a %s library uses the folder of another one", (_name, changes) => {
+    fs.writeFileSync(listPath, listWithActive("default", { dataDir: `${userDataPath}/`, ...changes }));
+
+    expect(resolveActiveLibrary(userDataPath)).toEqual({
+      status: "failed",
+      userDataPath,
+      reason: "damaged",
+      message: `The libraries "My library" and "Documents" use the same folder: ${userDataPath}/. Nothing was changed.`,
+    });
+  });
+
+  it("fails when the folder of the active library belongs to another OS", () => {
+    const dataDir = process.platform === "win32" ? "/mnt/libraries/second" : "D:\\Libraries\\second";
+    fs.writeFileSync(listPath, listWithActive("second", { dataDir }));
+
+    expect(resolveActiveLibrary(userDataPath)).toEqual({
+      status: "failed",
+      userDataPath,
+      reason: "damaged",
+      message: `The folder of the library "Documents" cannot be used on this computer: ${dataDir}. Nothing was changed.`,
+    });
+  });
+
+  it("ignores such a folder while its library is not active", () => {
+    const dataDir = process.platform === "win32" ? "/mnt/libraries/second" : "D:\\Libraries\\second";
+    fs.writeFileSync(listPath, listWithActive("default", { dataDir }));
+
+    expect(resolveActiveLibrary(userDataPath).status).toBe("resolved");
   });
 
   it("tries again after a failure", () => {

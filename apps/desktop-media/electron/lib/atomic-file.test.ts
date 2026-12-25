@@ -13,6 +13,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await fs.rm(tempDir, { recursive: true, force: true });
 });
 
@@ -21,6 +22,42 @@ function errorWithCode(code: string): NodeJS.ErrnoException {
 }
 
 describe("writeFileAtomic", () => {
+  // Creating a file link needs extra rights on Windows, so the link is simulated here.
+  it("writes to the target of a link and next to it", async () => {
+    const linkTarget = path.join(tempDir, "real", "data.json");
+    await fs.mkdir(path.dirname(linkTarget));
+    await fs.writeFile(linkTarget, "old");
+    await fs.writeFile(target, "link");
+    vi.spyOn(fs, "realpath").mockResolvedValue(linkTarget);
+    const rename = vi.fn<typeof fs.rename>(fs.rename);
+    await writeFileAtomic(target, "new", rename);
+    expect(await fs.readFile(linkTarget, "utf-8")).toBe("new");
+    expect(await fs.readFile(target, "utf-8")).toBe("link");
+    expect(path.dirname(String(rename.mock.calls[0]?.[0]))).toBe(path.dirname(linkTarget));
+  });
+
+  it("writes nothing when the link target cannot be determined", async () => {
+    await fs.writeFile(target, "old");
+    vi.spyOn(fs, "realpath").mockRejectedValue(errorWithCode("EACCES"));
+    await expect(writeFileAtomic(target, "new")).rejects.toMatchObject({ code: "EACCES" });
+    expect(await fs.readFile(target, "utf-8")).toBe("old");
+    expect(await fs.readdir(tempDir)).toEqual(["data.json"]);
+  });
+
+  it.runIf(process.platform === "linux")("keeps a real link and replaces a broken one", async () => {
+    const linkTarget = path.join(tempDir, "real.json");
+    await fs.writeFile(linkTarget, "old");
+    await fs.symlink(linkTarget, target);
+    await writeFileAtomic(target, "new");
+    expect((await fs.lstat(target)).isSymbolicLink()).toBe(true);
+    expect(await fs.readFile(linkTarget, "utf-8")).toBe("new");
+
+    await fs.rm(linkTarget);
+    await writeFileAtomic(target, "newer");
+    expect((await fs.lstat(target)).isSymbolicLink()).toBe(false);
+    expect(await fs.readFile(target, "utf-8")).toBe("newer");
+  });
+
   it("creates missing folders", async () => {
     const nested = path.join(tempDir, "a", "b", "data.json");
     await writeFileAtomic(nested, "new");

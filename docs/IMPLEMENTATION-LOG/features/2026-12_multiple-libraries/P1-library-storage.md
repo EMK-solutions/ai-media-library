@@ -1,6 +1,6 @@
 # P1 — Per-library storage
 
-Master plan: [master-plan.md](./master-plan.md) · Status: in progress
+Master plan: [master-plan.md](./master-plan.md) · Status: in review
 
 ## Context
 
@@ -34,10 +34,12 @@ The output must show no skipped tests.
 | File | Holds |
 |---|---|
 | `<userData>/libraries.json` | The library list. Absent on a default-only install, and P1 never creates it there |
-| `<userData>/libraries.json.bak` | The previous valid version of the list |
+| `<userData>/libraries.json.bak` | A valid backup: the previous list, or the current one after the first write and after `initializedAt` was set |
+| `<userData>/libraries.json.damaged-<timestamp>` | A damaged list, kept when it was repaired |
 | `<userData>/media-settings.json` | Shared settings, plus the default library's `libraryRoots` |
 | `<data folder>/desktop-media.db`, `<data folder>/face-crops/` | Per library |
 | `<data folder>/library-settings.json` | `{ "version": 1, "libraryRoots": string[] }`. Only for libraries other than the default |
+| `<data folder>/library-settings.json.damaged-<timestamp>` | A damaged folder list, kept when a save replaced it |
 
 ```json
 {
@@ -85,10 +87,15 @@ export function canAddLibrary(libraries: readonly LibraryProfile[]): boolean;
 ### `electron/lib/atomic-file.ts`
 
 ```ts
+export const FILE_RETRY_DELAYS_MS = [20, 40, 80, 160];
 export async function writeFileAtomic(filePath: string, contents: string, rename?: typeof fs.rename): Promise<void>;
+/** Renames a damaged file to `<file>.damaged-<timestamp>`, with the same retries. */
+export async function keepDamagedFile(filePath: string): Promise<void>;
 ```
 
 Creates the parent folder, writes `<filePath>.<pid>.<uuid>.tmp`, flushes it with `sync()`, closes it, and renames it over the target. `EPERM`, `EACCES` and `EBUSY` from the rename are retried after 20, 40, 80 and 160 ms, because virus scanners on Windows hold files briefly. On final failure it deletes the temp file and throws; the old target stays as it was. The third parameter exists for tests.
+
+A link is kept: `realpath` gives its target, and the temp file and the rename happen there. When the file does not exist, the given path is used, so a link whose target is missing is replaced. Any other `realpath` error is thrown.
 
 ### `electron/library-profiles/library-files.ts`
 
@@ -96,15 +103,21 @@ Creates the parent folder, writes `<filePath>.<pid>.<uuid>.tmp`, flushes it with
 export const DATABASE_FILE_NAME = "desktop-media.db";
 export const LIBRARY_SETTINGS_FILE_NAME = "library-settings.json";
 export const LIBRARY_REGISTRY_FILE_NAME = "libraries.json";
+export const LIBRARIES_FOLDER_NAME = "libraries";
 
 export function isValidLibraryDataDir(dataDir: string): boolean;
 export function resolveLibraryDataDir(userDataPath: string, dataDir: string): string;
+export function isUsableLibraryFolder(folder: string, platform: NodeJS.Platform): boolean;
+/** Equal for two spellings of one folder. */
+export function getLibraryFolderKey(folder: string): string;
 /** False for a missing, empty (0 bytes) or non-file entry. Other I/O errors are thrown. */
 export function hasDatabaseFile(dataDir: string): boolean;
 ```
 
 - `resolveLibraryDataDir`: `"."` returns `userDataPath` unchanged, character for character. An absolute `dataDir` (Windows or POSIX style) is returned unchanged. Otherwise the `/` segments are joined with `path.win32` when `userDataPath` contains a backslash or starts with a drive letter, else with `path.posix`.
 - `isValidLibraryDataDir`: accepts `"."`, an absolute path, or `/`-separated segments. Rejects an empty string, NUL, a backslash or colon in a relative path (so also `C:folder`), and segments that are empty, `.` or `..`.
+- `isUsableLibraryFolder`: on Windows a drive letter or a server path, elsewhere a leading `/`. `path.isAbsolute` is not enough, because on Windows it accepts `/mnt/x`.
+- `getLibraryFolderKey` normalizes the path and drops separators at the end. Windows-style paths are also compared in lower case.
 - `hasDatabaseFile` treats `ENOENT` and `ENOTDIR` as missing. An empty file counts as missing because SQLite would open it as a new database. A real one is never empty: switching to WAL writes the first page (checked: 4096 bytes).
 
 ### `electron/library-profiles/registry-format.ts` (pure)
@@ -116,6 +129,7 @@ export type ParsedLibraryRegistry =
   | { status: "damaged" }
   | { status: "newer-version" };
 
+export function isValidLibraryId(id: string): boolean;
 export function parseLibraryRegistry(raw: string): ParsedLibraryRegistry;
 /** Throws when the registry would not parse back as "ok". */
 export function serializeLibraryRegistry(registry: LibraryRegistry): string;
@@ -124,9 +138,10 @@ export function createInitialRegistry(options: { now: string; defaultDatabaseExi
 
 The whole file is `damaged` when any of these fails, so that no library disappears silently: valid JSON object; `version` is 1 (an integer above 1 is `newer-version`); IDs are unique and match `/^[a-z0-9-]{1,64}$/`; names are not blank; dates parse, or are `null` where allowed; every `dataDir` is valid and unique; exactly one `default` entry, with `dataDir` `"."` and not removed, and no other entry uses `"."`; `activeLibraryId` names a listed library that is not removed. Duplicate names and more than 10 libraries are not damage.
 
-### `electron/library-profiles/registry.ts` (I/O)
+### `electron/library-profiles/registry-read.ts` and `registry.ts` (I/O)
 
 ```ts
+// registry-read.ts
 export type LibraryRegistryFailureReason = "damaged" | "unreadable" | "newer-version";
 export type LibraryRegistryReadResult =
   | { status: "missing" }
@@ -137,6 +152,9 @@ export class LibraryRegistryError extends Error { readonly reason: LibraryRegist
 
 /** Synchronous, because the active library must be known before the window exists. */
 export function readLibraryRegistry(userDataPath: string): LibraryRegistryReadResult;
+export function getRegistryPaths(userDataPath: string): { primary: string; backup: string };
+
+// registry.ts
 export async function updateLibraryRegistry(userDataPath: string, change: (registry: LibraryRegistry) => LibraryRegistry): Promise<LibraryRegistry>;
 export async function markLibraryInitialized(userDataPath: string, libraryId: string, now: string): Promise<void>;
 ```
@@ -157,11 +175,26 @@ A backup with a newer version, or one that cannot be read, gives the matching `f
 `updateLibraryRegistry` runs one update at a time through an in-process promise chain, like `withSettingsLock`:
 
 1. Read. On `failed`, throw `LibraryRegistryError` and write nothing.
-2. On `missing`, start from `createInitialRegistry` with `defaultDatabaseExists: hasDatabaseFile(userDataPath)`.
+2. On `missing`, start from `createInitialRegistry` with `defaultDatabaseExists: hasDatabaseFile(userDataPath)` and add the library folders found on disk (see below).
 3. Call `change`. If it returns the same object, write nothing.
-4. Serialize. If the source was `primary`, first write the current primary text to `.bak`. If it was `backup`, leave `.bak` alone. Then write the primary. Both writes use `writeFileAtomic`.
+4. Serialize, then write by source. All writes use `writeFileAtomic`.
 
-`markLibraryInitialized` does nothing when the list is missing, the ID is unknown, or `initializedAt` is already set. It must never create the list.
+| Source | Writes, in this order |
+|---|---|
+| none | the primary, then the same text to `.bak`. If only `.bak` fails, the change is saved and a warning is logged |
+| `primary` | the current primary text to `.bak`, then the primary |
+| `backup` | rename an existing damaged primary with `keepDamagedFile`, then the primary. `.bak` stays |
+
+`markLibraryInitialized` does nothing when the list is missing, the ID is unknown, or `initializedAt` is already set. It must never create the list. For both sources it writes the **new** text to `.bak`, before the primary, so that the missing-database protection survives a fallback.
+
+### `electron/library-profiles/library-recovery.ts`
+
+```ts
+export function findUnlistedLibraries(userDataPath: string, now: string): LibraryProfile[];
+export function warnAboutUnlistedLibraries(userDataPath: string, now: string): void;
+```
+
+Used only when both list files are gone. Each `<userData>/libraries/<id>/` with a valid ID and a database file becomes "Recovered library", "Recovered library 2" and so on, sorted by ID, with `createdAt` and `initializedAt` set to now. A folder named `default` is skipped with a warning. An I/O error stops the update, so that no library is left out silently. At startup the app only logs a warning and never fails because of it.
 
 **Where `initializedAt` of the default library comes from.** Without a list there is nowhere to record it, so a missing database is created as today. When P2 first writes the list, step 2 sets it to the current time if a database file exists at that moment, else `null`. From then on the default library is protected like any other.
 
@@ -176,6 +209,8 @@ export interface ActiveLibrary {
   dataDir: string;
   /** False when there is no libraries.json. */
   listed: boolean;
+  /** The file the list came from. "backup" means that libraries.json is damaged or missing. */
+  source: "none" | "primary" | "backup";
 }
 export interface ActiveLibraryFailure {
   status: "failed";
@@ -191,12 +226,18 @@ export function getActiveLibrary(): ActiveLibraryState | null;
 export function getActiveLibraryDataDir(userDataPath: string): string;
 export function setActiveLibraryOpenState(state: LibraryOpenState): void;
 export function getActiveLibraryOpenState(): LibraryOpenState;
+/** From now until the app restarts, a save leaves the stored folder list alone. */
+export function protectActiveLibraryRoots(): void;
+export function isActiveLibraryRootsProtected(): boolean;
 export function __resetActiveLibraryForTesting(): void;
 ```
 
 - `resolveActiveLibrary` never throws. An unexpected error becomes `failed` with reason `unreadable`. A failure is logged with `console.error`. After a success, later calls return the same object. After a failure, a later call tries again (P3 needs that).
 - `getActiveLibrary()` is `null` until resolved. **`null` means the default library everywhere**, which keeps tests and scripts that pass a temp folder working.
 - `getActiveLibraryDataDir(userDataPath)` returns `userDataPath` for `null`, `dataDir` when resolved, and throws the failure message when resolving failed.
+- Resolving fails with reason `damaged` when two listed libraries, removed ones included, use the same folder, or when the active library's folder cannot be used on the running OS:
+  - `The libraries "<name>" and "<name>" use the same folder: <folder>. Nothing was changed.`
+  - `The folder of the library "<name>" cannot be used on this computer: <folder>. Nothing was changed.`
 - For a missing list, `profile` is a default profile built in memory with `initializedAt: null`.
 
 ### Which roots are read and written
@@ -206,11 +247,23 @@ export function __resetActiveLibraryForTesting(): void;
 | `null` | `media-settings.json` | `media-settings.json` |
 | Default, open state `pending` or `open` | `media-settings.json` | `media-settings.json` |
 | Default, `failed` to open | `media-settings.json` | nowhere |
-| Other, `open` | its `library-settings.json` | its `library-settings.json` |
-| Other, `pending` or `failed` | its `library-settings.json` | nowhere |
+| Other, `open`, not protected | its `library-settings.json` | its `library-settings.json` |
+| Other, `pending`, `failed` or protected | its `library-settings.json` | nowhere |
 | Could not be resolved | `[]` | nowhere |
 
 "Nowhere" means the other settings are still saved, and the roots already on disk stay. The default library may save while `pending` because E2E helpers save settings early today. Another library may not, because its folder could turn out to be missing and the save would create it. The startup overlay covers the window in that state, so no user change is lost.
+
+`electron/library-profiles/library-settings-file.ts` reads and replaces `library-settings.json`:
+
+| File | Roots read | Next save |
+|---|---|---|
+| missing | `[]` | writes it |
+| valid | its roots | replaces it when the roots differ |
+| damaged | `[]`, with a warning | renames it with `keepDamagedFile`, then writes. If the rename fails, the save fails |
+| I/O error after the retries of `FILE_RETRY_DELAYS_MS` | `[]`, with a warning | nowhere until the app restarts ("protected") |
+| version above 1 | `[]`, with a warning | nowhere until the app restarts ("protected") |
+
+A later good read does not lift the protection, because the renderer keeps the folders of its first read and saves them again. The read right before a save follows the same table.
 
 ### Order at startup
 
@@ -353,11 +406,34 @@ None of the new modules may import `electron`. They receive `userDataPath`.
   - By hand in a temp data folder with a hand-written list and a second library active: add a folder, close the app, set `activeLibraryId` to `default`, start again. The folder shows only in the second library, and Settings shows each library's own database folder.
 - Parallel: yes, with P1.4, after P1.3
 
+### [x] P1.fix Close the gaps found in review round 1
+
+Decisions by the lead under the user's auto-approved mode. They enforce the approved rule that nothing is lost silently.
+
+1. **Failed read of `library-settings.json`.** The renderer keeps the folders of its first read, so a later successful read must not lift the protection.
+   - I/O error: retry with the delays of `writeFileAtomic`. If it still fails, the write target is `keep` until the app restarts, with a log line. Folders added in that session are not stored; P3 shows this.
+   - Version above 1: `keep` until the app restarts, without retries.
+   - Damaged content: waiting does not repair it, and `keep` would block adding folders for good. Read it as `[]`. The next save first renames it to `library-settings.json.damaged-<timestamp>`, then writes. If that rename fails, the save fails and nothing is replaced.
+   - Missing file: "no folders yet", as before.
+2. **Backup of the list.**
+   - The first write of `libraries.json` also writes `.bak`. `markLibraryInitialized` writes the new text to `.bak` as well, so the missing-database protection survives a fallback.
+   - Before a damaged `libraries.json` is repaired, it is kept as `libraries.json.damaged-<timestamp>`.
+   - `ActiveLibrary` gets `source: "none" | "primary" | "backup"`, so that P3 can tell the user.
+3. **Both list files gone.** The app still starts with the default library, with a warning in the log. When the list is next written, each `<userData>/libraries/<id>/` with a valid ID and a database file is added back as "Recovered library", "Recovered library 2" and so on, with `initializedAt` set. A folder named `default` is skipped, with a warning. A library that was removed earlier also comes back, because nothing records the removal any more.
+4. **Weak test.** The "roots cannot be read" test uses a real file and one simulated `EBUSY`, and compares bytes.
+5. **Two libraries, one folder.** Resolving fails when two listed libraries resolve to the same folder, ignoring letter case for Windows paths. Removed libraries count too. Reason `damaged`, with its own message.
+6. **Path from another OS.** Resolving fails when the active library's folder is not absolute on the running OS. On Windows that needs a drive letter or a `\\server` path, because Node also accepts `/mnt/x`. Pure path functions stay testable for both styles.
+7. **Symlinked settings.** `writeFileAtomic` writes to the link's target. It falls back to the given path when the file does not exist, so a link whose target is missing is still replaced. The test simulates `realpath`, because this machine cannot create file links; a real-link test runs on Linux only.
+
+- Tests: one regression test per point that fails without the fix.
+- Files: `registry.ts` is at its size limit, so split it by concern. No source file over 150 lines.
+- Parallel: no
+
 ## Risks and edge cases
 
 - **Failed default library.** Today an auto-save while the database is broken still writes the roots. From P1.4 on it does not. This is the only intended behaviour change for existing installs.
 - **Deleted database without a list.** It is still recreated empty, as today, because nothing records that it existed. Protection starts when P2 writes the list.
-- **Unreadable `library-settings.json`.** The library shows no folders, and a later save can store that empty list. `media-settings.json` has the same weakness today. Atomic writes make damage unlikely, and folder records in the database are not touched.
+- **Unreadable `library-settings.json`.** The library shows no folders, and folders added in that session are not stored. The file itself is safe. `media-settings.json` still has the old weakness: after a failed read, a save can store empty folders for the default library, as today.
 - **Temp file and rename.** A program that keeps `media-settings.json` open can now block a save where a direct write worked. The retries cover short locks. After that the save fails and the old file stays.
 - **Two app instances.** The app has no single-instance lock. Two instances can already overwrite each other's settings, and the same applies to the list. The unique temp file names prevent mixed content. P2 must consider this for switching.
 - **E2E in P2.** Tests that open a second library must wait for `ready` before they save `libraryRoots`.
@@ -369,10 +445,25 @@ No step was added, dropped or changed in scope. These details differ:
 
 1. `dataDir` is stored relative to `userData`, not as a full path, so that a copied data folder never opens the original's databases.
 2. `resolveActiveLibrary` runs after `app.setName`, not directly after `setPath("userData")`, so that the default folder cannot change.
-3. File size limits split the code into more files than the master plan names: `atomic-file.ts`, `library-files.ts`, `registry-format.ts`, `library-roots.ts` and `database-location.ts`.
+3. File size limits split the code into more files than the master plan names: `atomic-file.ts`, `library-files.ts`, `registry-format.ts`, `registry-read.ts`, `library-recovery.ts`, `library-roots.ts`, `library-settings-file.ts` and `database-location.ts`.
 4. P1.5 also changes one type and one line of the settings card, because it shows `userDataPath` as "Database folder".
 5. P1.5 adds one rule to the desktop `AGENTS.md` and its Cursor copy. The rest of the docs stays in P3.6.
 
 ## Review
 
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
+
+**Gate, 2026-12-25.** Typecheck, build and 43 smoke E2E tests pass. By hand on a copy of the real data (41,208 items): row counts, people and folders unchanged, no list file, no moved files. Folders were not opened and search was not run. With a hand-written list and two libraries: databases and folders stay apart, and a missing library folder shows the error and is not recreated.
+
+**Round 1** (bafb445..b1c487e). No blocking findings.
+
+| # | Kind | Finding | Result |
+|---|---|---|---|
+| 1 | plan | One failed read of `library-settings.json` can empty the folder list on the next auto-save | P1.fix |
+| 2 | plan | The backup list lacks the latest `initializedAt`, and a damaged list is overwritten | P1.fix |
+| 3 | plan | With both list files gone, other libraries disappear silently | P1.fix |
+| 4 | nit | A test proves nothing on Linux | P1.fix |
+| 5 | nit | Two libraries can point to one folder | P1.fix |
+| 6 | nit | An absolute path from another OS becomes relative | P1.fix |
+| 7 | nit | A symlinked settings file is replaced | P1.fix |
+

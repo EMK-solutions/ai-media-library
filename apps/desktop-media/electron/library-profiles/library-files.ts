@@ -4,6 +4,7 @@ import path from "node:path";
 export const DATABASE_FILE_NAME = "desktop-media.db";
 export const LIBRARY_SETTINGS_FILE_NAME = "library-settings.json";
 export const LIBRARY_REGISTRY_FILE_NAME = "libraries.json";
+export const LIBRARIES_FOLDER_NAME = "libraries";
 
 export class MissingDatabaseFileError extends Error {
   constructor(readonly dbPath: string) {
@@ -17,6 +18,10 @@ export class MissingDatabaseFileError extends Error {
 /** Accepts both styles on every OS. `C:folder` and `\folder` depend on the current drive, so they do not count. */
 function isAbsoluteDataDir(dataDir: string): boolean {
   return dataDir.startsWith("/") || dataDir.startsWith("\\\\") || /^[A-Za-z]:[\\/]/.test(dataDir);
+}
+
+function isWindowsStylePath(folder: string): boolean {
+  return folder.includes("\\") || /^[A-Za-z]:/.test(folder);
 }
 
 export function isValidLibraryDataDir(dataDir: string): boolean {
@@ -41,9 +46,24 @@ export function resolveLibraryDataDir(userDataPath: string, dataDir: string): st
   if (isAbsoluteDataDir(dataDir)) {
     return dataDir;
   }
-  const isWindowsPath = userDataPath.includes("\\") || /^[A-Za-z]:/.test(userDataPath);
-  const pathStyle = isWindowsPath ? path.win32 : path.posix;
+  const pathStyle = isWindowsStylePath(userDataPath) ? path.win32 : path.posix;
   return pathStyle.join(userDataPath, ...dataDir.split("/"));
+}
+
+/**
+ * Whether this is a full path on the given OS. On Windows, Node also accepts `/mnt/x`, which
+ * would mean a folder on the current drive.
+ */
+export function isUsableLibraryFolder(folder: string, platform: NodeJS.Platform): boolean {
+  return platform === "win32" ? /^([A-Za-z]:[\\/]|\\\\|\/\/)/.test(folder) : folder.startsWith("/");
+}
+
+/** Equal for two spellings of one folder. Letter case does not count for Windows paths. */
+export function getLibraryFolderKey(folder: string): string {
+  if (isWindowsStylePath(folder)) {
+    return path.win32.normalize(folder).replace(/\\+$/, "").toLowerCase();
+  }
+  return path.posix.normalize(folder).replace(/\/+$/, "");
 }
 
 /**

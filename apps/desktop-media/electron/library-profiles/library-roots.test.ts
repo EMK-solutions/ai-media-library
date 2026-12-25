@@ -129,6 +129,17 @@ describe("reading the file of another library", () => {
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(ownFile));
   });
 
+  it("never writes a file of a newer version", async () => {
+    const text = JSON.stringify({ version: 2, libraryRoots: OWN_ROOTS });
+    writeOwnFile(text);
+    setActiveLibraryOpenState("open");
+
+    expect(await readActiveLibraryRoots(SHARED_ROOTS)).toEqual([]);
+    expect(getLibraryRootsWriteTarget()).toEqual({ kind: "keep" });
+    await writeLibraryRootsFile(ownFile, []);
+    expect(fs.readFileSync(ownFile, "utf-8")).toBe(text);
+  });
+
   it("drops entries that are not strings", async () => {
     writeOwnFile(JSON.stringify({ version: 1, libraryRoots: ["/a", 1, null, {}, "/b"] }));
 
@@ -158,12 +169,18 @@ describe("writeLibraryRootsFile", () => {
     expect(fs.readFileSync(ownFile, "utf-8")).not.toBe(text);
   });
 
-  it("replaces a damaged file", async () => {
+  it("keeps a copy of a damaged file before it writes", async () => {
     writeOwnFile("{ damaged");
 
     await writeLibraryRootsFile(ownFile, []);
 
     const stored: unknown = JSON.parse(fs.readFileSync(ownFile, "utf-8"));
     expect(stored).toEqual({ version: 1, libraryRoots: [] });
+    const [kept, ...others] = fs
+      .readdirSync(path.dirname(ownFile))
+      .filter((name) => name !== "library-settings.json");
+    expect(others).toEqual([]);
+    expect(kept).toMatch(/^library-settings\.json\.damaged-[\dTZ-]+$/);
+    expect(fs.readFileSync(path.join(path.dirname(ownFile), String(kept)), "utf-8")).toBe("{ damaged");
   });
 });

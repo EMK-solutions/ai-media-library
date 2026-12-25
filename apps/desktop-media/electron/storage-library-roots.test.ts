@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import fsPromises from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -68,6 +69,20 @@ function readSharedFile(): Partial<AppSettings> {
   return JSON.parse(fs.readFileSync(settingsPath, "utf-8")) as Partial<AppSettings>;
 }
 
+/** The next `times` reads of this file fail, as when a virus scanner holds it. */
+function failReads(filePath: string, times: number): void {
+  const readFile = fsPromises.readFile;
+  let remaining = times;
+  const readOrFail = async (file: string, encoding: "utf-8"): Promise<string> => {
+    if (file === filePath && remaining > 0) {
+      remaining -= 1;
+      throw Object.assign(new Error("EBUSY"), { code: "EBUSY" });
+    }
+    return readFile(file, encoding);
+  };
+  vi.spyOn(fsPromises, "readFile").mockImplementation(readOrFail as typeof fsPromises.readFile);
+}
+
 function listTempFiles(): string[] {
   const names = fs.readdirSync(userDataPath, { recursive: true }).map(String);
   return names.filter((name) => name.endsWith(".tmp"));
@@ -135,15 +150,78 @@ describe("settings with a second library", () => {
 
   it("does not replace the shared file when its roots cannot be read", async () => {
     activateLibrary("second", "open");
-    fs.rmSync(settingsPath);
-    fs.mkdirSync(settingsPath);
+    const before = fs.readFileSync(settingsPath);
+    failReads(settingsPath, 1);
 
     await expect(
       writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B })),
-    ).rejects.toMatchObject({ code: "EISDIR" });
+    ).rejects.toMatchObject({ code: "EBUSY" });
 
-    expect(fs.statSync(settingsPath).isDirectory()).toBe(true);
+    expect(fs.readFileSync(settingsPath).equals(before)).toBe(true);
     expect(listTempFiles()).toEqual([]);
+  });
+
+  describe("when its folder list cannot be read at first", () => {
+    let ownFile: string;
+
+    beforeEach(() => {
+      ownFile = path.join(secondDir, "library-settings.json");
+      fs.mkdirSync(secondDir, { recursive: true });
+      fs.writeFileSync(ownFile, JSON.stringify({ version: 1, libraryRoots: ROOTS_B }));
+    });
+
+    it("keeps the list when another read succeeds before the auto-save", async () => {
+      activateLibrary("second", "pending");
+      const before = fs.readFileSync(ownFile);
+      failReads(ownFile, 5);
+
+      const rendererSettings = await readSettings(userDataPath);
+      setActiveLibraryOpenState("open");
+      const backgroundSettings = await readSettings(userDataPath);
+      await writeSettings(userDataPath, { ...rendererSettings, sidebarCollapsed: true });
+
+      expect(rendererSettings.libraryRoots).toEqual([]);
+      expect(backgroundSettings.libraryRoots).toEqual(ROOTS_B);
+      expect(fs.readFileSync(ownFile).equals(before)).toBe(true);
+      expect(readSharedFile()).toMatchObject({ libraryRoots: ROOTS_A, sidebarCollapsed: true });
+    });
+
+    it("reads it after a short lock and can save again", async () => {
+      activateLibrary("second", "open");
+      failReads(ownFile, 4);
+
+      expect((await readSettings(userDataPath)).libraryRoots).toEqual(ROOTS_B);
+      await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_A }));
+
+      expect((await readSettings(userDataPath)).libraryRoots).toEqual(ROOTS_A);
+    });
+
+    it("saves the other settings when the read before the save fails", async () => {
+      activateLibrary("second", "open");
+      const before = fs.readFileSync(ownFile);
+      failReads(ownFile, 5);
+
+      await writeSettings(userDataPath, makeSettings({ libraryRoots: [], sidebarCollapsed: true }));
+      await writeSettings(userDataPath, makeSettings({ libraryRoots: [], sidebarCollapsed: true }));
+
+      expect(fs.readFileSync(ownFile).equals(before)).toBe(true);
+      expect(readSharedFile().sidebarCollapsed).toBe(true);
+    });
+
+    it("saves nothing when a damaged list cannot be kept", async () => {
+      activateLibrary("second", "open");
+      fs.writeFileSync(ownFile, "{ damaged");
+      const sharedBefore = fs.readFileSync(settingsPath);
+      vi.spyOn(fsPromises, "rename").mockRejectedValue(
+        Object.assign(new Error("ENOSPC"), { code: "ENOSPC" }),
+      );
+
+      const save = writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
+
+      await expect(save).rejects.toMatchObject({ code: "ENOSPC" });
+      expect(fs.readFileSync(ownFile, "utf-8")).toBe("{ damaged");
+      expect(fs.readFileSync(settingsPath).equals(sharedBefore)).toBe(true);
+    });
   });
 
   it("returns Windows and POSIX roots exactly as saved", async () => {
