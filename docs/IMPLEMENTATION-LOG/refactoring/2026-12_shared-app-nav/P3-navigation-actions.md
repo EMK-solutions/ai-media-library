@@ -440,6 +440,7 @@ Added step. Written and green **before** the code moves, so the same spec proves
 2. **Step P3.0 added**: E2E for today's rules, before the code moves. Without it nothing compares old and new behaviour.
 3. **P3.2 split** into P3.2a (pure transitions) and P3.2b (actions). Together they are too large for one commit.
 4. Some names are in extra files (`navigation-state.ts`, `navigation-main-pane.ts`, `main-pane-actions.ts`, `folder-navigation-actions.ts`, `navigation-guard.ts`) to stay inside the file size limits.
+5. **P3.4 also fixes `pnpm test:e2e`**, in its own commit. The command stopped before any test, because Playwright also loaded the Vitest files in `tests/e2e/fixtures/`. `playwright.config.ts` now has `testMatch: "**/*.spec.ts"`.
 
 ## Review
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
