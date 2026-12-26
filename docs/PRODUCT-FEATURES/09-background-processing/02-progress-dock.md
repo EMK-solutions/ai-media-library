@@ -3,7 +3,7 @@ id: F-09-02
 module: 09-background-processing
 title: Progress dock
 status: shipped
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/src/renderer/components/DesktopProgressDock.tsx
   - apps/desktop-media/src/renderer/components/progress-dock/
@@ -127,6 +127,7 @@ treat `packages/media-store` `BottomPanel` as the shipped UI.
 - Completed queue cards: at most three bundles plus an optional geocoder-recent card.
 - Dismissed recent bundle ids stay dismissed for the session (`dismissedRecentBundleIds`).
 - `aria-label` of the dock is **Background operations**.
+- The dock takes its own space below the page. The page gets shorter when the dock opens or grows, so its last row can always be scrolled into view.
 - The bar is blue while a job runs and green when it is finished. It is amber when work is left because the job was stopped. It is red only when the job itself or every file failed. Some failed files leave the bar green, and **Failed: N** is red beside the counts.
 - Face-detection queue cards count the tree before detection. The folder step reads **Counting images and videos. Folders: X / Y**.
   A mixed run uses two bars. The line above the image bar is `Images X / Y | with faces: A`. The line above the video bar is `Videos X / Y | with faces: B`. **Failed** is appended when files fail. Each pipe has three characters of padding on both sides. The old combined **Processed** line is hidden while both bars are showing. Progress lines do not show **Skipped**. The ratio is work finished in this run versus work still to do. Files already processed before the run are left out of that total.
@@ -182,10 +183,11 @@ No IPC to collapse; it is renderer-only.
 | Type | Test | Covers |
 |---|---|---|
 | E2E | `apps/desktop-media/tests/e2e/pipeline-orchestration.spec.ts` | Bundle appears; completed section |
+| E2E | `apps/desktop-media/tests/e2e/progress-dock-layout.spec.ts` | Folders, albums and People end above the dock: open, growing, collapsed |
 | Unit | `apps/desktop-media/src/renderer/stores/pipeline-queue-slice.test.ts` | Snapshot and dismiss |
 | Unit | `apps/desktop-media/src/renderer/lib/pipeline-queue-progress-stats.test.ts` | Card stat lines, including face image/video copy |
 
-**Coverage gaps:** viewer-hide and collapse have no dedicated E2E in the files listed for this
+**Coverage gaps:** viewer-hide has no dedicated E2E in the files listed for this
 module.
 
 ## 13. Known limitations & open questions

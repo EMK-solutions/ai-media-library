@@ -156,7 +156,7 @@ export function DesktopProgressDock({
     return (
       <>
         <section
-          className="absolute bottom-0 left-0 right-0 z-20 flex h-[22px] items-center justify-end border-t border-border bg-sidebar px-2"
+          className="relative z-20 flex h-[22px] shrink-0 items-center justify-end border-t border-border bg-sidebar px-2"
           aria-label="Background operations idle"
         >
           <button
@@ -181,9 +181,10 @@ export function DesktopProgressDock({
     );
   }
 
+  // Part of the column of the page, not on top of it: the page ends where the dock starts, at any height.
   return (
     <section
-      className="absolute bottom-0 left-0 right-0 z-20 flex flex-col border-t border-border bg-sidebar"
+      className="relative z-20 flex shrink-0 flex-col border-t border-border bg-sidebar"
       aria-label={UI_TEXT.progressPanelTitle}
     >
       <ProgressDockHeader
