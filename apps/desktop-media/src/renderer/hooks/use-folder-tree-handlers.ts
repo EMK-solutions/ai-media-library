@@ -1,8 +1,8 @@
 import { useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { addLibraryFolder } from "../actions/library-folder-actions";
+import { createRemoveFolderActions } from "../actions/remove-folder-actions";
 import { refreshFolderStatusProgress } from "./ipc-binding-helpers";
 import { applyDirectFolderChildren } from "../lib/apply-direct-folder-children";
-import { isPathWithinParent } from "../lib/is-path-within-parent";
 import type { DesktopStore } from "../stores/desktop-store";
 import type { MainPaneViewMode } from "../types/app-types";
 
@@ -39,33 +39,8 @@ export function useFolderTreeHandlers(opts: {
   return useMemo(() => {
     const handleAddLibrary = (): Promise<void> => addLibraryFolder({ store, api: window.desktopApi });
 
-    const handleRemoveLibrary = (rootPath: string): void => {
-      store.setState((s) => {
-        s.libraryRoots = s.libraryRoots.filter((root) => root !== rootPath);
-
-        if (s.selectedFolder && isPathWithinParent(s.selectedFolder, rootPath)) {
-          s.selectedFolder = null;
-          s.mediaItems = [];
-          s.mediaMetadataByItemId = {};
-          s.isFolderLoading = false;
-        }
-
-        s.expandedFolders = new Set(
-          Array.from(s.expandedFolders).filter((expandedPath) => !isPathWithinParent(expandedPath, rootPath)),
-        );
-
-        for (const folderPath of Object.keys(s.childrenByPath)) {
-          if (isPathWithinParent(folderPath, rootPath)) {
-            delete s.childrenByPath[folderPath];
-          }
-        }
-        for (const folderPath of Object.keys(s.folderAnalysisByPath)) {
-          if (isPathWithinParent(folderPath, rootPath)) {
-            delete s.folderAnalysisByPath[folderPath];
-          }
-        }
-      });
-    };
+    const handleRemoveLibrary = (rootPath: string): void =>
+      void createRemoveFolderActions({ store, api: window.desktopApi }).requestRemoveFolder(rootPath);
 
     const handleToggleExpand = async (folderPath: string): Promise<void> => {
       if (expandedFolders.has(folderPath)) {

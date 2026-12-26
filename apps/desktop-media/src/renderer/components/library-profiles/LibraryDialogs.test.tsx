@@ -98,6 +98,24 @@ describe("LibraryDialogs", () => {
     expect(field()).toHaveAttribute("aria-invalid", "false");
   });
 
+  it("names the rule about libraries only when it is the reason", () => {
+    const { open } = setup();
+    open({ kind: "folder-blocked", message: "Taken." });
+    expect(screen.getByRole("dialog")).toHaveTextContent("A folder can be in one library only.");
+    open({ kind: "folder-blocked", message: "Later.", isForNow: true });
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("A folder can be in one library only.");
+  });
+
+  it("offers only Close while no folder can be added", () => {
+    const { open, onChooseFolder } = setup();
+    open({ kind: "folder-blocked", message: "Later.", isForNow: true });
+    expect(within(dialog()).getAllByRole("button").map((entry) => entry.textContent)).toEqual(["Close"]);
+    expect(button("Close")).toHaveFocus();
+    fireEvent.click(button("Close"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onChooseFolder).not.toHaveBeenCalled();
+  });
+
   it("shows any other failure as an alert below the body", async () => {
     const { api, open } = setup();
     api.remove.mockResolvedValue({ ok: false, reason: "library-in-use", message: "It is in use." });

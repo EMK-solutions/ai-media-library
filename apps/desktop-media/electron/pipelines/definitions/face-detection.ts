@@ -300,46 +300,52 @@ export const faceDetectionDefinition: PipelineDefinition<
         enableRotationFallback: false,
       });
       const result: FaceDetectionOutput = detection.faces;
-      totalFacesDetected += result.faceCount;
-      const mediaId = upsertFaceDetectionResult(
-        image.path,
-        result,
-        undefined,
-        faceSettings,
-        orientationState
-          ? {
-              correctionAngleClockwise: orientationState.correctionAngleClockwise,
-              confidence: orientationState.confidence ?? 0,
-              model: faceSettings.imageOrientationDetection.model,
-            }
-          : null,
-      );
-      if (mediaId) {
-        appendSyncOperation({
-          mediaId,
-          operationType: "media.ai.annotate",
-          payload: {
-            analysisType: "face_detection",
-            faceCount: result.faceCount,
-            sourcePath: image.path,
-            completedAt: new Date().toISOString(),
-          },
-        });
-        if (result.faceCount > 0) {
-          imagesWithFaces += 1;
-          mediaItemIdsWithFaces.push(mediaId);
-          const embeddingSummary = await embedFacesForMediaItem({
-            mediaItemId: mediaId,
-            imagePath: image.path,
-            signal: ctx.signal,
-            preferredRotationClockwise: orientationState?.correctionAngleClockwise,
-            embeddingOverride: detection.embeddingOverride,
-            requireLoadedModel: true,
+      let mediaId: ReturnType<typeof upsertFaceDetectionResult>;
+      try {
+        totalFacesDetected += result.faceCount;
+        mediaId = upsertFaceDetectionResult(
+          image.path,
+          result,
+          undefined,
+          faceSettings,
+          orientationState
+            ? {
+                correctionAngleClockwise: orientationState.correctionAngleClockwise,
+                confidence: orientationState.confidence ?? 0,
+                model: faceSettings.imageOrientationDetection.model,
+              }
+            : null,
+        );
+        if (mediaId) {
+          appendSyncOperation({
+            mediaId,
+            operationType: "media.ai.annotate",
+            payload: {
+              analysisType: "face_detection",
+              faceCount: result.faceCount,
+              sourcePath: image.path,
+              completedAt: new Date().toISOString(),
+            },
           });
-          embeddedFaces += embeddingSummary.embedded;
-          failedFaceEmbeddings += embeddingSummary.failed;
-          cancelledFaceEmbeddings += embeddingSummary.cancelled;
+          if (result.faceCount > 0) {
+            imagesWithFaces += 1;
+            mediaItemIdsWithFaces.push(mediaId);
+            const embeddingSummary = await embedFacesForMediaItem({
+              mediaItemId: mediaId,
+              imagePath: image.path,
+              signal: ctx.signal,
+              preferredRotationClockwise: orientationState?.correctionAngleClockwise,
+              embeddingOverride: detection.embeddingOverride,
+              requireLoadedModel: true,
+            });
+            embeddedFaces += embeddingSummary.embedded;
+            failedFaceEmbeddings += embeddingSummary.failed;
+            cancelledFaceEmbeddings += embeddingSummary.cancelled;
+          }
         }
+      } finally {
+        // The embeddings clean up after themselves, but they do not run for a photo without faces.
+        await detection.embeddingOverride?.cleanup();
       }
       completed += 1;
       reportProgress(index + 1, index + 1, 0, {

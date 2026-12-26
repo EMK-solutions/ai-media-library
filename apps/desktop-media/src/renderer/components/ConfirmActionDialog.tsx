@@ -22,7 +22,8 @@ export function ConfirmActionDialog({
 }: {
   open: boolean;
   title: string;
-  confirmLabel: string;
+  /** `null` for a message without a question. Then only the cancel button is there. */
+  confirmLabel: string | null;
   cancelLabel?: string;
   isBusy: boolean;
   tone?: "destructive" | "default";
@@ -81,15 +82,17 @@ export function ConfirmActionDialog({
           <button ref={cancelRef} type="button" autoFocus disabled={isBusy} onClick={onCancel} className={buttonClass()}>
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={onConfirm}
-            className={buttonClass({ variant: destructive ? "danger" : "primary" })}
-          >
-            {isBusy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-            {confirmLabel}
-          </button>
+          {confirmLabel === null ? null : (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={onConfirm}
+              className={buttonClass({ variant: destructive ? "danger" : "primary" })}
+            >
+              {isBusy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+              {confirmLabel}
+            </button>
+          )}
         </div>
       </div>
     </div>

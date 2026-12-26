@@ -427,7 +427,7 @@ function pickResurrectCandidate(
   return withSameStrongHash ? { id: withSameStrongHash.id } : null;
 }
 
-function refreshDuplicateGrouping(strongHash: string, libraryId: string): void {
+export function refreshDuplicateGrouping(strongHash: string, libraryId: string): void {
   const db = getDesktopDatabase();
   const rows = db
     .prepare(

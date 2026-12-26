@@ -261,8 +261,9 @@ switched off in code, and the orientation classifier "Deep Image Orientation (Ef
 | Downloaded ONNX model files | The app's model folder | Downloaded once; deleting them forces a re-download on the next run |
 
 Face records belong to the library, not to the file: they are not written into the photo's embedded
-metadata, and removing a library root removes the app's knowledge of those faces without touching
-the images.
+metadata. Removing a library root keeps them, unless the user
+[chooses to delete the records](../01-library-browsing-and-media-viewer/01-library-roots-and-folder-tree.md#what-is-deleted).
+Then the faces go, and the people keep their names. The images are not touched in either case.
 
 ## 10. Dependencies & failure modes
 

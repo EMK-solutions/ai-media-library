@@ -124,6 +124,29 @@ be read.
 
 - The list of libraries cannot be read → only **Try again** is offered.
 
+### J-11-05-5 — Move a folder to another library
+
+**Trigger:** a folder, for example with scanned documents, belongs in another library.
+**Preconditions:** the folder was added with **Add library folder**. A subfolder cannot be removed
+alone.
+
+1. In the library that has the folder, the user chooses **Remove from library** in its menu. To take
+   the files out of albums, people and search there, the user also turns on
+   [the checkbox](../01-library-browsing-and-media-viewer/01-library-roots-and-folder-tree.md#what-is-deleted).
+   This is not possible later, because the folder cannot be added here again while the other library
+   has it.
+2. The user opens the other library and adds the folder there.
+3. The app scans the folder. The user starts the AI analysis again.
+
+**Outcome:** the folder is in the other library. The files did not move on disk.
+
+**Alternate paths**
+
+- The folder is added to the other library first → **This folder cannot be added**, because it still
+  belongs to the first one (BR-7).
+- The documents are in a subfolder → the user first moves them on disk into a folder outside the
+  first library, then adds that folder to the other one.
+
 ## 6. Screens & UX
 
 | Screen / view | How the user gets there | Key elements | Component |
@@ -229,7 +252,11 @@ See [App data locations](04-app-data-locations.md).
 - **Limitation:** a file moved into a folder of another library is analysed again there. Its
   albums and face names do not follow.
 - **Limitation:** removing a library frees no disk space. There is no delete action.
-- **Limitation:** removing a folder from a library keeps its records in the database.
+- **Limitation:** AI results, albums and face names do not move with a folder to another library. The
+  files are analysed again there.
+- **Limitation:** removing a folder from a library keeps its records in the database, unless the user
+  chooses to delete them. See
+  [Library roots & folder tree](../01-library-browsing-and-media-viewer/01-library-roots-and-folder-tree.md#what-is-deleted).
 - **Limitation:** a link inside a folder that leads into another library is not found.
 - **Limitation:** folders that overlapped before, or after restoring a library, stay in both.
 - **Limitation:** a server that does not answer within 2 seconds is compared by spelling only.

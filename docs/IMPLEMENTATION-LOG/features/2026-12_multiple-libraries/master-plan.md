@@ -1,7 +1,7 @@
 # Multiple libraries, one open at a time: master plan
 
 Plan folder: `docs/IMPLEMENTATION-LOG/features/2026-12_multiple-libraries/` (this file is `master-plan.md`)
-Status: in progress
+Status: done
 Auto-merge: all automatically, when the merge check passes (user, 2026-12-25). Auto-approved mode (user, 2026-12-25): no stops for routine approvals
 
 ## Context and goal
@@ -94,7 +94,7 @@ No UI yet. Steps:
 
 ### P3: Library switcher and management
 
-- Status: in review
+- Status: done
 - Phase file: `P3-library-ui.md`
 - Delivery: branch `feat/multiple-libraries-p3`, plan worktree, PR "Keep separate libraries for different folders" into `dev`, one commit per confirmed step
 - Detail: needed · Review: opus · Implementer: sonnet
@@ -110,16 +110,20 @@ Steps (P3.1 to P3.3 each have a **check in the real app before the commit**):
 
 ### P4: Forget a removed folder's records
 
-- Status: todo
+- Status: done
 - Phase file: `P4-forget-folder-records.md`
 - Delivery: branch `feat/multiple-libraries-p4`, plan worktree, PR "Offer to delete a removed folder's records" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
 - Blocking questions: none. The user chose auto-approved mode on 2026-12-25, so the recommended answer applies: the phase is built. The delete option is opt-in and off by default
 
 Steps:
-- P4.1 `electron/db/forget-folder-records.ts`: count and delete one folder's records and everything that depends on them, following `purge` in `media-item-reconciliation.ts`. Run it in one transaction and never touch the original files. Tests cover search indexes, embeddings, faces, albums, person data and a similar folder prefix.
-- P4.2 **Check in the real app before the commit**: an opt-in checkbox in the remove-folder dialog showing the number of records. Default off.
-- P4.3 E2E and product docs.
+- P4.1 `electron/lib/folder-scope.ts`: which paths belong to the removed folder. Files that another folder of the library covers keep their records.
+- P4.2 `electron/db/media-item-cascade.ts`: one complete deletion for media items, also used by the existing purge, which misses five tables. A test fails when a new table has no decision.
+- P4.3 `electron/db/forget-folder-records.ts`: count and delete one folder's records in small transactions, so that the window does not freeze. Never touches the original files.
+- P4.4 Stop running work after asking, wait for file writes, IPC and progress.
+- P4.5 State and actions in the window, no visible change.
+- P4.6 **Check in the real app before the commit**: a new remove-folder dialog with an opt-in checkbox and the number of files. Default off.
+- P4.7 E2E and product docs.
 
 ## Verification
 
@@ -150,3 +154,6 @@ None that block the whole plan. Questions per phase are listed above.
 - 2026-12-26: P3 phase file accepted by the lead under auto-approved mode, with its six deviations. The steps above were updated to match
 - 2026-12-26: P3.1a to P3.6 done (c056bee..a6141f6). Packaged Windows check and data-copy check pass. Review round 1: one blocking finding, closed in P3.fix (26660be)
 - 2026-12-26: `dev` (d5c4355) merged into P3. Review round 2: no blocking findings, four rare damaged-file points recorded in the phase file. Pull request opened
+- 2026-12-26: P3 done. CI green, PR 89 squash-merged into `dev` as fef2984. P4 started on `feat/multiple-libraries-p4`
+- 2026-12-26: P4 phase file accepted by the lead under auto-approved mode, with its six deviations. The steps above were updated to match
+- 2026-12-26: P4.1 to P4.7 done (418c3f0..373f17f). Review rounds 1 and 2: three blocking findings, closed in P4.fix (f9929e6) and P4.fix2 (8a8ee9a). Round 3: no blocking findings, small P4.fix3. All checks and the data-copy run pass. This is the last phase, so the plan is done with the merge of its pull request

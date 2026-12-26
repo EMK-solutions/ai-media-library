@@ -104,9 +104,23 @@ export const UI_TEXT = {
   folderMenuScan: "Scan for changes",
   folderMenuAiAnalysis: "AI analysis",
   folderMenuDuplicates: "Find duplicates",
+  folderMenuRemove: "Remove from library",
   folderMenuBack: "Back",
   folderMenuStart: "Start",
   folderMenuSettings: "Settings",
+  removeFolderTitle: (folderPath: string): string => `Remove “${folderPath}”?`,
+  removeFolderBody: "The files stay on your disk.",
+  removeFolderDeleteRecords: (count: number): string =>
+    // 0 only when a deletion was stopped at its very end.
+    `Also delete what the app knows about its ${count === 0 ? "" : `${count.toLocaleString()} `}${count === 1 ? "file" : "files"}`,
+  removeFolderWarning: "AI results, face names, ratings and album entries are lost. This cannot be undone.",
+  removeFolderConfirm: "Remove",
+  removeFolderAndDelete: "Remove and delete",
+  removeFolderStopAndDelete: "Stop work and delete",
+  removeFolderStopping: "Stopping running work…",
+  removeFolderProgress: (deleted: number, total: number): string =>
+    `Deleting ${deleted.toLocaleString()} of ${total.toLocaleString()}`,
+  removeFolderProgressLabel: "Deleting",
   folderAiSummaryTitle: "Folder AI analysis summary",
   folderAiSummaryFolderTitle: "Folder analysis summary",
   folderAiSummaryTreeTitle: "Folder tree analysis summary",

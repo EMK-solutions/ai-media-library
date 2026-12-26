@@ -31,8 +31,10 @@ export const LIBRARY_TEXT = {
   restarting:
     "The app restarts by itself. If work or file changes are still running, this can take up to two minutes.",
   blockedTitle: "This folder cannot be added",
+  blockedByDeletion: "The records of another folder are being deleted. Add this folder afterwards.",
   blockedBody: "A folder can be in one library only.",
   chooseAnother: "Choose another folder",
+  close: "Close",
   cardBody: "Each library has its own folders, albums and people.",
   openNow: "Open now",
   removed: "Removed",

@@ -1,6 +1,6 @@
 import fsPromises from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { findRealPath } from "./real-paths";
+import { findFolderIds, findRealPath } from "./real-paths";
 
 /** Unfinished calls, in the order they started. */
 let open: Map<string, (realPath: string | Error) => void>;
@@ -20,12 +20,19 @@ beforeEach(() => {
       });
     });
   vi.spyOn(fsPromises, "realpath").mockImplementation(realpath as typeof fsPromises.realpath);
+  // A stat call is open under `id <path>` and ends with the numbers as a text: `<dev> <ino>`.
+  const stat = async (path: string, options: { bigint: true }): Promise<{ dev: bigint; ino: bigint }> => {
+    expect(options).toEqual({ bigint: true });
+    const [dev, ino] = (await realpath(`id ${path}`)).split(" ");
+    return { dev: BigInt(dev!), ino: BigInt(ino!) };
+  };
+  vi.spyOn(fsPromises, "stat").mockImplementation(stat as unknown as typeof fsPromises.stat);
 });
 
 afterEach(async () => {
   // The module keeps unfinished calls, so none may stay for the next test.
   while (open.size > 0) {
-    [...open.keys()].forEach((folder) => finish(folder));
+    [...open.keys()].forEach((folder) => finish(folder, new Error("The test is over.")));
     await flush();
   }
   vi.useRealTimers();
@@ -41,10 +48,10 @@ async function flush(): Promise<void> {
 }
 
 /** "waiting" until the lookup has an answer. */
-function watch(lookup: Promise<string | null>): () => string | null {
-  let answer: string | null = "waiting";
-  void lookup.then((realPath) => {
-    answer = realPath;
+function watch<T>(lookup: Promise<T>): () => T | "waiting" {
+  let answer: T | "waiting" = "waiting";
+  void lookup.then((value) => {
+    answer = value;
   });
   return () => answer;
 }
@@ -137,5 +144,54 @@ describe("findRealPath", () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(answers.map((answer) => answer())).toEqual(["/a-real", null, null]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("findFolderIds", () => {
+  it("tells large numbers apart, and knows nothing of a failed call or an empty identity", async () => {
+    const ids = watch(findFolderIds("/a", ["/a", "/b", "/c", "/d"], true));
+    // As ordinary numbers these two are equal.
+    finish("id /a", "7 50384020831248494");
+    finish("id /b", "7 50384020831248495");
+    await flush();
+    finish("id /c", new Error("EACCES"));
+    finish("id /d", "7 0");
+    await flush();
+    expect(ids()).toEqual(["7:50384020831248494", "7:50384020831248495", null, null]);
+  });
+
+  it("shares the two slots with the real paths, and asks once for a folder above several", async () => {
+    void findRealPath("/a", true);
+    void findFolderIds("/x/1", ["/x/1", "/x"], true);
+    void findFolderIds("/x/2", ["/x/2", "/x"], true);
+    expect(started).toEqual(["/a", "id /x/1"]);
+    for (const next of ["id /x/1", "id /x", "id /x/2"]) {
+      finish(next, "1 1");
+      await flush();
+    }
+    expect(started).toEqual(["/a", "id /x/1", "id /x", "id /x/2"]);
+  });
+
+  it("asks nothing of a drive that hangs, so that the other folders keep a slot", async () => {
+    const hanging = watch(findRealPath("/off", true));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(hanging()).toBeNull();
+    // The time stands still, so this can only end without waiting.
+    expect(await findFolderIds("/off", ["/off", "/"], true)).toEqual([null, null]);
+    expect(started).toEqual(["/off"]);
+
+    const other = watch(findFolderIds("/on", ["/on"], true));
+    finish("id /on", "1 2");
+    await flush();
+    expect(other()).toEqual(["1:2"]);
+  });
+
+  it("gives what it has after 2 seconds", async () => {
+    const ids = watch(findFolderIds("/a", ["/a", "/"], true));
+    finish("id /a", "1 2");
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(ids()).toBe("waiting");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ids()).toEqual(["1:2", null]);
   });
 });

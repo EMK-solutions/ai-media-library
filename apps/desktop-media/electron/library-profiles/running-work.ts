@@ -118,6 +118,11 @@ async function stopAllJobs(deadline: number): Promise<boolean> {
   }
 }
 
+/** Stops everything except a TV broadcast. True when all jobs ended in time. Never throws. */
+export async function stopRunningJobs(timeoutMs: number): Promise<boolean> {
+  return stopAllJobs(Date.now() + timeoutMs);
+}
+
 /** True when all work ended in time. Never throws. */
 export async function stopRunningWork(timeoutMs: number): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;

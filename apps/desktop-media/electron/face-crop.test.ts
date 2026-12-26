@@ -16,6 +16,7 @@ vi.mock("electron", () => ({
 
 import {
   deleteFaceCropById,
+  deleteFaceCropFiles,
   getCropFilePath,
   getFaceCropsDir,
   saveFaceCropToFile,
@@ -103,5 +104,55 @@ describe("face crop files", () => {
     expect(() => getFaceCropsDir()).toThrow("The list of libraries is damaged");
     await expect(saveFaceCropToFile(FACE_ID, "")).rejects.toThrow("The list of libraries is damaged");
     expect(fs.existsSync(path.join(userDataPath, "face-crops"))).toBe(false);
+  });
+});
+
+describe("deleteFaceCropFiles", () => {
+  function writeCrops(names: string[]): string {
+    const dir = activateSecondLibrary();
+    fs.mkdirSync(dir, { recursive: true });
+    for (const name of names) fs.writeFileSync(path.join(dir, name), "crop");
+    return dir;
+  }
+
+  it("deletes only the pictures of the given faces", async () => {
+    const dir = writeCrops(["face-1.jpg", "face-2.jpg", "face-1.png", "face-1.jpg.tmp", "face-10.jpg"]);
+    const defaultCrop = path.join(userDataPath, "face-crops", "face-1.jpg");
+    fs.mkdirSync(path.dirname(defaultCrop));
+    fs.writeFileSync(defaultCrop, "default crop");
+
+    await deleteFaceCropFiles(new Set(["face-1", "face-without-picture"]));
+
+    expect(fs.readdirSync(dir).sort()).toEqual(["face-1.jpg.tmp", "face-1.png", "face-10.jpg", "face-2.jpg"]);
+    expect(fs.existsSync(defaultCrop)).toBe(true);
+  });
+
+  it("ignores a missing folder", async () => {
+    await expect(deleteFaceCropFiles(new Set([FACE_ID]))).resolves.toBeUndefined();
+    expect(fs.existsSync(getFaceCropsDir())).toBe(false);
+  });
+
+  it("never follows an ID that looks like a path", async () => {
+    const dir = writeCrops(["face-1.jpg"]);
+    const outside = path.join(userDataPath, "x.jpg");
+    const beside = path.join(path.dirname(dir), "x.jpg");
+    fs.writeFileSync(outside, "photo");
+    fs.writeFileSync(beside, "photo");
+
+    const ids = ["../x", "..\\x", "../../../x", "..\\..\\..\\x", outside.slice(0, -4), "", ".", "*"];
+    await deleteFaceCropFiles(new Set(ids));
+
+    expect(fs.existsSync(outside)).toBe(true);
+    expect(fs.existsSync(beside)).toBe(true);
+    expect(fs.readdirSync(dir)).toEqual(["face-1.jpg"]);
+  });
+
+  it("deletes the others when one cannot be deleted, and then throws", async () => {
+    const dir = writeCrops(["face-2.jpg"]);
+    // unlink fails for a folder on every system.
+    fs.mkdirSync(path.join(dir, "face-1.jpg"));
+
+    await expect(deleteFaceCropFiles(new Set(["face-1", "face-2"]))).rejects.toThrow("1 files in");
+    expect(fs.readdirSync(dir)).toEqual(["face-1.jpg"]);
   });
 });

@@ -402,6 +402,10 @@ export function DesktopFaceTagsTabContent({
     setIsDetectingLocal(true);
     try {
       const result = await window.desktopApi.detectFacesForMediaItem(sourcePath, faceDetectionSettings);
+      if (result.stopped) {
+        setHint({ kind: "result", text: "Face detection was stopped." });
+        return;
+      }
       await loadFaceInstances();
       const nextBoxes = await onRefreshMetadataBoxes();
       onBoundingBoxesReplace(nextBoxes);

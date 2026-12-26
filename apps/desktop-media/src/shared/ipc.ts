@@ -18,6 +18,7 @@ import type {
 import { DEFAULT_SMART_ALBUM_EXCLUDED_IMAGE_CATEGORIES } from "@emk/shared-contracts";
 import type { SemanticSearchSignalMode } from "@emk/media-store";
 import type { DatabaseStartupProgressEvent } from "./database-startup";
+import type { FolderRecordsDesktopApi } from "./folder-records-ipc";
 import type { LibraryProfilesDesktopApi } from "./library-profile-ipc";
 import type { PipelineDesktopApi } from "./pipeline-ipc";
 import type { PipelineConcurrencyConfig } from "./pipeline-types";
@@ -2773,10 +2774,11 @@ export interface DesktopApi {
   ) => Promise<{ success: true } | { success: false; error: string }>;
   clearPersonTagFromFace: (faceInstanceId: string) => Promise<DesktopFaceInstance | null>;
   deleteFaceInstance: (faceInstanceId: string) => Promise<boolean>;
+  /** `stopped`: a library switch or the deletion of folder records stopped it. */
   detectFacesForMediaItem: (
     sourcePath: string,
     faceDetectionSettings?: FaceDetectionSettings,
-  ) => Promise<{ success: boolean; faceCount: number }>;
+  ) => Promise<{ success: boolean; faceCount: number; stopped?: boolean }>;
   embedFolderFaces: (
     request: EmbedFolderFacesRequest,
   ) => Promise<EmbedFolderFacesResult>;
@@ -2893,6 +2895,7 @@ export interface DesktopApi {
    */
   pipelines: PipelineDesktopApi;
   libraryProfiles: LibraryProfilesDesktopApi;
+  folderRecords: FolderRecordsDesktopApi;
   /** Reads cached result from the last successful `folder-duplicate-scan` job for `jobId`. */
   getFolderDuplicateScanResult: (jobId: string) => Promise<GetFolderDuplicateScanResultResponse>;
   /** Counts non-deleted catalog rows whose parent directory equals each requested path (exact match after normalization). */

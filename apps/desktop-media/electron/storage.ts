@@ -79,6 +79,14 @@ export async function waitForSettingsWrites(): Promise<void> {
   await settingsIoChain;
 }
 
+/**
+ * The stored folders of the active library. Unlike `readSettings`, it rejects when the settings file
+ * cannot be read, instead of giving no folders. For a damaged or protected list, see `active-library.ts`.
+ */
+export async function readStoredLibraryRoots(userDataPath: string): Promise<string[]> {
+  return withSettingsLock(async () => readActiveLibraryRoots(await readSharedRoots(userDataPath)));
+}
+
 export async function readSettings(userDataPath: string): Promise<AppSettings> {
   return withSettingsLock(() => readSettingsLocked(userDataPath));
 }

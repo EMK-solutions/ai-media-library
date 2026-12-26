@@ -151,6 +151,11 @@ The card stores nothing. It reads `media:get-database-location`.
 Your photos and videos stay in your own folders and need their own backup. An older app version
 opens only the first library.
 
+**Size of the database:** the file does not get smaller when the user
+[deletes the records of a removed folder](../01-library-browsing-and-media-viewer/01-library-roots-and-folder-tree.md#what-is-deleted).
+The app uses the free space for new records. Until then, deleted data such as file names and
+descriptions can remain readable in the file. Keep this in mind before giving the file to someone.
+
 ## 10. Dependencies & failure modes
 
 | Depends on | Needed for | What the user sees if unavailable |
@@ -179,6 +184,8 @@ opens only the first library.
   non-goal for this phase).
 - **Limitation:** installer business-logic notes still mention `%APPDATA%\EMK Desktop Media\`
   as the primary folder; code prefers **AI Media Library** and treats the old name as legacy.
+- **Limitation:** there is no action that makes the database file smaller. Search entries and other
+  leftovers of files that an older app version had dropped also stay in it.
 - **Open question:** a one-click “open database folder” control is listed as a future UX
   extension in installer docs, not implemented.
 
