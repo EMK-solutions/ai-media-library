@@ -127,7 +127,7 @@ Each step moves the hard-coded colors of its area (about 96 hex values and 118 p
 
 ### PF: Folder status checklist
 
-- Status: in progress
+- Status: done
 - Phase file: `PF-folder-status.md`
 - Delivery: branch `feat/shared-app-nav-folder-status`, plan worktree, PR "Choose which AI jobs count for the folder status" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -228,3 +228,4 @@ None.
 - 2026-12-26: PR 86 opened. Second review found one regression (arrow keys switched tabs instead of photos after a click on an info panel tab), fixed with a test, and five nits fixed
 - 2026-12-26: PD done, PR 86 merged into `dev`. PF started
 - 2026-12-26: PF planned in `PF-folder-status.md`: five steps, tree marks with different shapes, amber only in the dashboard. In auto-approved mode the steps are committed first; the lead checks and sends the pictures before the pull request
+- 2026-12-26: PF done, PR 88 merged into `dev` (d5c4355). Two reviews: one blocking finding each, both fixed. P4 waits for the user to confirm the release tag `app-nav-v0.1.1`
