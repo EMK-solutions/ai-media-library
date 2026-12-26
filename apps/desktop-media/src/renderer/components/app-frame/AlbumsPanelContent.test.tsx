@@ -37,6 +37,7 @@ function setup(active = true) {
     albumsContent: (
       <AlbumsPanelContent
         active={active}
+        albumListOpen={false}
         smartAlbumKind="best-of-year"
         actions={actions as unknown as NavigationActions}
       />

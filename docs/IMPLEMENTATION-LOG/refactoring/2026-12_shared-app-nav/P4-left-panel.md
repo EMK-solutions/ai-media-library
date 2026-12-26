@@ -445,3 +445,26 @@ New files only. Nothing uses them in the app yet.
 
 ## Review
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
+
+### Before the review
+
+- The folder menu was cut off near the bottom of the window (found in P4.8, older than this phase). Fixed in `0cc8e42`.
+
+### Round 1, `60024de..e49bcd4`
+
+Fixed in the commit `P4.fix: Resolve the review findings`.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | Blocking. Below 768px the panel is a modal sheet, and the folder menu and the library menu took no click and no focus, because they lay on `body`. | Both menus are mounted inside the open sheet (`R/lib/menu-container.ts`). Escape closes only the menu. A dialog that the panel asks for closes the sheet first (`RC/app-frame/PanelSheetGuard.tsx`), because nothing outside of a modal sheet can be used. |
+| 2 | Every save, so also every show and hide of the panel, looked for GPUs and dropped all native sessions. | `D/electron/ai-inference-gpu-preference.ts` remembers the applied GPU, for the start and for saves. Only another choice, or one that detection did not find, is applied again. |
+| 3 | A change before the settings were read, or after a failed read, saved the defaults over the user's file. | Nothing is saved before the stored settings are in the store. |
+| 4 | "ALL ALBUMS" folded on the first click from another page, and opened nothing. | It folds only while the list of all albums is the open page. |
+| 5 | The open folder menu and library menu stayed when the panel was hidden. | Both close with the panel. |
+| 6 | Escape in a dialog did not close it, but hid the floating panel behind it. | Escape closes a `ConfirmActionDialog`, unless its work is running, and no modal dialog passes it on. For the active TV broadcast it only closes the message, because Cancel stops the broadcast there. |
+| 7 | Three sentences in the product docs described the old sidebar. | Corrected. |
+
+Open observations, listed and not changed:
+
+- The menu of a photo (`MV/grid/media-item-actions-menu.tsx`) and the group picker in People (`RC/people-directory-group-cell.tsx`) only open downwards, so they can be cut off at the bottom of the window.
+- `readSettingsLocked` in `D/electron/storage.ts` returns the defaults for any read error, not only for a missing file. Then the window takes the defaults for the stored settings, and the next change saves them.

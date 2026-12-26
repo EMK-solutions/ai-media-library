@@ -132,7 +132,7 @@ write-back) are owned by [M-02](../02-catalog-and-metadata/README.md) and
 | E2E | `apps/desktop-media/tests/e2e/viewer-info-panel.spec.ts` — info panel is populated on first open and after switching tabs |
 | E2E | `apps/desktop-media/tests/e2e/viewer-face-tags-overlay-regression.spec.ts` — face overlay clears when moving to an image without faces |
 | E2E | `apps/desktop-media/tests/e2e/quick-filters.spec.ts` — each filter narrows the grid and applies to search results |
-| E2E | `apps/desktop-media/tests/e2e/sidebar-navigation.spec.ts` — section switching and sidebar collapse |
+| E2E | `apps/desktop-media/tests/e2e/sidebar-navigation.spec.ts` — switching between the pages, and the layouts of the navigation panel |
 | Unit | `packages/media-store/src/slices/viewer.test.ts`, `packages/media-viewer/src/grid/media-item-star-rating.test.ts`, `apps/desktop-media/src/renderer/lib/photo-date-format.test.ts`, `.../media-metadata-lookup.test.ts` |
 
 **Gaps:** no dedicated E2E for star rating changes, and quick filter logic is covered mostly at

@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FolderStatusJobId } from "../../shared/folder-status";
-import { DEFAULT_FOLDER_SCANNING_SETTINGS, type AppSettings, type DesktopApi } from "../../shared/ipc";
+import { DEFAULT_APP_SETTINGS, DEFAULT_FOLDER_SCANNING_SETTINGS, type AppSettings, type DesktopApi } from "../../shared/ipc";
 import {
   DEFAULT_NAVIGATION_PANEL_SETTINGS,
   type NavigationPanelSettings,
@@ -110,7 +110,7 @@ const OWN_PANEL: NavigationPanelSettings = {
 };
 
 /** The save hook together with the hook that takes the broadcast of the main process. */
-async function renderSettingsHooks(): Promise<DesktopStore> {
+async function renderSettingsHooks(settingsRead = true): Promise<DesktopStore> {
   const { result } = renderHook(
     () => {
       useDesktopSettingsPersistence();
@@ -119,7 +119,7 @@ async function renderSettingsHooks(): Promise<DesktopStore> {
     },
     {
       wrapper: ({ children }: { children: ReactNode }): ReactElement => (
-        <DesktopStoreProvider>{children}</DesktopStoreProvider>
+        <DesktopStoreProvider initialState={{ persistedSettingsHydrated: settingsRead }}>{children}</DesktopStoreProvider>
       ),
     },
   );
@@ -167,6 +167,20 @@ describe("saving the layout of the left panel", () => {
     await broadcastLastSave();
     expect(saveSettings).toHaveBeenCalledTimes(1);
     expect(store.getState().navigationPanel).toEqual(OWN_PANEL);
+  });
+
+  it("saves nothing before the stored settings are read, and nothing when they arrive", async () => {
+    const store = await renderSettingsHooks(false);
+    act(() => store.getState().setNavigationPanel(OWN_PANEL));
+    act(() => store.setState((state) => void (state.settingsReadFailed = true)));
+    act(() => store.getState().setNavigationPanel({ ...OWN_PANEL, visible: true }));
+    expect(saveSettings).not.toHaveBeenCalled();
+
+    await act(async () => broadcast({ ...DEFAULT_APP_SETTINGS, clientId: "client", navigationPanel: OWN_PANEL }));
+    expect(store.getState().navigationPanel).toEqual(OWN_PANEL);
+    expect(saveSettings).not.toHaveBeenCalled();
+    act(() => store.getState().setNavigationPanel(DEFAULT_NAVIGATION_PANEL_SETTINGS));
+    expect(saveSettings).toHaveBeenCalledTimes(1);
   });
 
   it("saves nothing for equal values", async () => {

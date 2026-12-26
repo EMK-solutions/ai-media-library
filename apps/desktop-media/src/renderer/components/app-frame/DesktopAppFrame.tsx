@@ -11,12 +11,15 @@ import { AlbumsPanelContent } from "./AlbumsPanelContent";
 import { createAppPanelLink } from "./app-panel-link";
 import { AppPanelFooter } from "./AppPanelFooter";
 import { FoldersPanelContent, type FolderPanelActions } from "./FoldersPanelContent";
+import { PanelSheetGuard } from "./PanelSheetGuard";
 
 interface DesktopAppFrameProps {
   navigation: DesktopNavigationState;
   navigationActions: NavigationActions;
   folderActions: FolderPanelActions;
   pipeline: DesktopPipelineHandlers;
+  /** Dialogs that the panel can open. */
+  panelDialogs?: ReactNode;
   /** The page. */
   children: ReactNode;
 }
@@ -35,10 +38,12 @@ function PanelWithPage({
   navigationActions,
   folderActions,
   pipeline,
+  panelDialogs,
   children,
 }: DesktopAppFrameProps): ReactElement {
   const store = useDesktopStoreApi();
   const [initialPreferences] = useState(() => store.getState().navigationPanel);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const setNavigationPanel = useDesktopStore((state) => state.setNavigationPanel);
   const hasLibraryFolders = useDesktopStore((state) => state.libraryRoots.length > 0);
   const { openDestination } = navigationActions;
@@ -54,6 +59,7 @@ function PanelWithPage({
     albumsContent: (
       <AlbumsPanelContent
         active={destination.id === "albums" || smartAlbumKind !== null}
+        albumListOpen={destination.id === "albums" && navigation.albumWorkspaceMode === "list"}
         smartAlbumKind={smartAlbumKind}
         actions={navigationActions}
       />
@@ -63,21 +69,25 @@ function PanelWithPage({
   });
 
   return (
-    <AppShell
-      storagePrefix="ai-media-library"
-      initialPreferences={initialPreferences}
-      writePreferences={setNavigationPanel}
-      panelWidth="20rem"
-      fullWidthPage
-      brand={BRAND}
-      profile={profile}
-      activePath={navigationPath(destination)}
-      Link={Link}
-      sidebarFooter={
-        <AppPanelFooter settingsActive={destination.id === "settings"} onOpenSettings={navigationActions.openSettings} />
-      }
-    >
-      {children}
-    </AppShell>
+    <>
+      <AppShell
+        storagePrefix="ai-media-library"
+        initialPreferences={initialPreferences}
+        writePreferences={setNavigationPanel}
+        panelWidth="20rem"
+        fullWidthPage
+        brand={BRAND}
+        profile={profile}
+        activePath={navigationPath(destination)}
+        Link={Link}
+        sidebarFooter={
+          <AppPanelFooter settingsActive={destination.id === "settings"} onOpenSettings={navigationActions.openSettings} />
+        }
+      >
+        <PanelSheetGuard onSheetOpenChange={setSheetOpen} />
+        {children}
+      </AppShell>
+      {sheetOpen ? null : panelDialogs}
+    </>
   );
 }

@@ -59,6 +59,7 @@ function renderSection(options: {
     | null;
   selectedAlbumId?: string;
   showSelection?: boolean;
+  albumListOpen?: boolean;
 }) {
   render(
     <DesktopStoreProvider
@@ -75,6 +76,7 @@ function renderSection(options: {
         onShowAlbumList={options.onShowAlbumList}
         highlightedSmartAlbumKind={options.highlightedSmartAlbumKind ?? null}
         showSelection={options.showSelection}
+        albumListOpen={options.albumListOpen}
       />
     </DesktopStoreProvider>,
     { wrapper: StrictMode },
@@ -151,7 +153,7 @@ describe("DesktopSidebarAlbumsSection", () => {
 
   it("opens the album list once, and folds with the second click without opening it again", async () => {
     const onShowAlbumList = vi.fn();
-    renderSection({ albums: [], onShowAlbumList });
+    renderSection({ albums: [], onShowAlbumList, albumListOpen: true });
     const header = await screen.findByRole("button", { name: "ALL ALBUMS" });
     fireEvent.click(header);
     expect(header).toHaveAttribute("aria-expanded", "true");
@@ -159,6 +161,16 @@ describe("DesktopSidebarAlbumsSection", () => {
     fireEvent.click(header);
     expect(header).toHaveAttribute("aria-expanded", "false");
     expect(onShowAlbumList).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the album list from another page and stays unfolded", async () => {
+    const onShowAlbumList = vi.fn();
+    renderSection({ albums: [], onShowAlbumList, albumListOpen: false });
+    const header = await screen.findByRole("button", { name: "ALL ALBUMS" });
+    fireEvent.click(header);
+    fireEvent.click(header);
+    expect(header).toHaveAttribute("aria-expanded", "true");
+    expect(onShowAlbumList).toHaveBeenCalledTimes(2);
   });
 
   it.each([true, false])("marks the open album only with showSelection (%s)", async (showSelection) => {

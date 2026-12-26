@@ -177,6 +177,13 @@ describe("SidebarTree folder menu dismissal", () => {
     expect(screen.getByText("Settings")).toBeVisible();
   });
 
+  it("closes when the panel is hidden", () => {
+    renderTree();
+    openMenu();
+    act(() => store.setState((state) => void (state.navigationPanel = { ...state.navigationPanel, visible: false })));
+    expect(screen.queryByRole("menu", { name: "Folder menu" })).not.toBeInTheDocument();
+  });
+
   it("ignores clicks in a confirm dialog: the menu stays open and no folder is selected", () => {
     const onSelectFolder = vi.fn();
     renderTree({ onSelectFolder });

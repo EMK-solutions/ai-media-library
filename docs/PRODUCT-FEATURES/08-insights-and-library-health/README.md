@@ -63,7 +63,7 @@ path, are in [`../JOURNEYS.md`](../JOURNEYS.md).
 
 | Entry point | Leads to | Notes |
 |---|---|---|
-| Sidebar **Insights** | Three child rows | Order is Folder analysis status, Wrongly rotated images, Duplicate files |
+| **Insights** group of the sidebar | Three entries, one click each | Order is Folder analysis status, Wrongly rotated images, Duplicate files |
 | **Folder analysis status** | Library pick hub, or the dashboard for the only root | Same dashboard as the folder-row action |
 | **Wrongly rotated images** | Library pick hub, or the review list | Toggle **Include subfolders** on the review screen |
 | **Duplicate files** | Library pick hub, or a scan of the only root | Folder-row **Check duplicate files** skips the hub |

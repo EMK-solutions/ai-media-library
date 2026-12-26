@@ -85,7 +85,7 @@ real data.
 
 ### J-07-01-1 — First visit, before any analysis
 
-**Trigger:** the user opens **Documents** in the sidebar and clicks **Invoices & Receipts**.
+**Trigger:** the user clicks **Invoices & Receipts** in the **Documents** group of the sidebar.
 **Preconditions:** none; the workspace works on an empty library.
 
 1. The help wizard opens by itself, explaining that image analysis detects documents, which

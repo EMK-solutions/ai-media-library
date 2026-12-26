@@ -86,10 +86,11 @@ export function useMenuKeys({
       onClose();
     };
 
-    document.addEventListener("keydown", handleKeyDown);
+    // Before every listener of the document: Escape must not reach the sheet that can hold the menu.
+    window.addEventListener("keydown", handleKeyDown, true);
     document.addEventListener("pointerdown", handlePointerDown, true);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, true);
       document.removeEventListener("pointerdown", handlePointerDown, true);
     };
   }, [open, menuRef, triggerRef, onClose]);

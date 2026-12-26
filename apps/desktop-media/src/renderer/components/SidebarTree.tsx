@@ -17,8 +17,10 @@ import { FolderStatusMark } from "./FolderStatusMark";
 import { SidebarTreeFolderMenu } from "./SidebarTreeFolderMenu";
 import { buttonClass } from "./ui/button-class";
 import { cn } from "../lib/cn";
+import { isDialogOpen } from "../hooks/use-dialog-focus";
 import { folderStatusLines } from "../lib/folder-status-text";
 import { libraryRootLabels } from "../lib/library-root-labels";
+import { menuContainer } from "../lib/menu-container";
 import { useDesktopStore } from "../stores/desktop-store";
 import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 
@@ -121,8 +123,17 @@ export function SidebarTree({
     };
     // Capture phase so portals / React handlers can't stop it.
     window.addEventListener("pointerdown", handlePointerDown, true);
-    return () => window.removeEventListener("pointerdown", handlePointerDown, true);
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown, true);
+      // The tree goes away in icons only and with the sheet of a narrow window.
+      setOpenMenu(null, null);
+    };
   }, []);
+
+  const panelVisible = useDesktopStore((s) => s.navigationPanel.visible);
+  useEffect(() => {
+    if (!panelVisible) setOpenMenu(null, null);
+  }, [panelVisible]);
 
   return (
     <div ref={treeRef} className="flex min-w-full w-max flex-col">
@@ -242,6 +253,8 @@ function TreeNode({
   const [scanIncludeSubfolders, setScanIncludeSubfolders] = useState(true);
   const [duplicateIncludeSubfolders, setDuplicateIncludeSubfolders] = useState(true);
   const menuOpen = useIsMenuOpen(folderPath);
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  const folderButtonRef = useRef<HTMLButtonElement | null>(null);
   // State and not a ref: the menu is mounted after its first position, and has to be measured then.
   const [menuElement, setMenuElement] = useState<HTMLDivElement | null>(null);
   const globalAnchor = useMenuAnchor();
@@ -297,6 +310,21 @@ function TreeNode({
       ro?.disconnect();
     };
   }, [computeMenuPosition, menuElement, menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || isDialogOpen()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (menuElement?.contains(document.activeElement)) folderButtonRef.current?.focus();
+      closeMenu();
+    };
+    // Before every listener of the document: Escape must not reach the sheet that can hold the menu.
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [closeMenu, menuElement, menuOpen]);
+
   const isExpanded = expanded.has(folderPath);
   const children = childrenByPath[folderPath] ?? [];
   const hasKnownChildren = children.length > 0;
@@ -326,6 +354,7 @@ function TreeNode({
   return (
     <div>
       <div
+        ref={rowRef}
         className={rowClassName}
         onContextMenu={(event) => {
           event.preventDefault();
@@ -351,6 +380,7 @@ function TreeNode({
             <span className="inline-flex h-7 min-w-7 w-7 shrink-0" aria-hidden="true" />
           )}
           <button
+            ref={folderButtonRef}
             type="button"
             className="flex min-w-0 flex-1 items-center justify-start gap-2 border-0 bg-transparent p-0 text-left shadow-none rounded-none"
             aria-label={fullLabel}
@@ -444,7 +474,7 @@ function TreeNode({
                   onCancelPathAnalysis={onCancelPathAnalysis}
                   onCheckDuplicateFiles={onCheckDuplicateFiles}
                 />,
-                document.body,
+                menuContainer(rowRef.current),
               )
             : null}
         </div>

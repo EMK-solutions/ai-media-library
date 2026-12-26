@@ -68,6 +68,7 @@ export function DesktopSidebarAlbumsSection({
   onShowAlbumList,
   highlightedSmartAlbumKind = null,
   showSelection = true,
+  albumListOpen = false,
 }: {
   /** When omitted, uses `DEFAULT_SIDEBAR_ALBUMS_EXPAND_RECENT` (for future app settings). */
   expandRecentAlbumsByDefault?: boolean;
@@ -78,6 +79,8 @@ export function DesktopSidebarAlbumsSection({
   highlightedSmartAlbumKind?: SmartAlbumRootKind | null;
   /** With `false` no row is marked, because another page is open. */
   showSelection?: boolean;
+  /** The page with all albums is open. Only then a click on its header folds the group. */
+  albumListOpen?: boolean;
 }): ReactElement {
   const store = useDesktopStoreApi();
   const albums = useDesktopStore((s) => s.albums);
@@ -121,7 +124,7 @@ export function DesktopSidebarAlbumsSection({
     .sort((a, b) => a.title.localeCompare(b.title));
 
   const toggleSection = (section: Exclude<ExpandedAlbumSubsection, null>): void => {
-    if (expandedSection === section) {
+    if (expandedSection === section && (section !== "all" || albumListOpen)) {
       setExpandedSection(null);
       return;
     }

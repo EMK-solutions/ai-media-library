@@ -364,6 +364,14 @@ export function App(): ReactElement {
         navigationActions={navigationActions}
         folderActions={folderActions}
         pipeline={pipeline}
+        panelDialogs={
+          <>
+            <RemoveFolderDialog />
+            <SpeechMenuDownloadHost />
+            {/* After it, so that "Add this folder afterwards" lies above a running deletion. */}
+            <LibraryDialogs onChooseFolder={() => void folderTree.handleAddLibrary()} />
+          </>
+        }
       >
         <DesktopAppMain
           store={store}
@@ -505,10 +513,6 @@ export function App(): ReactElement {
 
       {/* The welcome slides lie above the failed library and would take its keyboard focus. */}
       {databaseStartupStatus.stage === "failed" ? null : <DesktopProductWelcomeLayer />}
-      <RemoveFolderDialog />
-      <SpeechMenuDownloadHost />
-      {/* After it, so that "Add this folder afterwards" lies above a running deletion. */}
-      <LibraryDialogs onChooseFolder={() => void folderTree.handleAddLibrary()} />
       <DatabaseStartupOverlay status={databaseStartupStatus} />
     </>
   );

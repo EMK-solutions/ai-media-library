@@ -7,11 +7,14 @@ import { DesktopSidebarAlbumsSection } from "../DesktopSidebarAlbumsSection";
 /** The album groups below "Albums". */
 export function AlbumsPanelContent({
   active,
+  albumListOpen,
   smartAlbumKind,
   actions,
 }: {
   /** Albums is the open page. Otherwise no album is marked. */
   active: boolean;
+  /** The page with all albums is open, not an album or a smart album. */
+  albumListOpen: boolean;
   /** The open smart album. */
   smartAlbumKind: SmartAlbumRootKind | null;
   actions: NavigationActions;
@@ -22,6 +25,7 @@ export function AlbumsPanelContent({
     <div className="px-2">
       <DesktopSidebarAlbumsSection
         showSelection={active}
+        albumListOpen={albumListOpen}
         highlightedSmartAlbumKind={smartAlbumKind}
         onAlbumSelected={(albumId) => {
           actions.openAlbum(albumId);

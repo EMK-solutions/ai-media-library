@@ -44,7 +44,9 @@ test.describe("TV broadcast", () => {
     expect(homeHtml).toContain("Broadcast PIN");
     expect(homeHtml).toContain("Open album");
 
-    await mainWindow.getByRole("button", { name: "Got it" }).click();
+    // Escape closes the message like "Got it". Its cancel button would stop the broadcast.
+    await mainWindow.keyboard.press("Escape");
+    await expect(urlEl).toHaveCount(0);
     await expect(tvButton).toHaveAttribute("aria-pressed", "true");
 
     const unauthorized = await mainWindow.request.get(new URL("/api/playlist", url).toString());

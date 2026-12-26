@@ -10,8 +10,8 @@ import {
   test,
   type LibraryTestApp,
 } from "./fixtures/library-profiles-fixture";
-import { folderRoot } from "./fixtures/library-ui-helpers";
-import { addLibrary, chooseInFolderMenu, waitForStoredSettings } from "./fixtures/navigation-rules-helpers";
+import { folderRoot, libraryMenu, switcher, watchFolderScan } from "./fixtures/library-ui-helpers";
+import { addLibrary, chooseInFolderMenu, dashboardTitle, waitForStoredSettings } from "./fixtures/navigation-rules-helpers";
 
 const panelState = (page: Page): Locator => page.locator("[data-panel-visible]");
 const layoutState = (page: Page): Locator => page.locator("[data-layout]");
@@ -213,6 +213,140 @@ test.describe("Navigation panel", () => {
     await menu.getByRole("menuitem", { name: "Find duplicates", exact: true }).click();
     await expect(menu.getByRole("menuitem", { name: "Start", exact: true })).toBeVisible();
     await expectInsideWindow();
+  });
+
+  test("Escape in a dialog keeps the floating panel, and hiding the panel closes its menus", async ({ libraryApp }) => {
+    const { page, folder } = await startWithFolder(libraryApp);
+    await turnOn(page, "Float over the page");
+    await switcher(page).click();
+    await libraryMenu(page).getByRole("menuitem", { name: "New library" }).click();
+    const dialog = page.getByRole("dialog", { name: "New library" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(panelState(page)).toHaveAttribute("data-panel-visible", "true");
+
+    const openMenus = [() => folderRoot(page, folder).click({ button: "right" }), () => switcher(page).click()];
+    for (const openMenu of openMenus) {
+      await openMenu();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await page.keyboard.press("Control+b");
+      await expect(panelState(page)).toHaveAttribute("data-panel-visible", "false");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await page.keyboard.press("Control+b");
+      await expect(panelState(page)).toHaveAttribute("data-panel-visible", "true");
+    }
+  });
+
+  test.describe("in a narrow window", () => {
+    const viewport = { width: 700, height: 480 };
+    const sheet = (page: Page): Locator => page.locator('[data-sidebar="sidebar"][data-mobile="true"]');
+
+    async function openSheet(page: Page): Promise<void> {
+      await page.locator("main > header").getByRole("button", { name: "Toggle sidebar" }).click();
+      await expect(sheet(page)).toBeVisible();
+      // The sheet moves in, and a menu that opens meanwhile would be at the wrong place.
+      await expect.poll(async () => (await sheet(page).boundingBox())?.x).toBe(0);
+    }
+
+    async function expectInside(menu: Locator): Promise<void> {
+      await expect(menu).toBeVisible();
+      const box = (await menu.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+    }
+
+    test("the folder menu works in the sheet", async ({ libraryApp }) => {
+      const { page, folder } = await startWithFolder(libraryApp);
+      await page.setViewportSize(viewport);
+      await openSheet(page);
+      const menu = page.getByRole("menu", { name: "Folder menu" });
+
+      const row = (await folderRoot(page, folder).boundingBox())!;
+      const pointer = { x: row.x + 30, y: row.y + 10 };
+      await page.mouse.click(pointer.x, pointer.y, { button: "right" });
+      await expectInside(menu);
+      const box = (await menu.boundingBox())!;
+      expect(Math.abs(box.x - pointer.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.y - pointer.y)).toBeLessThanOrEqual(1);
+
+      await menu.getByRole("menuitem", { name: "Scan for changes", exact: true }).click();
+      const subfolders = menu.getByRole("menuitemcheckbox", { name: "Include sub-folders" });
+      await subfolders.click();
+      await expect(subfolders).toHaveAttribute("aria-checked", "false");
+      await expect(subfolders).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      await expect(sheet(page)).toBeVisible();
+      await expect(folderRoot(page, folder)).toBeFocused();
+
+      await folderRoot(page, folder).hover();
+      await sheet(page).getByRole("button", { name: "More", exact: true }).click();
+      await expectInside(menu);
+      await menu.getByRole("menuitem", { name: "Dashboard", exact: true }).click();
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(dashboardTitle(page, "without subfolders")).toBeVisible();
+    });
+
+    test("the library menu and the dialogs of the panel work from the sheet", async ({ libraryApp }) => {
+      const folder = createPhotoFolder();
+      const page = await libraryApp.start();
+      await waitForStoredSettings(page);
+      const scanEnded = await watchFolderScan(page);
+      await addLibrary(libraryApp.app(), page, folder);
+      await scanEnded();
+      await page.setViewportSize(viewport);
+
+      await openSheet(page);
+      await switcher(page).click();
+      await expectInside(libraryMenu(page));
+      await expect(libraryMenu(page).getByRole("menuitemradio")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(libraryMenu(page)).toHaveCount(0);
+      await expect(sheet(page)).toBeVisible();
+      await expect(switcher(page)).toBeFocused();
+
+      await switcher(page).click();
+      await libraryMenu(page).getByRole("menuitem", { name: "New library" }).click();
+      const create = page.getByRole("dialog", { name: "New library" });
+      const name = create.getByRole("textbox", { name: "Library name" });
+      await expect(name).toBeFocused();
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(name).toBeFocused();
+      await page.keyboard.type("Trips");
+      await expect(name).toHaveValue("Trips");
+      await create.getByRole("button", { name: "Cancel" }).click();
+      await expect(create).toHaveCount(0);
+
+      await openSheet(page);
+      await chooseInFolderMenu(page, folder, ["Remove from library"]);
+      const remove = page.getByRole("dialog", { name: /^Remove/ });
+      await expect(remove.getByRole("button", { name: "Cancel" })).toBeFocused();
+      await expect(sheet(page)).toHaveCount(0);
+      await remove.getByRole("button", { name: "Remove", exact: true }).click();
+      await expect(remove).toHaveCount(0);
+      await openSheet(page);
+      await expect(folderRoot(page, folder)).toHaveCount(0);
+      await expect(sidebarButton(page, "Add library folder")).toBeVisible();
+    });
+
+    test("the model question of the folder menu shows above the page", async ({ libraryApp }) => {
+      const { page, folder } = await startWithFolder(libraryApp);
+      await page.setViewportSize(viewport);
+      await openSheet(page);
+      await folderRoot(page, folder).click({ button: "right" });
+      const menu = page.getByRole("menu", { name: "Folder menu" });
+      for (const name of ["AI analysis", "Video speech to text", "Start"]) {
+        await menu.getByRole("menuitem", { name, exact: true }).click();
+      }
+      const question = page.getByRole("dialog", { name: /Download models/ });
+      await expect(question).toBeVisible();
+      await expect(sheet(page)).toHaveCount(0);
+      await question.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(question).toHaveCount(0);
+    });
   });
 
   test("Ctrl+B hides and shows an expanded panel, and that is kept", async ({ libraryApp }) => {

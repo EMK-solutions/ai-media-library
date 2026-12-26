@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { ChevronDown, LibraryBig } from "lucide-react";
 import { useLibraryUiActions } from "../../hooks/use-library-ui-actions";
 import { cn } from "../../lib/cn";
@@ -21,6 +21,10 @@ export function LibrarySwitcher({ onOpenSettings }: { onOpenSettings: () => void
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const panelVisible = useDesktopStore((state) => state.navigationPanel.visible);
+  useEffect(() => {
+    if (!panelVisible) closeMenu();
+  }, [closeMenu, panelVisible]);
 
   const libraries = list.status === "ready" ? list.libraries.filter((library) => library.removedAt === null) : [];
   const name = libraries.length > 1 ? libraries.find((library) => library.isOpen)?.name : undefined;

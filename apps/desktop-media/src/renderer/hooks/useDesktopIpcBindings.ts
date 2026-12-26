@@ -274,6 +274,11 @@ export function useDesktopSettingsPersistence(): void {
         if (!allowAutoPersist.current) {
           return;
         }
+        // The store holds defaults until the stored settings are read, and they must not replace the user's file.
+        // `prev`, because the change that brings the stored settings needs no save either.
+        if (!prev.persistedSettingsHydrated) {
+          return;
+        }
         if (
           !stringArraysEqual(state.libraryRoots, prev.libraryRoots) ||
           !sameNavigationPanelSettings(state.navigationPanel, prev.navigationPanel) ||
