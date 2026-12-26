@@ -189,7 +189,7 @@ The content components read the folder and album data from the store themselves,
 - Acceptance: the check passes. `LibrarySwitcher` is in the sidebar of the running app. Write the list of E2E specs that fail **before** this phase into the commit body of P4.6b: run the groups of P4.6b once now and note the result.
 - Parallel: no
 
-### [ ] P4.1 New pnpm version and the two shared packages
+### [x] P4.1 New pnpm version and the two shared packages
 
 - Files:
   - `package.json` (change): `packageManager: "pnpm@10.34.10"`.
