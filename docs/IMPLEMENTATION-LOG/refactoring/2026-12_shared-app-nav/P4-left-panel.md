@@ -332,7 +332,7 @@ New files only. Nothing uses them in the app yet.
   - No error in the console during a folder scan with the panel open, folded, floating and hidden (React error 185).
 - Parallel: no
 
-### [ ] P4.6a Capture suite and pictures
+### [x] P4.6a Capture suite and pictures
 
 - Files: `D/tests/visual/capture-helpers.ts`, `capture-screens.spec.ts`, `capture-content-screens.spec.ts`, `capture-more-screens.spec.ts`, `capture-dialogs.spec.ts`, `capture-libraries.spec.ts` (change): the same replacements as in P4.5. `capture-states`, `capture-viewer` and `capture-remove-folder` take their locators from the helpers; run them and fix what is left. Names of the existing pictures stay. "Collapsed" pictures use icons only, and `capture-libraries.spec.ts` waits for `navigationPanel.layout` in place of `sidebarCollapsed`.
 - New pictures in `capture-screens.spec.ts`, normal and small window: `110-panel-tree` (library folders with short names, a deep tree, one row hovered), `111-panel-albums`, `112-panel-icons`, `113-panel-hidden`, `114-panel-floating`, `115-panel-display-menu`, `116-panel-insights`. One picture `117-frame-2560` at 2560 x 1200. In `capture-libraries.spec.ts`: the open library menu in both layouts.

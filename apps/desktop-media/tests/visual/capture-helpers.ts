@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "../e2e/fixtures/app-fixture";
-import { mainDesktopSidebar } from "../e2e/fixtures/desktop-sidebar";
+import { mainPanel } from "../e2e/fixtures/desktop-sidebar";
 import { captureScreen, SMALL_VIEWPORT, VISUAL_VIEWPORT, type CaptureOptions } from "../e2e/fixtures/visual-capture";
 
 function requiredOutDir(): string {
@@ -9,6 +9,8 @@ function requiredOutDir(): string {
   return value;
 }
 
+export { mainPanel, sidebarButton } from "../e2e/fixtures/desktop-sidebar";
+
 const outDir = requiredOutDir();
 
 export function capture(page: Page, name: string, options?: CaptureOptions): Promise<void> {
@@ -16,17 +18,13 @@ export function capture(page: Page, name: string, options?: CaptureOptions): Pro
 }
 
 /** One picture in the normal window and one in the smallest window the design supports. */
-export async function captureBothSizes(page: Page, name: string): Promise<void> {
-  await capture(page, name);
-  await capture(page, `${name}-small`, { size: SMALL_VIEWPORT });
-}
-
-export function sidebarButton(page: Page, name: string): Locator {
-  return mainDesktopSidebar(page).getByRole("button", { name, exact: true });
-}
-
-export function mainPanel(page: Page): Locator {
-  return page.locator("main.main-panel");
+export async function captureBothSizes(
+  page: Page,
+  name: string,
+  options?: Pick<CaptureOptions, "hover">,
+): Promise<void> {
+  await capture(page, name, options);
+  await capture(page, `${name}-small`, { ...options, size: SMALL_VIEWPORT });
 }
 
 /** Call before each test: sets the size and waits until the app has read its settings. */
