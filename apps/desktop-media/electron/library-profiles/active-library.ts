@@ -30,6 +30,7 @@ export type LibraryOpenState = "pending" | "open" | "failed";
 let activeLibrary: ActiveLibraryState | null = null;
 let openState: LibraryOpenState = "pending";
 let rootsProtected = false;
+let rootsDamaged = false;
 
 function readActiveLibrary(userDataPath: string): ActiveLibraryState {
   const read = readLibraryRegistry(userDataPath);
@@ -114,8 +115,18 @@ export function isActiveLibraryRootsProtected(): boolean {
   return rootsProtected;
 }
 
+/** The library opened without folders, because its folder list is damaged. Stays until the app restarts. */
+export function markActiveLibraryRootsDamaged(): void {
+  rootsDamaged = true;
+}
+
+export function wereActiveLibraryRootsDamaged(): boolean {
+  return rootsDamaged;
+}
+
 export function __resetActiveLibraryForTesting(): void {
   activeLibrary = null;
   openState = "pending";
   rootsProtected = false;
+  rootsDamaged = false;
 }

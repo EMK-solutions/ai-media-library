@@ -60,6 +60,7 @@ import {
   ensureMetadataForImage,
 } from "./folder-utils";
 import { autoChainEmbeddings } from "./face-embedding-handlers";
+import { runAsListedJob } from "./listed-job";
 import { acquirePowerSave, releasePowerSave } from "./power-save-manager";
 import { orderPendingPipelineItems, type PipelineImageItem } from "./pipeline-item-order";
 import { runWrongImageRotationPrecheck } from "../orientation-preprocess";
@@ -131,6 +132,9 @@ export async function detectFacesUsingOrientationState(params: {
       imagePath: rotated.path,
       signal,
       settings,
+    }).catch(async (error: unknown) => {
+      await rotated.cleanup();
+      throw error;
     });
     return {
       faces: transformFacesToOriginalCoordinates({
@@ -605,80 +609,91 @@ export function registerFaceDetectionHandlers(): void {
         throw new Error("Image path is required for local face detection");
       }
 
-      const resolvedSettings =
-        faceDetectionSettings ??
-        (await readSettings(app.getPath("userData"))).faceDetection;
-      const appSettings = await readSettings(app.getPath("userData"));
-      await ensureEnabledAuxModelsForFaceDetection(
-        resolvedSettings,
-        appSettings.wrongImageRotationDetection.enabled,
-      );
+      const outcome = await runAsListedJob("face-detection", async (signal) => {
+        const resolvedSettings =
+          faceDetectionSettings ??
+          (await readSettings(app.getPath("userData"))).faceDetection;
+        const appSettings = await readSettings(app.getPath("userData"));
+        await ensureEnabledAuxModelsForFaceDetection(
+          resolvedSettings,
+          appSettings.wrongImageRotationDetection.enabled,
+        );
+        signal.throwIfAborted();
 
-      const precheckStarted = perfLog ? performance.now() : 0;
-      await runWrongImageRotationPrecheck({
-        imagePath,
-        settings: appSettings,
-      });
-      const precheckMs = perfLog ? performance.now() - precheckStarted : 0;
-      const orientationState = getOrientationDetectionStateByPath(imagePath);
-
-      const detectStarted = perfLog ? performance.now() : 0;
-      const detection = await detectFacesUsingOrientationState({
-        imagePath,
-        settings: resolvedSettings,
-        orientationAngleClockwise: orientationState?.correctionAngleClockwise,
-        enableRotationFallback: false,
-      });
-      const detectMs = perfLog ? performance.now() - detectStarted : 0;
-      const result = detection.faces;
-      const mediaId = upsertFaceDetectionResult(
-        imagePath,
-        result,
-        undefined,
-        resolvedSettings,
-        orientationState
-          ? {
-              correctionAngleClockwise: orientationState.correctionAngleClockwise,
-              confidence: orientationState.confidence ?? 0,
-              model: resolvedSettings.imageOrientationDetection.model,
-            }
-          : null,
-      );
-
-      const embedStarted = perfLog ? performance.now() : 0;
-      if (mediaId && result.faceCount > 0 && !skipAutoEmbed) {
-        await autoChainEmbeddings(
-          mediaId,
+        const precheckStarted = perfLog ? performance.now() : 0;
+        await runWrongImageRotationPrecheck({
           imagePath,
-          result,
-          undefined,
-          orientationState?.correctionAngleClockwise,
-          detection.embeddingOverride,
-        );
-      }
-      const embedMs = perfLog ? performance.now() - embedStarted : 0;
+          settings: appSettings,
+          signal,
+        });
+        const precheckMs = perfLog ? performance.now() - precheckStarted : 0;
+        const orientationState = getOrientationDetectionStateByPath(imagePath);
 
-      const debugTimings = perfLog
-        ? {
-            totalMs: Math.round(performance.now() - perfStarted),
-            precheckMs: Math.round(precheckMs),
-            detectMs: Math.round(detectMs),
-            embedMs: Math.round(embedMs),
+        const detectStarted = perfLog ? performance.now() : 0;
+        const detection = await detectFacesUsingOrientationState({
+          imagePath,
+          signal,
+          settings: resolvedSettings,
+          orientationAngleClockwise: orientationState?.correctionAngleClockwise,
+          enableRotationFallback: false,
+        });
+        try {
+          const detectMs = perfLog ? performance.now() - detectStarted : 0;
+          signal.throwIfAborted();
+          const result = detection.faces;
+          const mediaId = upsertFaceDetectionResult(
+            imagePath,
+            result,
+            undefined,
+            resolvedSettings,
+            orientationState
+              ? {
+                  correctionAngleClockwise: orientationState.correctionAngleClockwise,
+                  confidence: orientationState.confidence ?? 0,
+                  model: resolvedSettings.imageOrientationDetection.model,
+                }
+              : null,
+          );
+
+          const embedStarted = perfLog ? performance.now() : 0;
+          if (mediaId && result.faceCount > 0 && !skipAutoEmbed) {
+            await autoChainEmbeddings(
+              mediaId,
+              imagePath,
+              result,
+              signal,
+              orientationState?.correctionAngleClockwise,
+              detection.embeddingOverride,
+            );
           }
-        : undefined;
+          const embedMs = perfLog ? performance.now() - embedStarted : 0;
 
-      if (perfLog && debugTimings) {
-        const totalMs = performance.now() - perfStarted;
-        console.log(
-          `[face-perf] file=${imagePath} faces=${result.faceCount} totalMs=${totalMs.toFixed(0)} precheckMs=${precheckMs.toFixed(0)} detectMs=${detectMs.toFixed(0)} embedMs=${embedMs.toFixed(0)}`,
-        );
-      }
+          const debugTimings = perfLog
+            ? {
+                totalMs: Math.round(performance.now() - perfStarted),
+                precheckMs: Math.round(precheckMs),
+                detectMs: Math.round(detectMs),
+                embedMs: Math.round(embedMs),
+              }
+            : undefined;
 
-      return {
-        success: true,
-        faceCount: result.faceCount,
-        ...(debugTimings ? { debugTimings } : {}),
-      };
+          if (perfLog && debugTimings) {
+            const totalMs = performance.now() - perfStarted;
+            console.log(
+              `[face-perf] file=${imagePath} faces=${result.faceCount} totalMs=${totalMs.toFixed(0)} precheckMs=${precheckMs.toFixed(0)} detectMs=${detectMs.toFixed(0)} embedMs=${embedMs.toFixed(0)}`,
+            );
+          }
+
+          return {
+            success: true,
+            faceCount: result.faceCount,
+            ...(debugTimings ? { debugTimings } : {}),
+          };
+        } finally {
+          await detection.embeddingOverride?.cleanup();
+        }
+      });
+      return outcome ?? { success: false, faceCount: 0, stopped: true };
     },
   );
 
@@ -955,6 +970,7 @@ async function runFaceDetectionJob(
       const controller = new AbortController();
       job.controllers.add(controller);
       const startedAtMs = Date.now();
+      let detection: OrientedFaceDetectionResult | null = null;
 
       try {
         await ensureMetadataForImage(photo.path);
@@ -964,7 +980,7 @@ async function runFaceDetectionJob(
           signal: controller.signal,
         });
         const orientationState = getOrientationDetectionStateByPath(photo.path);
-        const detection = await detectFacesUsingOrientationState({
+        detection = await detectFacesUsingOrientationState({
           imagePath: photo.path,
           signal: controller.signal,
           settings: faceDetectionSettings,
@@ -1061,6 +1077,7 @@ async function runFaceDetectionJob(
         });
         markFolderDoneIfComplete(photo.folderPath);
       } finally {
+        await detection?.embeddingOverride?.cleanup();
         job.controllers.delete(controller);
       }
     }

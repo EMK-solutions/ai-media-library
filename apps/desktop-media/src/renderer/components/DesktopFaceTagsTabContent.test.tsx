@@ -3,13 +3,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { DesktopApi } from "../../shared/ipc";
 import { DesktopFaceTagsTabContent } from "./DesktopFaceTagsTabContent";
 
 vi.mock("../stores/desktop-store", () => ({
   useDesktopStore: (selector: (state: unknown) => unknown) => selector({ faceDetectionSettings: {} }),
 }));
 
-function renderTab(detectFacesForMediaItem: () => Promise<{ success: boolean; faceCount: number }>): void {
+function renderTab(detectFacesForMediaItem: () => ReturnType<DesktopApi["detectFacesForMediaItem"]>): void {
   vi.stubGlobal("desktopApi", {
     listPersonTagsWithFaceCounts: async () => [],
     listFaceInstancesForMediaItem: async () => [],
@@ -41,6 +42,12 @@ describe("DesktopFaceTagsTabContent", () => {
   it("does not show a detection without faces as a failure", async () => {
     renderTab(async () => ({ success: true, faceCount: 0 }));
     expect(await screen.findByRole("status")).toHaveTextContent("No faces detected for this photo.");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says in plain words that a detection was stopped", async () => {
+    renderTab(async () => ({ success: false, faceCount: 0, stopped: true }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Face detection was stopped.");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

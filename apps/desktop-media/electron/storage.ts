@@ -2,12 +2,18 @@ import { randomUUID } from "node:crypto";
 import { sanitizeSpeechLanguage } from "./speech/speech-language";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { writeFileAtomic } from "./lib/atomic-file";
 import {
   getLibraryRootsWriteTarget,
   readActiveLibraryRoots,
   writeLibraryRootsFile,
 } from "./library-profiles/library-roots";
+import { dropForeignRoots } from "./library-profiles/root-overlap";
+import {
+  getSharedSettingsPath,
+  parseSharedRoots,
+  readSharedRoots,
+  replaceSharedSettingsFile,
+} from "./library-profiles/shared-roots-file";
 import {
   AUX_MODEL_OPTIONS,
   DEFAULT_AI_IMAGE_SEARCH_SETTINGS,
@@ -73,17 +79,27 @@ export async function waitForSettingsWrites(): Promise<void> {
   await settingsIoChain;
 }
 
+/**
+ * The stored folders of the active library. Unlike `readSettings`, it rejects when the settings file
+ * cannot be read, instead of giving no folders. For a damaged or protected list, see `active-library.ts`.
+ */
+export async function readStoredLibraryRoots(userDataPath: string): Promise<string[]> {
+  return withSettingsLock(async () => readActiveLibraryRoots(await readSharedRoots(userDataPath)));
+}
+
 export async function readSettings(userDataPath: string): Promise<AppSettings> {
   return withSettingsLock(() => readSettingsLocked(userDataPath));
 }
 
 async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
-  const settingsPath = getSettingsPath(userDataPath);
+  const settingsPath = getSharedSettingsPath(userDataPath);
 
   let parsed: Partial<AppSettings> = {};
+  let sharedRoots: string[] | null = [];
   try {
     const raw = await fs.readFile(settingsPath, "utf-8");
-    parsed = JSON.parse(raw) as Partial<AppSettings>;
+    sharedRoots = parseSharedRoots(raw);
+    parsed = (JSON.parse(raw) as Partial<AppSettings> | null) ?? {};
   } catch {
     // First launch or corrupt file — start from defaults.
   }
@@ -92,8 +108,6 @@ async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
     typeof parsed.clientId === "string" && parsed.clientId.length > 0
       ? parsed.clientId
       : randomUUID();
-
-  const sharedRoots = Array.isArray(parsed.libraryRoots) ? parsed.libraryRoots : [];
 
   const settings: AppSettings = {
     libraryRoots: await readActiveLibraryRoots(sharedRoots),
@@ -268,11 +282,14 @@ function sanitizeSmartAlbumSettings(candidate: unknown): SmartAlbumSettings {
  *
  * `libraryRoots` go to the active library, all other settings to the shared `media-settings.json`.
  * That file also holds the roots of the default library, which a save for another library keeps.
+ *
+ * New roots that belong to another library are left out. Returns the settings as saved, with the roots
+ * of the active library. Roots that could not be saved stay in the result, as the window shows them.
  */
 export async function writeSettings(
   userDataPath: string,
   settings: AppSettings,
-): Promise<void> {
+): Promise<AppSettings> {
   const callerStack = new Error("writeSettings caller").stack ?? "(no stack)";
   return withSettingsLock(() => writeSettingsLocked(userDataPath, settings, callerStack));
 }
@@ -281,50 +298,38 @@ async function writeSettingsLocked(
   userDataPath: string,
   settings: AppSettings,
   callerStack: string,
-): Promise<void> {
-  const settingsPath = getSettingsPath(userDataPath);
+): Promise<AppSettings> {
   const target = getLibraryRootsWriteTarget();
-  if (target.kind === "library-file") {
-    await writeLibraryRootsFile(target.filePath, settings.libraryRoots);
+  let libraryRoots = settings.libraryRoots;
+  /** In the shared file. `null` when it is damaged, `undefined` when it cannot be read. */
+  let storedRoots: string[] | null | undefined;
+  if (target.kind === "shared") {
+    storedRoots = await readSharedRoots(userDataPath).catch(() => undefined);
+    // Without the stored roots, nobody knows which ones are new, so none is dropped.
+    if (storedRoots) {
+      libraryRoots = await dropForeignRoots(userDataPath, storedRoots, libraryRoots);
+    }
+  } else {
+    if (target.kind === "library-file") {
+      libraryRoots = await writeLibraryRootsFile(userDataPath, target.filePath, libraryRoots);
+    }
+    storedRoots = await readSharedRoots(userDataPath);
   }
-  // A copy, because the caller still uses `settings` after the save.
+  // Copies, because the caller still uses `settings` after the save.
+  const savedSettings: AppSettings = { ...settings, libraryRoots };
   const sharedSettings: AppSettings =
-    target.kind === "shared"
-      ? settings
-      : { ...settings, libraryRoots: await readStoredSharedRoots(settingsPath) };
-  await writeFileAtomic(settingsPath, JSON.stringify(sharedSettings, null, 2));
+    target.kind === "shared" ? savedSettings : { ...settings, libraryRoots: storedRoots ?? [] };
+  await replaceSharedSettingsFile(userDataPath, sharedSettings, storedRoots === null);
   if (process.env.EMK_E2E_RUN_PIPELINES_UI === "1") {
     const logPath = path.join(userDataPath, "settings-writes.log");
     await fs.appendFile(
       logPath,
       `${new Date().toISOString()} writeEmbedded=${settings.folderScanning.writeEmbeddedMetadataOnUserEdit} ` +
-        `roots=${settings.libraryRoots.length}\n${callerStack}\n---\n`,
+        `roots=${libraryRoots.length}\n${callerStack}\n---\n`,
       "utf-8",
     );
   }
-}
-
-/** Throws when the file exists but cannot be read, so that a save never drops roots it could not see. */
-async function readStoredSharedRoots(settingsPath: string): Promise<string[]> {
-  let raw: string;
-  try {
-    raw = await fs.readFile(settingsPath, "utf-8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return [];
-    }
-    throw error;
-  }
-  try {
-    const parsed = JSON.parse(raw) as Partial<AppSettings> | null;
-    return Array.isArray(parsed?.libraryRoots) ? parsed.libraryRoots : [];
-  } catch {
-    return [];
-  }
-}
-
-function getSettingsPath(userDataPath: string): string {
-  return path.join(userDataPath, "media-settings.json");
+  return savedSettings;
 }
 
 const VALID_DETECTOR_IDS = new Set<FaceDetectorModelId>(

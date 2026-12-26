@@ -7,9 +7,14 @@ used in code, both are given — documentation always uses the user-facing term.
 
 ## Library and files
 
+**Library** — a separate collection with its own folders, albums, people and catalog. One is open
+at a time, and opening another restarts the app. A library holds any number of library roots. See
+[Libraries](11-settings-and-configuration/05-libraries.md).
+
 **Library root** — a folder on disk the user has added to the app. The app reads its contents
 in place and never moves or copies files out of it. Removing a library root removes it from
-the app only; the files stay on disk.
+the app only; the files stay on disk. Called a "library folder" in the UI (**Add library
+folder**). It is a folder inside a library, not a library. One folder belongs to one library only.
 
 **Folder tree** — the sidebar hierarchy of library roots and their subfolders. It mirrors the
 real folder structure on disk.
@@ -147,7 +152,7 @@ result list.
 **Similarity threshold** — the minimum match strength for a result to be shown. Results below
 it are hidden rather than shown as weak matches.
 
-**Search scope** — whether a search covers the whole library, the selected folder, or the
+**Search scope** — whether a search covers the whole open library, the selected folder, or the
 selected folder and everything beneath it.
 
 **Find similar** — starting from one photo and finding the images that look most like it.

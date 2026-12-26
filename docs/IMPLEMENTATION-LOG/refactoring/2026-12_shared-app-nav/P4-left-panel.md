@@ -180,7 +180,7 @@ The content components read the folder and album data from the store themselves,
 
 ## Steps
 
-### [ ] P4.0 Bring `dev` into the branch and take pictures of today
+### [x] P4.0 Bring `dev` into the branch and take pictures of today
 
 - Files: no edit. `git fetch origin`, then `git merge origin/dev` (tested: no conflicts), `pnpm install`, in `D/` `pnpm run rebuild:native`.
 - Tests: none new.

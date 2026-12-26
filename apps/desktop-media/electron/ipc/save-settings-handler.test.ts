@@ -6,7 +6,7 @@ type SaveHandler = (event: unknown, settings: AppSettings) => Promise<void>;
 const mocks = vi.hoisted(() => ({
   handlers: [] as unknown[],
   detections: [] as Array<() => void>,
-  writeSettings: vi.fn<(userDataPath: string, settings: { clientId: string }) => Promise<void>>(),
+  writeSettings: vi.fn<(userDataPath: string, settings: { clientId: string }) => Promise<{ clientId: string }>>(),
   applyGpu: vi.fn<(gpuId: string) => void>(),
   send: vi.fn<(channel: string, settings: { clientId: string }) => void>(),
 }));
@@ -52,7 +52,7 @@ describe("saveSettings", () => {
     mocks.detections.length = 0;
     mocks.send.mockReset();
     mocks.applyGpu.mockReset();
-    mocks.writeSettings.mockReset().mockResolvedValue(undefined);
+    mocks.writeSettings.mockReset().mockImplementation(async (_userDataPath, settings) => settings);
   });
 
   it("writes at once in the order of the calls, and lets the last GPU choice win", async () => {
@@ -86,6 +86,15 @@ describe("saveSettings", () => {
     expect(broadcast()).toEqual(["a", "b", "c"]);
     expect(applied).toEqual(["b", "c"]);
     for (const finishDetection of mocks.detections) finishDetection();
+  });
+
+  it("sends the settings as saved, without a folder that belongs to another library", async () => {
+    const saved = { ...DEFAULT_APP_SETTINGS, clientId: "a", libraryRoots: ["/own"] };
+    mocks.writeSettings.mockResolvedValueOnce(saved);
+    const saving = save("a");
+    mocks.detections[0]!();
+    await saving;
+    expect(mocks.send.mock.calls.map(([, settings]) => settings)).toEqual([saved]);
   });
 
   it("does not report a saved change as failed when the GPU preference cannot be applied", async () => {

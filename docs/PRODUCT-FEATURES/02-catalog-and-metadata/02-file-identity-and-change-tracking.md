@@ -154,8 +154,8 @@ without reading a single file's contents.
 - The files are restored to a *different* folder within the library → they are matched by content
   and still recover their history, provided the restore happens within 24 hours of the removal
   being recorded.
-- More than 30 days pass → the entries can be permanently removed, along with their faces, search
-  vectors, album memberships and tags. Restoring the file after that produces a fresh entry.
+- More than 30 days pass → the entries can be permanently removed, along with everything the
+  app knows about them (BR-9). Restoring the file after that produces a fresh entry.
 
 ## 6. Screens & UX
 
@@ -193,7 +193,7 @@ without reading a single file's contents.
 | BR-6 | Two or more files sharing a content hash form a duplicate group; when only one file with that hash remains, the group is dissolved. | Duplicate review must reflect the current state of the disk, not a historical one. | `apps/desktop-media/electron/db/file-identity.ts` |
 | BR-7 | A file present in the catalog but absent from its folder on disk is marked deleted, not erased. | Moves across folders are observed at different times during a scan; erasing immediately would destroy history mid-scan. | `apps/desktop-media/electron/db/media-item-reconciliation.ts` |
 | BR-8 | Removal is evaluated per folder against that folder's direct contents only, never against a whole subtree. | A scan of one folder must not conclude that files in sibling folders are gone. | `apps/desktop-media/electron/db/file-identity.ts`, `apps/desktop-media/electron/db/media-item-reconciliation.ts` |
-| BR-9 | Entries marked deleted for more than 30 days can be permanently removed, together with their faces, search vectors, album memberships, tags, identity records and path records. | Bounds the size of the database while giving a generous recovery window. | `apps/desktop-media/electron/db/media-item-reconciliation.ts` |
+| BR-9 | Entries marked deleted for more than 30 days can be permanently removed, together with their faces, face tracks, person suggestions, search vectors, search index entries, speech text, album memberships, tags, identity records and path records. | Bounds the size of the database while giving a generous recovery window. | `apps/desktop-media/electron/db/media-item-reconciliation.ts`, `apps/desktop-media/electron/db/media-item-cascade.ts` |
 | BR-10 | The quick scan compares filename, byte size and modification time against the catalog. A file whose size or modification time differs is reported as modified. | Gives a useful change report at a fraction of the cost of reading files. | `apps/desktop-media/electron/lib/folder-tree-quick-scan-compute.ts` |
 | BR-11 | A removed path and a new path are paired as a move only when their filenames match, case-insensitively. Under the default mode the byte sizes must also match; under content-hash mode the new file's hash must additionally equal the removed entry's recorded hash. | Filename equality is the strongest cheap signal for a move; the optional hash check removes the remaining false pairs. | `apps/desktop-media/electron/lib/folder-tree-quick-scan-moves.ts` |
 | BR-12 | Content-hash move matching is skipped for files over 128 MiB or for entries with no recorded hash, and those candidates are not paired as moves. | Consistent with the fingerprinting limit; the alternative would be silently unreliable pairs. | `apps/desktop-media/electron/lib/folder-tree-quick-scan-moves.ts` |
@@ -242,13 +242,14 @@ Defined in `apps/desktop-media/src/shared/ipc.ts`.
 | Type | Test | Covers |
 |---|---|---|
 | Integration | `apps/desktop-media/electron/db/observe-files-move.integration.test.ts` | A file moved between folders is not marked deleted when the source folder is prepared before the destination |
+| Integration | `apps/desktop-media/electron/db/media-item-cascade.integration.test.ts` | Permanent removal takes everything that depends on an entry and nothing else; a duplicate group is dissolved when fewer than two files are left |
 | E2E | `apps/desktop-media/tests/e2e/metadata-scan-file-churn.spec.ts` | A cross-folder move is not reported as missing on disk; a deletion is; a same-folder duplicate and a rename cause no missing-on-disk regression |
 | E2E | `apps/desktop-media/tests/e2e/metadata-scan-edited-file-reset.spec.ts` | A file replaced with different content under the same name is re-read on the next scan |
 | Unit | `apps/desktop-media/electron/lib/folder-tree-quick-scan-moves.test.ts` | Same filename and size are paired as a move in the default mode; differing byte sizes are not; parent-folder derivation for both path styles |
 | Unit | `apps/desktop-media/electron/lib/folder-tree-quick-scan-coverage.test.ts` | Which folders count as having direct media on disk |
 
-**Coverage gaps:** the 24-hour restore window, the ambiguous multi-candidate case, duplicate group
-dissolution, content-hash move matching and the grace-period purge all lack automated coverage.
+**Coverage gaps:** the 24-hour restore window, the ambiguous multi-candidate case, content-hash move
+matching and the 30-day limit of the purge all lack automated coverage.
 
 ## 13. Known limitations & open questions
 
@@ -264,7 +265,8 @@ dissolution, content-hash move matching and the grace-period purge all lack auto
 - **Limitation:** a move is only recognised within the same library. Moving files between two
   library roots is seen as a deletion and an unrelated addition.
 - **Open question:** permanent removal of long-deleted entries is exposed as an action but has no
-  scheduled trigger or UI, so in practice deleted entries accumulate.
+  scheduled trigger or UI, so in practice deleted entries accumulate. They also go when the user
+  [removes their folder with its records](../01-library-browsing-and-media-viewer/01-library-roots-and-folder-tree.md#what-is-deleted).
 
 ## 14. References
 

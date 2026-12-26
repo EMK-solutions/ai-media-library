@@ -10,6 +10,8 @@ export const LIBRARY_PROFILE_IPC_CHANNELS = {
   restore: "library-profiles:restore",
   switchTo: "library-profiles:switch-to",
   reopen: "library-profiles:reopen",
+  getNotices: "library-profiles:get-notices",
+  checkFolder: "library-profiles:check-folder",
 } as const;
 
 export interface LibraryProfileSummary {
@@ -62,6 +64,12 @@ export type SwitchLibraryResult =
   | RestartResult
   | { ok: false; reason: "running-work"; message: string; runningWork: RunningWorkItem[] };
 
+/** Something about the open library that the window keeps telling the user. */
+export type LibraryNotice = "list-from-backup" | "folders-damaged" | "folders-not-saved";
+
+/** `message` is ready to show. */
+export type LibraryFolderCheckResult = { ok: true } | { ok: false; message: string };
+
 /** Every method answers with a result and never rejects. */
 export interface LibraryProfilesDesktopApi {
   /** Includes removed libraries. */
@@ -78,4 +86,8 @@ export interface LibraryProfilesDesktopApi {
   switchTo: (libraryId: string, options?: { stopRunningWork?: boolean }) => Promise<SwitchLibraryResult>;
   /** "Try again": restarts to open the same library. Only when it failed to open. */
   reopen: () => Promise<RestartResult>;
+  /** Reads no file. "folders-not-saved" can start later, during a read or a save of the settings. */
+  getNotices: () => Promise<LibraryNotice[]>;
+  /** Call it before adding a folder. Refuses one that is in, inside or above a folder of another library. */
+  checkFolder: (folderPath: string) => Promise<LibraryFolderCheckResult>;
 }

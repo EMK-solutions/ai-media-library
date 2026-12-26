@@ -1,6 +1,7 @@
 import path from "node:path";
 import { getDesktopDatabase } from "./client";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
+import { deleteMediaItemsCascade, loadDependentRowIndex } from "./media-item-cascade";
 import { markSourceDeleted } from "./media-item-sources";
 import { appendSyncOperation } from "./sync-log";
 
@@ -193,87 +194,31 @@ function runHardPurgeForMediaRows(
     return { ...EMPTY_PURGE };
   }
 
-  const ids = rows.map((row) => row.id);
-  const sourcePaths = rows.map((row) => row.source_path);
-
-  const result: PurgeResult = {
-    purgedMediaItems: 0,
-    purgedFaceInstances: 0,
-    purgedEmbeddings: 0,
-    purgedAlbumItems: 0,
-    purgedItemTags: 0,
-    purgedFsObjects: 0,
-    purgedSources: 0,
-  };
-
+  const targets = rows.map((row) => ({ id: row.id, sourcePath: row.source_path }));
+  const result: PurgeResult = { ...EMPTY_PURGE };
   const BATCH_SIZE = 400;
   const db = getDesktopDatabase();
 
   const tx = db.transaction(() => {
-    for (let offset = 0; offset < ids.length; offset += BATCH_SIZE) {
-      const batchIds = ids.slice(offset, offset + BATCH_SIZE);
-      const batchPaths = sourcePaths.slice(offset, offset + BATCH_SIZE);
-      const idPlaceholders = batchIds.map(() => "?").join(", ");
-      const pathPlaceholders = batchPaths.map(() => "?").join(", ");
-
-      result.purgedFaceInstances += db
-        .prepare(
-          `DELETE FROM media_face_instances
-           WHERE library_id = ? AND media_item_id IN (${idPlaceholders})`,
-        )
-        .run(libraryId, ...batchIds).changes;
-
-      result.purgedEmbeddings += db
-        .prepare(
-          `DELETE FROM media_embeddings
-           WHERE library_id = ? AND media_item_id IN (${idPlaceholders})`,
-        )
-        .run(libraryId, ...batchIds).changes;
-
-      result.purgedAlbumItems += db
-        .prepare(
-          `DELETE FROM media_album_items
-           WHERE library_id = ? AND media_item_id IN (${idPlaceholders})`,
-        )
-        .run(libraryId, ...batchIds).changes;
-
-      db.prepare(
-        `UPDATE media_albums
-         SET cover_media_item_id = NULL
-         WHERE library_id = ? AND cover_media_item_id IN (${idPlaceholders})`,
-      ).run(libraryId, ...batchIds);
-
-      result.purgedItemTags += db
-        .prepare(
-          `DELETE FROM media_item_tags
-           WHERE library_id = ? AND media_item_id IN (${idPlaceholders})`,
-        )
-        .run(libraryId, ...batchIds).changes;
-
-      result.purgedSources += db
-        .prepare(
-          `DELETE FROM media_item_sources
-           WHERE library_id = ? AND media_item_id IN (${idPlaceholders})`,
-        )
-        .run(libraryId, ...batchIds).changes;
-
-      result.purgedFsObjects += db
-        .prepare(
-          `DELETE FROM fs_objects
-           WHERE library_id = ? AND current_path IN (${pathPlaceholders})`,
-        )
-        .run(libraryId, ...batchPaths).changes;
-
-      result.purgedMediaItems += db
-        .prepare(
-          `DELETE FROM media_items
-           WHERE library_id = ? AND id IN (${idPlaceholders})`,
-        )
-        .run(libraryId, ...batchIds).changes;
+    // The log stays: it also holds the "deleted" entry of these items.
+    const index = loadDependentRowIndex(db, libraryId, new Set(targets.map((target) => target.id)), {
+      includePendingLog: false,
+    });
+    for (let offset = 0; offset < targets.length; offset += BATCH_SIZE) {
+      const batch = targets.slice(offset, offset + BATCH_SIZE);
+      const deleted = deleteMediaItemsCascade(db, libraryId, batch, index);
+      result.purgedMediaItems += deleted.mediaItems;
+      result.purgedFaceInstances += deleted.faceInstances;
+      result.purgedEmbeddings += deleted.embeddings;
+      result.purgedAlbumItems += deleted.albumItems;
+      result.purgedItemTags += deleted.itemTags;
+      result.purgedFsObjects += deleted.fsObjects;
+      result.purgedSources += deleted.sources;
     }
   });
 
-  tx();
+  // It reads before it writes, so it takes the write lock first.
+  tx.immediate();
   return result;
 }
 

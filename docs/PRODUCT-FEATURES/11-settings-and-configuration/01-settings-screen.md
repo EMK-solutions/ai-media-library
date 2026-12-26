@@ -3,7 +3,7 @@ id: F-11-01
 module: 11-settings-and-configuration
 title: Settings screen
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx
   - apps/desktop-media/src/renderer/lib/apply-persisted-app-settings.ts
@@ -26,14 +26,15 @@ related:
 
 Settings is a sidebar section, not a dialog. Choosing it replaces the main pane with a long
 page of `<details>` cards that all start **collapsed**. Everyday cards (viewer, TV broadcast,
-albums, folder scanning, AI image search, AI image analysis) stay visible. A checkbox
+libraries, albums, folder scanning, AI image search, AI image analysis) stay visible. A checkbox
 **Hide advanced settings** (default **on**) hides GPU, rotation detection, face detection,
 face recognition, pipeline concurrency, application data paths, and a number of extra fields
 inside the everyday cards.
 
 Each card that has editable fields ends with **Reset to defaults**, which restores that card
 only. Changes are written to `media-settings.json` in the app data folder and reapplied on
-startup.
+startup. The folder list of an added library is the exception: it is kept with that library. The
+**Libraries** card manages [libraries](05-libraries.md) and has no fields to reset.
 
 ## 2. User stories
 
@@ -151,7 +152,8 @@ Other groups: [F-11-02](02-settings-ownership-index.md).
 
 | Data | Where | User-visible meaning |
 |---|---|---|
-| All `AppSettings` | `<userData>/media-settings.json` | Survives restart; not inside the photo folders |
+| All `AppSettings` | `<userData>/media-settings.json` | Survives restart; shared by all libraries; not inside the photo folders |
+| Folder list of an added library | `library-settings.json` in the library's data folder | Each library has its own folders ([F-11-05](05-libraries.md)) |
 | In-memory mirror | Desktop Zustand store | What the UI edits; hydrated from disk on launch |
 
 `userData` can be the installer-chosen folder; see [F-11-04](04-app-data-locations.md).
@@ -191,3 +193,4 @@ Other groups: [F-11-02](02-settings-ownership-index.md).
 
 - Module: [Settings & Configuration](README.md)
 - [Settings ownership index](02-settings-ownership-index.md)
+- [Libraries](05-libraries.md)

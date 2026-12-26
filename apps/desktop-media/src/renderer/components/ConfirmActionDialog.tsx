@@ -1,4 +1,4 @@
-import { useId, type ReactElement, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactElement, type ReactNode } from "react";
 import { AlertTriangle, Loader2, type LucideIcon } from "lucide-react";
 import { useDialogFocus } from "../hooks/use-dialog-focus";
 import { cn } from "../lib/cn";
@@ -22,7 +22,8 @@ export function ConfirmActionDialog({
 }: {
   open: boolean;
   title: string;
-  confirmLabel: string;
+  /** `null` for a message without a question. Then only the cancel button is there. */
+  confirmLabel: string | null;
   cancelLabel?: string;
   isBusy: boolean;
   tone?: "destructive" | "default";
@@ -41,6 +42,14 @@ export function ConfirmActionDialog({
 }): ReactElement | null {
   const titleId = useId();
   const dialogRef = useDialogFocus(open);
+  const cancelRef = useRef<HTMLButtonElement | null>(null);
+  const wasBusyRef = useRef(isBusy);
+  // A button that gets disabled loses the focus. When the work was refused, it goes to Cancel.
+  useEffect(() => {
+    const wasBusy = wasBusyRef.current;
+    wasBusyRef.current = isBusy;
+    if (wasBusy && !isBusy && open && document.activeElement === document.body) cancelRef.current?.focus();
+  }, [isBusy, open]);
   if (!open) return null;
   const destructive = tone === "destructive";
 
@@ -70,18 +79,20 @@ export function ConfirmActionDialog({
           </div>
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" autoFocus disabled={isBusy} onClick={onCancel} className={buttonClass()}>
+          <button ref={cancelRef} type="button" autoFocus disabled={isBusy} onClick={onCancel} className={buttonClass()}>
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={onConfirm}
-            className={buttonClass({ variant: destructive ? "danger" : "primary" })}
-          >
-            {isBusy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-            {confirmLabel}
-          </button>
+          {confirmLabel === null ? null : (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={onConfirm}
+              className={buttonClass({ variant: destructive ? "danger" : "primary" })}
+            >
+              {isBusy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+              {confirmLabel}
+            </button>
+          )}
         </div>
       </div>
     </div>

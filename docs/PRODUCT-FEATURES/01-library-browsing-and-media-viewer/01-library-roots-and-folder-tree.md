@@ -7,7 +7,7 @@ last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts
   - apps/desktop-media/src/renderer/components/SidebarTree.tsx
-  - apps/desktop-media/src/renderer/components/DesktopFoldersSidebarPanel.tsx
+  - apps/desktop-media/src/renderer/components/RemoveFolderDialog.tsx
   - apps/desktop-media/electron/ipc/fs-handlers.ts
   - apps/desktop-media/src/renderer/stores/desktop-slice.ts
 related:
@@ -31,9 +31,10 @@ keep working in the file manager and in other tools.
 The tree is also where the user learns how far the app has got with a folder. Every row carries
 a small status indicator summarising whether the AI jobs the user cares about have finished for the
 files underneath it, and a per-folder menu is the entry point for scanning and for the AI pipelines
-themselves — those actions belong to other modules and are only launched from here. Removing a
-library root is a display-only operation: it takes the folder out of the app and never touches
-the files.
+themselves — those actions belong to other modules and are only launched from here.
+
+Removing a library root takes the folder out of the tree and never touches the files. What the app
+knows about them stays in its database, unless the user chooses to delete that too.
 
 Adding the first folder is step 1 of the recommended setup path in
 [`../JOURNEYS.md`](../JOURNEYS.md); everything else in the product depends on it.
@@ -48,6 +49,8 @@ Adding the first folder is step 1 of the recommended setup path in
   done, **so that** I can decide what to queue next.
 - **As a cautious user** I want removing a folder from the app to be obviously harmless,
   **so that** I can experiment without risking my originals.
+- **As a user who no longer wants a folder in this library** I want the app to forget what it knows
+  about its files, **so that** they no longer show up in albums, people and search.
 
 This is not a file manager: the tree cannot create, rename, move or delete folders on disk.
 
@@ -60,6 +63,7 @@ This is not a file manager: the tree cannot create, rename, move or delete folde
 - Loading a folder's subfolders on demand, and reconciling folders that no longer exist
 - The per-folder status indicator and its tooltip
 - What happens to the app's state when a root or subtree disappears
+- Deleting the app's records of a removed folder
 
 **Out of scope**
 
@@ -89,8 +93,9 @@ This is not a file manager: the tree cannot create, rename, move or delete folde
 | F-01-01.3 | Select a folder | The main pane switches to that folder's media; any active search results are cleared | shipped |
 | F-01-01.4 | Folder status indicator | A per-row mark or spinner summarising AI progress for everything under that folder, with an explanatory tooltip | shipped |
 | F-01-01.5 | Folder row menu | Right-click or the row's menu button opens the folder's scan, AI, summary and duplicate actions | shipped |
-| F-01-01.6 | Remove a library root | The root and everything cached about it disappears from the app; files on disk are untouched | shipped |
+| F-01-01.6 | Remove a library root | The root disappears from the tree; files on disk are untouched and the app keeps its records | shipped |
 | F-01-01.7 | Reconcile vanished folders | Subfolders deleted outside the app are dropped from the tree and from stored folder status when the parent is expanded, or when an already expanded parent is selected | shipped |
+| F-01-01.8 | Delete the records of a removed root | A checkbox in the remove dialog, off each time, that also deletes what the app knows about the files | shipped |
 
 ## 5. User journeys
 
@@ -119,6 +124,8 @@ catalogued.
 - The same folder is picked twice → it is not added a second time.
 - The setting for scanning on add has been turned off → the root is added only, and the user
   runs **Scan for file changes** from the folder menu when ready.
+- The folder belongs to another [library](../11-settings-and-configuration/05-libraries.md) → it is
+  not added and not scanned; see BR-12.
 
 **Recommendation reflected in the product:** start with one modest folder rather than an entire
 archive, as described in step 1 of [`../JOURNEYS.md`](../JOURNEYS.md).
@@ -178,18 +185,41 @@ everything.
 
 1. The user right-clicks the root row, or clicks its menu button.
 2. At the bottom of the menu, below a separator, the only root-specific entry reads
-   **Remove (does not delete)**.
-3. The row disappears together with the app's cached child lists, expansion state and folder
-   status for that subtree.
-4. If the selected folder was inside the removed root, the main pane returns to
+   **Remove from library**.
+3. If the app has records of files in the folder, a dialog says **The files stay on your disk.** Its
+   checkbox **Also delete what the app knows about its {count} files** is off.
+4. The user confirms with **Remove**. The row disappears together with its open subfolders.
+5. If the selected folder was inside the removed root, the main pane returns to
    "Select a folder to view media".
 
-**Outcome:** the app forgets the folder; every file remains exactly where it was on disk.
+**Outcome:** the folder is out of the tree and every file remains exactly where it was on disk. The
+app keeps its records, so albums, people and AI search can still show these files.
 
 **Alternate paths**
 
+- The user turns the checkbox on → the dialog warns **AI results, face names, ratings and album
+  entries are lost. This cannot be undone.** and the button is a red **Remove and delete**. A
+  progress bar shows how many files are done. The row disappears at the end. See
+  [What is deleted](#what-is-deleted).
+- Work is running and the checkbox is on → the dialog lists the work. **Stop work and delete** stops
+  it and deletes.
+- The app has no records of files in the folder, or cannot tell → the row disappears at once,
+  without a dialog.
+- The user adds the folder again after deleting → its files are new to the app. A scan reads them,
+  and AI analysis has to run again. Only what is stored in the files comes back.
 - The row is a subfolder rather than a root → the remove entry is not offered; only roots can be
   removed.
+
+**Failure paths**
+
+- The records cannot be deleted, for example because the running work does not stop → the dialog
+  says why and the folder stays in the tree. When some records are already gone, it says so and
+  shows the new number of files. Removing again finishes the work.
+- The app closes during the deletion → the folder is still in the tree. If records are left, removing
+  it again with the checkbox on deletes the rest. If none are left, the work was finished, and the
+  row disappears at once.
+- The user picks a folder to add while records are being deleted → it is not added, and a dialog says
+  to add it afterwards.
 
 ## 6. Screens & UX
 
@@ -197,7 +227,8 @@ everything.
 |---|---|---|---|
 | Folders sidebar section | Default section on launch, or clicking **Folders** | Section header with **+** when roots exist, scrollable tree | `apps/desktop-media/src/renderer/components/DesktopAppSidebar.tsx` |
 | Folder tree | Inside the Folders section | One row per folder: chevron, status icon, label, menu button on hover or keyboard focus | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
-| Folder row menu | Right-click a row, or click its menu button | **Dashboard**, **Scan for changes**, **AI analysis**, and **Find duplicates**. Scan and duplicates open a second page with **Back**. **AI analysis** opens a job list, and each job opens a third page. **Remove (does not delete)** is on roots only. | `apps/desktop-media/src/renderer/components/SidebarTreeFolderMenu.tsx` |
+| Folder row menu | Right-click a row, or click its menu button | **Dashboard**, **Scan for changes**, **AI analysis**, and **Find duplicates**. Scan and duplicates open a second page with **Back**. **AI analysis** opens a job list, and each job opens a third page. **Remove from library** is on roots only. | `apps/desktop-media/src/renderer/components/SidebarTreeFolderMenu.tsx` |
+| Remove dialog | **Remove from library**, when the app has records of files in the folder | The folder path, one checkbox, **Cancel** and **Remove** | `apps/desktop-media/src/renderer/components/RemoveFolderDialog.tsx` |
 | Empty sidebar | No library roots added yet | Single outlined **Add library folder** button | `apps/desktop-media/src/renderer/components/DesktopFoldersSidebarPanel.tsx` |
 
 **States**
@@ -216,6 +247,10 @@ everything.
 | Every selected job done, also when some files failed | A green square with a check. The dashboard lists the failed files |
 | Every selected job tried and no file succeeded | A red crossed square |
 | No job selected in Settings | No mark. The folder name stays in its place |
+| Remove dialog, checkbox on | A warning and the red button **Remove and delete** |
+| Remove dialog, work is running | **This work is running and will be stopped:** with up to five kinds of work and a count of the rest. The button is **Stop work and delete** |
+| Remove dialog, deleting | **Stopping running work…**, then **Deleting {done} of {total}** with a progress bar. Both buttons are disabled |
+| Remove dialog, deletion failed | The reason in red, and the number of files that are left. The folder stays |
 | Collapsed sidebar | Only the status icons are shown; labels and the row menu are hidden |
 
 **UX notes**
@@ -234,17 +269,25 @@ everything.
 
 | ID | Rule | Why it exists | Defined in |
 |---|---|---|---|
-| BR-1 | Adding a library root starts a recursive full folder scan of that root when **After adding a media library root folder, start a full metadata scan** is on (the default). | The rest of the product needs the catalog; doing it on add removes a step the user would otherwise forget. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
+| BR-1 | Adding a library root starts a recursive full folder scan of that root when **After adding a media library root folder, start a full metadata scan** is on (the default). | The rest of the product needs the catalog; doing it on add removes a step the user would otherwise forget. | `apps/desktop-media/src/renderer/actions/library-folder-actions.ts` |
 | BR-2 | The same folder cannot be added twice as a root. | Duplicate trees would double every count and status. | `apps/desktop-media/src/renderer/stores/desktop-slice.ts` |
 | BR-3 | Clicking a folder's label expands it when it is collapsed and expandable, and always selects it; clicking the chevron only expands or collapses. | One click should both drill in and show photos, while still allowing pure navigation. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | BR-4 | A folder's direct subfolders are read from disk when it is first expanded, and again when its row is selected while it is already expanded. A renamed or removed direct child replaces the cached name. | The open tree has to match the disk after a rename, without re-reading every folder on every click. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts`, `apps/desktop-media/src/renderer/lib/apply-direct-folder-children.ts` |
 | BR-5 | When an expand reveals that previously listed subfolders are gone, those subtrees are dropped from the tree, from cached child lists and from stored folder status; if the selected folder was inside one, the selection and the media pane are cleared. | The tree must not show folders that no longer exist, and stale status would misreport coverage. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts`, `apps/desktop-media/electron/ipc/fs-handlers.ts` |
-| BR-6 | Removing a library root removes only app state — the root entry, its expansion, its cached children and its folder status. No file or folder on disk is modified. | Trust: the app is read-only towards the user's originals unless write-back is explicitly enabled. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
-| BR-7 | **Remove (does not delete)** appears only on library root rows. | Subfolders are part of a root and cannot be detached individually. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
+| BR-6 | Removing a library root never writes, moves or deletes a file or folder on disk, with or without the checkbox. | Trust: the app is read-only towards the user's originals unless write-back is explicitly enabled. | `apps/desktop-media/src/renderer/lib/remove-library-root.ts`, `apps/desktop-media/electron/folder-records/forget-folder.ts` |
+| BR-7 | **Remove from library** appears only on library root rows. | Subfolders are part of a root and cannot be detached individually. | `apps/desktop-media/src/renderer/components/sidebar-tree-folder-menu-pages.tsx` |
 | BR-8 | Selecting a folder clears the current media list and any active AI search results before loading the new folder. | Prevents a mixture of search results and folder contents in one grid. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 | BR-9 | The status icon is a spinner while a job runs for that folder, a neutral spinner while its counts load, nothing when they could not be read, and otherwise a mark for the selected jobs of the subtree: done, in progress, not started, all failed, or no scanned files. | One glance per row has to answer "is this folder done?" without opening anything. | `apps/desktop-media/src/renderer/components/FolderStatusMark.tsx`, `apps/desktop-media/src/shared/folder-status.ts` |
 | BR-10 | Only the jobs chosen in **Counts toward folder status** decide the mark. Rules: [Failed files & folder status](../08-insights-and-library-health/04-failed-files-and-folder-status.md). | Users who deliberately skip a slow job should not see their whole library flagged as incomplete. | `apps/desktop-media/src/shared/folder-status.ts` |
 | BR-11 | Expanding a folder refreshes the job counts for the newly visible rows. | Otherwise newly revealed rows would sit on a loading spinner indefinitely. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
+| BR-12 | A folder that is the same as, inside of or above a folder of another library is not added. The dialog **This folder cannot be added** names that library and offers **Choose another folder**. Removed libraries are ignored. | A folder belongs to one library. | `apps/desktop-media/src/renderer/actions/library-folder-actions.ts`, `apps/desktop-media/electron/library-profiles/root-overlap.ts` |
+| BR-13 | The records of a removed folder are deleted only when the checkbox is on. It is off each time the dialog opens. | Weeks of AI results must not go by accident. | `apps/desktop-media/src/renderer/actions/remove-folder-actions.ts` |
+| BR-14 | Files that another folder of the library also covers keep their records, also when the two folders lead to the same files through a link, a mapped drive or another name of the same network folder. The number in the dialog leaves them out. When the drive of a folder does not answer within a few seconds, only the folder paths are compared. Section 13 names the cases that are not recognized. | They are still in the library. A drive that is off must not block the removal of another folder. | `apps/desktop-media/electron/lib/folder-scope.ts`, `apps/desktop-media/electron/lib/folder-identity.ts`, `apps/desktop-media/electron/folder-records/read-folder-scope.ts` |
+| BR-15 | Listed work must be confirmed before it is stopped. All jobs of the library stop, not only those of this folder. Automatic folder scans stop without being listed, and a TV broadcast goes on. | A running job could write the records again. | `apps/desktop-media/electron/folder-records/forget-folder.ts` |
+| BR-16 | With the checkbox on, the folder leaves the tree only after its records were deleted. When that fails, it stays. | The user can repeat it. | `apps/desktop-media/src/renderer/actions/remove-folder-actions.ts` |
+| BR-17 | People keep their names and albums stay, also when they are empty. | The user made them. | `apps/desktop-media/electron/db/media-item-cascade.ts` |
+| BR-18 | When the folder list of the library was damaged or cannot be read, nothing is deleted. | The app cannot tell which files other folders cover. | `apps/desktop-media/electron/ipc/folder-records-handlers.ts` |
+| BR-19 | No folder is added while records are being deleted. | The deletion would not know that this folder's files must keep their records. | `apps/desktop-media/src/renderer/actions/library-folder-actions.ts` |
 
 ## 8. Settings & defaults
 
@@ -260,13 +303,30 @@ Defined in `apps/desktop-media/src/shared/ipc.ts`
 
 | Data | Where | User-visible meaning |
 |---|---|---|
-| Library roots | App settings file in the user data folder | The added folders come back after a restart |
+| Library roots | Settings file of the open library ([F-11-05](../11-settings-and-configuration/05-libraries.md)) | The added folders come back after a restart; each library has its own |
 | Folder AI status and job counts | Local catalog database | Row indicators reflect real processing history, not just this session |
 | Expanded folders, selected folder, cached child lists | Session state only | The tree opens collapsed after a restart, with no folder selected |
 
-Removing a library root discards the app's cached child lists and folder status for that
-subtree. The files, and the catalog rows for the media inside them, are not deleted by this
-action.
+Removing a library root forgets which of its subfolders were open. The files are not touched, and the
+records of the files stay in the catalog database.
+
+### What is deleted
+
+With the checkbox on, the app also deletes what it knows about the files in the folder:
+
+| Deleted | Kept |
+|---|---|
+| Catalog entries with dates, places and ratings | The files on disk |
+| AI descriptions, search index and speech text | Records of files that another folder of the library covers |
+| Faces, and which person they belong to | People and people groups |
+| Album entries | Albums |
+| Scan and AI status of the folders | Settings and AI models |
+
+- **There is no undo.** Only a [backup of the database](../11-settings-and-configuration/04-app-data-locations.md)
+  brings the records back.
+- **Time:** about 15 seconds for 10,000 files and a minute for 40,000, measured on one computer.
+  A hard disk takes longer.
+- **The database file does not get smaller.** The app uses the free space for new records.
 
 ## 10. Dependencies & failure modes
 
@@ -284,23 +344,35 @@ action.
 | `readFolderChildren` (`media:read-folder-children`) | `folderPath` | List a folder's subfolders, each flagged with whether it has subfolders of its own |
 | `pruneFolderAnalysisForMissingChildren` (`media:prune-folder-analysis-for-missing-children`) | `parentPath`, `existingChildren` | Drop stored folder status for children that no longer exist |
 | `addLibraryRoot` / `removeLibraryRoot` | `path` | Register or forget a library root |
+| `createRemoveFolderActions` | store, API | Open the remove dialog, set the checkbox, cancel and confirm |
+| `folderRecords.count` (`folder-records:count`) | `folderPath`, `keptFolders` | Count the files whose records would be deleted |
+| `folderRecords.forget` (`folder-records:forget`) | `folderPath`, `keptFolders`, `stopRunningWork` | Delete the records. Refuses while work runs, unless `stopRunningWork` is `true` |
+| `folderRecords.onProgress` (`folder-records:progress`) | — | Deleted and total number of files |
 | `toggleFolderExpand` | `folderPath` | Open or close a row |
 | `handleSelectFolder` | `folderPath`, `{ suppressAutoMetadataScan }` | Select a folder and start streaming its media |
 | `getFolderAnalysisStatuses` (`media:get-folder-analysis-statuses`) | — | Read the per-folder processing status |
 | `getFolderStatusProgress` (`media:get-folder-status-progress`) | `folderPaths`, `jobs` | Read the counts per job used by the indicators |
 
-Channel names are defined in `apps/desktop-media/src/shared/ipc.ts`; handlers in
-`apps/desktop-media/electron/ipc/fs-handlers.ts`; renderer actions in
+Channel names are defined in `apps/desktop-media/src/shared/ipc.ts` and
+`apps/desktop-media/src/shared/folder-records-ipc.ts`; handlers in
+`apps/desktop-media/electron/ipc/fs-handlers.ts` and
+`apps/desktop-media/electron/ipc/folder-records-handlers.ts`; renderer actions in
 `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts`.
 
 ## 12. Quality & test coverage
 
 | Type | Test | Covers |
 |---|---|---|
-| E2E | `apps/desktop-media/tests/e2e/folder-browsing.spec.ts` | Adding a folder shows it in the tree; clicking it updates the header; removing it from the row menu hides it and returns the empty state; selecting an already expanded folder replaces a child renamed on disk |
+| E2E | `apps/desktop-media/tests/e2e/folder-browsing.spec.ts` | Adding a folder shows it in the tree; clicking it updates the header; removing it keeps records and files; removing it with the checkbox, by keyboard, deletes only its records, and adding it again scans it as new; Cancel changes nothing; selecting an already expanded folder replaces a child renamed on disk |
 | E2E | `apps/desktop-media/tests/e2e/app-launch.spec.ts` | The sidebar renders with all section labels and the folder-selection empty state on first launch |
 | E2E | `apps/desktop-media/tests/e2e/sidebar-navigation.spec.ts` | Switching away from and back to Folders, and collapsing the sidebar |
 | Unit | `apps/desktop-media/src/renderer/lib/is-path-within-parent.test.ts` | The path containment used to decide which subtrees are affected by a removal |
+| Unit | `apps/desktop-media/electron/lib/folder-scope.test.ts` | Which paths belong to a removed folder: similar names, letter case, server paths, folders that stay |
+| Unit, integration | `apps/desktop-media/electron/folder-records/read-folder-scope.test.ts`, `apps/desktop-media/electron/folder-records/forget-folder-links.integration.test.ts` | Folders that lead to the same files through a link or two network names, with a real scan; a drive that is off |
+| Integration | `apps/desktop-media/electron/db/forget-folder-records.integration.test.ts`, `apps/desktop-media/electron/db/forget-folder-records-crash.integration.test.ts`, `apps/desktop-media/electron/db/media-item-cascade.integration.test.ts` | What is deleted and what stays, for every table; a crash after any step; files are not touched |
+| Unit | `apps/desktop-media/electron/folder-records/forget-folder.test.ts` | Every reason to refuse; the order of stopping work and deleting |
+| Unit | `apps/desktop-media/src/renderer/actions/remove-folder-actions.test.ts` | The checkbox starts off; the folder stays when deleting fails |
+| Component | `apps/desktop-media/src/renderer/components/RemoveFolderDialog.test.tsx` | Texts, buttons and progress of the dialog |
 | Unit | `apps/desktop-media/src/shared/folder-status.test.ts`, `apps/desktop-media/src/renderer/lib/folder-status-text.test.ts` | Status and tooltip of a folder from the counts |
 | Component | `apps/desktop-media/src/renderer/components/SidebarTree.menu.test.tsx` | Status icon, name and description of a row, and the row menu |
 | E2E | `apps/desktop-media/tests/e2e/folder-status-checklist.spec.ts` | Status icon and its description for different jobs |
@@ -321,13 +393,27 @@ expand, or for the scan that is triggered when a root is added.
   appear only after that branch is opened.
 - **Limitation:** the app never watches the file system, so new folders appear only after a
   manual expand.
-- **Open question:** removing a library root leaves the catalog rows for its media in the
-  database. It is not defined in the product whether those rows should later be cleaned up, or
-  what the user should be told about them.
+- **Limitation:** deleting the records of a folder cannot be undone, and it cannot be cancelled once
+  it runs.
+- **Limitation:** the records can only be deleted while the folder is removed. For a folder that was
+  removed before, add it again and remove it with the checkbox on.
+- **Limitation:** when two folders of the library lead to the same files through a link, a mapped
+  drive or two names of a network folder, and that drive is off while one of them is removed with the
+  checkbox on, the records of the shared files can be deleted.
+- **Limitation:** the same can happen when the two folders come from two different network shares, and
+  one share lies inside the other.
+- **Limitation:** when one file is in two library folders through a hard link, removing one of the
+  folders with the checkbox on can delete the records of that file.
+- **Limitation:** the database file keeps its size after the deletion, and old data can stay readable
+  in it until the space is used again.
+- **Limitation:** search entries of files that an older app version had already dropped name no
+  folder, so they stay in the database file. No search shows them.
 
 ## 14. References
 
 - Module: [Library Browsing & Media Viewer](README.md)
+- [Libraries](../11-settings-and-configuration/05-libraries.md) — separate collections of folders, and
+  how to move a folder to another one
 - [Folder media browsing](02-folder-media-browsing.md) — what selecting a folder produces
 - [Media item actions](07-media-item-actions.md) — per-item counterpart of the folder row menu
 - Recommended setup order: [`../JOURNEYS.md`](../JOURNEYS.md) (J-X1, step 1)

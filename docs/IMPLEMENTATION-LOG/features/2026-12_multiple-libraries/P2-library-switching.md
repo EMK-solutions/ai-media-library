@@ -1,6 +1,6 @@
 # P2 — Create, switch and remove
 
-Master plan: [master-plan.md](./master-plan.md) · Status: in progress
+Master plan: [master-plan.md](./master-plan.md) · Status: done
 
 ## Context
 

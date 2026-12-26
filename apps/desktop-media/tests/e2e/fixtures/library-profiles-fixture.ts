@@ -1,10 +1,13 @@
 import fs from "node:fs";
+import type { AddressInfo } from "node:net";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { test as base, type Electron, type ElectronApplication, type Page } from "@playwright/test";
-import type { SwitchLibraryResult } from "../../../src/shared/library-profile-ipc";
+import type { LibraryProfileSummary, SwitchLibraryResult } from "../../../src/shared/library-profile-ipc";
 import { createBaseAppEnv, MAIN_JS, resolveElectronExecutablePath } from "./app-fixture";
 import { startMockOllamaServer } from "./mock-ollama";
+import { createTestImageFolder, removeTestImageFolder } from "./test-images";
 
 const START_TIMEOUT_MS = 120_000;
 const EXIT_TIMEOUT_MS = 60_000;
@@ -14,6 +17,10 @@ export interface LibraryTestApp {
   readonly userDataPath: string;
   /** Starts the app and waits until the database is "ready", or "failed" when expected. */
   start(expectedStage?: "ready" | "failed"): Promise<Page>;
+  /** The running app, for example to replace an IPC handler. */
+  app(): ElectronApplication;
+  /** For an action that restarts the app: runs it, waits for the exit and starts again. */
+  restartAfter(trigger: (page: Page) => Promise<void>, expectedStage?: "ready" | "failed"): Promise<Page>;
   /** Fails when the switch is refused. Waits for the exit, then starts again and waits for "ready". */
   switchTo(libraryId: string, options?: { stopRunningWork?: boolean }): Promise<Page>;
   quit(): Promise<void>;
@@ -74,35 +81,56 @@ function createLibraryTestApp(
     return page;
   }
 
-  async function switchTo(libraryId: string, options?: { stopRunningWork?: boolean }): Promise<Page> {
+  function app(): ElectronApplication {
+    if (!running) {
+      throw new Error("The app is not running.");
+    }
+    return running.app;
+  }
+
+  async function restartAfter(
+    trigger: (page: Page) => Promise<void>,
+    expectedStage: "ready" | "failed" = "ready",
+  ): Promise<Page> {
     const page = running?.page;
     if (!running || !page) {
       throw new Error("The app is not running.");
     }
-    // Before the call, because the app exits right after the answer.
+    // Before the trigger, because the app can exit right away.
     const closed = running.app.waitForEvent("close", { timeout: EXIT_TIMEOUT_MS }).then(
       () => true,
       () => false,
     );
-    let result: SwitchLibraryResult | null = null;
-    let callError: unknown = null;
-    try {
-      result = await page.evaluate(
-        (request) => window.desktopApi.libraryProfiles.switchTo(request.libraryId, request.options),
-        { libraryId, options },
-      );
-    } catch (error) {
-      // The exit can cut the answer off, so this counts only when the app does not close.
-      callError = error;
-    }
-    if (result && !result.ok) {
-      throw new Error(`The switch was refused (${result.reason}): ${result.message}`);
-    }
+    await trigger(page);
     if (!(await closed)) {
-      throw callError ?? new Error("The app did not exit after the switch.");
+      throw new Error("The app did not exit.");
     }
     running = null;
-    return start();
+    return start(expectedStage);
+  }
+
+  async function switchTo(libraryId: string, options?: { stopRunningWork?: boolean }): Promise<Page> {
+    let callError: unknown = null;
+    const trigger = async (page: Page): Promise<void> => {
+      let result: SwitchLibraryResult | null = null;
+      try {
+        result = await page.evaluate(
+          (request) => window.desktopApi.libraryProfiles.switchTo(request.libraryId, request.options),
+          { libraryId, options },
+        );
+      } catch (error) {
+        // The exit can cut the answer off, so this counts only when the app does not close.
+        callError = error;
+      }
+      if (result && !result.ok) {
+        throw new Error(`The switch was refused (${result.reason}): ${result.message}`);
+      }
+    };
+    try {
+      return await restartAfter(trigger);
+    } catch (error) {
+      throw callError ?? error;
+    }
   }
 
   async function quit(): Promise<void> {
@@ -111,7 +139,7 @@ function createLibraryTestApp(
     await app?.close();
   }
 
-  return { userDataPath, start, switchTo, quit };
+  return { userDataPath, start, app, restartAfter, switchTo, quit };
 }
 
 /**
@@ -134,6 +162,42 @@ export async function saveRoots(page: Page, roots: string[]): Promise<void> {
     matchingReads = isSaved ? matchingReads + 1 : 0;
     await page.waitForTimeout(POLL_INTERVAL_MS);
   }
+}
+
+export async function createLibrary(page: Page, name: string): Promise<LibraryProfileSummary> {
+  const result = await page.evaluate((value) => window.desktopApi.libraryProfiles.create(value), name);
+  if (!result.ok) throw new Error(result.message);
+  return result.library;
+}
+
+export async function listLibraries(page: Page): Promise<LibraryProfileSummary[]> {
+  const result = await page.evaluate(() => window.desktopApi.libraryProfiles.list());
+  if (!result.ok) throw new Error(result.message);
+  return result.libraries;
+}
+
+const photoFolders: string[] = [];
+
+/** A temp folder with two photos. Remove all of them with `removePhotoFolders` after the app quit. */
+export function createPhotoFolder(): string {
+  const folder = createTestImageFolder(2);
+  photoFolders.push(folder);
+  return folder;
+}
+
+export function removePhotoFolders(): void {
+  photoFolders.splice(0).forEach(removeTestImageFolder);
+}
+
+export async function findFreePort(): Promise<number> {
+  const server = net.createServer();
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "0.0.0.0", resolve);
+  });
+  const { port } = server.address() as AddressInfo;
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  return port;
 }
 
 /**

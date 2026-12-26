@@ -4,6 +4,7 @@ import {
   getActiveLibrary,
   getActiveLibraryOpenState,
   isActiveLibraryRootsProtected,
+  markActiveLibraryRootsDamaged,
   protectActiveLibraryRoots,
   type ActiveLibraryState,
 } from "./active-library";
@@ -13,6 +14,7 @@ import {
   replaceLibraryRootsFile,
   type LibraryRootsFileRead,
 } from "./library-settings-file";
+import { dropForeignRoots } from "./root-overlap";
 
 /** Libraries whose folder list was read as damaged, so the renderer holds an empty list, until a save replaced it. */
 const librariesWithDamagedList = new WeakSet<ActiveLibraryState>();
@@ -68,34 +70,55 @@ async function readRootsAndProtect(filePath: string): Promise<LibraryRootsFileRe
   return read;
 }
 
-/** Never throws. `sharedRoots` are the roots in `media-settings.json`, which belong to the default library. */
-export async function readActiveLibraryRoots(sharedRoots: string[]): Promise<string[]> {
+/**
+ * Never throws. `sharedRoots` are the roots in `media-settings.json`, which belong to the default library,
+ * or `null` when that file is damaged. A damaged list gives no roots, and the user is told.
+ */
+export async function readActiveLibraryRoots(sharedRoots: string[] | null): Promise<string[]> {
   const active = getActiveLibrary();
   if (active === null) {
-    return sharedRoots;
+    return sharedRoots ?? [];
   }
   if (active.status === "failed") {
     return [];
   }
   if (active.profile.id === DEFAULT_LIBRARY_PROFILE_ID) {
-    return sharedRoots;
+    if (sharedRoots === null) {
+      markActiveLibraryRootsDamaged();
+    }
+    return sharedRoots ?? [];
   }
   const read = await readRootsAndProtect(path.join(active.dataDir, LIBRARY_SETTINGS_FILE_NAME));
+  if (read.status === "damaged") {
+    markActiveLibraryRootsDamaged();
+  }
   return read.status === "ok" ? read.roots : [];
 }
 
-/** Writes nothing when the roots are equal, when the stored ones cannot be read, or when they were repaired meanwhile. */
-export async function writeLibraryRootsFile(filePath: string, roots: string[]): Promise<void> {
+/**
+ * Writes nothing when the roots are equal, when the stored ones cannot be read, or when they were repaired meanwhile.
+ * Returns the roots without the new ones that belong to another library. Those are found only when the stored ones
+ * are known, from the same read that decides about the write.
+ */
+export async function writeLibraryRootsFile(
+  userDataPath: string,
+  filePath: string,
+  requestedRoots: string[],
+): Promise<string[]> {
   const stored = await readRootsAndProtect(filePath);
   if (stored.status === "unreadable" || stored.status === "newer-version") {
-    return;
+    return requestedRoots;
   }
+  const roots =
+    stored.status === "damaged"
+      ? requestedRoots
+      : await dropForeignRoots(userDataPath, stored.status === "ok" ? stored.roots : [], requestedRoots);
   const isEqual =
     stored.status === "ok" &&
     stored.roots.length === roots.length &&
     stored.roots.every((root, index) => root === roots[index]);
   if (isEqual) {
-    return;
+    return roots;
   }
   const active = getActiveLibrary();
   if (stored.status === "ok" && active !== null && librariesWithDamagedList.has(active)) {
@@ -103,10 +126,11 @@ export async function writeLibraryRootsFile(filePath: string, roots: string[]): 
       `[libraries] The damaged folder list was repaired: ${filePath}. Changes to it are not saved until the app restarts.`,
     );
     protectActiveLibraryRoots();
-    return;
+    return roots;
   }
   await replaceLibraryRootsFile(filePath, roots, stored.status === "damaged");
   if (active !== null) {
     librariesWithDamagedList.delete(active);
   }
+  return roots;
 }

@@ -25,6 +25,8 @@ const libraryProfiles = {
   restore: vi.fn<LibraryProfilesDesktopApi["restore"]>(),
   switchTo: vi.fn<LibraryProfilesDesktopApi["switchTo"]>(),
   reopen: vi.fn<LibraryProfilesDesktopApi["reopen"]>(),
+  getNotices: vi.fn<LibraryProfilesDesktopApi["getNotices"]>(async () => []),
+  checkFolder: vi.fn<LibraryProfilesDesktopApi["checkFolder"]>(async () => ({ ok: true })),
 };
 const api = { libraryProfiles };
 

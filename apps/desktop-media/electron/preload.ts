@@ -7,6 +7,7 @@ import {
   type CountMediaItemsInFolderScopeRequest,
   type DesktopApi,
 } from "../src/shared/ipc";
+import { FOLDER_RECORDS_IPC_CHANNELS } from "../src/shared/folder-records-ipc";
 import { LIBRARY_PROFILE_IPC_CHANNELS } from "../src/shared/library-profile-ipc";
 import { PIPELINE_IPC_CHANNELS } from "../src/shared/pipeline-ipc";
 import type { PipelineQueueSnapshot } from "../src/shared/pipeline-types";
@@ -572,6 +573,24 @@ const api: DesktopApi = {
     switchTo: (libraryId, options) =>
       ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.switchTo, libraryId, options),
     reopen: () => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.reopen),
+    getNotices: () => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.getNotices),
+    checkFolder: (folderPath) => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.checkFolder, folderPath),
+  },
+  folderRecords: {
+    count: (request) => ipcRenderer.invoke(FOLDER_RECORDS_IPC_CHANNELS.count, request),
+    forget: (request, options) => ipcRenderer.invoke(FOLDER_RECORDS_IPC_CHANNELS.forget, request, options),
+    onProgress: (listener) => {
+      const wrapped = (
+        _event: Electron.IpcRendererEvent,
+        payload: Parameters<typeof listener>[0],
+      ) => {
+        listener(payload);
+      };
+      ipcRenderer.on(FOLDER_RECORDS_IPC_CHANNELS.progress, wrapped);
+      return () => {
+        ipcRenderer.removeListener(FOLDER_RECORDS_IPC_CHANNELS.progress, wrapped);
+      };
+    },
   },
   getFolderDuplicateScanResult: (jobId: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.getFolderDuplicateScanResult, jobId),

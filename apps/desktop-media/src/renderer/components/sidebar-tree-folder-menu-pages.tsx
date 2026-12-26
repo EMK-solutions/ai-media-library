@@ -66,7 +66,7 @@ export function FolderMenuRootPage({
         <>
           <PopoverMenuSeparator />
           <MenuActionRow
-            label="Remove (does not delete)"
+            label={UI_TEXT.folderMenuRemove}
             icon={<FolderMinus size={POPOVER_MENU_ICON_SIZE} aria-hidden="true" />}
             onClick={onRemove}
           />

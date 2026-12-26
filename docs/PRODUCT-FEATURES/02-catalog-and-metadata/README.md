@@ -146,8 +146,8 @@ marked advanced and are hidden while **Hide advanced settings** is on (the defau
 | Unit / integration | `apps/desktop-media/electron/db/observe-files-move.integration.test.ts`, `.../media-ai-invalidation-guards.test.ts`, `.../media-item-geocoding.test.ts`, `.../media-item-star-rating-update.test.ts`, `apps/desktop-media/electron/geocoder/reverse-geocoder.test.ts`, `apps/desktop-media/electron/ipc/auto-metadata-scan-policy.test.ts`, `apps/desktop-media/electron/lib/folder-tree-quick-scan-moves.test.ts`, `.../folder-tree-quick-scan-coverage.test.ts`, `.../embedded-write-path-key.test.ts`, `apps/desktop-media/electron/path-extraction/date-extractor.test.ts`, `.../title-extractor.test.ts`, `.../event-date-resolver.test.ts`, `.../llm-path-analyzer.test.ts` |
 
 **Gaps:** the EXIF/XMP reading path itself is exercised only indirectly through E2E scans, there
-is no automated coverage of the four-phase progress reporting, and the grace-period purge of
-long-deleted catalog entries has no test.
+is no automated coverage of the four-phase progress reporting, and the 30-day limit of the
+purge of long-deleted catalog entries has no test.
 
 ## 10. Known gaps & direction
 

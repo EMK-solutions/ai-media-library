@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { insertFullMediaItem } from "./media-item-test-data";
 
 function canOpenSqlite(): boolean {
   try {
@@ -294,6 +295,19 @@ describe.skipIf(!HAS_SQLITE)("media albums DB", () => {
     expect(db.prepare(`SELECT cover_media_item_id FROM media_albums WHERE id = ?`).get(album.id)).toEqual({
       cover_media_item_id: null,
     });
+  });
+
+  it("purges the search index and the speech chunks of hard-deleted media", () => {
+    const db = client.getDesktopDatabase();
+    insertFullMediaItem(db, { id: "purged-item", sourcePath: "C:/photos/purged.mp4" });
+    insertFullMediaItem(db, { id: "kept-item", sourcePath: "C:/photos/kept.mp4" });
+    db.prepare(`UPDATE media_items SET deleted_at = ? WHERE id = ?`).run("2026-01-01T00:00:00.000Z", "purged-item");
+
+    expect(reconciliation.hardPurgeSoftDeletedMediaItemsByIds(["purged-item"]).purgedMediaItems).toBe(1);
+
+    for (const table of ["media_items_fts", "media_speech_chunks"]) {
+      expect(db.prepare(`SELECT media_item_id AS id FROM ${table}`).all()).toEqual([{ id: "kept-item" }]);
+    }
   });
 
   it("generates country smart album entries grouped as year > area", () => {

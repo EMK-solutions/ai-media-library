@@ -49,11 +49,12 @@ async function saveSettings(settings: AppSettings): Promise<void> {
  * the window counts them to skip the older ones (`settings-echo-guard.ts`).
  */
 async function writeAndBroadcast(settings: AppSettings): Promise<void> {
-  await writeSettings(app.getPath("userData"), settings);
+  // Without a new folder that belongs to another library, so that it also leaves the window.
+  const savedSettings = await writeSettings(app.getPath("userData"), settings);
   // Keep every renderer window aligned with disk — otherwise Zustand can still hold stale
   // folderScanning (etc.) and the next subscriber-driven saveSettings would overwrite IPC writes.
   for (const win of BrowserWindow.getAllWindows()) {
-    win.webContents.send(IPC_CHANNELS.settingsSaved, settings);
+    win.webContents.send(IPC_CHANNELS.settingsSaved, savedSettings);
   }
   // Push the latest pipeline-concurrency limits into the scheduler so the
   // next scheduling pass picks them up without an app restart.

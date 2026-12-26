@@ -51,6 +51,7 @@ import { useDesktopStore } from "../stores/desktop-store";
 import { buttonClass } from "./ui/button-class";
 import { Notice } from "./ui/notice";
 import { PageHeader } from "./ui/page-header";
+import { LibraryManagementSection } from "./library-profiles/LibraryManagementSection";
 import { FolderDashboardLayoutSetting } from "./settings/FolderDashboardLayoutSetting";
 import { FolderStatusJobsSetting } from "./settings/FolderStatusJobsSetting";
 import { PipelineConcurrencySettings } from "./PipelineConcurrencySettings";
@@ -549,6 +550,8 @@ export function DesktopSettingsSection({
           </div>
         </div>
       </SettingsSectionCard>
+
+      <LibraryManagementSection />
 
       <SettingsSectionCard title={UI_TEXT.tvBroadcast}>
         <div className="space-y-3">

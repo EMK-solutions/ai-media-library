@@ -1,13 +1,18 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import type { AddressInfo } from "node:net";
-import net from "node:net";
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import type { LibraryProfileSummary } from "../../src/shared/library-profile-ipc";
 import { recentAlbumsStorageKey } from "../../src/renderer/lib/recent-albums-storage";
-import { expect, saveRoots, test } from "./fixtures/library-profiles-fixture";
-import { createTestImageFolder, removeTestImageFolder } from "./fixtures/test-images";
+import {
+  createLibrary,
+  createPhotoFolder,
+  expect,
+  findFreePort,
+  listLibraries,
+  removePhotoFolders,
+  saveRoots,
+  test,
+} from "./fixtures/library-profiles-fixture";
 
 const DEFAULT_ID = "default";
 const DATABASE_FILE = "desktop-media.db";
@@ -16,14 +21,6 @@ interface LibraryContent {
   roots: string[];
   albums: string[];
   people: string[];
-}
-
-const photoFolders: string[] = [];
-
-function createPhotoFolder(): string {
-  const folder = createTestImageFolder(2);
-  photoFolders.push(folder);
-  return folder;
 }
 
 async function readContent(page: Page): Promise<LibraryContent> {
@@ -43,18 +40,6 @@ async function readContent(page: Page): Promise<LibraryContent> {
 
 async function createAlbum(page: Page, title: string): Promise<string> {
   return page.evaluate(async (value) => (await window.desktopApi.createAlbum(value)).id, title);
-}
-
-async function createLibrary(page: Page, name: string): Promise<LibraryProfileSummary> {
-  const result = await page.evaluate((value) => window.desktopApi.libraryProfiles.create(value), name);
-  if (!result.ok) throw new Error(result.message);
-  return result.library;
-}
-
-async function listLibraries(page: Page): Promise<LibraryProfileSummary[]> {
-  const result = await page.evaluate(() => window.desktopApi.libraryProfiles.list());
-  if (!result.ok) throw new Error(result.message);
-  return result.libraries;
 }
 
 /** The stored recent albums. null until the window has loaded them. */
@@ -83,21 +68,10 @@ function snapshotFiles(folder: string): Record<string, string> {
   );
 }
 
-async function findFreePort(): Promise<number> {
-  const server = net.createServer();
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "0.0.0.0", resolve);
-  });
-  const { port } = server.address() as AddressInfo;
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  return port;
-}
-
 test.describe("Libraries", () => {
   test.afterEach(async ({ libraryApp }) => {
     await libraryApp.quit();
-    photoFolders.splice(0).forEach(removeTestImageFolder);
+    removePhotoFolders();
   });
 
   test("an existing install keeps its data next to a second library", async ({ libraryApp }) => {
