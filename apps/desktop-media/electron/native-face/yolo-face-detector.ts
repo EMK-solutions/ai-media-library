@@ -118,6 +118,13 @@ export function resetYoloDetector(id: FaceDetectorModelId): void {
   state.error = null;
 }
 
+async function retryFailedYoloLoad(id: FaceDetectorModelId): Promise<void> {
+  const state = getState(id);
+  if (state.error === null) return;
+  state.error = null;
+  await getSession(id).catch(() => undefined);
+}
+
 function resolveYoloInputName(session: ort.InferenceSession): string {
   for (const name of YOLO_INPUT_NAME_CANDIDATES) {
     if (session.inputNames.includes(name)) {
@@ -516,6 +523,7 @@ export function createYoloFaceDetector(id: FaceDetectorModelId): FaceDetector {
     modelFilename: modelFilenameFor(id),
     isReady: () => isYoloDetectorReady(id),
     reset: () => resetYoloDetector(id),
+    retryFailedLoad: () => retryFailedYoloLoad(id),
     detect: (params) => detectFacesYolo(id, params),
   };
 }

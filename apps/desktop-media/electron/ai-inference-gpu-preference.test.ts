@@ -56,7 +56,17 @@ describe("GPU preference", () => {
     await gpu.applySavedGpuPreference("dml:0");
     expect(applied()).toEqual(["dml:0"]);
     expect(mocks.detections).toHaveLength(0);
+  });
+
+  it("drops the sessions that were created with the default GPU before the start applied the choice", async () => {
+    const start = gpu.applyStartupGpuPreference("dml:0");
+    await settle();
     expect(mocks.resetDetector).not.toHaveBeenCalled();
+    await finish(start);
+    expect(mocks.resetDetector).toHaveBeenCalledOnce();
+    expect(mocks.resetDetector.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.applyGpu.mock.invocationCallOrder[0]!);
+    await gpu.applySavedGpuPreference("dml:0");
+    expect(mocks.resetDetector).toHaveBeenCalledOnce();
   });
 
   it("needs no detection for the automatic choice, also when none is stored", async () => {
@@ -64,10 +74,12 @@ describe("GPU preference", () => {
     await gpu.applySavedGpuPreference("auto");
     expect(applied()).toEqual(["auto"]);
     expect(mocks.detections).toHaveLength(0);
+    expect(mocks.resetDetector).not.toHaveBeenCalled();
   });
 
   it("applies another GPU once and drops the sessions", async () => {
     await finish(gpu.applyStartupGpuPreference("dml:0"));
+    mocks.resetDetector.mockClear();
     await finish(gpu.applySavedGpuPreference("dml:1"));
     await gpu.applySavedGpuPreference("dml:1");
     expect(applied()).toEqual(["dml:0", "dml:1"]);
@@ -76,6 +88,7 @@ describe("GPU preference", () => {
 
   it("ends quick saves of a, b and a with a", async () => {
     await finish(gpu.applyStartupGpuPreference("dml:0"));
+    mocks.resetDetector.mockClear();
     const saves = ["dml:0", "dml:1", "dml:0"].map((id) => gpu.applySavedGpuPreference(id));
     await finish(Promise.all(saves).then(() => undefined));
     expect(applied()).toEqual(["dml:0", "dml:1", "dml:0"]);
@@ -100,6 +113,7 @@ describe("GPU preference", () => {
 
   it("looks for the GPU again with the next save when the detection failed", async () => {
     await finish(gpu.applyStartupGpuPreference("dml:0"), FAILED);
+    mocks.resetDetector.mockClear();
     await finish(gpu.applySavedGpuPreference("dml:0"));
     await gpu.applySavedGpuPreference("dml:0");
     expect(applied()).toEqual(["dml:0", "dml:0"]);
@@ -108,6 +122,7 @@ describe("GPU preference", () => {
 
   it("tries again after an error, and drops the sessions then", async () => {
     await finish(gpu.applyStartupGpuPreference("dml:0"));
+    mocks.resetDetector.mockClear();
     mocks.applyGpu.mockImplementationOnce(() => {
       throw new Error("no adapter");
     });

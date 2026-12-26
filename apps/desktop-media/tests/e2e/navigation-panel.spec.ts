@@ -290,6 +290,35 @@ test.describe("Navigation panel", () => {
       await expect(dashboardTitle(page, "without subfolders")).toBeVisible();
     });
 
+    test("a press beside the folder menu in the sheet closes it", async ({ libraryApp }) => {
+      const { page, folder } = await startWithFolder(libraryApp);
+      await page.setViewportSize(viewport);
+      await openSheet(page);
+      const menu = page.getByRole("menu", { name: "Folder menu" });
+      const openMenu = async (): Promise<void> => {
+        await folderRoot(page, folder).click({ button: "right", position: { x: 5, y: 5 } });
+        await expect(menu).toBeVisible();
+      };
+
+      // The space above the entries, which the menu does not cover.
+      await openMenu();
+      const box = (await sheet(page).boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + 4);
+      await expect(menu).toHaveCount(0);
+      await expect(sheet(page)).toBeVisible();
+
+      // No real clicks from here on: in this low window the menu covers both buttons.
+      await openMenu();
+      await sheet(page).getByRole("button", { name: "Expand Albums" }).dispatchEvent("pointerdown");
+      await expect(menu).toHaveCount(0);
+
+      await openMenu();
+      await switcher(page).dispatchEvent("pointerdown");
+      await switcher(page).dispatchEvent("click");
+      await expect(libraryMenu(page)).toBeVisible();
+      await expect(menu).toHaveCount(0);
+    });
+
     test("the library menu and the dialogs of the panel work from the sheet", async ({ libraryApp }) => {
       const folder = createPhotoFolder();
       const page = await libraryApp.start();
@@ -317,8 +346,21 @@ test.describe("Navigation panel", () => {
       await expect(name).toBeFocused();
       await page.keyboard.type("Trips");
       await expect(name).toHaveValue("Trips");
+      await page.keyboard.press("Control+b");
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(name).toBeFocused();
+      await page.keyboard.type("!");
+      await expect(name).toHaveValue("Trips!");
       await create.getByRole("button", { name: "Cancel" }).click();
       await expect(create).toHaveCount(0);
+
+      for (let round = 0; round < 2; round += 1) {
+        // In the second round Settings is already the open page.
+        await openSheet(page);
+        await switcher(page).click();
+        await libraryMenu(page).getByRole("menuitem", { name: "Manage libraries" }).click();
+        await expect(sheet(page)).toHaveCount(0);
+      }
 
       await openSheet(page);
       await chooseInFolderMenu(page, folder, ["Remove from library"]);

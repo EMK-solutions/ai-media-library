@@ -75,7 +75,7 @@ src/
 - Add a new page in these files (type, path, transition, action), not in `App.tsx`.
 - The frame is in `src/renderer/components/app-frame/` and uses `@emk/app-nav`. The layout of the panel is `navigationPanel` in the settings.
 - A new page also gets an entry in `src/renderer/lib/app-panel-profile.ts`.
-- Content of the panel (folder tree, albums): choosing an item calls `useAppPanelItemSelect()`, which hides a floating panel. Folding does not call it. A Tailwind `group` needs a name, because the panel is an unnamed one. No dialog is rendered inside the panel, or the dock and sticky titles cover it.
+- Content of the panel (folder tree, albums): choosing an item calls `useAppPanelItemSelect()`, which hides a floating panel. Folding does not call it. A Tailwind `group` needs a name, because the panel is an unnamed one. No dialog is rendered inside the panel, or the dock and sticky titles cover it. A dialog that opens from the panel goes into `panelDialogs` of `DesktopAppFrame` (in `App.tsx`), and `PanelSheetGuard.tsx` has to read the state that asks for it: in a narrow window the panel is a modal sheet, which has to close first.
 
 ### Libraries
 

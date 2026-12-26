@@ -20,7 +20,10 @@ import { LIBRARY_TEXT } from "./library-text";
 /** Same as the class `w-72`. */
 const MENU_WIDTH = 288;
 
-/** The menu of the library switcher. It lies on the body, because the sidebar cuts its content. */
+/**
+ * The menu of the library switcher. It is mounted outside the panel, which cuts its content, or inside the open sheet
+ * of a narrow window (`menuContainer`).
+ */
 export function LibraryMenu({
   triggerRef,
   onClose,

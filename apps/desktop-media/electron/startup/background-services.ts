@@ -94,8 +94,9 @@ export async function startDesktopBackgroundServices(electronApp: ElectronApp): 
   const skipStartupAiModels = shouldSkipStartupAiModelsDownload();
   try {
     const settings = await readSettings(electronApp.getPath("userData"));
-    await applyStartupGpuPreference(settings.aiInferencePreferredGpuId);
+    // Before the wait for the GPU, during which a save can set newer values.
     setPipelineConcurrencyConfig(settings.pipelineConcurrency);
+    await applyStartupGpuPreference(settings.aiInferencePreferredGpuId);
     if (!skipStartupAiModels) {
       beginStartupNativeFaceModelEnsure(
         settings.faceDetection,

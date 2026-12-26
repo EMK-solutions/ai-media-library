@@ -72,6 +72,12 @@ export function resetNativeDetector(): void {
   loadError = null;
 }
 
+async function retryFailedNativeDetectorLoad(): Promise<void> {
+  if (loadError === null) return;
+  loadError = null;
+  await getSession().catch(() => undefined);
+}
+
 export type { NativeDetectParams } from "./detector";
 
 export async function detectFacesNative(
@@ -240,6 +246,7 @@ export const retinafaceDetector: FaceDetector = {
   modelFilename: RETINAFACE_MODEL_FILE,
   isReady: isNativeDetectorReady,
   reset: resetNativeDetector,
+  retryFailedLoad: retryFailedNativeDetectorLoad,
   detect: detectFacesNative,
 };
 

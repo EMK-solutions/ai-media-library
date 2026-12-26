@@ -1,21 +1,39 @@
 /** Shared by the tests of the navigation panel. */
 import type { ReactNode } from "react";
 import { AppShell, DEFAULT_SIDEBAR_PREFERENCES, type SidebarPreferences } from "@emk/app-nav";
-import { render, type RenderResult } from "@testing-library/react";
+import { fireEvent, render, type RenderResult } from "@testing-library/react";
 import { buildAppPanelProfile } from "../../lib/app-panel-profile";
 import { DesktopStoreProvider, type DesktopStoreState } from "../../stores/desktop-store";
 
-/** jsdom has no `matchMedia`. Its window is 1024px wide. */
-export function installWideWindow(): void {
+/** jsdom has no `matchMedia`. */
+function installWindow(width: number): void {
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     value: (query: string) => ({
-      matches: false,
+      matches: width < 768,
       media: query,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }),
   });
+}
+
+export function installWideWindow(): void {
+  installWindow(1024);
+}
+
+/** The panel is a sheet then, closed at first. `Ctrl+B` opens it. */
+export function installNarrowWindow(): void {
+  installWindow(700);
+}
+
+export function pressCtrlB(): void {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "b", ctrlKey: true });
+}
+
+export function sheet(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-sidebar="sidebar"][data-mobile="true"]');
 }
 
 export function panel(): HTMLElement {

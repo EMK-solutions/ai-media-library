@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { installLibraryApi, testLibrary } from "../library-profiles/library-ui-test-helpers";
-import { installWideWindow, renderInPanel } from "./app-frame-test-helpers";
+import { installNarrowWindow, installWideWindow, pressCtrlB, renderInPanel, sheet } from "./app-frame-test-helpers";
 import { AppPanelFooter } from "./AppPanelFooter";
 
 const main = testLibrary("default", "My library");
 const docs = testLibrary("docs", "Documents");
 
 describe("AppPanelFooter", () => {
-  beforeAll(installWideWindow);
+  beforeEach(installWideWindow);
   afterEach(cleanup);
 
   it.each([
@@ -35,6 +35,22 @@ describe("AppPanelFooter", () => {
     const settings = within(screen.getByRole("navigation", { name: "App" })).getByRole("link", { name: "Settings" });
     expect(settings).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+  });
+
+  it("closes the sheet of a narrow window for Manage libraries, also while Settings is open", async () => {
+    installNarrowWindow();
+    installLibraryApi([main]);
+    const onOpenSettings = vi.fn();
+    renderInPanel({
+      activePath: "/settings",
+      footer: <AppPanelFooter settingsActive onOpenSettings={onOpenSettings} />,
+    });
+    pressCtrlB();
+    expect(sheet()).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Libraries" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Manage libraries" }));
+    expect(onOpenSettings).toHaveBeenCalledOnce();
+    expect(sheet()).toBeNull();
   });
 
   it("marks Settings while it is the open page", () => {

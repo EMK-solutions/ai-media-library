@@ -5,7 +5,8 @@ import { useIsSpeechMenuDownloadAsked } from "../folder-ai-summary/speech-menu-d
 
 /**
  * In a narrow window the panel is a modal sheet, and nothing outside it takes clicks or focus. So the sheet closes
- * when a dialog is asked for from it. The app shows the dialog once `onSheetOpenChange` reports the closed sheet.
+ * when a dialog is asked for from it, and Ctrl+B cannot open it over a dialog. The app shows the dialog once
+ * `onSheetOpenChange` reports the closed sheet.
  */
 export function PanelSheetGuard({ onSheetOpenChange }: { onSheetOpenChange: (open: boolean) => void }): null {
   const { openMobile, setOpenMobile } = useSidebar();
@@ -15,12 +16,12 @@ export function PanelSheetGuard({ onSheetOpenChange }: { onSheetOpenChange: (ope
   const downloadAsked = useIsSpeechMenuDownloadAsked();
   const dialogAsked = storeDialogAsked || downloadAsked;
 
-  useEffect(() => {
-    if (dialogAsked) setOpenMobile(false);
-  }, [dialogAsked, setOpenMobile]);
-
   // An effect, because the sheet gives the focus free only after the render that closes it.
-  useEffect(() => onSheetOpenChange(openMobile), [onSheetOpenChange, openMobile]);
+  useEffect(() => {
+    // Not reported: a dialog that is already shown would go away for a moment and lose its input.
+    if (dialogAsked && openMobile) setOpenMobile(false);
+    else onSheetOpenChange(openMobile);
+  }, [dialogAsked, onSheetOpenChange, openMobile, setOpenMobile]);
 
   return null;
 }

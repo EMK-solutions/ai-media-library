@@ -44,7 +44,8 @@ function isEventInsideTreeMenu(target: Node): boolean {
   const el = target instanceof Element ? target : null;
   if (!el?.closest) return false;
   // A confirm dialog opened from the menu is portaled outside it. Clicks there must not close the menu.
-  return Boolean(el.closest("[data-sidebar-tree-menu]") || el.closest("[role='dialog']"));
+  // The sheet that holds the panel in a narrow window is a dialog too, and a press beside the menu in it does.
+  return el.closest("[data-sidebar-tree-menu], [role='dialog']:not([data-sidebar='sidebar'])") !== null;
 }
 
 function useIsMenuOpen(folderPath: string): boolean {

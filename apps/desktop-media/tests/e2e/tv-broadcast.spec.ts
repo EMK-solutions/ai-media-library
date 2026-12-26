@@ -70,6 +70,13 @@ test.describe("TV broadcast", () => {
     await expect(mainWindow.getByRole("heading", { name: "Stop TV broadcast?" })).toBeVisible();
     await mainWindow.getByRole("button", { name: "Stop broadcast" }).click();
     await expect(tvButton).toHaveAttribute("aria-pressed", "false");
+
+    await tvButton.click();
+    await mainWindow.getByRole("button", { name: "Start broadcast" }).click();
+    await expect(urlEl).toBeVisible({ timeout: 15_000 });
+    await mainWindow.getByRole("button", { name: "Got it" }).click();
+    await expect(urlEl).toHaveCount(0);
+    await expect(tvButton).toHaveAttribute("aria-pressed", "true");
   });
 
   test("disabling TV broadcast in settings hides toolbar icon", async ({

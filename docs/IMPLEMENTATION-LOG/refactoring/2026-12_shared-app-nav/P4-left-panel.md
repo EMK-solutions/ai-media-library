@@ -464,7 +464,25 @@ Fixed in the commit `P4.fix: Resolve the review findings`.
 | 6 | Escape in a dialog did not close it, but hid the floating panel behind it. | Escape closes a `ConfirmActionDialog`, unless its work is running, and no modal dialog passes it on. For the active TV broadcast it only closes the message, because Cancel stops the broadcast there. |
 | 7 | Three sentences in the product docs described the old sidebar. | Corrected. |
 
-Open observations, listed and not changed:
+### Round 2, `e49bcd4..3a62c9e`
+
+Fixed in the commit `P4.fix: Close the gaps of the first fixes`.
+
+| # | Finding | Fix |
+|---|---|---|
+| B1 | Blocking. In a narrow window, a press beside the folder menu did not close it, because the sheet is a dialog too. The library menu could open beside it. | `SidebarTree.tsx` leaves the sheet out when it looks for a dialog around the press. |
+| B2 | Blocking. Native sessions that were created before the start applied the stored GPU kept the default one, and no later save dropped them. | `ai-inference-gpu-preference.ts` remembers which GPU the sessions can have, and drops them at the start too when it changes. This is safe during a face job: an image keeps the session that it holds, and the next one creates a new session. |
+| N1 | Ctrl+B in a narrow window opened the sheet over a dialog and hid the dialog. | `PanelSheetGuard` closes the sheet again and does not report it, so the dialog keeps its input. |
+| N2 | A model that failed to load stayed blocked until a restart, because a save no longer cleared the error. | `ensureFaceDetectionServiceRunning` tries the detector and the embedding model once more at the start of a job. |
+| N3 | "Manage libraries" left the sheet open when Settings was already the open page. | `AppPanelFooter` calls `useAppPanelItemSelect()` for it, like the entry Settings. |
+| N4 | The start could overwrite newer saved limits for parallel jobs while it waited for the GPU. | It sets the limits before that wait. |
+| N5, N6 | Missing tests. | Unit tests for `PanelSheetGuard`, `menuContainer` and `albumListOpen` in the frame. The TV broadcast test closes the message with Escape and with "Got it". |
+| N7 | The rule for dialogs of the panel was not written down. | `AGENTS.md` and `desktop-media.mdc` name `panelDialogs` and `PanelSheetGuard`. |
+
+### Open observations
+
+Listed and not changed:
 
 - The menu of a photo (`MV/grid/media-item-actions-menu.tsx`) and the group picker in People (`RC/people-directory-group-cell.tsx`) only open downwards, so they can be cut off at the bottom of the window.
 - `readSettingsLocked` in `D/electron/storage.ts` returns the defaults for any read error, not only for a missing file. Then the window takes the defaults for the stored settings, and the next change saves them.
+- The optional face models (orientation, landmarks, age and gender) are skipped after a failed load, until the GPU choice changes or the app restarts. Before this phase any save of the settings cleared that error too. N2 covers only the detector and the embedding model.

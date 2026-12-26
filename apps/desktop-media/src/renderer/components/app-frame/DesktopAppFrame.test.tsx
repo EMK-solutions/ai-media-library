@@ -21,10 +21,16 @@ import type { FolderPanelActions } from "./FoldersPanelContent";
 
 const READ: Partial<DesktopStoreState> = { persistedSettingsHydrated: true };
 
-function setup(options: { initialState?: Partial<DesktopStoreState>; navigation?: Partial<DesktopNavigationState> } = {}) {
+function setup(
+  options: {
+    initialState?: Partial<DesktopStoreState>;
+    navigation?: Partial<DesktopNavigationState>;
+    navigationActions?: Partial<NavigationActions>;
+  } = {},
+) {
   const openDestination = vi.fn<NavigationActions["openDestination"]>();
   const openAlbumCreation = vi.fn<NavigationActions["openAlbumCreation"]>();
-  const navigationActions = { openDestination, openAlbumCreation } as unknown as NavigationActions;
+  const navigationActions = { openDestination, openAlbumCreation, ...options.navigationActions } as unknown as NavigationActions;
   const addLibraryFolder = vi.fn<FolderPanelActions["addLibraryFolder"]>(async () => undefined);
   const folderActions = { addLibraryFolder } as unknown as FolderPanelActions;
   const pipeline = {} as DesktopPipelineHandlers;
@@ -136,6 +142,22 @@ describe("DesktopAppFrame", () => {
   ])("marks only %s while it is open", (name, navigation) => {
     setup({ navigation });
     expect(activeLinks()).toEqual([name]);
+  });
+
+  it("opens the list with ALL ALBUMS from another page, and folds it only while the list is open", async () => {
+    const openAlbumList = vi.fn<NavigationActions["openAlbumList"]>();
+    const { navigate } = setup({
+      navigation: { primarySection: "albums", albumWorkspaceMode: "smart", smartAlbumRootKind: "best-of-year" },
+      navigationActions: { openAlbumList },
+    });
+    const allAlbums = await screen.findByRole("button", { name: "ALL ALBUMS" });
+    fireEvent.click(allAlbums);
+    expect(openAlbumList).toHaveBeenCalledOnce();
+    expect(allAlbums).toHaveAttribute("aria-expanded", "true");
+    navigate({ primarySection: "albums", albumWorkspaceMode: "list" });
+    fireEvent.click(allAlbums);
+    expect(openAlbumList).toHaveBeenCalledOnce();
+    expect(allAlbums).toHaveAttribute("aria-expanded", "false");
   });
 
   it("keeps the same links when the page changes, so the focus stays", () => {

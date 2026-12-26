@@ -14,6 +14,8 @@ const AUTO = "auto";
 
 /** `detected` is false when the detection did not list the GPU, so the next save looks for it again. */
 let applied: { gpuId: string; detected: boolean } | null = null;
+/** The GPU that the cached native sessions can have. Before the start applies the choice, they use the default. */
+let sessionGpuId = AUTO;
 let saveAsked = false;
 let lastUpdate: Promise<void> = Promise.resolve();
 
@@ -31,8 +33,7 @@ export function applySavedGpuPreference(gpuId: GpuId): Promise<void> {
   return inOrder(async () => {
     const wanted = gpuId ?? AUTO;
     if (applied?.gpuId === wanted && applied.detected) return;
-    // The sessions are created again when they are needed, with the new GPU.
-    await apply(wanted, applied?.gpuId === wanted ? undefined : resetNativeSessions);
+    await apply(wanted);
   });
 }
 
@@ -43,12 +44,16 @@ function inOrder(update: () => Promise<void>): Promise<void> {
   return next;
 }
 
-async function apply(gpuId: string, afterChange?: () => void): Promise<void> {
+async function apply(gpuId: string): Promise<void> {
   const options = gpuId === AUTO ? [] : await detectAiInferenceGpuOptions();
   // Stays null when a call below fails, so the next save tries again.
   applied = null;
   applyAiInferenceGpuPreference(gpuId, options);
-  afterChange?.();
+  if (sessionGpuId !== gpuId) {
+    // Created again when they are needed, with the new GPU. A running job ends its image with the session it holds.
+    resetNativeSessions();
+    sessionGpuId = gpuId;
+  }
   applied = { gpuId, detected: gpuId === AUTO || options.some((option) => option.id === gpuId) };
 }
 
