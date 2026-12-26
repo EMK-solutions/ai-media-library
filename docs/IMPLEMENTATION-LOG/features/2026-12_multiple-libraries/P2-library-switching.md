@@ -159,7 +159,7 @@ export async function restartApp(): Promise<void>;
 | `EMK_DEV_RESTART_EXIT_CODE` is an integer from 1 to 255 | exit with that code |
 | else (`pnpm start`) | relaunch without options |
 
-A packaged app never looks at the two `EMK_` variables, so they cannot act in production. `APPDIR` is checked because child processes inherit both AppImage variables: a deb install started from an AppImage terminal must not start that AppImage.
+A packaged app never looks at the two `EMK_` variables, so they cannot act in production. `APPDIR` is checked because child processes inherit both AppImage variables: a deb install started from an AppImage terminal must not start that AppImage. `restartApp` resolves links in `APPDIR` first, because `execPath` has none.
 
 `restartApp` always uses `app.exit`, never `app.quit`: one path for all cases, no window can cancel it, and dev needs an exit code. Call it only after `closeUserFileWrites()` gave `true`, because it cuts running writes into photo files. `reopen` is the exception, because no library is open. Because `before-quit` does not run, it does that work itself. From step 2 on, each line has its own `try`, a failure is logged, and nothing stops the exit:
 
@@ -439,3 +439,13 @@ No step was added or dropped. These details differ:
 | nit 6 | The restart rule does not mention file writes | P2.fix |
 
 `dev` with the visual redesign (617a18a) was merged after round 1, without conflicts.
+
+**Fix check** (1a9450d, real app starts on temp folders). The default library was started with the reset variable, then the app switched to a second library that held an album. Relaunch and `dev.mjs`: the variable was absent after the restart and the album was kept. With the fix removed, both paths lost it. 44 smoke E2E tests, `library-profiles.spec.ts` and the switch on the copy of the real data pass on the merged code.
+
+**Round 2** (e5cea40..1a9450d). No blocking findings. Round 1 is closed, except nit 5, which was left open on purpose. The merge of `dev` lost nothing.
+
+| Kind | Finding | Result |
+|---|---|---|
+| nit 1 | `APPDIR` with a link in its path is not recognised | Fixed by the lead in P2.fix2, with a test |
+| nit 2 | "Restart to install" also passes the reset variable on (older than P2) | Fixed by the lead in P2.fix2, with a test |
+| nit 3 | The real relaunch check was not recorded | Recorded above |

@@ -52,6 +52,8 @@ export function registerAppUpdaterIpc(): void {
     if (!app.isPackaged) {
       return;
     }
+    // The new version can inherit the environment, and would delete the database again.
+    delete process.env.EMK_DESKTOP_RESET_DB;
     autoUpdater.quitAndInstall(false, true);
   });
 

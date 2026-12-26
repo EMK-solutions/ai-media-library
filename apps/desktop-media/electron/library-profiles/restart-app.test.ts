@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => ({
@@ -26,7 +29,7 @@ vi.mock("../ipc/power-save-manager", () => ({ releaseAllPowerSave: calls.release
 vi.mock("../lib/exiftool-runtime", () => ({ exiftool: { end: calls.endExifTool } }));
 vi.mock("../storage", () => ({ waitForSettingsWrites: calls.waitForSettingsWrites }));
 
-import { resolveRestartMode, restartApp, type RestartMode } from "./restart-app";
+import { resolveAppDir, resolveRestartMode, restartApp, type RestartMode } from "./restart-app";
 
 const EXEC_PATH = "/tmp/.mount_app/app";
 const ARGV = [EXEC_PATH, "--verbose", "--no-sandbox"];
@@ -85,6 +88,26 @@ describe("resolveRestartMode", () => {
 
   it("relaunches after pnpm start", () => {
     expect(modeOf({ env: { EMK_E2E_QUIT_WITHOUT_RESTART: "0" } })).toEqual(RELAUNCH);
+  });
+});
+
+describe("resolveAppDir", () => {
+  it("follows a link in the mount path", () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "emk-appdir-")));
+    try {
+      const mount = path.join(root, "real", ".mount_app");
+      fs.mkdirSync(mount, { recursive: true });
+      // A junction needs no special rights on Windows. Other systems ignore the type.
+      fs.symlinkSync(path.join(root, "real"), path.join(root, "link"), "junction");
+      expect(resolveAppDir(path.join(root, "link", ".mount_app"))).toBe(mount);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps a path that cannot be resolved", () => {
+    expect(resolveAppDir("/no/such/mount")).toBe("/no/such/mount");
+    expect(resolveAppDir(undefined)).toBeUndefined();
   });
 });
 

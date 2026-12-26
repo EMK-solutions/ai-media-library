@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { app, session } from "electron";
 import { disableUpdateInstallOnQuit } from "../app-updater";
@@ -16,6 +17,16 @@ function parseRestartExitCode(value: string | undefined): number | null {
   if (value === undefined || !/^\d+$/.test(value)) return null;
   const code = Number(value);
   return code >= 1 && code <= 255 ? code : null;
+}
+
+/** The AppImage mount without links, because `process.execPath` has none either. */
+export function resolveAppDir(appDir: string | undefined): string | undefined {
+  if (!appDir) return undefined;
+  try {
+    return fs.realpathSync(appDir);
+  } catch {
+    return appDir;
+  }
 }
 
 /** Child processes inherit the AppImage variables, so they count only when this binary is in the mount. */
@@ -90,7 +101,7 @@ export async function restartApp(): Promise<void> {
   const mode = resolveRestartMode({
     isPackaged: app.isPackaged,
     platform: process.platform,
-    env: process.env,
+    env: { ...process.env, APPDIR: resolveAppDir(process.env.APPDIR) },
     argv: process.argv,
     execPath: process.execPath,
   });
