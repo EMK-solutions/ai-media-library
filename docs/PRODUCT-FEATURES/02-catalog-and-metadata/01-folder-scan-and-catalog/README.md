@@ -154,8 +154,9 @@ What a scan writes, and what each field means to the user, is in
 file path, holding the file's own facts plus a metadata version stamp; a per-folder record of
 when that folder was last scanned; and a file-identity record per file used for move detection
 and duplicate grouping. All of it lives in the local database and survives restarts. Removing a
-library root does not delete the files, and deleting a file from disk marks its entry rather than
-erasing it immediately.
+library root does not delete the files, and it keeps their entries unless the user
+[chooses to delete them](../../01-library-browsing-and-media-viewer/01-library-roots-and-folder-tree.md#what-is-deleted).
+Deleting a file from disk marks its entry rather than erasing it immediately.
 
 ## 10. Dependencies & failure modes
 
@@ -197,8 +198,8 @@ Channel names are defined in `apps/desktop-media/src/shared/ipc.ts`; pipeline an
 | Integration | `apps/desktop-media/electron/db/observe-files-move.integration.test.ts` | A file moved between folders is not marked deleted when the source folder is prepared before the destination |
 
 **Coverage gaps:** the phase sequence and the three-versus-four step count have no automated
-coverage; failed-file reporting and cancellation mid-phase are not covered by E2E; the
-grace-period purge of long-deleted entries is untested.
+coverage; failed-file reporting and cancellation mid-phase are not covered by E2E; the 30-day
+limit of the purge of long-deleted entries is untested.
 
 ## 13. Known limitations & open questions
 

@@ -1,10 +1,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { test, expect } from "../e2e/fixtures/app-fixture";
 import { clickSidebarLibraryRoot, mainDesktopSidebar } from "./fixtures/desktop-sidebar";
+import { addFolderButton, folderRoot, tabTo, watchFolderScan } from "./fixtures/library-ui-helpers";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
-import { createTestImageFolder, removeTestImageFolder } from "./fixtures/test-images";
+import { createTestImageFolder, E2E_JPEG_VARIANTS_BASE64, removeTestImageFolder } from "./fixtures/test-images";
 
 const REAL_IMAGE_FOLDER = path.resolve(__dirname, "../../test-assets/e2e-photos");
 
@@ -79,42 +81,6 @@ test.describe("Folder browsing", () => {
     await expect(viewer).toBeVisible({ timeout: 15_000 });
   });
 
-  test("removing a library from row menu hides it without deleting files", async ({ electronApp, mainWindow }) => {
-    await mockFolderDialog(electronApp, tempFolder);
-    await mainWindow.getByRole("button", { name: "Add library folder" }).click();
-
-    const sidebar = mainDesktopSidebar(mainWindow);
-    const normalizedTemp = path.normalize(tempFolder);
-
-    await clickSidebarLibraryRoot(mainWindow, tempFolder);
-    await expect(mainWindow.locator("header.panel-header")).toContainText(tempFolder, { timeout: 10_000 });
-
-    // The app asks only when it has records of the folder.
-    const countRecords = () =>
-      mainWindow.evaluate(async (folderPath) => {
-        const result = await window.desktopApi.folderRecords.count({ folderPath, keptFolders: [] });
-        return result.ok ? result.itemCount : -1;
-      }, tempFolder);
-    await expect.poll(countRecords, { timeout: 20_000 }).toBe(5);
-
-    await sidebar
-      .getByRole("button", { name: normalizedTemp, exact: true })
-      .click({ button: "right" });
-    await mainWindow
-      .locator("[data-sidebar-tree-menu]")
-      .getByRole("menuitem", { name: "Remove from library" })
-      .click();
-    const dialog = mainWindow.getByRole("dialog", { name: /^Remove “/ });
-    await expect(dialog.getByRole("checkbox")).not.toBeChecked();
-    await dialog.getByRole("button", { name: "Remove", exact: true }).click();
-
-    await expect(sidebar.getByRole("button", { name: normalizedTemp, exact: true })).toBeHidden({
-      timeout: 5_000,
-    });
-    await expect(mainWindow.locator(".empty-state")).toContainText("Select a folder to view media");
-    expect(fs.readdirSync(tempFolder)).toHaveLength(5);
-  });
-
   test("selecting an expanded folder replaces a child renamed on disk", async ({ electronApp, mainWindow }) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "emk-e2e-rename-"));
     const oldChild = path.join(root, "emk-old-child");
@@ -139,5 +105,155 @@ test.describe("Folder browsing", () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+/** Adds a folder and waits until its scan has ended, so that no running work changes the questions below. */
+async function addScannedFolder(app: ElectronApplication, page: Page, folder: string): Promise<void> {
+  await mockFolderDialog(app, folder);
+  const scanEnded = await watchFolderScan(page);
+  await addFolderButton(page).click();
+  await expect(folderRoot(page, folder)).toBeVisible();
+  await scanEnded();
+}
+
+/** The files of the folder that the app has records of. -1 when it cannot tell. */
+function countRecords(page: Page, folder: string): Promise<number> {
+  return page.evaluate(async (folderPath) => {
+    const result = await window.desktopApi.folderRecords.count({ folderPath, keptFolders: [] });
+    return result.ok ? result.itemCount : -1;
+  }, folder);
+}
+
+async function expectRecords(page: Page, folder: string, count: number): Promise<void> {
+  await expect.poll(() => countRecords(page, folder)).toBe(count);
+}
+
+/**
+ * Writes a different photo to each path. The scan knows a file by `stats.ino`, which Node rounds on Windows,
+ * so two new files can look like one that moved. Such a file is put aside in `parent` and written again.
+ */
+function writePhotos(parent: string, files: string[]): void {
+  const usedIds = new Set<number>();
+  let asideCount = 0;
+  for (const [index, file] of files.entries()) {
+    const content = Buffer.from(E2E_JPEG_VARIANTS_BASE64[index]!, "base64");
+    fs.writeFileSync(file, content);
+    while (usedIds.has(fs.statSync(file).ino)) {
+      // Not deleted, because the next file would get its place on the disk.
+      fs.renameSync(file, path.join(parent, `aside-${asideCount}.jpg`));
+      asideCount += 1;
+      fs.writeFileSync(file, content);
+    }
+    usedIds.add(fs.statSync(file).ino);
+  }
+}
+
+/** Name and content of each file in the folder. */
+function readFiles(folder: string): Record<string, string> {
+  const names = fs.readdirSync(folder).sort();
+  return Object.fromEntries(names.map((name) => [name, fs.readFileSync(path.join(folder, name), "base64")]));
+}
+
+/** Chooses "Remove from library" in the menu of the folder. */
+async function openRemoveQuestion(page: Page, folder: string): Promise<Locator> {
+  await folderRoot(page, folder).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Remove from library" }).click();
+  const dialog = page.getByRole("dialog", { name: `Remove “${folder}”?` });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+test.describe("Removing a folder", () => {
+  let parent: string;
+  let photos: string;
+  let photos2: string;
+
+  test.beforeEach(() => {
+    parent = fs.mkdtempSync(path.join(os.tmpdir(), "emk-e2e-remove-"));
+    // The name of one is the start of the other.
+    photos = path.join(parent, "photos");
+    photos2 = path.join(parent, "photos-2");
+    fs.mkdirSync(photos);
+    fs.mkdirSync(photos2);
+    const names = ["a.jpg", "b.jpg", "c.jpg"].map((name) => path.join(photos, name));
+    writePhotos(parent, [...names, path.join(photos2, "d.jpg"), path.join(photos2, "e.jpg")]);
+  });
+
+  test.afterEach(() => {
+    removeTestImageFolder(parent);
+  });
+
+  test("without the choice it keeps the records and the files", async ({ electronApp, mainWindow }) => {
+    const filesBefore = readFiles(photos);
+    await addScannedFolder(electronApp, mainWindow, photos);
+    await expectRecords(mainWindow, photos, 3);
+    await clickSidebarLibraryRoot(mainWindow, photos);
+    await expect(mainWindow.locator("header.panel-header")).toContainText(photos);
+
+    const dialog = await openRemoveQuestion(mainWindow, photos);
+    await expect(dialog.getByRole("checkbox")).not.toBeChecked();
+    await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(folderRoot(mainWindow, photos)).toBeHidden();
+    await expect(mainWindow.locator(".empty-state")).toContainText("Select a folder to view media");
+    await expectRecords(mainWindow, photos, 3);
+    expect(readFiles(photos)).toEqual(filesBefore);
+  });
+
+  test("with the choice it deletes only the records of that folder, by keyboard", async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    const filesBefore = [readFiles(photos), readFiles(photos2)];
+    await addScannedFolder(electronApp, mainWindow, photos);
+    await addScannedFolder(electronApp, mainWindow, photos2);
+    await expectRecords(mainWindow, photos, 3);
+    await expectRecords(mainWindow, photos2, 2);
+
+    const dialog = await openRemoveQuestion(mainWindow, photos);
+    const checkbox = dialog.getByRole("checkbox", { name: "Also delete what the app knows about its 3 files" });
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await tabTo(mainWindow, checkbox);
+    await mainWindow.keyboard.press("Space");
+    await expect(checkbox).toBeChecked();
+    await expect(dialog.getByText("This cannot be undone.")).toBeVisible();
+    await mainWindow.keyboard.press("Space");
+    await expect(checkbox).not.toBeChecked();
+    await expect(dialog.getByRole("button", { name: "Remove", exact: true })).toBeVisible();
+    await mainWindow.keyboard.press("Space");
+    await expect(checkbox).toBeChecked();
+    await tabTo(mainWindow, dialog.getByRole("button", { name: "Remove and delete" }));
+    await mainWindow.keyboard.press("Enter");
+
+    await expect(dialog).toBeHidden();
+    await expect(folderRoot(mainWindow, photos)).toBeHidden();
+    await expect(folderRoot(mainWindow, photos2)).toBeVisible();
+    expect(await countRecords(mainWindow, photos)).toBe(0);
+    expect(await countRecords(mainWindow, photos2)).toBe(2);
+    expect([readFiles(photos), readFiles(photos2)]).toEqual(filesBefore);
+
+    await addScannedFolder(electronApp, mainWindow, photos);
+    await expectRecords(mainWindow, photos, 3);
+    await expectRecords(mainWindow, photos2, 2);
+  });
+
+  test("Cancel changes nothing, and the choice is off the next time", async ({ electronApp, mainWindow }) => {
+    const filesBefore = readFiles(photos);
+    await addScannedFolder(electronApp, mainWindow, photos);
+    await expectRecords(mainWindow, photos, 3);
+
+    const dialog = await openRemoveQuestion(mainWindow, photos);
+    await dialog.getByRole("checkbox").check();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(folderRoot(mainWindow, photos)).toBeVisible();
+    expect(await countRecords(mainWindow, photos)).toBe(3);
+    expect(readFiles(photos)).toEqual(filesBefore);
+
+    await openRemoveQuestion(mainWindow, photos);
+    await expect(dialog.getByRole("checkbox")).not.toBeChecked();
   });
 });

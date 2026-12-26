@@ -421,7 +421,7 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 - Acceptance: Check command green. Run the pictures after `pnpm build` with `EMK_VISUAL_OUT_DIR=<temp folder> pnpm exec playwright test --config playwright.visual.config.ts tests/visual/capture-remove-folder.spec.ts`. Look at each: nothing cut off, few words, the checkbox line reads as one sentence, the red button only when checked. Give the folder to the lead. By hand, with `EMK_DESKTOP_USER_DATA_PATH` and `EMK_DESKTOP_RUNTIME_ROOT_PATH` on new temp folders and a temp folder of photos: remove without the choice, add again, remove with it while a scan runs, then add again; open Albums and People afterwards.
 - Parallel: no
 
-### [ ] P4.7 E2E and docs
+### [x] P4.7 E2E and docs
 
 - Files: `tests/e2e/folder-browsing.spec.ts` (change). It is already in the smoke run. Wait for a scan with `expect.poll` on `window.desktopApi.folderRecords.count`.
 - Tests:
