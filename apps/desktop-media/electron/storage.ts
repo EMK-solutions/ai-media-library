@@ -37,7 +37,6 @@ import {
   type TvBroadcastSettings,
   type PathExtractionSettings,
   type PhotoAnalysisSettings,
-  type PhotoPendingFolderIconTint,
   type SpeechAnalysisSettings,
   type SmartAlbumRatingOperator,
   type SmartAlbumSettings,
@@ -632,7 +631,6 @@ function sanitizePhotoAnalysisSettings(candidate: unknown): PhotoAnalysisSetting
       typeof value.extractInvoiceData === "boolean"
         ? value.extractInvoiceData
         : DEFAULT_PHOTO_ANALYSIS_SETTINGS.extractInvoiceData,
-    folderIconWhenPhotoAnalysisPending: sanitizePhotoPendingTint(value.folderIconWhenPhotoAnalysisPending),
   };
 }
 
@@ -672,17 +670,6 @@ function sanitizeWrongImageRotationDetectionSettings(
     ),
     useFaceLandmarkFeaturesFallback,
   };
-}
-
-const PHOTO_PENDING_TINTS = new Set<PhotoPendingFolderIconTint>(["red", "amber", "green"]);
-
-function sanitizePhotoPendingTint(raw: unknown): PhotoPendingFolderIconTint {
-  if (raw === "gray") {
-    return "green";
-  }
-  return typeof raw === "string" && PHOTO_PENDING_TINTS.has(raw as PhotoPendingFolderIconTint)
-    ? (raw as PhotoPendingFolderIconTint)
-    : DEFAULT_PHOTO_ANALYSIS_SETTINGS.folderIconWhenPhotoAnalysisPending;
 }
 
 function sanitizePathExtractionSettings(candidate: unknown): PathExtractionSettings {

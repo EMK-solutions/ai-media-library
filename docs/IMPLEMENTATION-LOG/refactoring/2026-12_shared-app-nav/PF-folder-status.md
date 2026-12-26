@@ -324,7 +324,7 @@ Preview part 1 before the commit.
 - Acceptance: the check passes, `folder-browsing`, `navigation-rules` and `sidebar-navigation` specs pass. By hand with the built app: the four marks can be told apart in a gray picture; hover shows the lines; a finished rotation, speech or geo-location job updates the mark when that job is selected (select it with `saveSettings` in the developer tools); the row does not move when a mark appears or goes.
 - Parallel: no
 
-### [ ] PF.4 The setting and the status strip
+### [x] PF.4 The setting and the status strip
 
 Preview part 2 before the commit.
 
@@ -384,6 +384,8 @@ Preview part 2 before the commit.
 4. **The strip also shows jobs for a folder with only videos**, and updates after rotation, speech and geo-location jobs. Without this it would disagree with the tree.
 5. **The setting moves** from the image analysis section to the folder section.
 6. **`FolderStatusMark` has two more props**, `hasJobs` and `title`, and draws its own box of 16px. No selected job and no scanned files both give `empty`, but only the second one draws the thin square (F10). The box stays, so that the folder name does not move.
+7. **The strip drops a late answer** for a folder that is no longer open. It keeps the counts together with their folder, because geo-location appears only when the counts say so. Without this, the jobs of the last folder could show for a moment.
+8. **`tests/e2e/settings.spec.ts` opens "Face detection" by its section header**, because the new checkbox has the same text.
 
 ## Review
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->

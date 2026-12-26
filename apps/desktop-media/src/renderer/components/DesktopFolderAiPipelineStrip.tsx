@@ -1,78 +1,18 @@
-import { useCallback, useEffect, useState, type Dispatch, type ReactElement, type SetStateAction } from "react";
-import { BarChart3, Camera, Loader2, RefreshCw, Video } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactElement, type SetStateAction } from "react";
+import { BarChart3, Camera, RefreshCw, Video } from "lucide-react";
 import type { ThumbnailMediaKindQuickFilter, ThumbnailQuickFilterState } from "@emk/media-metadata-core";
-import type { FolderAiCoverageReport } from "../../shared/ipc";
-import { cn } from "../lib/cn";
-import { formatPartialPercent } from "../lib/folder-ai-summary-formatters";
-import { photoStripStatus } from "../lib/pipeline-strip-status";
+import { folderStatusProgressFromCoverage, type FolderStatusProgress } from "../../shared/folder-status";
+import { stripJobs } from "../lib/pipeline-strip-status";
 import { UI_TEXT } from "../lib/ui-text";
-import { failedCountLabel, pipelineWorkStatus, workStatusLabel, type WorkStatus } from "../lib/work-status";
 import { useDesktopStore } from "../stores/desktop-store";
 import { FolderMediaKindCountChip } from "./FolderMediaKindCountChip";
+import { PipelineStripEntry } from "./PipelineStripEntry";
 import { buttonClass } from "./ui/button-class";
-import { StatusDot } from "./ui/status-dot";
 
-const EMPTY_PIPELINE: FolderAiCoverageReport["photo"] = {
-  doneCount: 0,
-  failedCount: 0,
-  totalImages: 0,
-  label: "empty",
-};
-
-/**
- * One job: dot, name and value. A finished job shows only the green dot and one that has not started
- * only the empty circle. Screen readers hear "done" and "not started". The strip shows jobs only for a folder
- * with photos, so missing counts mean that nothing was started.
- */
-function PipelineStripEntry({
-  name,
-  title = name,
-  pipeline,
-  dotStatus,
-  loading,
-}: {
-  name: string;
-  title?: string;
-  pipeline: FolderAiCoverageReport["photo"];
-  /** Color of the dot, when it differs from the status of the counts. */
-  dotStatus?: WorkStatus;
-  loading: boolean;
-}): ReactElement {
-  if (loading) {
-    return (
-      <span className="inline-flex items-center gap-1.5" title={title} data-status="loading">
-        <Loader2 size={16} aria-hidden="true" className="shrink-0 animate-spin" />
-        {name}
-      </span>
-    );
-  }
-  const countsStatus = pipelineWorkStatus(pipeline);
-  const status = countsStatus === "empty" ? "notStarted" : countsStatus;
-  const dot = dotStatus === undefined || dotStatus === "empty" ? status : dotStatus;
-  const failed = status === "failed" ? null : failedCountLabel(pipeline.failedCount);
-  const value = workStatusLabel(status, {
-    percent: formatPartialPercent(pipeline.doneCount, pipeline.totalImages),
-  }).toLowerCase();
-  return (
-    <span className="inline-flex items-center gap-1.5" title={`${title}: ${value}`} data-status={dot}>
-      <StatusDot status={dot} />
-      {`${name} `}
-      <span
-        className={cn(
-          (status === "done" || status === "notStarted") && "sr-only",
-          status === "inProgress" && "font-semibold tabular-nums text-foreground",
-          status === "failed" && "text-destructive",
-        )}
-      >
-        {value}
-      </span>
-      {failed ? (
-        <span data-failed-count="" className="text-destructive">
-          {failed}
-        </span>
-      ) : null}
-    </span>
-  );
+/** The counts belong to one folder, so that a folder never shows the jobs of the one before it. */
+interface FolderCounts {
+  folderPath: string;
+  progress: FolderStatusProgress;
 }
 
 interface DesktopFolderAiPipelineStripProps {
@@ -95,15 +35,19 @@ export function DesktopFolderAiPipelineStrip({
   quickFilters,
   setQuickFilters,
 }: DesktopFolderAiPipelineStripProps): ReactElement | null {
-  const [coverage, setCoverage] = useState<FolderAiCoverageReport | null>(null);
+  const [counts, setCounts] = useState<FolderCounts | null>(null);
   const [loading, setLoading] = useState(false);
-  const photoPendingTint = useDesktopStore((s) => s.photoAnalysisSettings.folderIconWhenPhotoAnalysisPending);
+  /** Drops the late answer for a folder that is no longer open. */
+  const requestedPathRef = useRef<string | null>(null);
+  const selectedJobs = useDesktopStore((s) => s.folderScanningSettings.folderStatusJobs);
+  const facesInVideos = useDesktopStore((s) => s.faceDetectionSettings.detectFacesInVideoFiles);
   const debugPhotoAi =
     typeof process !== "undefined" && process.env?.EMK_DEBUG_PHOTO_AI === "1";
 
   const load = useCallback(async () => {
+    requestedPathRef.current = folderPath;
     if (!folderPath) {
-      setCoverage(null);
+      setCounts(null);
       return;
     }
     const t0 = Date.now();
@@ -115,21 +59,23 @@ export function DesktopFolderAiPipelineStrip({
         );
       }
       const report = await window.desktopApi.getFolderAiCoverage(folderPath, false);
-      setCoverage(report);
+      if (requestedPathRef.current !== folderPath) return;
+      setCounts({ folderPath, progress: folderStatusProgressFromCoverage(report) });
       if (debugPhotoAi) {
         console.log(
           `[folder-ai][renderer] getFolderAiCoverage OK folder="${folderPath}" total=${report.totalImages} durationMs=${Date.now() - t0}`,
         );
       }
     } catch (error) {
-      setCoverage(null);
+      if (requestedPathRef.current !== folderPath) return;
+      setCounts(null);
       if (debugPhotoAi) {
         console.log(
           `[folder-ai][renderer][error] getFolderAiCoverage FAILED folder="${folderPath}" durationMs=${Date.now() - t0} error="${error instanceof Error ? error.message : String(error)}"`,
         );
       }
     } finally {
-      setLoading(false);
+      if (requestedPathRef.current === folderPath) setLoading(false);
     }
   }, [folderPath]);
 
@@ -159,8 +105,8 @@ export function DesktopFolderAiPipelineStrip({
   }
 
   const hasDirectMedia = imagesCount + videosCount > 0;
-  const showPipelines = imagesCount > 0;
-  const photoDotStatus = coverage ? photoStripStatus(coverage, photoPendingTint) : undefined;
+  const progress = counts?.folderPath === folderPath ? counts.progress : null;
+  const jobs = stripJobs({ jobs: selectedJobs, imagesCount, videosCount, facesInVideos, progress });
 
   return (
     <div
@@ -186,27 +132,14 @@ export function DesktopFolderAiPipelineStrip({
           icon={<Camera size={24} aria-hidden="true" />}
           onToggle={toggleMediaKind}
         />
-        {showPipelines ? (
-          <>
-            <PipelineStripEntry
-              name={UI_TEXT.folderAiSummaryColumnSemantic}
-              pipeline={coverage?.semantic ?? EMPTY_PIPELINE}
-              loading={loading}
-            />
-            <PipelineStripEntry
-              name={UI_TEXT.folderAiSummaryColumnFace}
-              pipeline={coverage?.face ?? EMPTY_PIPELINE}
-              loading={loading}
-            />
-            <PipelineStripEntry
-              name={UI_TEXT.folderAiPipelineStripPhoto}
-              title={UI_TEXT.folderAiSummaryColumnPhoto}
-              pipeline={coverage?.photo ?? EMPTY_PIPELINE}
-              dotStatus={photoDotStatus}
-              loading={loading}
-            />
-          </>
-        ) : null}
+        {jobs.map((job) => (
+          <PipelineStripEntry
+            key={job}
+            name={UI_TEXT.folderStatusJobNames[job]}
+            progress={progress?.[job] ?? null}
+            loading={loading}
+          />
+        ))}
         <span className="ml-auto inline-flex items-center gap-1">
           {hasDirectMedia ? (
             <button
@@ -231,7 +164,7 @@ export function DesktopFolderAiPipelineStrip({
           </button>
         </span>
       </div>
-      {!loading && !coverage && imagesCount > 0 ? (
+      {!loading && !progress && hasDirectMedia && selectedJobs.length > 0 ? (
         <span className="mt-1 block text-xs">{UI_TEXT.folderAiPipelineStripUnavailable}</span>
       ) : null}
     </div>

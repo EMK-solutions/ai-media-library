@@ -114,6 +114,10 @@ describe("readSettings (no auto-writeback)", () => {
     expect((await readSettings(userDataPath)).folderScanning.folderStatusJobs).toEqual(expected);
     expect((await readSettings(userDataPath)).folderScanning.folderStatusJobs).toEqual(expected);
     expect(await fs.readFile(settingsPath, "utf8")).toBe(stored);
+
+    await writeSettings(userDataPath, await readSettings(userDataPath));
+    expect(await fs.readFile(settingsPath, "utf8")).not.toContain("folderIconWhenPhotoAnalysisPending");
+    expect((await readSettings(userDataPath)).folderScanning.folderStatusJobs).toEqual(expected);
   });
 
   it.each<[string, FolderStatusJobId[]]>([

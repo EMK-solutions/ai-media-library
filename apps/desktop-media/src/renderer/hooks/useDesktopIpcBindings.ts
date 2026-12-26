@@ -318,8 +318,6 @@ export function useDesktopSettingsPersistence(): void {
           state.speechAnalysisSettings.fillerDetection !== prev.speechAnalysisSettings.fillerDetection ||
           state.speechAnalysisSettings.fillerWords !== prev.speechAnalysisSettings.fillerWords ||
           state.speechAnalysisSettings.indexForSearch !== prev.speechAnalysisSettings.indexForSearch ||
-          state.photoAnalysisSettings.folderIconWhenPhotoAnalysisPending !==
-            prev.photoAnalysisSettings.folderIconWhenPhotoAnalysisPending ||
           state.hideAdvancedSettings !== prev.hideAdvancedSettings ||
           state.folderScanningSettings.showFolderAiSummaryWhenSelectingEmptyFolder !==
             prev.folderScanningSettings.showFolderAiSummaryWhenSelectingEmptyFolder ||

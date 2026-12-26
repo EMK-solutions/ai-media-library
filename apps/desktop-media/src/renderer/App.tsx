@@ -116,6 +116,7 @@ export function App(): ReactElement {
   const semanticIndexStatus = useDesktopStore((s) => s.semanticIndexStatus);
   const pathAnalysisStatus = useDesktopStore((s) => s.pathAnalysisStatus);
   const pathAnalysisJobId = useDesktopStore((s) => s.pathAnalysisJobId);
+  const lastAiPipelineCompletion = useDesktopStore((s) => s.lastAiPipelineCompletion);
   const recentAlbumIds = useDesktopStore((s) => s.recentAlbumIds);
 
   const [quickFilters, setQuickFilters] = useState<ThumbnailQuickFilterState>(DEFAULT_THUMBNAIL_QUICK_FILTERS);
@@ -301,6 +302,8 @@ export function App(): ReactElement {
         metadataJobId ?? "",
         pathAnalysisStatus,
         pathAnalysisJobId ?? "",
+        lastAiPipelineCompletion?.jobId ?? "",
+        lastAiPipelineCompletion?.completedAt ?? "",
       ].join("|"),
     [
       selectedFolder,
@@ -311,6 +314,7 @@ export function App(): ReactElement {
       metadataJobId,
       pathAnalysisStatus,
       pathAnalysisJobId,
+      lastAiPipelineCompletion,
     ],
   );
 
