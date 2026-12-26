@@ -61,6 +61,18 @@ See also: `apps/desktop-media/AGENTS.md` for full conventions.
 
 ---
 
+## Writes into the User's Files
+
+- Code that writes into, moves or deletes the user's media files takes `beginUserFileWrite()` from `electron/lib/user-file-writes.ts` before its first database change, and calls the result on every path when the write and its database update are done. For `null` the app is about to restart: change nothing.
+
+---
+
+## Restarting the App
+
+- Restart the app only through `restartApp()` from `electron/library-profiles/restart-app.ts`. Call it only after `closeUserFileWrites()` gave `true`, because it cuts running writes into photo files. `reopen` is the exception, because no library is open. It uses `app.exit`, which skips `before-quit`. New cleanup for quitting goes into both: `before-quit` in `electron/main.ts` and `restartApp()`.
+
+---
+
 ## SQLite Database
 
 - Database modules in `electron/db/` — one file per domain.

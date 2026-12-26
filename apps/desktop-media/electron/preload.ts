@@ -7,6 +7,7 @@ import {
   type CountMediaItemsInFolderScopeRequest,
   type DesktopApi,
 } from "../src/shared/ipc";
+import { LIBRARY_PROFILE_IPC_CHANNELS } from "../src/shared/library-profile-ipc";
 import { PIPELINE_IPC_CHANNELS } from "../src/shared/pipeline-ipc";
 import type { PipelineQueueSnapshot } from "../src/shared/pipeline-types";
 
@@ -558,6 +559,19 @@ const api: DesktopApi = {
     /** Only handled in main when `NODE_ENV=test` (see pipeline orchestration IPC). */
     e2ePushQueueSnapshot: (snapshot: PipelineQueueSnapshot) =>
       ipcRenderer.invoke(PIPELINE_IPC_CHANNELS.e2ePushQueueSnapshot, snapshot) as Promise<{ ok: true }>,
+  },
+  libraryProfiles: {
+    list: () => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.list),
+    getOpenLibraryId: () => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.getOpenLibraryId),
+    create: (name) => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.create, name),
+    rename: (libraryId, name) =>
+      ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.rename, libraryId, name),
+    remove: (libraryId) => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.remove, libraryId),
+    restore: (libraryId, name) =>
+      ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.restore, libraryId, name),
+    switchTo: (libraryId, options) =>
+      ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.switchTo, libraryId, options),
+    reopen: () => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.reopen),
   },
   getFolderDuplicateScanResult: (jobId: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.getFolderDuplicateScanResult, jobId),

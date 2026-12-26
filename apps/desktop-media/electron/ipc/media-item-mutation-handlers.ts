@@ -8,6 +8,7 @@ import {
 import { DEFAULT_LIBRARY_ID } from "../db/folder-analysis-status";
 import { refreshObservedStateForPaths } from "../db/file-identity";
 import { canonicalPathKeyForEmbeddedWriteQueue } from "../lib/embedded-write-path-key";
+import { beginUserFileWrite } from "../lib/user-file-writes";
 import { writeStarRatingToMediaFile } from "../lib/write-star-rating-exiftool";
 import { readSettings } from "../storage";
 
@@ -64,84 +65,94 @@ export function registerMediaItemMutationHandlers(): void {
         return { success: false, error: "starRating must be an integer from 0 to 5." };
       }
 
-      const libraryId = DEFAULT_LIBRARY_ID;
-      const updated = await updateMediaItemStarRatingInDb({
-        sourcePath,
-        starRating,
-        libraryId,
-      });
-
-      if (!updated.ok) {
-        return { success: false, error: updated.error };
+      const endFileWrite = beginUserFileWrite();
+      if (!endFileWrite) {
+        return { success: false, error: "The app is restarting." };
       }
+      let writeContinues = false;
+      try {
+        const libraryId = DEFAULT_LIBRARY_ID;
+        const updated = await updateMediaItemStarRatingInDb({
+          sourcePath,
+          starRating,
+          libraryId,
+        });
 
-      const metadata = updated.metadata;
-
-      const settings = await readSettings(app.getPath("userData"));
-      const e2eAwait = process.env.EMK_E2E_RUN_PIPELINES_UI === "1";
-      if (!settings.folderScanning.writeEmbeddedMetadataOnUserEdit) {
-        let writeLog: string | undefined;
-        if (e2eAwait) {
-          try {
-            const fs = await import("node:fs/promises");
-            const p = await import("node:path");
-            const logPath = p.join(app.getPath("userData"), "settings-writes.log");
-            writeLog = await fs.readFile(logPath, "utf-8");
-          } catch {
-            writeLog = "(no log)";
-          }
+        if (!updated.ok) {
+          return { success: false, error: updated.error };
         }
-        return {
-          success: true,
-          metadata,
-          embeddedWrite: {
-            attempted: false,
-            skippedReason: "off",
-            awaited: false,
-            ...(writeLog ? { e2eWriteLog: writeLog } : {}),
-          },
-        };
-      }
 
-      const runEmbeddedWrite = async (): Promise<void> => {
-        try {
-          await enqueueEmbeddedStarWrite(sourcePath, starRating);
-          const refreshed = await refreshObservedStateForPaths([sourcePath], libraryId);
-          const observedState = refreshed[sourcePath];
-          await upsertMediaItemFromFilePath({
-            filePath: sourcePath,
-            libraryId,
-            observedState,
-            overrideStarRating: starRating,
-            trustedEmbeddedMetadataWrite: observedState?.strongHash == null,
-          });
-          notifyRendererMetadataRefresh(sourcePath, libraryId);
-        } catch (err) {
-          console.warn(
-            `[star-rating] background file write failed for ${sourcePath}:`,
-            err instanceof Error ? err.message : err,
-          );
+        const metadata = updated.metadata;
+
+        const settings = await readSettings(app.getPath("userData"));
+        const e2eAwait = process.env.EMK_E2E_RUN_PIPELINES_UI === "1";
+        if (!settings.folderScanning.writeEmbeddedMetadataOnUserEdit) {
+          let writeLog: string | undefined;
           if (e2eAwait) {
-            throw err;
+            try {
+              const fs = await import("node:fs/promises");
+              const p = await import("node:path");
+              const logPath = p.join(app.getPath("userData"), "settings-writes.log");
+              writeLog = await fs.readFile(logPath, "utf-8");
+            } catch {
+              writeLog = "(no log)";
+            }
           }
+          return {
+            success: true,
+            metadata,
+            embeddedWrite: {
+              attempted: false,
+              skippedReason: "off",
+              awaited: false,
+              ...(writeLog ? { e2eWriteLog: writeLog } : {}),
+            },
+          };
         }
-      };
-      // In Playwright, await so rapid successive rating changes cannot race ExifTool.
-      // In production, keep fire-and-forget so the grid updates immediately.
-      if (e2eAwait) {
-        await runEmbeddedWrite();
+
+        const runEmbeddedWrite = async (): Promise<void> => {
+          try {
+            await enqueueEmbeddedStarWrite(sourcePath, starRating);
+            const refreshed = await refreshObservedStateForPaths([sourcePath], libraryId);
+            const observedState = refreshed[sourcePath];
+            await upsertMediaItemFromFilePath({
+              filePath: sourcePath,
+              libraryId,
+              observedState,
+              overrideStarRating: starRating,
+              trustedEmbeddedMetadataWrite: observedState?.strongHash == null,
+            });
+            notifyRendererMetadataRefresh(sourcePath, libraryId);
+          } catch (err) {
+            console.warn(
+              `[star-rating] background file write failed for ${sourcePath}:`,
+              err instanceof Error ? err.message : err,
+            );
+            if (e2eAwait) {
+              throw err;
+            }
+          }
+        };
+        // In Playwright, await so rapid successive rating changes cannot race ExifTool.
+        // In production, keep fire-and-forget so the grid updates immediately.
+        if (e2eAwait) {
+          await runEmbeddedWrite();
+          return {
+            success: true,
+            metadata,
+            embeddedWrite: { attempted: true, awaited: true },
+          };
+        }
+        writeContinues = true;
+        void runEmbeddedWrite().finally(endFileWrite);
         return {
           success: true,
           metadata,
-          embeddedWrite: { attempted: true, awaited: true },
+          embeddedWrite: { attempted: true, awaited: false },
         };
+      } finally {
+        if (!writeContinues) endFileWrite();
       }
-      void runEmbeddedWrite();
-      return {
-        success: true,
-        metadata,
-        embeddedWrite: { attempted: true, awaited: false },
-      };
     },
   );
 }

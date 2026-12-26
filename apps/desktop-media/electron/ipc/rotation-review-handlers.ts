@@ -9,6 +9,7 @@ import {
   applyWrongRotationToMediaItem,
   dismissWrongRotationSuggestion,
 } from "../db/rotation-review-mutations";
+import { beginUserFileWrite } from "../lib/user-file-writes";
 
 function parseMediaItemId(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
@@ -26,7 +27,13 @@ export function registerRotationReviewHandlers(): void {
       const angleClockwise = parseQuarterTurn(request?.angleClockwise);
       if (!mediaItemId) return { success: false, error: "mediaItemId is required." };
       if (!angleClockwise) return { success: false, error: "angleClockwise must be 90, 180, or 270." };
-      return applyWrongRotationToMediaItem({ mediaItemId, angleClockwise });
+      const endFileWrite = beginUserFileWrite();
+      if (!endFileWrite) return { success: false, error: "The app is restarting." };
+      try {
+        return await applyWrongRotationToMediaItem({ mediaItemId, angleClockwise });
+      } finally {
+        endFileWrite();
+      }
     },
   );
 

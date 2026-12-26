@@ -21,6 +21,9 @@ const preferredRendererPort =
 let rendererPort = defaultRendererPort;
 let rendererUrl = `http://localhost:${rendererPort}`;
 const children = [];
+/** Electron exits with this code to be started again, for example to open another library. */
+const restartExitCode = 75;
+let isShuttingDown = false;
 
 if (configuredRendererPort && preferredRendererPort === defaultRendererPort) {
   console.warn(
@@ -49,6 +52,7 @@ function runPnpm(args, extraEnv = {}) {
 }
 
 function shutdown() {
+  isShuttingDown = true;
   for (const child of children) {
     if (!child.killed) {
       child.kill();
@@ -181,7 +185,10 @@ const electronForwardEnvKeys = [
   "EMK_OLLAMA_URL",
   "EMK_ONNX_WASM_MAX_MEMORY_MB",
 ];
-const electronExtraEnv = { VITE_DEV_SERVER_URL: rendererUrl };
+const electronExtraEnv = {
+  VITE_DEV_SERVER_URL: rendererUrl,
+  EMK_DEV_RESTART_EXIT_CODE: String(restartExitCode),
+};
 for (const key of electronForwardEnvKeys) {
   if (process.env[key] !== undefined) {
     electronExtraEnv[key] = process.env[key];
@@ -191,9 +198,20 @@ console.error(
   `[desktop-media dev] launching Electron (EMK_VERBOSE_ELECTRON_LOGS=${process.env.EMK_VERBOSE_ELECTRON_LOGS ?? "(unset)"})`,
 );
 
-const electron = runPnpm(["exec", "electron", "dist-electron/main.js"], electronExtraEnv);
+function launchElectron() {
+  const electron = runPnpm(["exec", "electron", "dist-electron/main.js"], electronExtraEnv);
+  electron.on("exit", (code) => {
+    if (code === restartExitCode && !isShuttingDown) {
+      console.error("[desktop-media dev] Electron asked for a restart. Launching it again.");
+      children.splice(children.indexOf(electron), 1);
+      // A reset is for one start only. It would delete the database of the library that opens now.
+      delete process.env.EMK_DESKTOP_RESET_DB;
+      launchElectron();
+      return;
+    }
+    shutdown();
+    process.exit(0);
+  });
+}
 
-electron.on("exit", () => {
-  shutdown();
-  process.exit(0);
-});
+launchElectron();
