@@ -1,9 +1,12 @@
 import type { FolderStatusJobId } from "../../shared/folder-status";
 
 export const UI_TEXT = {
+  appName: "AI Media Library",
   addLibrary: "Add library folder",
+  createAlbum: "Create album",
   collapse: "Collapse",
   expand: "Expand",
+  sectionLibrary: "Library",
   sectionFolders: "Folders",
   sectionAlbums: "Albums",
   sectionPeople: "People",

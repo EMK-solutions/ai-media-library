@@ -70,6 +70,33 @@ describe.each([false, true])("LibrarySwitcher button (collapsed: %s)", (collapse
   });
 });
 
+describe("LibrarySwitcher in the footer", () => {
+  afterEach(cleanup);
+
+  const setupFooter = async (libraries: LibraryProfileSummary[]): Promise<void> => {
+    installLibraryApi(libraries);
+    const view = renderWithStore(<LibrarySwitcher placement="footer" collapsed={false} onOpenSettings={vi.fn()} />);
+    await waitFor(() => createLibraryUiActions({ store: view.store(), api: window.desktopApi }).loadLibraries());
+  };
+
+  it("is an icon in the size of its neighbours with one library", async () => {
+    await setupFooter([main]);
+    expect(trigger()).toHaveAccessibleName("Libraries");
+    expect(trigger()).toHaveTextContent(/^$/);
+    expect(trigger().querySelectorAll("svg")).toHaveLength(1);
+    expect(trigger().querySelector("svg")).toHaveClass("size-4", "group-data-[collapsible=icon]:size-6");
+  });
+
+  it("shows the cut name in at most half of the row with two, and below the icon in icons only", async () => {
+    await setupFooter([main, docs]);
+    expect(trigger()).toHaveAccessibleName("Library: My library");
+    expect(trigger()).toHaveClass("max-w-1/2", "group-data-[collapsible=icon]:flex-col");
+    expect(screen.getByText("My library")).toHaveClass("truncate");
+    const [, arrow] = trigger().querySelectorAll("svg");
+    expect(arrow).toHaveClass("group-data-[collapsible=icon]:hidden");
+  });
+});
+
 describe("LibrarySwitcher menu", () => {
   afterEach(cleanup);
 

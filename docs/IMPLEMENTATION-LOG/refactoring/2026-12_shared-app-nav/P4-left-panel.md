@@ -280,7 +280,7 @@ Works in the old sidebar and stays usable there.
 - Acceptance: the check passes, and `navigation-rules.spec.ts` and `navigation-rules-views.spec.ts` pass.
 - Parallel: no
 
-### [ ] P4.4c Parts of the panel
+### [x] P4.4c Parts of the panel
 
 New files only. Nothing uses them in the app yet.
 
