@@ -16,26 +16,45 @@ import {
 import { setPipelineConcurrencyConfig } from "../pipelines/concurrency-config";
 import { writeSettings } from "../storage";
 
-let lastSave: Promise<void> = Promise.resolve();
+let newestSave = 0;
+let lastGpuUpdate: Promise<void> = Promise.resolve();
 
 export function registerSaveSettingsHandler(): void {
-  ipcMain.handle(IPC_CHANNELS.saveSettings, (_event, settings: AppSettings) => saveSettingsInOrder(settings));
+  ipcMain.handle(IPC_CHANNELS.saveSettings, (_event, settings: AppSettings) => saveSettings(settings));
 }
 
 /**
- * Detecting the GPU takes a different time for each save, so without the wait an older save could end last and win.
- * The detection itself does not wait, or many quick saves would add up to seconds.
+ * Writes at once and detects the GPU afterwards. Detection takes a different time for each save, so waiting for it
+ * first could let an older save win, or lose a save when the app restarts to open another library.
  */
-function saveSettingsInOrder(settings: AppSettings): Promise<void> {
-  const save = Promise.all([detectAiInferenceGpuOptions(), lastSave]).then(([gpuOptions]) =>
-    saveSettings(settings, gpuOptions),
-  );
+async function saveSettings(settings: AppSettings): Promise<void> {
+  const saveNumber = ++newestSave;
+  const gpuOptions = detectAiInferenceGpuOptions();
+  const written = writeAndBroadcast(settings, saveNumber);
+  const gpuUpdate = Promise.all([gpuOptions, written, lastGpuUpdate]).then(([options]) => {
+    applyGpuPreference(settings, options);
+  });
   // A failed save must not stop the ones after it.
-  lastSave = save.catch(() => undefined);
-  return save;
+  lastGpuUpdate = gpuUpdate.catch(() => undefined);
+  return gpuUpdate;
 }
 
-async function saveSettings(settings: AppSettings, gpuOptions: AiInferenceGpuOption[]): Promise<void> {
+/** `writeSettings` keeps the order of the calls. */
+async function writeAndBroadcast(settings: AppSettings, saveNumber: number): Promise<void> {
+  await writeSettings(app.getPath("userData"), settings);
+  // A newer save is on its way. Sending this one would undo the newer change in the window for a moment.
+  if (saveNumber !== newestSave) return;
+  // Keep every renderer window aligned with disk — otherwise Zustand can still hold stale
+  // folderScanning (etc.) and the next subscriber-driven saveSettings would overwrite IPC writes.
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.webContents.send(IPC_CHANNELS.settingsSaved, settings);
+  }
+  // Push the latest pipeline-concurrency limits into the scheduler so the
+  // next scheduling pass picks them up without an app restart.
+  setPipelineConcurrencyConfig(settings.pipelineConcurrency);
+}
+
+function applyGpuPreference(settings: AppSettings, gpuOptions: AiInferenceGpuOption[]): void {
   applyAiInferenceGpuPreference(settings.aiInferencePreferredGpuId, gpuOptions);
   // Recreate ONNX sessions lazily with the newly selected GPU preference.
   resetNativeDetector();
@@ -47,13 +66,4 @@ async function saveSettings(settings: AppSettings, gpuOptions: AiInferenceGpuOpt
   resetOrientationClassifier("deep-image-orientation-v1");
   resetLandmarkRefiner("pfld-ghostone");
   resetAgeGenderEstimator("onnx-age-gender-v1");
-  await writeSettings(app.getPath("userData"), settings);
-  // Keep every renderer window aligned with disk — otherwise Zustand can still hold stale
-  // folderScanning (etc.) and the next subscriber-driven saveSettings would overwrite IPC writes.
-  for (const win of BrowserWindow.getAllWindows()) {
-    win.webContents.send(IPC_CHANNELS.settingsSaved, settings);
-  }
-  // Push the latest pipeline-concurrency limits into the scheduler so the
-  // next scheduling pass picks them up without an app restart.
-  setPipelineConcurrencyConfig(settings.pipelineConcurrency);
 }

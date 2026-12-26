@@ -5,7 +5,7 @@ import { test as base, type ElectronApplication, type Page, _electron as electro
 import { startModelDownloadServer } from "./model-download-server";
 import { startMockOllamaServer, type MockOllamaConfig } from "./mock-ollama";
 
-const MAIN_JS = path.resolve(__dirname, "../../../dist-electron/main.js");
+export const MAIN_JS = path.resolve(__dirname, "../../../dist-electron/main.js");
 const ELECTRON_EXECUTABLE_MARKER = path.resolve(__dirname, "../.electron-executable-path");
 const DEFAULT_ELECTRON_CACHE_ROOT = path.resolve(__dirname, "../../.cache/electron-dist");
 
@@ -35,7 +35,7 @@ function findElectronInCache(): string | null {
   return walk(DEFAULT_ELECTRON_CACHE_ROOT);
 }
 
-function resolveElectronExecutablePath(): string {
+export function resolveElectronExecutablePath(): string {
   const envPath = process.env.EMK_E2E_ELECTRON_EXECUTABLE?.trim();
   if (envPath && fs.existsSync(envPath)) {
     return envPath;
@@ -61,6 +61,22 @@ function resolveElectronExecutablePath(): string {
   throw new Error(
     `Electron is not installed. Run pnpm run ensure:electron before E2E tests (checked marker ${ELECTRON_EXECUTABLE_MARKER} and ${DEFAULT_ELECTRON_CACHE_ROOT}).`,
   );
+}
+
+/** The variables that every launch sets. Both folders keep the user's real data and session out of reach. */
+export function createBaseAppEnv(options: {
+  userDataPath: string;
+  runtimeRootPath: string;
+  ollamaBaseUrl: string;
+}): Record<string, string> {
+  return {
+    ...process.env,
+    NODE_ENV: "test",
+    EMK_DESKTOP_USER_DATA_PATH: options.userDataPath,
+    EMK_DESKTOP_RUNTIME_ROOT_PATH: options.runtimeRootPath,
+    EMK_OLLAMA_BASE_URL: options.ollamaBaseUrl,
+    EMK_E2E_RUN_PIPELINES_UI: "1",
+  };
 }
 
 interface AppFixtures {
@@ -219,12 +235,7 @@ export const test = base.extend<AppFixtures & AppOptions>({
       executablePath: resolveElectronExecutablePath(),
       args: [MAIN_JS],
       env: {
-        ...process.env,
-        NODE_ENV: "test",
-        EMK_DESKTOP_USER_DATA_PATH: userDataPath,
-        EMK_DESKTOP_RUNTIME_ROOT_PATH: runtimeRootPath,
-        EMK_OLLAMA_BASE_URL: ollama.baseUrl,
-        EMK_E2E_RUN_PIPELINES_UI: "1",
+        ...createBaseAppEnv({ userDataPath, runtimeRootPath, ollamaBaseUrl: ollama.baseUrl }),
         ...(e2eAllowAutoProductIntro ? {} : { EMK_E2E_SKIP_PRODUCT_INTRO: "1" }),
         ...(e2eSkipStartupAiModelsDownload
           ? { EMK_E2E_SKIP_STARTUP_AI_MODELS_DOWNLOAD: "1" }

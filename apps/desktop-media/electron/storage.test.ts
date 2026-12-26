@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readSettings, writeSettings } from "./storage";
+import { readSettings, waitForSettingsWrites, writeSettings } from "./storage";
 import type { FolderStatusJobId } from "../src/shared/folder-status";
 import { DEFAULT_APP_SETTINGS, DEFAULT_FACE_DETECTION_SETTINGS } from "../src/shared/ipc";
 
@@ -241,6 +241,29 @@ describe("writeSettings (atomic via tmpfile + rename)", () => {
       }
     })();
     await Promise.all([writer, reader]);
+  });
+});
+
+describe("waitForSettingsWrites", () => {
+  it("waits for a save that has begun", async () => {
+    const save = writeSettings(userDataPath, { ...DEFAULT_APP_SETTINGS, clientId: "late-save" });
+
+    await waitForSettingsWrites();
+
+    const raw = await fs.readFile(path.join(userDataPath, "media-settings.json"), "utf-8");
+    expect(JSON.parse(raw)).toMatchObject({ clientId: "late-save" });
+    await save;
+  });
+
+  it("resolves when a save failed", async () => {
+    // A file in place of the folder makes the save fail.
+    const blockedPath = path.join(userDataPath, "blocked");
+    await fs.writeFile(blockedPath, "");
+    const save = writeSettings(blockedPath, { ...DEFAULT_APP_SETTINGS, clientId: "failed-save" });
+    const outcome = expect(save).rejects.toThrow();
+
+    await expect(waitForSettingsWrites()).resolves.toBeUndefined();
+    await outcome;
   });
 });
 

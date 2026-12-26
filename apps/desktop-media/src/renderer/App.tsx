@@ -31,6 +31,7 @@ import {
   useDesktopSettingsSyncFromMain,
 } from "./hooks/useDesktopIpcBindings";
 import { usePipelineQueueBinding } from "./hooks/use-pipeline-queue-binding";
+import { useRecentAlbumsPersistence } from "./hooks/use-recent-albums-persistence";
 import { useFilteredMediaItems } from "./hooks/use-filtered-media-items";
 import { lookupMediaMetadataByItemId } from "./lib/media-metadata-lookup";
 import { useAnalysisEta, useFaceDetectionEta, useMetadataProgress, useSemanticIndexEta } from "./hooks/use-eta-tracking";
@@ -39,8 +40,6 @@ import { cn } from "./lib/cn";
 import { useDesktopStore, useDesktopStoreApi } from "./stores/desktop-store";
 import { createFolderNavigationActions } from "./actions/folder-navigation-actions";
 import type { DesktopViewerItem } from "./types/viewer-types";
-
-const RECENT_ALBUM_IDS_STORAGE_KEY = "desktop-media.recentAlbumIds.v1";
 
 function collectActiveDuplicateScanBundleIds(
   running: readonly BundleView[],
@@ -117,7 +116,6 @@ export function App(): ReactElement {
   const pathAnalysisStatus = useDesktopStore((s) => s.pathAnalysisStatus);
   const pathAnalysisJobId = useDesktopStore((s) => s.pathAnalysisJobId);
   const lastAiPipelineCompletion = useDesktopStore((s) => s.lastAiPipelineCompletion);
-  const recentAlbumIds = useDesktopStore((s) => s.recentAlbumIds);
 
   const [quickFilters, setQuickFilters] = useState<ThumbnailQuickFilterState>(DEFAULT_THUMBNAIL_QUICK_FILTERS);
   const {
@@ -135,7 +133,6 @@ export function App(): ReactElement {
   const semanticIndexEta = useSemanticIndexEta();
 
   const [progressPanelCollapsed, setProgressPanelCollapsed] = useState(false);
-  const [recentAlbumsHydrated, setRecentAlbumsHydrated] = useState(false);
   const [tvBroadcastStatus, setTvBroadcastStatus] = useState<TvBroadcastStatus>({
     active: false,
     folderPath: null,
@@ -327,25 +324,7 @@ export function App(): ReactElement {
     aiThinkingEnabled,
   });
 
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(RECENT_ALBUM_IDS_STORAGE_KEY);
-      if (!raw) return;
-      const parsed: unknown = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        store.getState().setRecentAlbumIds(parsed.filter((id): id is string => typeof id === "string"));
-      }
-    } catch {
-      // Ignore corrupt local UI preference state.
-    } finally {
-      setRecentAlbumsHydrated(true);
-    }
-  }, [store]);
-
-  useEffect(() => {
-    if (!recentAlbumsHydrated) return;
-    window.localStorage.setItem(RECENT_ALBUM_IDS_STORAGE_KEY, JSON.stringify(recentAlbumIds));
-  }, [recentAlbumIds, recentAlbumsHydrated]);
+  useRecentAlbumsPersistence(store);
 
   const renderViewerInfoPanel = (item: DesktopViewerItem): ReactElement => {
     const metadata = lookupMediaMetadataByItemId<DesktopMediaItemMetadata>(item.sourcePath, mediaMetadataByItemId);

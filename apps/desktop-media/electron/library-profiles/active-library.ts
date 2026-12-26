@@ -1,12 +1,8 @@
 import type { LibraryProfile } from "../../src/shared/library-profiles";
-import {
-  getLibraryFolderKey,
-  isUsableLibraryFolder,
-  LIBRARY_REGISTRY_FILE_NAME,
-  resolveLibraryDataDir,
-} from "./library-files";
+import { findLibraryProblem } from "./library-checks";
+import { LIBRARY_REGISTRY_FILE_NAME, resolveLibraryDataDir } from "./library-files";
 import { warnAboutUnlistedLibraries } from "./library-recovery";
-import { createInitialRegistry, type LibraryRegistry } from "./registry-format";
+import { createInitialRegistry } from "./registry-format";
 import { readLibraryRegistry, type LibraryRegistryFailureReason } from "./registry-read";
 
 export interface ActiveLibrary {
@@ -35,21 +31,6 @@ let activeLibrary: ActiveLibraryState | null = null;
 let openState: LibraryOpenState = "pending";
 let rootsProtected = false;
 
-/** Two libraries in one folder would write to the same database. */
-function findSharedFolderProblem(userDataPath: string, registry: LibraryRegistry): string | null {
-  const names = new Map<string, string>();
-  for (const { name, dataDir } of registry.libraries) {
-    const folder = resolveLibraryDataDir(userDataPath, dataDir);
-    const key = getLibraryFolderKey(folder);
-    const otherName = names.get(key);
-    if (otherName !== undefined) {
-      return `The libraries "${otherName}" and "${name}" use the same folder: ${folder}. Nothing was changed.`;
-    }
-    names.set(key, name);
-  }
-  return null;
-}
-
 function readActiveLibrary(userDataPath: string): ActiveLibraryState {
   const read = readLibraryRegistry(userDataPath);
   if (read.status === "failed") {
@@ -68,14 +49,11 @@ function readActiveLibrary(userDataPath: string): ActiveLibraryState {
   if (!profile) {
     throw new Error(`unknown active library "${registry.activeLibraryId}"`);
   }
-  const dataDir = resolveLibraryDataDir(userDataPath, profile.dataDir);
-  let problem = findSharedFolderProblem(userDataPath, registry);
-  if (problem === null && profile.dataDir !== "." && !isUsableLibraryFolder(dataDir, process.platform)) {
-    problem = `The folder of the library "${profile.name}" cannot be used on this computer: ${dataDir}. Nothing was changed.`;
-  }
+  const problem = findLibraryProblem(userDataPath, registry);
   if (problem !== null) {
     return { status: "failed", userDataPath, reason: "damaged", message: problem };
   }
+  const dataDir = resolveLibraryDataDir(userDataPath, profile.dataDir);
   const source = listed ? read.source : "none";
   return { status: "resolved", userDataPath, profile, dataDir, listed, source };
 }

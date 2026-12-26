@@ -18,6 +18,7 @@ import type {
 import { DEFAULT_SMART_ALBUM_EXCLUDED_IMAGE_CATEGORIES } from "@emk/shared-contracts";
 import type { SemanticSearchSignalMode } from "@emk/media-store";
 import type { DatabaseStartupProgressEvent } from "./database-startup";
+import type { LibraryProfilesDesktopApi } from "./library-profile-ipc";
 import type { PipelineDesktopApi } from "./pipeline-ipc";
 import type { PipelineConcurrencyConfig } from "./pipeline-types";
 import { DEFAULT_PIPELINE_CONCURRENCY } from "./pipeline-types";
@@ -2891,6 +2892,7 @@ export interface DesktopApi {
    * standalone pipelines through a single FIFO scheduler.
    */
   pipelines: PipelineDesktopApi;
+  libraryProfiles: LibraryProfilesDesktopApi;
   /** Reads cached result from the last successful `folder-duplicate-scan` job for `jobId`. */
   getFolderDuplicateScanResult: (jobId: string) => Promise<GetFolderDuplicateScanResultResponse>;
   /** Counts non-deleted catalog rows whose parent directory equals each requested path (exact match after normalization). */

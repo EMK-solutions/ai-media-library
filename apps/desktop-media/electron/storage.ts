@@ -68,6 +68,11 @@ function withSettingsLock<T>(work: () => Promise<T>): Promise<T> {
   return next;
 }
 
+/** Resolves when all reads and writes queued so far are done, failed ones included. */
+export async function waitForSettingsWrites(): Promise<void> {
+  await settingsIoChain;
+}
+
 export async function readSettings(userDataPath: string): Promise<AppSettings> {
   return withSettingsLock(() => readSettingsLocked(userDataPath));
 }

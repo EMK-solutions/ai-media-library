@@ -10,6 +10,7 @@ import { registerFolderAiSummaryHandlers } from "../ipc/folder-ai-summary-handle
 import { registerFolderDuplicateScanHandlers } from "../ipc/folder-duplicate-scan-handlers";
 import { registerFsHandlers } from "../ipc/fs-handlers";
 import { registerGeocoderHandlers } from "../ipc/geocoder-handlers";
+import { registerLibraryProfileHandlers } from "../ipc/library-profile-handlers";
 import { registerMediaItemMutationHandlers } from "../ipc/media-item-mutation-handlers";
 import { registerMetadataScanHandlers } from "../ipc/metadata-scan-handlers";
 import { registerParentFolderMediaCountHandlers } from "../ipc/parent-folder-media-count-handlers";
@@ -27,6 +28,7 @@ export function registerAllIpcHandlers(): void {
   registerAllPipelineDefinitions();
   registerAppUpdaterIpc();
   registerDatabaseStartupHandlers();
+  registerLibraryProfileHandlers();
   registerFsHandlers();
   registerPhotoAnalysisHandlers();
   registerFaceDetectionHandlers();
