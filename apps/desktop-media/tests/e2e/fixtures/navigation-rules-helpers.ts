@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, type ElectronApplication, type Locator, type Page } from "@playwright/test";
-import { mainDesktopSidebar } from "./desktop-sidebar";
+import { mainPanel, sidebarButton } from "./desktop-sidebar";
 import { mockFolderDialog } from "./mock-dialog";
 
 /** Shared by the two navigation-rules specs. */
@@ -14,14 +14,6 @@ export async function waitForStoredSettings(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await window.desktopApi.getSettings();
   });
-}
-
-export function sidebarButton(page: Page, name: string): Locator {
-  return mainDesktopSidebar(page).getByRole("button", { name, exact: true });
-}
-
-export function mainPanel(page: Page): Locator {
-  return page.getByRole("main");
 }
 
 /** The title of a page or an Insights hub. The rotation review has the name of its hub, but at another level. */
@@ -45,10 +37,6 @@ export async function expectUnfolded(page: Page, name: string): Promise<void> {
 
 export async function expectFolded(page: Page, name: string): Promise<void> {
   await expect(sidebarButton(page, name)).toHaveAttribute("aria-expanded", "false");
-}
-
-export function toggleSidebarButton(page: Page, name: "Collapse" | "Expand"): Locator {
-  return page.getByRole("complementary").getByRole("button", { name, exact: true });
 }
 
 export function emptyFoldersPage(page: Page): Locator {

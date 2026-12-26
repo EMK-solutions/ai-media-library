@@ -234,7 +234,7 @@ export function DesktopAppMain({
   onTvBroadcastClick,
 }: DesktopAppMainProps): ReactElement {
   return (
-    <main className="main-panel relative flex min-h-0 min-w-0 flex-col overflow-hidden">
+    <div className="main-panel relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <LibraryNotices />
       {/* Duplicate-files view takes precedence when both overlap (latest workflow wins). */}
       {duplicateFilesSession ? (
@@ -465,6 +465,6 @@ export function DesktopAppMain({
         onCancelDescEmbedBackfill={() => void pipeline.handleCancelDescEmbedBackfill()}
         onDismissDescEmbedBackfill={() => setDescEmbedBackfill((prev) => ({ ...prev, panelVisible: false }))}
       />
-    </main>
+    </div>
   );
 }

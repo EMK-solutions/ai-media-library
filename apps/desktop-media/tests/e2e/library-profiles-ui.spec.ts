@@ -12,12 +12,12 @@ import {
   saveRoots,
   test,
 } from "./fixtures/library-profiles-fixture";
+import { mainPanel, setSidebarLayout, sidebarButton } from "./fixtures/desktop-sidebar";
 import {
   addFolderButton,
   chooseLibrary,
   folderRoot,
   libraryMenu,
-  sidebarButton,
   switcher,
   tabTo,
   watchFolderScan,
@@ -57,12 +57,12 @@ test.describe("Libraries in the window", () => {
     await expect(folderRoot(page, firstFolder)).toHaveCount(0);
     expect(await readRoots(page)).toEqual([]);
     await sidebarButton(page, "People").click();
-    await expect(page.locator("main.main-panel").getByText("No person tags yet.")).toBeVisible();
+    await expect(mainPanel(page).getByText("No person tags yet.")).toBeVisible();
 
-    await sidebarButton(page, "Collapse").click();
+    await setSidebarLayout(page, "Icons only");
     await expect(switcher(page)).toHaveAccessibleName("Library: Documents");
     await expect(switcher(page).getByText("Documents")).toBeVisible();
-    await sidebarButton(page, "Expand").click();
+    await setSidebarLayout(page, "Expanded");
 
     await sidebarButton(page, "Folders").click();
     await mockFolderDialog(libraryApp.app(), secondFolder);
@@ -278,7 +278,7 @@ test.describe("Libraries in the window", () => {
     fs.writeFileSync(settingsFile, newer);
 
     page = await libraryApp.start();
-    const main = page.locator("main.main-panel");
+    const main = mainPanel(page);
     await expect(
       main.getByText(
         "The list of libraries was damaged and was loaded from its backup. The last change to it may be missing.",

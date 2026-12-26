@@ -304,7 +304,7 @@ New files only. Nothing uses them in the app yet.
 - Acceptance: the check passes. No file is over the limits of `CLAUDE.md`.
 - Parallel: no
 
-### [ ] P4.5 Use the shared frame
+### [x] P4.5 Use the shared frame
 
 - Files:
   - `RC/app-frame/DesktopAppFrame.tsx` (create): Design 3, 4 and 7. Before the settings are read it renders only the plain background, not the page.
