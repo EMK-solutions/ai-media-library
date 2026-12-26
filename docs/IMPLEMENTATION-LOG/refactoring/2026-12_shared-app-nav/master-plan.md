@@ -143,7 +143,7 @@ Watch the cost: the tree reads the status of many folders in one query, and spee
 
 ### P4: Left panel
 
-- Status: in progress
+- Status: done
 - Phase file: `P4-left-panel.md`
 - Delivery: branch `feat/shared-app-nav-p4`, plan worktree, PR "Use the shared navigation panel" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -166,7 +166,7 @@ Steps:
 
 ### P5: Top bar and cleanup
 
-- Status: todo
+- Status: in progress
 - Phase file: `P5-top-bar.md`
 - Delivery: branch `feat/shared-app-nav-p5`, plan worktree, PR "Use the shared top bar" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: sonnet
@@ -234,3 +234,4 @@ None.
 - 2026-12-26: PF done, PR 88 merged into `dev` (d5c4355). Two reviews: one blocking finding each, both fixed. P4 waits for the user to confirm the release tag `app-nav-v0.1.1`
 - 2026-12-26: The user confirmed the release. `app-nav-v0.1.1` published from `shared-packages` commit dc54bd7, release workflow green, asset `emk-app-nav-0.1.1.tgz`. P4 started
 - 2026-12-26: P4 planned in `P4-left-panel.md`. Settings and the library switcher are in the footer of the panel, the bar at the top stays hidden until P5. Behaviour changes that come with the shared panel are listed there for the user
+- 2026-12-26: P4 done, PR 91 merged into `dev` (78d0ae8). Two review rounds: three blocking findings (menus in the sheet of a zoomed window, a press beside the menu there, GPU of the start) and the nits, all fixed. P5 started
