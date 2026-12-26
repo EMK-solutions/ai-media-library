@@ -104,7 +104,7 @@ export interface DesktopSlice {
    * Used to avoid auto-opening guided help before settings hydration.
    */
   persistedSettingsHydrated: boolean;
-  /** The first read of the settings failed, so the app goes on with the defaults. */
+  /** The first read of the settings failed, so the app goes on with the defaults and saves nothing. */
   settingsReadFailed: boolean;
   aiInferenceGpuOptions: AiInferenceGpuOption[];
   faceModelDownload: {

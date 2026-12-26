@@ -168,6 +168,8 @@ alone.
 | At the limit | **New library** and **Restore** are disabled. **You can have at most 10 libraries.** |
 | List cannot be read | The reason and **Try again** in the menu and the card |
 | List loaded from backup | **The list of libraries was damaged and was loaded from its backup. The last change to it may be missing.** Can be closed. |
+| Settings file was damaged | **The settings file was damaged, so all settings are back at their defaults. The app keeps a copy of the file.** Can be closed. |
+| Settings could not be read | **The settings could not be read. Your saved settings and folders are safe, but changes are not saved now. Restart the app.** Stays. |
 | Folder list was damaged | **The folder list of this library was damaged. Add its folders again. What the app knows about the files is kept.** Can be closed. |
 | Folder changes not saved | **The folder list of this library could not be read, so folder changes are not saved. Restart the app. If that does not help, update it.** Stays. |
 
@@ -222,7 +224,8 @@ See [App data locations](04-app-data-locations.md).
 | List and backup are both gone | The first library opens. Other libraries with a database show as **Recovered library**. Old names and removed states are lost. |
 | Folder list of an added library cannot be read | The library opens without folders and shows the folder message |
 | Folder list of a library is damaged | The library opens without folders and shows the damaged message. The next save keeps a copy of the damaged file. If no copy can be made, nothing is saved. |
-| `media-settings.json` is damaged | The same for the first library. All shared settings are back at their defaults, for every library. If it is saved while an added library is open, the first library later opens without folders and without a message. |
+| `media-settings.json` is damaged | The same for the first library. All shared settings are back at their defaults, for every library, and every library shows the settings message. If it is saved while an added library is open, the first library later opens without folders and without a message. |
+| `media-settings.json` cannot be read | A short lock is waited out. If the app has already read the file in this run, it goes on with what it knows. Otherwise it shows the settings message and saves nothing until it restarts. |
 
 ## 11. Automatable actions & API surface
 

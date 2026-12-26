@@ -64,8 +64,8 @@ export type SwitchLibraryResult =
   | RestartResult
   | { ok: false; reason: "running-work"; message: string; runningWork: RunningWorkItem[] };
 
-/** Something about the open library that the window keeps telling the user. */
-export type LibraryNotice = "list-from-backup" | "folders-damaged" | "folders-not-saved";
+/** Something about the settings or the open library that the window keeps telling the user. */
+export type LibraryNotice = "list-from-backup" | "settings-damaged" | "folders-damaged" | "folders-not-saved";
 
 /** `message` is ready to show. */
 export type LibraryFolderCheckResult = { ok: true } | { ok: false; message: string };

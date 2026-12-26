@@ -8,12 +8,8 @@ import {
   writeLibraryRootsFile,
 } from "./library-profiles/library-roots";
 import { dropForeignRoots } from "./library-profiles/root-overlap";
-import {
-  getSharedSettingsPath,
-  parseSharedRoots,
-  readSharedRoots,
-  replaceSharedSettingsFile,
-} from "./library-profiles/shared-roots-file";
+import { readSharedRoots } from "./library-profiles/shared-roots-file";
+import { markSharedSettingsDamaged, readSharedSettings, replaceSharedSettings } from "./library-profiles/shared-settings";
 import {
   AUX_MODEL_OPTIONS,
   DEFAULT_AI_IMAGE_SEARCH_SETTINGS,
@@ -88,23 +84,21 @@ export async function readStoredLibraryRoots(userDataPath: string): Promise<stri
   return withSettingsLock(async () => readActiveLibraryRoots(await readSharedRoots(userDataPath)));
 }
 
+/**
+ * Gives the defaults only for a missing or damaged file. Rejects when the file cannot be read and the app does not
+ * know its contents, because a later save of the defaults would replace the user's settings.
+ */
 export async function readSettings(userDataPath: string): Promise<AppSettings> {
   return withSettingsLock(() => readSettingsLocked(userDataPath));
 }
 
 async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
-  const settingsPath = getSharedSettingsPath(userDataPath);
-
-  /** `sidebarCollapsed` is from older versions and only gives the layout of the panel. */
-  let parsed: Partial<AppSettings> & { sidebarCollapsed?: unknown } = {};
-  let sharedRoots: string[] | null = [];
-  try {
-    const raw = await fs.readFile(settingsPath, "utf-8");
-    sharedRoots = parseSharedRoots(raw);
-    parsed = (JSON.parse(raw) as Partial<AppSettings> | null) ?? {};
-  } catch {
-    // First launch or corrupt file — start from defaults.
+  const stored = await readSharedSettings(userDataPath);
+  if (stored.values === null) {
+    markSharedSettingsDamaged();
   }
+  /** `sidebarCollapsed` is from older versions and only gives the layout of the panel. */
+  const parsed: Partial<AppSettings> & { sidebarCollapsed?: unknown } = stored.values ?? {};
 
   const clientId =
     typeof parsed.clientId === "string" && parsed.clientId.length > 0
@@ -112,7 +106,7 @@ async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
       : randomUUID();
 
   const settings: AppSettings = {
-    libraryRoots: await readActiveLibraryRoots(sharedRoots),
+    libraryRoots: await readActiveLibraryRoots(stored.roots),
     navigationPanel: sanitizeNavigationPanelSettings(parsed.navigationPanel, parsed.sidebarCollapsed),
     hideAdvancedSettings:
       typeof parsed.hideAdvancedSettings === "boolean"
@@ -284,6 +278,8 @@ function sanitizeSmartAlbumSettings(candidate: unknown): SmartAlbumSettings {
  *
  * New roots that belong to another library are left out. Returns the settings as saved, with the roots
  * of the active library. Roots that could not be saved stay in the result, as the window shows them.
+ *
+ * Rejects and changes nothing when the stored settings cannot be read and the app does not know them.
  */
 export async function writeSettings(
   userDataPath: string,
@@ -299,26 +295,19 @@ async function writeSettingsLocked(
   callerStack: string,
 ): Promise<AppSettings> {
   const target = getLibraryRootsWriteTarget();
+  const stored = await readSharedSettings(userDataPath);
   let libraryRoots = settings.libraryRoots;
-  /** In the shared file. `null` when it is damaged, `undefined` when it cannot be read. */
-  let storedRoots: string[] | null | undefined;
-  if (target.kind === "shared") {
-    storedRoots = await readSharedRoots(userDataPath).catch(() => undefined);
-    // Without the stored roots, nobody knows which ones are new, so none is dropped.
-    if (storedRoots) {
-      libraryRoots = await dropForeignRoots(userDataPath, storedRoots, libraryRoots);
-    }
-  } else {
-    if (target.kind === "library-file") {
-      libraryRoots = await writeLibraryRootsFile(userDataPath, target.filePath, libraryRoots);
-    }
-    storedRoots = await readSharedRoots(userDataPath);
+  // Without the stored roots, nobody knows which ones are new, so none is dropped.
+  if (target.kind === "shared" && stored.roots !== null) {
+    libraryRoots = await dropForeignRoots(userDataPath, stored.roots, libraryRoots);
+  } else if (target.kind === "library-file") {
+    libraryRoots = await writeLibraryRootsFile(userDataPath, target.filePath, libraryRoots);
   }
   // Copies, because the caller still uses `settings` after the save.
   const savedSettings: AppSettings = { ...settings, libraryRoots };
   const sharedSettings: AppSettings =
-    target.kind === "shared" ? savedSettings : { ...settings, libraryRoots: storedRoots ?? [] };
-  await replaceSharedSettingsFile(userDataPath, sharedSettings, storedRoots === null);
+    target.kind === "shared" ? savedSettings : { ...settings, libraryRoots: stored.roots ?? [] };
+  await replaceSharedSettings(userDataPath, sharedSettings, stored);
   if (process.env.EMK_E2E_RUN_PIPELINES_UI === "1") {
     const logPath = path.join(userDataPath, "settings-writes.log");
     await fs.appendFile(

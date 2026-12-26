@@ -13,6 +13,7 @@ import {
   setActiveLibraryOpenState,
 } from "./active-library";
 import { getLibraryNotices } from "./library-notices";
+import { __resetSharedSettingsForTesting, markSharedSettingsDamaged } from "./shared-settings";
 import {
   createLibrary,
   getOpenLibraryId,
@@ -224,6 +225,12 @@ describe("getLibraryNotices", () => {
     resolveActiveLibrary(userDataPath);
     protectActiveLibraryRoots();
     expect(getLibraryNotices()).toEqual(["folders-not-saved"]);
+  });
+
+  it("tells that the settings were damaged", () => {
+    markSharedSettingsDamaged();
+    expect(getLibraryNotices()).toEqual(["settings-damaged"]);
+    __resetSharedSettingsForTesting();
   });
 
   it("tells that the folder list was damaged", () => {

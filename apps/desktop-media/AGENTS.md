@@ -105,6 +105,7 @@ src/
 - Vector search via `SQLiteVectorStoreAdapter` in `electron/db/vector-store.ts` (implements `VectorStoreAdapter` from `@emk/shared-contracts`).
 - Files that belong to one library (database, face crops, folder list) go under `getActiveLibraryDataDir()` from `electron/library-profiles/active-library.ts`, never directly under `userData`.
 - Save the folders of a library only through `writeSettings` in `electron/storage.ts`. It leaves out new folders that belong to another library and returns the settings as saved, so use the returned value.
+- Read and replace `media-settings.json` only through `electron/library-profiles/shared-settings.ts`. `readSettings` rejects when the file cannot be read and was not read before. Never turn that into defaults that can be saved.
 - A new table with rows of a media item goes into `electron/db/media-item-cascade.ts`, one with rows of a folder path into `electron/db/forget-folder-records.ts`. Delete media items only through these files. Run long deletions in small transactions with a pause after each, because the database blocks the main process.
 
 ### Provider Adapters
