@@ -12,7 +12,7 @@ interface DesktopFoldersSidebarPanelProps {
   expandedFolders: DesktopStoreState["expandedFolders"];
   childrenByPath: DesktopStoreState["childrenByPath"];
   folderAnalysisByPath: DesktopStoreState["folderAnalysisByPath"];
-  folderRollupByPath: DesktopStoreState["folderRollupByPath"];
+  folderStatusProgressByPath: DesktopStoreState["folderStatusProgressByPath"];
   pipeline: DesktopPipelineHandlers;
   handleAddLibrary: () => Promise<void>;
   handleToggleExpand: (folderPath: string) => Promise<void>;
@@ -28,7 +28,7 @@ export function DesktopFoldersSidebarPanel({
   expandedFolders,
   childrenByPath,
   folderAnalysisByPath,
-  folderRollupByPath,
+  folderStatusProgressByPath,
   pipeline,
   handleAddLibrary,
   handleToggleExpand,
@@ -45,7 +45,7 @@ export function DesktopFoldersSidebarPanel({
         expanded={expandedFolders}
         childrenByPath={childrenByPath}
         folderAnalysisByPath={folderAnalysisByPath}
-        folderRollupByPath={folderRollupByPath}
+        folderStatusProgressByPath={folderStatusProgressByPath}
         collapsed={false}
         onToggleExpand={handleToggleExpand}
         onSelectFolder={handleSelectFolder}

@@ -3,13 +3,16 @@ id: F-08-04
 module: 08-insights-and-library-health
 title: Failed files & folder status
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/src/renderer/components/DesktopFolderAiFailedList.tsx
   - apps/desktop-media/electron/ipc/folder-ai-summary-handlers.ts
-  - apps/desktop-media/src/renderer/lib/photo-pending-folder-tint.ts
-  - apps/desktop-media/src/renderer/components/SidebarTree.tsx
-  - apps/desktop-media/electron/db/folder-ai-coverage.ts
+  - apps/desktop-media/src/shared/folder-status.ts
+  - apps/desktop-media/electron/db/folder-status-progress.ts
+  - apps/desktop-media/src/renderer/components/FolderStatusMark.tsx
+  - apps/desktop-media/src/renderer/lib/folder-status-text.ts
+  - apps/desktop-media/src/renderer/components/settings/FolderStatusJobsSetting.tsx
+  - apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStrip.tsx
 related:
   - F-08-01
   - F-01-01
@@ -19,7 +22,7 @@ related:
 
 # Failed files & folder status
 
-> See which files a pipeline could not process, and read folder health from the coloured squares
+> See which files a pipeline could not process, and read folder health from the marks
 > in the sidebar without opening the dashboard.
 
 ## 1. Summary
@@ -29,10 +32,10 @@ success, the dashboard and Subfolders table show a failed count. Clicking it ope
 failed files**: thumbnail, name, path, resolution and the error text. The list is for inspection;
 retry means running the pipeline again from the dashboard or folder menu.
 
-Separately, every folder row carries a small square (or spinner) for **subtree** coverage of
-face detection, AI search index and image analysis. When faces and search are done but image
-analysis is not, the square uses **Image analysis pending — folder icon** (default amber) so a
-long analysis backlog looks different from a folder where nothing has been started.
+Separately, every folder row carries a small mark (or spinner) for the AI jobs in its **subtree**.
+The user chooses which jobs count in **Counts toward folder status**: AI search index, face detection
+and image analysis by default, and also rotation, speech to text and geo-location. Each state has its
+own shape and color, and the tooltip names the jobs that are still open.
 
 ## 2. User stories
 
@@ -40,16 +43,17 @@ long analysis backlog looks different from a folder where nothing has been start
   **so that** I can open them on disk or skip them.
 - **As a browsing user** I want the folder tree to show remaining AI work, **so that** I know
   where to run the next pipeline.
-- **As someone with a large library still waiting on image analysis** I want that waiting state
-  to look less urgent than "nothing has run", **so that** red stays meaningful.
+- **As someone who does not use every AI job** I want to choose which jobs count, **so that** a
+  folder can become green without the jobs I skip.
 
 ## 3. Scope
 
 **In scope**
 
 - Failed-files list for photo, face and search-index pipelines
-- Sidebar rollup squares, including the pending-analysis tint
-- Dot in the Analysis strip that follows the same tint when only image analysis is left and has started
+- Folder marks in the sidebar with their tooltip
+- The choice of the jobs that count toward the folder status
+- The status line above the grid, which shows the same jobs
 
 **Out of scope**
 
@@ -69,9 +73,9 @@ long analysis backlog looks different from a folder where nothing has been start
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
 | F-08-04.1 | Failed-files list | Per-pipeline, per-folder (recursive flag from the cell) | shipped |
-| F-08-04.2 | Sidebar rollup | Green with a check / blue / gray / red crossed / pending-analysis tint | shipped |
-| F-08-04.3 | In-progress spinner | Folder square becomes a spinner while a job is in progress for that folder | shipped |
-| F-08-04.4 | Pending-analysis tint setting | Red, Amber (default) or Green | shipped |
+| F-08-04.2 | Folder mark | Done, in progress, not started, all failed or no scanned files, with a tooltip that names the open jobs | shipped |
+| F-08-04.3 | In-progress spinner | The mark becomes a spinner while a job is in progress for that folder | shipped |
+| F-08-04.4 | Choice of jobs | Six checkboxes in Settings. It also decides which jobs the status line above the grid shows | shipped |
 
 ## 5. User journeys
 
@@ -98,16 +102,20 @@ long analysis backlog looks different from a folder where nothing has been start
 ### J-08-04-2 — Read the tree at a glance
 
 **Trigger:** the user looks at Folders in the sidebar.
-**Preconditions:** rollups have loaded for visible rows.
+**Preconditions:** the counts have loaded for visible rows.
 
-1. Thin gray square: no indexed images in the subtree.
-2. Gray square: at least one of face, search index or image analysis is not started for the subtree.
-3. Blue: mixed / partial completion.
-4. Green with a check: every file was tried in all three, also when some failed. The dashboard shows
-   how many.
-5. Red crossed square: every file failed in all three.
-6. Tinted square (setting): faces and search complete, image analysis not — default amber.
-7. Spinner: a pipeline is in progress for that folder, or rollup still loading (grey spinner).
+1. Thin gray square: no scanned files for the selected jobs in the subtree.
+2. Gray square: no selected job was started.
+3. Blue square with a line: work is left. This is also the state when some jobs are done and others
+   were not started.
+4. Green square with a check: every selected job tried every file, also when some files failed.
+5. Red crossed square: every file failed in every selected job.
+6. Spinner: blue while a job is in progress for that folder, gray while the counts load.
+7. No mark: the user turned all jobs off. The spinner of a running job still shows.
+
+The tooltip starts with the state. Then follows one line for each job with open or failed files, for
+example "Image analysis: 40 of 148, 3 failed". Screen readers hear the same text as the description of
+the row.
 
 **Outcome:** the user picks a folder that still needs work.
 
@@ -117,9 +125,9 @@ long analysis backlog looks different from a folder where nothing has been start
 |---|---|---|---|
 | Failed list | Failed count control | Thumb, name, path, resolution, error | `apps/desktop-media/src/renderer/components/DesktopFolderAiFailedList.tsx` |
 | Failed count cell | Subfolders table | Small red **n failed** beside the status; tooltip **Failed: typically corrupt file** | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStatusCell.tsx` |
-| Folder row square | Folders sidebar | Square or spinner; tooltip names the rollup | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
-| Tint setting | Settings → AI image analysis | Three colour swatches | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
-| Analysis strip | Folder media header | One line: camera and video icon with a count, then a dot, name and percent per pipeline (only an empty circle and the name when it has not started), with a red **n failed** when files failed. The image analysis dot uses the tint when face+search are done | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStrip.tsx` |
+| Folder mark | Folders sidebar | Mark or spinner; the tooltip names the state and the open jobs | `apps/desktop-media/src/renderer/components/FolderStatusMark.tsx` |
+| **Counts toward folder status** | Settings → Folder scanning, file metadata and Geo-location | Six checkboxes | `apps/desktop-media/src/renderer/components/settings/FolderStatusJobsSetting.tsx` |
+| Analysis strip | Folder media header | One line: camera and video icon with a count, then a dot, name and percent for each selected job that applies to the files of the folder (only an empty circle and the name when it has not started), with a red **n failed** when files failed | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStrip.tsx` |
 
 **States**
 
@@ -127,10 +135,12 @@ long analysis backlog looks different from a folder where nothing has been start
 |---|---|
 | List loading | Centre spinner |
 | Missing resolution | **Resolution: -** |
-| Tint Green | Sidebar square uses the same success green as fully complete; the image analysis dot in the strip is gray, not green, so "ignore pending analysis" does not look like success there |
+| Job without files (speech to text in a folder without videos) | Skipped: no line in the tooltip, no entry in the status line |
+| No job selected | No mark in the tree and only the photo and video counts above the grid |
 
-**UX notes** — Sidebar rollup is subtree-wide. The Analysis strip is direct images only. Failed
-files count as finished in the tree, as in the dashboard. The tree does not show how many failed.
+**UX notes** — The mark is for the folder with its subfolders. The Analysis strip is for the files
+directly in the opened folder, so the two can differ. Failed files count as finished in the tree, as in
+the dashboard. The tooltip shows how many failed.
 
 ## 7. Business rules
 
@@ -138,21 +148,22 @@ files count as finished in the tree, as in the dashboard. The tree does not show
 |---|---|---|---|
 | BR-1 | A photo/face failure is listed only if `failed_at` is set and is newer than or equal to any success timestamp (or there is no success). | A later successful retry must drop the file from the list. | `folder-ai-summary-handlers.ts` |
 | BR-2 | Search-index failures are embedding rows with status `failed` for the current vision model. | Indexing lives on embeddings, not `photo_analysis_failed_at`. | Same |
-| BR-3 | `photo_analysis_waiting` when face and search labels are `done` and photo is not. | Image analysis is expected to lag; it gets its own icon state. | `apps/desktop-media/electron/db/folder-ai-coverage.ts` |
-| BR-4 | Default pending-analysis tint is amber. | Red would make every unanalysed folder look broken. | `DEFAULT_PHOTO_ANALYSIS_SETTINGS.folderIconWhenPhotoAnalysisPending` |
-| BR-5 | Tint `green` on the image analysis dot of the strip means "do not emphasise pending analysis" (gray dot), never success. | Green-as-complete is reserved for actually done. | `pipeline-strip-status.ts` |
+| BR-3 | Only the selected jobs count, and a selected job without files in the subtree is skipped. A selected job that is turned off in Settings, for example speech to text, still counts as open work. | The user decides what "done" means. Skipping a job silently would make the folder look finished. | `apps/desktop-media/src/shared/folder-status.ts` |
+| BR-4 | Some jobs done and others not started is "in progress". "Not started" means that no selected job was started. | Gray then has one meaning only. | Same |
+| BR-5 | Geo-location counts files with GPS and their place. A place from the file path does not count, and a photo whose place cannot be found stays open. | The dashboard counts the same way. The job is off by default. | `apps/desktop-media/electron/db/folder-ai-job-sql.ts` |
 | BR-6 | Native tooltip on failed counts: typically a corrupt file. | Sets expectation without opening the list. | `UI_TEXT.folderAiSummaryStatusFailedCorrupt` |
-| BR-7 | A failed file counts as finished in the sidebar rollup. The rollup is `failed` only when every file failed in all three pipelines. | One corrupt file must not keep a folder blue forever. | `apps/desktop-media/electron/db/folder-ai-coverage.ts` |
+| BR-7 | A failed file counts as finished. A folder is `failed` only when every file failed in every selected job. | One corrupt file must not keep a folder blue forever. | `apps/desktop-media/src/shared/folder-status.ts` |
+| BR-8 | Files that were not scanned yet are not in the counts, so a green folder stays green until the next scan. | The mark is about AI jobs. The dashboard card **Folder tree scan** shows new files. | `apps/desktop-media/electron/db/folder-status-progress.ts` |
 
 ## 8. Settings & defaults
 
 | Setting (UI label) | Default | Effect | Advanced? |
 |---|---|---|---|
-| Image analysis pending — folder icon | Amber (moderate) | Sidebar square when only image analysis is left, and the image analysis dot in the strip once it has started | No |
-| Red (urgent) / Green (same as fully complete) | — | Alternatives on the same control | No |
+| Counts toward folder status | AI search index, Face detection, Image analysis | Which jobs the folder marks and the status line above the grid use. Rotation, Speech to text and Geo-location are off. All can be off | No |
 
-`apps/desktop-media/src/shared/ipc.ts`. Green on the sidebar square *does* use the success colour;
-see BR-5 for the exception in the strip.
+`apps/desktop-media/src/shared/ipc.ts` (`folderStatusJobs`). Older versions had a color for open image
+analysis instead. Green there meant that image analysis does not matter, so for these users image
+analysis starts turned off.
 
 ## 9. Data & persistence
 
@@ -161,7 +172,7 @@ see BR-5 for the exception in the strip.
 | `photo_analysis_failed_at` / `_error` | `media_items` | Image analysis failures |
 | Face failure columns | `media_items` | Face detection failures |
 | Embedding `last_error` / `failed` | `media_embeddings` | Search index failures |
-| Tint preference | Photo analysis settings | Survives restart |
+| Selected jobs | Folder scanning settings | Survives restart, the same for all libraries |
 
 ## 10. Dependencies & failure modes
 
@@ -175,7 +186,8 @@ see BR-5 for the exception in the strip.
 | Action / channel | Parameters | Intent |
 |---|---|---|
 | `media:get-folder-ai-failed-files` | `folderPath`, pipeline (`photo` / `face` / semantic), recursive | Load the list |
-| `media:get-folder-ai-rollups-batch` | folder paths | Sidebar squares |
+| `media:get-folder-status-progress` | folder paths, jobs | Counts per job for the folder marks |
+| `setFolderStatusJob` | job, counts | Turn one job on or off |
 
 No retry action — re-run the pipeline via F-08-01 or folder menus.
 
@@ -183,10 +195,12 @@ No retry action — re-run the pipeline via F-08-01 or folder menus.
 
 | Type | Test | Covers |
 |---|---|---|
-| Unit | `apps/desktop-media/electron/db/folder-ai-coverage.test.ts` | `photo_analysis_waiting` vs done/partial/failed |
-| Unit | `apps/desktop-media/electron/db/folder-ai-rollups.test.ts` | Tree and dashboard agree about failed files, on a real database |
-| Unit | `apps/desktop-media/src/renderer/lib/photo-pending-folder-tint.test.ts` | Square classes |
-| Unit | `apps/desktop-media/src/renderer/lib/pipeline-strip-status.test.ts` | Tint green clears urgency on the image analysis dot |
+| Unit | `apps/desktop-media/src/shared/folder-status.test.ts` | Status from the counts of the selected jobs, and the stored choice |
+| Unit | `apps/desktop-media/electron/db/folder-status-progress.test.ts` | Tree and dashboard have the same counts for every job, on a real database |
+| Unit | `apps/desktop-media/src/renderer/lib/folder-status-text.test.ts` | Tooltip lines |
+| Unit | `apps/desktop-media/src/renderer/lib/pipeline-strip-status.test.ts` | Which jobs the status line shows |
+| Component | `apps/desktop-media/src/renderer/components/FolderStatusMark.test.tsx`, `SidebarTree.menu.test.tsx`, `settings/FolderStatusJobsSetting.test.tsx`, `DesktopFolderAiPipelineStrip.test.tsx` | Marks, description of the row, setting and status line |
+| E2E | `apps/desktop-media/tests/e2e/folder-status-checklist.spec.ts` | The setting changes the mark and the status line, and survives a restart |
 | E2E | `apps/desktop-media/tests/e2e/folder-ai-summary.spec.ts` | Dashboard including failed-adjacent coverage |
 
 **Coverage gaps:** failed-files list has no dedicated E2E; catalog-change amber outline from older
@@ -195,7 +209,8 @@ UX notes is not implemented on `SidebarTree.tsx`.
 ## 13. Known limitations & open questions
 
 - **Limitation:** the list has no Retry, Show in Explorer, or open-in-viewer control.
-- **Limitation:** the tree does not show that some files failed (dashboard and strip only).
+- **Limitation:** failed files show in the tooltip, not in the mark itself.
+- **Limitation:** the tooltip needs a mouse. Screen readers hear the same text, but keyboard users do not see it.
 - **Contradiction with older docs:** `FOLDER-ANALYTICS-MENU-UX.md` §7.2 describes an amber
   outline on folders after a scan created/updated rows (`foldersWithCatalogChanges`). Current
   code uses `foldersTouched` only to refresh an open dashboard, not to outline rows.

@@ -12,7 +12,8 @@ import {
 } from "../lib/folder-ai-summary-snapshot-cache";
 import { mergeFolderCoverageSections } from "../lib/folder-summary-coverage-merge";
 import { UI_TEXT } from "../lib/ui-text";
-import { useDesktopStore } from "../stores/desktop-store";
+import type { AiPipelineCompletionSignal } from "../stores/desktop-slice";
+import { useDesktopStore, useDesktopStoreApi } from "../stores/desktop-store";
 import type { LoadFolderAiSummary } from "./use-folder-ai-summary-loader";
 import type { FolderAiSummaryReportState } from "./use-folder-ai-summary-report-state";
 
@@ -22,8 +23,8 @@ export function useFolderAiSummaryAutoRefresh(
   report: FolderAiSummaryReportState,
   load: LoadFolderAiSummary,
 ): void {
+  const store = useDesktopStoreApi();
   const lastMetadataScanCompletion = useDesktopStore((state) => state.lastMetadataScanCompletion);
-  const lastAiPipelineCompletion = useDesktopStore((state) => state.lastAiPipelineCompletion);
   const pipelineRunning = useDesktopStore((state) => state.pipelineRunning);
   const faceFilesCompleteJobId = faceFilesCompleteRefreshJobId(folderPath, pipelineRunning);
   const refreshedFaceFilesJobIdRef = useRef<string | null>(null);
@@ -87,6 +88,12 @@ export function useFolderAiSummaryAutoRefresh(
     setSummaryComputedAtMs,
   ]);
 
+  // A refresh that waits while the user opens another folder would load the old folder into its dashboard.
+  const openFolderRef = useRef(folderPath);
+  useEffect(() => {
+    openFolderRef.current = folderPath;
+  }, [folderPath]);
+
   useEffect(() => {
     void load();
   }, [load]);
@@ -97,28 +104,36 @@ export function useFolderAiSummaryAutoRefresh(
     const paths = [completion.folderPath, ...completion.foldersTouched];
     void (async () => {
       await invalidateFolderAiSummarySnapshots(paths);
+      if (openFolderRef.current !== folderPath) return;
       await load("refresh");
     })();
   }, [folderPath, lastMetadataScanCompletion, load]);
 
   useEffect(() => {
-    const completion = lastAiPipelineCompletion;
-    if (!completion || !shouldRefreshFolderAiSummaryAfterPipeline(folderPath, completion)) return;
-    void (async () => {
+    const refreshAfterPipeline = async (completion: AiPipelineCompletionSignal | null): Promise<void> => {
+      if (!completion || !shouldRefreshFolderAiSummaryAfterPipeline(folderPath, completion)) return;
       await invalidateFolderAiSummarySnapshots([completion.folderPath]);
+      if (openFolderRef.current !== folderPath) return;
       if (completion.cards && completion.cards.length > 0) {
         await refreshPipelineCards(completion.cards);
         return;
       }
       await load("refresh");
-    })();
-  }, [folderPath, lastAiPipelineCompletion, load, refreshPipelineCards]);
+    };
+    void refreshAfterPipeline(store.getState().lastAiPipelineCompletion);
+    // Not a selector: the jobs of one bundle can finish in the same tick, and React would show only the last.
+    return store.subscribe((state, previous) => {
+      if (state.lastAiPipelineCompletion === previous.lastAiPipelineCompletion) return;
+      void refreshAfterPipeline(state.lastAiPipelineCompletion);
+    });
+  }, [folderPath, load, refreshPipelineCards, store]);
 
   useEffect(() => {
     if (!faceFilesCompleteJobId || refreshedFaceFilesJobIdRef.current === faceFilesCompleteJobId) return;
     refreshedFaceFilesJobIdRef.current = faceFilesCompleteJobId;
     void (async () => {
       await invalidateFolderAiSummarySnapshots([folderPath]);
+      if (openFolderRef.current !== folderPath) return;
       await refreshPipelineCards(["face"]);
     })();
   }, [faceFilesCompleteJobId, folderPath, refreshPipelineCards]);

@@ -3,7 +3,7 @@ id: F-01-02
 module: 01-library-browsing-and-media-viewer
 title: Folder media browsing
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/src/renderer/components/DesktopMediaWorkspace.tsx
   - apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx
@@ -203,9 +203,11 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
   actions menu and the full star row — so an unhovered grid stays clean.
 - When any quick filter is active the toolbar shows "Filtered: 12/240", making it obvious that
   the pane is not showing everything.
-- Above the grid, one line reports the counts of photos and videos in the folder and how far each AI
-  pipeline has got: a colored dot, the name, and a percent or word. A finished pipeline shows only its
+- Above the grid, one line reports the counts of photos and videos in the folder and how far the AI
+  jobs have got: a colored dot, the name, and a percent or word. A finished job shows only its
   green dot, and a red count when files failed. One that has not started shows only an empty circle.
+  It shows the jobs chosen in **Counts toward folder status** that apply to the files of the folder:
+  speech to text only with videos, geo-location only when files have GPS.
   The line links to the folder analysis summary.
 
 ## 7. Business rules

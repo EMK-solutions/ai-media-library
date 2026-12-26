@@ -3,7 +3,7 @@ id: F-03-01
 module: 03-ai-image-analysis
 title: AI image analysis
 status: shipped
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/electron/pipelines/definitions/photo-analysis.ts
   - apps/desktop-media/electron/photo-analysis.ts
@@ -215,7 +215,6 @@ control in the folder menu.
 
 | Setting (UI label) | Default | Effect | Advanced? |
 |---|---|---|---|
-| Image analysis pending — folder icon | Amber (moderate) | Tint of a folder icon when everything except image analysis is complete | No |
 | Extract invoice data | On | Runs the second, invoice-specific pass on bills — see [F-03-05](05-invoice-and-receipt-extraction.md) | No |
 | AI model | `qwen3.5:9b` | Which Ollama vision model analyses the images | Yes |
 | Analysis timed out per image (seconds) | 120 | How long one image may take before it is failed | Yes |

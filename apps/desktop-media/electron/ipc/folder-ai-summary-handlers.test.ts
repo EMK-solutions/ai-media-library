@@ -106,7 +106,10 @@ vi.mock("../db/folder-summary-overview", () => ({
 
 vi.mock("../db/folder-ai-coverage", () => ({
   getFolderAiCoverage: vi.fn(),
-  getFolderAiRollupsForPaths: vi.fn(() => ({})),
+}));
+
+vi.mock("../db/folder-status-progress", () => ({
+  getFolderStatusProgress: vi.fn(() => ({})),
 }));
 
 vi.mock("../db/client", () => ({
@@ -121,6 +124,7 @@ vi.mock("../semantic-embeddings", () => ({
   MULTIMODAL_EMBED_MODEL: "test-model",
 }));
 
+import { getFolderStatusProgress } from "../db/folder-status-progress";
 import { registerFolderAiSummaryHandlers } from "./folder-ai-summary-handlers";
 
 describe("registerFolderAiSummaryHandlers", () => {
@@ -171,5 +175,20 @@ describe("registerFolderAiSummaryHandlers", () => {
       quickScan: { ...mockQuickScan },
       quickScanBreakdown: mockBreakdown,
     });
+  });
+
+  it("asks for the folder status with known jobs and text paths only", async () => {
+    registerFolderAiSummaryHandlers();
+    const handler = mocks.handlers.get(IPC_CHANNELS.getFolderStatusProgress);
+
+    await handler?.(null, ["C:\\photos", 7, null], ["geo", "nope", "photo", {}]);
+    expect(getFolderStatusProgress).toHaveBeenCalledWith(["C:\\photos"], ["photo", "geo"], {
+      includeVideosInFaceCoverage: true,
+    });
+
+    vi.mocked(getFolderStatusProgress).mockClear();
+    expect(await handler?.(null, "C:\\photos", ["photo"])).toEqual({});
+    expect(await handler?.(null, ["C:\\photos"], "photo")).toEqual({});
+    expect(getFolderStatusProgress).not.toHaveBeenCalled();
   });
 });

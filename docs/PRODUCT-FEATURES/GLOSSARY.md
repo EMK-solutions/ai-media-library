@@ -185,7 +185,7 @@ a suggested correction the user can apply or dismiss.
 
 **Failed file** — a media item a pipeline could not process, listed so it can be retried.
 
-**Folder status indicator** — the colour and icon on a folder row summarising how far its
+**Folder status indicator** — the icon on a folder row summarising how far its
 media has been processed.
 
 ---

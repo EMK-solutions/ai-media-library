@@ -15,13 +15,10 @@ import {
   streamFolderImages,
   streamFolderMedia,
 } from "../fs-media";
-import { readSettings, writeSettings } from "../storage";
+import { readSettings } from "../storage";
 import { getActiveDatabaseLocation } from "../library-profiles/database-location";
 import { DATABASE_FILE_NAME } from "../library-profiles/library-files";
-import {
-  applyAiInferenceGpuPreference,
-  detectAiInferenceGpuOptions,
-} from "../ai-inference-gpu";
+import { detectAiInferenceGpuOptions } from "../ai-inference-gpu";
 import {
   getFolderAnalysisStatuses,
   pruneFolderAnalysisStatusesForMissingChildren,
@@ -40,15 +37,7 @@ import { getMediaEmbeddingsCompatStatus } from "../db/client";
 import { getSemanticIndexDebugLogPath } from "../semantic-index-debug-log";
 import { releasePowerSave } from "./power-save-manager";
 import { shouldRunAutoMetadataScan } from "./auto-metadata-scan-policy";
-import { setPipelineConcurrencyConfig } from "../pipelines/concurrency-config";
-import {
-  resetAgeGenderEstimator,
-  resetLandmarkRefiner,
-  resetNativeDetector,
-  resetNativeEmbedder,
-  resetOrientationClassifier,
-  resetYoloDetector,
-} from "../native-face";
+import { registerSaveSettingsHandler } from "./save-settings-handler";
 
 function ts(): string {
   return new Date().toISOString();
@@ -265,29 +254,7 @@ export function registerFsHandlers(): void {
     return detectAiInferenceGpuOptions();
   });
 
-  ipcMain.handle(IPC_CHANNELS.saveSettings, async (_event, settings: AppSettings) => {
-    const gpuOptions = await detectAiInferenceGpuOptions();
-    applyAiInferenceGpuPreference(settings.aiInferencePreferredGpuId, gpuOptions);
-    // Recreate ONNX sessions lazily with the newly selected GPU preference.
-    resetNativeDetector();
-    resetYoloDetector("yolov12n-face");
-    resetYoloDetector("yolov12s-face");
-    resetYoloDetector("yolov12m-face");
-    resetYoloDetector("yolov12l-face");
-    resetNativeEmbedder();
-    resetOrientationClassifier("deep-image-orientation-v1");
-    resetLandmarkRefiner("pfld-ghostone");
-    resetAgeGenderEstimator("onnx-age-gender-v1");
-    const savedSettings = await writeSettings(app.getPath("userData"), settings);
-    // Keep every renderer window aligned with disk — otherwise Zustand can still hold stale
-    // folderScanning (etc.) and the next subscriber-driven saveSettings would overwrite IPC writes.
-    for (const win of BrowserWindow.getAllWindows()) {
-      win.webContents.send(IPC_CHANNELS.settingsSaved, savedSettings);
-    }
-    // Push the latest pipeline-concurrency limits into the scheduler so the
-    // next scheduling pass picks them up without an app restart.
-    setPipelineConcurrencyConfig(settings.pipelineConcurrency);
-  });
+  registerSaveSettingsHandler();
 
   ipcMain.handle(
     IPC_CHANNELS.getFolderAnalysisStatuses,

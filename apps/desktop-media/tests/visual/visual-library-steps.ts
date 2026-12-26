@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { ElectronApplication, Page } from "@playwright/test";
-import { IPC_CHANNELS, type DesktopPersonTagWithFaceCount } from "../../src/shared/ipc";
+import { IPC_CHANNELS, type AppSettings, type DesktopPersonTagWithFaceCount } from "../../src/shared/ipc";
 import { expect } from "../e2e/fixtures/app-fixture";
 import { clickSidebarLibraryRoot, mainDesktopSidebar } from "../e2e/fixtures/desktop-sidebar";
 import { mockFolderDialog } from "../e2e/fixtures/mock-dialog";
@@ -32,13 +32,18 @@ export async function mockPeople(electronApp: ElectronApplication): Promise<void
   );
 }
 
+/** Settings to change. Everything that is left out keeps its value. */
+interface SettingsChange {
+  speechAnalysis?: Partial<AppSettings["speechAnalysis"]>;
+  folderScanning?: Partial<AppSettings["folderScanning"]>;
+}
+
 /**
- * The speech card and its numbers only show when the user has turned the feature on.
  * This saves past the store, so it waits until the app's own save at the start and this one have both
  * come back. A late one would replace the library folder that the next step adds.
  */
-async function enableSpeech(page: Page): Promise<void> {
-  await page.evaluate(async () => {
+export async function changeSettings(page: Page, change: SettingsChange): Promise<void> {
+  await page.evaluate(async ({ speechAnalysis, folderScanning }) => {
     const quietMs = 1_000;
     let lastSave = Date.now();
     const stop = window.desktopApi.onSettingsSaved(() => {
@@ -51,11 +56,12 @@ async function enableSpeech(page: Page): Promise<void> {
     const settings = await window.desktopApi.getSettings();
     await window.desktopApi.saveSettings({
       ...settings,
-      speechAnalysis: { ...settings.speechAnalysis, enabled: true },
+      speechAnalysis: { ...settings.speechAnalysis, ...speechAnalysis },
+      folderScanning: { ...settings.folderScanning, ...folderScanning },
     });
     await settle();
     stop();
-  });
+  }, change);
 }
 
 export async function openVisualLibrary(
@@ -65,7 +71,8 @@ export async function openVisualLibrary(
 ): Promise<VisualLibrary> {
   const library = createVisualLibrary();
   await mockFolderStates(electronApp, library, folderStates);
-  await enableSpeech(page);
+  // The speech card and its numbers only show when the user has turned the feature on.
+  await changeSettings(page, { speechAnalysis: { enabled: true } });
   await mockFolderDialog(electronApp, library.root);
   await page.getByRole("button", { name: "Add library folder" }).click();
   await clickSidebarLibraryRoot(page, library.root);

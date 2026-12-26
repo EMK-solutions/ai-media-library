@@ -173,6 +173,9 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
   - `TabList`, `PageHeader` (`titleAccessory` for the help button), `HelpButton`, `RefreshButton`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.
   - Every dialog has `role="dialog"`, `aria-modal`, a name, and `useDialogFocus(open)` from `hooks/use-dialog-focus.ts` on its container (`tabIndex={-1}`). Questions use `ConfirmActionDialog`.
 - **Status** comes from `lib/work-status.ts`: not started gray, in progress blue, needs attention amber, done green. Red means that every file failed. A finished run with some failed files is done, with `failedCountLabel()` in red beside it. Never show a status by color alone.
+  - `StatusDot` is the mark in the dashboard and in the status line above the grid. `FolderStatusMark` is the mark in the folder tree, with its own shape for each state. Amber is only for the dashboard, never for the tree or the status line.
+  - The rules for the folder status are in `src/shared/folder-status.ts`. Only the jobs in `folderScanning.folderStatusJobs` count, and a job without files is skipped. The main process returns counts per job (`electron/db/folder-status-progress.ts`), the renderer makes the status and the tooltip.
+  - The tree and the dashboard share the SQL conditions in `electron/db/folder-ai-job-sql.ts`. Rotation is stored in the large `ai_metadata` text, so read it only when it is selected and only once per file.
 - **Do not add new BEM-style class blocks** to `styles.css` for new UI. Reserve it for `@import`, `@source`, `@theme`, `:root` values, `@layer base` resets, and rare cases Tailwind cannot express (e.g. some `::webkit-details-marker` rules).
 - `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
 - Inside `space-y-*`, children must not set their own `m-0`.

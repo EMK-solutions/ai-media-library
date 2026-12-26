@@ -31,7 +31,7 @@ test.describe("Settings", () => {
     if (await hideAdvanced.isChecked()) {
       await hideAdvanced.click();
     }
-    await settingsArea.getByText("Face detection", { exact: true }).click();
+    await settingsArea.locator("summary", { hasText: /^Face detection/ }).click();
     await expect(settingsArea.getByText("Show AI age and gender in Face tags panel")).toBeVisible();
 
     await settingsArea.locator("details summary").first().click();

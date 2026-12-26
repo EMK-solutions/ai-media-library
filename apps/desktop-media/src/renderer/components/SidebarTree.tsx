@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -8,21 +9,15 @@ import {
   type ReactElement,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronRight, Loader2, MoreVertical, Square, SquareCheck, SquareX } from "lucide-react";
-import {
-  DEFAULT_PHOTO_ANALYSIS_SETTINGS,
-  type FolderAiSidebarRollup,
-  type FolderAnalysisState,
-  type FolderAnalysisStatus,
-  type FolderNode,
-  type PhotoPendingFolderIconTint,
-} from "../../shared/ipc";
+import { ChevronDown, ChevronRight, MoreVertical } from "lucide-react";
+import { folderWorkStatus, type FolderStatusProgress } from "../../shared/folder-status";
+import type { FolderAnalysisStatus, FolderNode } from "../../shared/ipc";
+import { FolderStatusMark } from "./FolderStatusMark";
 import { SidebarTreeFolderMenu } from "./SidebarTreeFolderMenu";
 import { SpeechMenuDownloadHost } from "./folder-ai-summary/speech-menu-download-host";
 import { buttonClass } from "./ui/button-class";
 import { cn } from "../lib/cn";
-import { photoPendingTintToSquareClass } from "../lib/photo-pending-folder-tint";
-import { rollupWorkStatus, workStatusTextClass } from "../lib/work-status";
+import { folderStatusLines } from "../lib/folder-status-text";
 import { useDesktopStore } from "../stores/desktop-store";
 import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 
@@ -65,7 +60,7 @@ interface SidebarTreeProps {
   expanded: Set<string>;
   childrenByPath: Record<string, FolderNode[]>;
   folderAnalysisByPath: Record<string, FolderAnalysisStatus>;
-  folderRollupByPath: Record<string, FolderAiSidebarRollup>;
+  folderStatusProgressByPath: Record<string, FolderStatusProgress>;
   collapsed: boolean;
   onToggleExpand: (folderPath: string) => void;
   onSelectFolder: (folderPath: string) => void;
@@ -95,7 +90,7 @@ export function SidebarTree({
   expanded,
   childrenByPath,
   folderAnalysisByPath,
-  folderRollupByPath,
+  folderStatusProgressByPath,
   collapsed,
   onToggleExpand,
   onSelectFolder,
@@ -142,7 +137,7 @@ export function SidebarTree({
           expanded={expanded}
           childrenByPath={childrenByPath}
           folderAnalysisByPath={folderAnalysisByPath}
-          folderRollupByPath={folderRollupByPath}
+          folderStatusProgressByPath={folderStatusProgressByPath}
           collapsed={collapsed}
           level={0}
           onToggleExpand={onToggleExpand}
@@ -179,93 +174,6 @@ function FolderToggleIcon({ expanded }: FolderToggleIconProps): ReactElement {
   );
 }
 
-function sidebarIconTitle(
-  analysisState: FolderAnalysisState,
-  sidebarRollup: FolderAiSidebarRollup | undefined,
-): string {
-  if (analysisState === "in_progress") {
-    return "AI job in progress for this folder";
-  }
-  if (sidebarRollup === undefined) {
-    return "Loading folder AI status…";
-  }
-  if (sidebarRollup === "all_done") {
-    return "Subtree: faces, analysis and data extraction, and search index finished. If files failed, the dashboard lists them";
-  }
-  if (sidebarRollup === "photo_analysis_waiting") {
-    return "Subtree: faces and search index complete; analysis and data extraction still pending";
-  }
-  if (sidebarRollup === "partial") {
-    return "Subtree: some images still need one or more AI steps";
-  }
-  if (sidebarRollup === "not_done") {
-    return "Subtree: AI pipelines not complete";
-  }
-  if (sidebarRollup === "failed") {
-    return "Subtree: all files failed in faces, analysis and data extraction, and search index";
-  }
-  if (sidebarRollup === "empty") {
-    return "No indexed images in this subtree";
-  }
-  return "Folder not analyzed";
-}
-
-interface FolderSidebarStatusIconProps {
-  analysisState: FolderAnalysisState;
-  sidebarRollup: FolderAiSidebarRollup | undefined;
-  photoPendingTint: PhotoPendingFolderIconTint;
-}
-
-function FolderSidebarStatusIcon({
-  analysisState,
-  sidebarRollup,
-  photoPendingTint,
-}: FolderSidebarStatusIconProps): ReactElement {
-  if (analysisState === "in_progress") {
-    return (
-      <Loader2
-        className="block shrink-0 animate-spin text-primary"
-        size={14}
-        strokeWidth={2.2}
-        aria-hidden="true"
-      />
-    );
-  }
-
-  if (sidebarRollup === undefined) {
-    return (
-      <Loader2
-        className="block shrink-0 animate-spin text-muted-foreground"
-        size={14}
-        strokeWidth={2.2}
-        aria-hidden="true"
-      />
-    );
-  }
-
-  const status = rollupWorkStatus(sidebarRollup);
-  // The green setting means "same as fully complete", so that folder gets the check mark too.
-  if (status === "done" || (status === "photoWaiting" && photoPendingTint === "green")) {
-    return (
-      <SquareCheck className="block shrink-0 text-success" size={14} strokeWidth={2.1} aria-hidden="true" />
-    );
-  }
-  if (status === "failed") {
-    return <SquareX className="block shrink-0 text-destructive" size={14} strokeWidth={2.1} aria-hidden="true" />;
-  }
-  return (
-    <Square
-      className={cn(
-        "block shrink-0",
-        status === "photoWaiting" ? photoPendingTintToSquareClass(photoPendingTint) : workStatusTextClass(status),
-      )}
-      size={14}
-      strokeWidth={status === "empty" ? 1.6 : 2.1}
-      aria-hidden="true"
-    />
-  );
-}
-
 interface TreeNodeProps {
   folderPath: string;
   label: string;
@@ -274,7 +182,7 @@ interface TreeNodeProps {
   expanded: Set<string>;
   childrenByPath: Record<string, FolderNode[]>;
   folderAnalysisByPath: Record<string, FolderAnalysisStatus>;
-  folderRollupByPath: Record<string, FolderAiSidebarRollup>;
+  folderStatusProgressByPath: Record<string, FolderStatusProgress>;
   collapsed: boolean;
   level: number;
   onToggleExpand: (folderPath: string) => void;
@@ -308,7 +216,7 @@ function TreeNode({
   expanded,
   childrenByPath,
   folderAnalysisByPath,
-  folderRollupByPath,
+  folderStatusProgressByPath,
   collapsed,
   level,
   onToggleExpand,
@@ -328,11 +236,9 @@ function TreeNode({
   onCancelPathAnalysis,
   onCheckDuplicateFiles,
 }: TreeNodeProps): ReactElement {
-  const photoPendingFolderIconTint = useDesktopStore(
-    (s) =>
-      s.photoAnalysisSettings.folderIconWhenPhotoAnalysisPending ??
-      DEFAULT_PHOTO_ANALYSIS_SETTINGS.folderIconWhenPhotoAnalysisPending,
-  );
+  const statusJobs = useDesktopStore((s) => s.folderScanningSettings.folderStatusJobs);
+  const statusUnavailable = useDesktopStore((s) => s.folderStatusUnavailable);
+  const statusDescriptionId = useId();
   const [scanIncludeSubfolders, setScanIncludeSubfolders] = useState(true);
   const [duplicateIncludeSubfolders, setDuplicateIncludeSubfolders] = useState(true);
   const menuOpen = useIsMenuOpen(folderPath);
@@ -409,9 +315,15 @@ function TreeNode({
   const hasLoadedChildren = Object.prototype.hasOwnProperty.call(childrenByPath, folderPath);
   const canExpand =
     hasSubdirectories !== null ? hasSubdirectories : hasLoadedChildren ? hasKnownChildren : true;
-  const analysisState = folderAnalysisByPath[folderPath]?.state ?? "not_scanned";
-  const sidebarRollup = folderRollupByPath[folderPath];
-  const iconTitle = sidebarIconTitle(analysisState, sidebarRollup);
+  const isJobRunning = folderAnalysisByPath[folderPath]?.state === "in_progress";
+  const statusProgress = folderStatusProgressByPath[folderPath];
+  const statusLines = folderStatusLines({
+    running: isJobRunning,
+    progress: statusProgress,
+    jobs: statusJobs,
+    unavailable: statusUnavailable,
+  });
+  const hasStatusLines = statusLines.length > 0;
   const rowClassName = cn(
     "group relative flex w-full items-center gap-0 rounded-md py-1 pl-1 pr-0",
     selectedFolder === folderPath && "bg-tint",
@@ -442,7 +354,7 @@ function TreeNode({
               className="inline-flex h-7 min-w-7 w-7 items-center justify-center border-0 bg-transparent p-1.5 shadow-none rounded-none"
               onClick={() => onToggleExpand(folderPath)}
               aria-label={isExpanded ? "Collapse folder" : "Expand folder"}
-              title={`${isExpanded ? "Collapse folder" : "Expand folder"} - ${iconTitle}`}
+              title={isExpanded ? "Collapse folder" : "Expand folder"}
             >
               <FolderToggleIcon expanded={isExpanded} />
             </button>
@@ -453,6 +365,7 @@ function TreeNode({
             type="button"
             className="flex min-w-0 flex-1 items-center justify-start gap-2 border-0 bg-transparent p-0 text-left shadow-none rounded-none"
             aria-label={label}
+            aria-describedby={hasStatusLines ? statusDescriptionId : undefined}
             onClick={() => {
               if (canExpand && !isExpanded) {
                 onToggleExpand(folderPath);
@@ -462,15 +375,20 @@ function TreeNode({
             }}
             title={label}
           >
-            <span className="inline-flex h-3.5 min-w-3.5 w-3.5 shrink-0 items-center justify-center" title={iconTitle}>
-              <FolderSidebarStatusIcon
-                analysisState={analysisState}
-                sidebarRollup={sidebarRollup}
-                photoPendingTint={photoPendingFolderIconTint}
-              />
-            </span>
+            <FolderStatusMark
+              running={isJobRunning}
+              status={folderWorkStatus(statusProgress, statusJobs)}
+              unavailable={statusUnavailable}
+              hasJobs={statusJobs.length > 0}
+              title={hasStatusLines ? statusLines.join("\n") : undefined}
+            />
             {!collapsed && <span className="min-w-0 whitespace-nowrap">{label}</span>}
           </button>
+          {hasStatusLines ? (
+            <span hidden id={statusDescriptionId}>
+              {statusLines.join(". ")}
+            </span>
+          ) : null}
         </div>
         {!collapsed ? (
           <div
@@ -557,7 +475,7 @@ function TreeNode({
               expanded={expanded}
               childrenByPath={childrenByPath}
               folderAnalysisByPath={folderAnalysisByPath}
-              folderRollupByPath={folderRollupByPath}
+              folderStatusProgressByPath={folderStatusProgressByPath}
               collapsed={collapsed}
               level={level + 1}
               onToggleExpand={onToggleExpand}

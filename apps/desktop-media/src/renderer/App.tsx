@@ -81,7 +81,7 @@ export function App(): ReactElement {
   const selectedFolder = useDesktopStore((s) => s.selectedFolder);
   const childrenByPath = useDesktopStore((s) => s.childrenByPath);
   const folderAnalysisByPath = useDesktopStore((s) => s.folderAnalysisByPath);
-  const folderRollupByPath = useDesktopStore((s) => s.folderRollupByPath);
+  const folderStatusProgressByPath = useDesktopStore((s) => s.folderStatusProgressByPath);
   const isFolderLoading = useDesktopStore((s) => s.isFolderLoading);
   const mediaItems = useDesktopStore((s) => s.mediaItems);
   const mediaMetadataByItemId = useDesktopStore((s) => s.mediaMetadataByItemId);
@@ -121,6 +121,7 @@ export function App(): ReactElement {
   const semanticIndexStatus = useDesktopStore((s) => s.semanticIndexStatus);
   const pathAnalysisStatus = useDesktopStore((s) => s.pathAnalysisStatus);
   const pathAnalysisJobId = useDesktopStore((s) => s.pathAnalysisJobId);
+  const lastAiPipelineCompletion = useDesktopStore((s) => s.lastAiPipelineCompletion);
 
   const [quickFilters, setQuickFilters] = useState<ThumbnailQuickFilterState>(DEFAULT_THUMBNAIL_QUICK_FILTERS);
   const {
@@ -304,6 +305,8 @@ export function App(): ReactElement {
         metadataJobId ?? "",
         pathAnalysisStatus,
         pathAnalysisJobId ?? "",
+        lastAiPipelineCompletion?.jobId ?? "",
+        lastAiPipelineCompletion?.completedAt ?? "",
       ].join("|"),
     [
       selectedFolder,
@@ -314,6 +317,7 @@ export function App(): ReactElement {
       metadataJobId,
       pathAnalysisStatus,
       pathAnalysisJobId,
+      lastAiPipelineCompletion,
     ],
   );
 
@@ -359,7 +363,7 @@ export function App(): ReactElement {
         expandedFolders={expandedFolders}
         childrenByPath={childrenByPath}
         folderAnalysisByPath={folderAnalysisByPath}
-        folderRollupByPath={folderRollupByPath}
+        folderStatusProgressByPath={folderStatusProgressByPath}
         pipeline={pipeline}
         onCreateAlbum={navigationActions.openAlbumCreation}
         onAlbumSelected={navigationActions.openAlbum}

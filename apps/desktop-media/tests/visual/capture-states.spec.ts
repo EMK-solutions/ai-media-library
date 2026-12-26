@@ -1,9 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Page } from "@playwright/test";
+import { FOLDER_STATUS_JOBS } from "../../src/shared/folder-status";
 import { expect, test } from "../e2e/fixtures/app-fixture";
 import { chooseDashboardLayout } from "../e2e/fixtures/dashboard-layout";
+import { mainDesktopSidebar } from "../e2e/fixtures/desktop-sidebar";
+import { E2E_MEDIA_MIXED_DIR } from "../e2e/fixtures/e2e-media-mixed-library";
 import { SMALL_VIEWPORT } from "../e2e/fixtures/visual-capture";
 import {
   capture,
+  captureBothSizes,
+  dismissScanCard,
   mainPanel,
   prepareWindow,
   refreshPipelineStrip,
@@ -12,7 +19,14 @@ import {
   waitForPipelineStrip,
 } from "./capture-helpers";
 import { FOLDER_STATES_WITH_ALL_FAILED } from "./folder-state-reports";
-import { mockPeople, openRootDashboard, openVisualLibrary, selectFolder } from "./visual-library-steps";
+import {
+  changeSettings,
+  mockPeople,
+  openRootDashboard,
+  openVisualLibrary,
+  selectFolder,
+  showTreeStart,
+} from "./visual-library-steps";
 
 async function expandFaceCard(page: Page): Promise<void> {
   const faceCard = mainPanel(page).locator("section", {
@@ -68,6 +82,42 @@ test("tree and strip states", async ({ electronApp, mainWindow }) => {
   await expect(strip.locator('[data-status="done"]')).toHaveCount(3);
   await expect(strip.locator("[data-failed-count]")).toHaveText("3 failed");
   await capture(mainWindow, "35-strip-failed");
+});
+
+test("tree with all six jobs", async ({ electronApp, mainWindow }) => {
+  const library = await openVisualLibrary(electronApp, mainWindow);
+  await changeSettings(mainWindow, { folderScanning: { folderStatusJobs: [...FOLDER_STATUS_JOBS] } });
+  await waitForNoSpinner(mainDesktopSidebar(mainWindow));
+  await selectFolder(mainWindow, library.inProgress);
+  await waitForPipelineStrip(mainWindow);
+  await capture(mainWindow, "104-tree-extra-jobs");
+
+  // Speech to text shows only for a folder with videos.
+  fs.copyFileSync(path.join(E2E_MEDIA_MIXED_DIR, "media-2.mp4"), path.join(library.inProgress, "Lake.mp4"));
+  await sidebarButton(mainWindow, path.basename(library.done)).click();
+  await sidebarButton(mainWindow, path.basename(library.inProgress)).click();
+  await expect(mainPanel(mainWindow).getByText("Lake.mp4")).toBeAttached({ timeout: 60_000 });
+  await dismissScanCard(mainWindow);
+  await showTreeStart(mainWindow);
+  const strip = await refreshPipelineStrip(mainWindow);
+  await expect(strip.locator("[data-status]")).toHaveCount(FOLDER_STATUS_JOBS.length);
+  await captureBothSizes(mainWindow, "106-strip-extra-jobs");
+});
+
+test("folder status setting", async ({ mainWindow }) => {
+  await sidebarButton(mainWindow, "Settings").click();
+  const panel = mainPanel(mainWindow);
+  await panel.getByText("Folder scanning, file metadata and Geo-location", { exact: true }).click();
+  const jobs = panel.getByRole("group", { name: "Counts toward folder status" });
+  await expect(jobs).toBeVisible();
+  for (const [name, size] of [
+    ["105-folder-status-setting", undefined],
+    ["105-folder-status-setting-small", SMALL_VIEWPORT],
+  ] as const) {
+    if (size) await mainWindow.setViewportSize(size);
+    await jobs.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await capture(mainWindow, name, { size });
+  }
 });
 
 test("a folder where every file failed", async ({ electronApp, mainWindow }) => {

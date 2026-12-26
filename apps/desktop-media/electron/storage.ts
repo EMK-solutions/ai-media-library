@@ -43,7 +43,6 @@ import {
   type TvBroadcastSettings,
   type PathExtractionSettings,
   type PhotoAnalysisSettings,
-  type PhotoPendingFolderIconTint,
   type SpeechAnalysisSettings,
   type SmartAlbumRatingOperator,
   type SmartAlbumSettings,
@@ -52,6 +51,7 @@ import {
 import { sanitizeGuidedExperienceSettings } from "../src/shared/guided-experience-sanitize";
 import { sanitizeFolderAiSummaryCacheTtlHours } from "../src/shared/folder-ai-summary-cache";
 import { sanitizeFolderDashboardLayout } from "../src/shared/folder-dashboard-layout";
+import { sanitizeFolderStatusJobs } from "../src/shared/folder-status";
 import {
   DEFAULT_PIPELINE_CONCURRENCY,
   type PipelineConcurrencyConfig,
@@ -119,7 +119,7 @@ async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
     faceDetection: sanitizeFaceDetectionSettings(parsed.faceDetection),
     photoAnalysis: sanitizePhotoAnalysisSettings(parsed.photoAnalysis),
     speechAnalysis: sanitizeSpeechAnalysisSettings(parsed.speechAnalysis),
-    folderScanning: sanitizeFolderScanningSettings(parsed.folderScanning),
+    folderScanning: sanitizeFolderScanningSettings(parsed.folderScanning, parsed.photoAnalysis),
     smartAlbums: sanitizeSmartAlbumSettings(parsed.smartAlbums),
     aiImageSearch: sanitizeAiImageSearchSettings(parsed.aiImageSearch),
     mediaViewer: sanitizeMediaViewerSettings(parsed.mediaViewer),
@@ -483,8 +483,12 @@ function sanitizeSpeechAnalysisSettings(candidate: unknown): SpeechAnalysisSetti
   };
 }
 
-function sanitizeFolderScanningSettings(candidate: unknown): FolderScanningSettings {
+function sanitizeFolderScanningSettings(
+  candidate: unknown,
+  legacyPhotoAnalysis: unknown,
+): FolderScanningSettings {
   const value = isRecord(candidate) ? candidate : {};
+  const legacyPhoto = isRecord(legacyPhotoAnalysis) ? legacyPhotoAnalysis : {};
   return {
     showFolderAiSummaryWhenSelectingEmptyFolder:
       typeof value.showFolderAiSummaryWhenSelectingEmptyFolder === "boolean"
@@ -518,6 +522,10 @@ function sanitizeFolderScanningSettings(candidate: unknown): FolderScanningSetti
     ),
     folderAiSummaryCacheTtlHours: sanitizeFolderAiSummaryCacheTtlHours(value.folderAiSummaryCacheTtlHours),
     folderDashboardLayout: sanitizeFolderDashboardLayout(value.folderDashboardLayout),
+    folderStatusJobs: sanitizeFolderStatusJobs(
+      value.folderStatusJobs,
+      legacyPhoto.folderIconWhenPhotoAnalysisPending,
+    ),
     quickScanMovedFileMatchMode:
       value.quickScanMovedFileMatchMode === "content-hash"
         ? "content-hash"
@@ -625,7 +633,6 @@ function sanitizePhotoAnalysisSettings(candidate: unknown): PhotoAnalysisSetting
       typeof value.extractInvoiceData === "boolean"
         ? value.extractInvoiceData
         : DEFAULT_PHOTO_ANALYSIS_SETTINGS.extractInvoiceData,
-    folderIconWhenPhotoAnalysisPending: sanitizePhotoPendingTint(value.folderIconWhenPhotoAnalysisPending),
   };
 }
 
@@ -665,17 +672,6 @@ function sanitizeWrongImageRotationDetectionSettings(
     ),
     useFaceLandmarkFeaturesFallback,
   };
-}
-
-const PHOTO_PENDING_TINTS = new Set<PhotoPendingFolderIconTint>(["red", "amber", "green"]);
-
-function sanitizePhotoPendingTint(raw: unknown): PhotoPendingFolderIconTint {
-  if (raw === "gray") {
-    return "green";
-  }
-  return typeof raw === "string" && PHOTO_PENDING_TINTS.has(raw as PhotoPendingFolderIconTint)
-    ? (raw as PhotoPendingFolderIconTint)
-    : DEFAULT_PHOTO_ANALYSIS_SETTINGS.folderIconWhenPhotoAnalysisPending;
 }
 
 function sanitizePathExtractionSettings(candidate: unknown): PathExtractionSettings {

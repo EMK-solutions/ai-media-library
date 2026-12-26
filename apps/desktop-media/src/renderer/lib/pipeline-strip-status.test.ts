@@ -1,55 +1,33 @@
 import { describe, expect, it } from "vitest";
-import type { FolderAiCoverageReport, PhotoPendingFolderIconTint } from "../../shared/ipc";
-import { photoStripStatus } from "./pipeline-strip-status";
-import type { WorkStatus } from "./work-status";
+import { FOLDER_STATUS_JOBS } from "../../shared/folder-status";
+import { stripJobs } from "./pipeline-strip-status";
 
-const TOTAL = 10;
-type Counts = [done: number, failed: number];
+const PHOTO_JOBS = ["semantic", "face", "photo", "rotation"];
+const withGps = (total: number): { geo: { done: number; failed: number; total: number } } => ({
+  geo: { done: 0, failed: 0, total },
+});
 
-function pipeline([doneCount, failedCount]: Counts, totalImages = TOTAL): FolderAiCoverageReport["photo"] {
-  return { doneCount, failedCount, totalImages, label: "partial" };
-}
+const BASE = {
+  jobs: FOLDER_STATUS_JOBS,
+  imagesCount: 0,
+  videosCount: 0,
+  facesInVideos: true,
+  progress: withGps(0),
+} satisfies Parameters<typeof stripJobs>[0];
 
-function coverage(photo: Counts, face: Counts, semantic: Counts, total = TOTAL): FolderAiCoverageReport {
-  // Only these three jobs are read.
-  return {
-    photo: pipeline(photo, total),
-    face: pipeline(face, total),
-    semantic: pipeline(semantic, total),
-  } as FolderAiCoverageReport;
-}
-
-const DONE: Counts = [TOTAL, 0];
-
-describe("photoStripStatus", () => {
-  it.each<[string, FolderAiCoverageReport, Record<PhotoPendingFolderIconTint, WorkStatus>]>([
-    ["only the analysis is open", coverage([4, 0], DONE, DONE), { red: "failed", amber: "attention", green: "notStarted" }],
-    [
-      "only the analysis is open and other files failed",
-      coverage([1, 0], [9, 1], [8, 2]),
-      { red: "failed", amber: "attention", green: "notStarted" },
-    ],
-    [
-      "only the analysis is open and was not started",
-      coverage([0, 0], DONE, DONE),
-      { red: "notStarted", amber: "notStarted", green: "notStarted" },
-    ],
-    [
-      "other work is open too",
-      coverage([4, 0], [3, 0], DONE),
-      { red: "inProgress", amber: "inProgress", green: "notStarted" },
-    ],
-    [
-      "nothing was started",
-      coverage([0, 0], [0, 0], [0, 0]),
-      { red: "notStarted", amber: "notStarted", green: "notStarted" },
-    ],
-    ["the analysis is finished", coverage([9, 1], DONE, DONE), { red: "done", amber: "done", green: "done" }],
-    ["every file failed", coverage([0, TOTAL], DONE, DONE), { red: "failed", amber: "failed", green: "failed" }],
-    ["there are no photos", coverage([0, 0], [0, 0], [0, 0], 0), { red: "empty", amber: "empty", green: "empty" }],
-  ])("%s", (_name, report, expected) => {
-    for (const tint of ["red", "amber", "green"] as const) {
-      expect(photoStripStatus(report, tint)).toBe(expected[tint]);
-    }
+describe("stripJobs", () => {
+  it.each<[string, Partial<Parameters<typeof stripJobs>[0]>, string[]]>([
+    ["only photos", { imagesCount: 3 }, PHOTO_JOBS],
+    ["only videos", { videosCount: 2 }, ["face", "speech"]],
+    ["only videos and faces only in photos", { videosCount: 2, facesInVideos: false }, ["speech"]],
+    ["photos and videos", { imagesCount: 3, videosCount: 2, facesInVideos: false }, [...PHOTO_JOBS, "speech"]],
+    ["photos without known counts", { imagesCount: 3, progress: null }, PHOTO_JOBS],
+    ["photos with GPS", { imagesCount: 3, progress: withGps(1) }, [...PHOTO_JOBS, "geo"]],
+    ["a video with GPS", { videosCount: 1, progress: withGps(1) }, ["face", "speech", "geo"]],
+    ["jobs that are off", { imagesCount: 3, videosCount: 2, jobs: ["speech", "photo"] }, ["photo", "speech"]],
+    ["no selected job", { imagesCount: 3, videosCount: 2, jobs: [] }, []],
+    ["nothing in the folder", { progress: withGps(1) }, []],
+  ])("%s", (_name, args, expected) => {
+    expect(stripJobs({ ...BASE, ...args })).toEqual(expected);
   });
 });

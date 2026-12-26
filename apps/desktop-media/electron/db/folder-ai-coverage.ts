@@ -1,53 +1,31 @@
-import path from "node:path";
 import type {
   FolderAiCoverageReport,
   FolderAiPipelineCounts,
   FolderAiPipelineLabel,
-  FolderAiSidebarRollup,
   FolderSummaryCardId,
   SpeechDetectedLanguageCount,
 } from "../../src/shared/ipc";
-import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "../../src/shared/ipc";
 import { getDesktopDatabase } from "./client";
+import {
+  escapeLikePattern,
+  FACE_DONE_SQL,
+  FACE_FAILED_SQL,
+  IMAGE_FILE_SQL,
+  PHOTO_DONE_SQL,
+  PHOTO_FAILED_SQL,
+  ROTATION_DONE_SQL,
+  ROTATION_FAILED_SQL,
+  separatorForFolderPath,
+  SPEECH_DONE_SQL,
+  SPEECH_FAILED_SQL,
+  VIDEO_FILE_SQL,
+} from "./folder-ai-job-sql";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 import { getFolderGeoCoverage } from "./folder-geo-coverage";
 import { MULTIMODAL_EMBED_MODEL } from "../semantic-embeddings";
 import { TEXT_EMBEDDING_MODEL_ID } from "../text-embedding/text-model-manifest";
 
 export type { FolderAiCoverageReport } from "../../src/shared/ipc";
-
-function escapeLikePattern(value: string): string {
-  return value.replace(/[%_~]/g, "~$&");
-}
-
-function separatorForFolderPath(folderPath: string): string {
-  if (folderPath.includes("\\")) return "\\";
-  if (folderPath.includes("/")) return "/";
-  return path.sep;
-}
-
-function buildImageFilePredicate(): string {
-  const extClauses = [...IMAGE_EXTENSIONS].map((ext) => {
-    const pat = `%${ext}`.replace(/'/g, "''");
-    return `lower(mi.filename) LIKE '${pat}'`;
-  });
-  return `(mi.mime_type LIKE 'image/%' OR ${extClauses.join(" OR ")})`;
-}
-
-function buildVideoFilePredicate(): string {
-  const extClauses = [...VIDEO_EXTENSIONS].map((ext) => {
-    const pat = `%${ext}`.replace(/'/g, "''");
-    return `lower(mi.filename) LIKE '${pat}'`;
-  });
-  return `(mi.media_kind = 'video' OR mi.mime_type LIKE 'video/%' OR ${extClauses.join(" OR ")})`;
-}
-
-// A later success clears a failure and a later failure clears a success. The dashboard and the folder tree
-// must use the same conditions, or a folder is done in one and open in the other.
-const PHOTO_DONE_SQL = `mi.photo_analysis_processed_at IS NOT NULL AND (mi.photo_analysis_failed_at IS NULL OR mi.photo_analysis_processed_at > mi.photo_analysis_failed_at)`;
-const PHOTO_FAILED_SQL = `mi.photo_analysis_failed_at IS NOT NULL AND (mi.photo_analysis_processed_at IS NULL OR mi.photo_analysis_failed_at >= mi.photo_analysis_processed_at)`;
-const FACE_DONE_SQL = `mi.face_detection_processed_at IS NOT NULL AND (mi.face_detection_failed_at IS NULL OR mi.face_detection_processed_at > mi.face_detection_failed_at)`;
-const FACE_FAILED_SQL = `mi.face_detection_failed_at IS NOT NULL AND (mi.face_detection_processed_at IS NULL OR mi.face_detection_failed_at >= mi.face_detection_processed_at)`;
 
 function pipelineLabel(done: number, total: number): FolderAiPipelineLabel {
   if (total === 0) return "empty";
@@ -216,7 +194,6 @@ export function getFolderAiCoverage(params: {
   const sep = separatorForFolderPath(folderPath);
   const folderPrefix = folderPath.endsWith(sep) ? folderPath : `${folderPath}${sep}`;
   const likePattern = `${escapeLikePattern(folderPrefix)}%`;
-  const imagePred = buildImageFilePredicate();
 
   const depthClause = params.recursive
     ? ""
@@ -230,27 +207,14 @@ export function getFolderAiCoverage(params: {
       SUM(CASE WHEN ${PHOTO_DONE_SQL} THEN 1 ELSE 0 END) AS photo_done,
       SUM(CASE WHEN ${FACE_DONE_SQL} THEN 1 ELSE 0 END) AS face_done,
       SUM(CASE WHEN me_img.embedding_status = 'ready' THEN 1 ELSE 0 END) AS semantic_done,
-      SUM(CASE WHEN json_extract(mi.ai_metadata, '$.orientation_detection') IS NOT NULL
-        AND (
-          json_extract(mi.ai_metadata, '$.orientation_detection_error') IS NULL
-          OR json_extract(mi.ai_metadata, '$.orientation_detection.processed_at') > json_extract(mi.ai_metadata, '$.orientation_detection_error.failed_at')
-        )
-        THEN 1 ELSE 0 END) AS rotation_done,
+      SUM(CASE WHEN ${ROTATION_DONE_SQL} THEN 1 ELSE 0 END) AS rotation_done,
       SUM(CASE WHEN CAST(json_extract(mi.ai_metadata, '$.orientation_detection.correction_angle_clockwise') AS INTEGER) IN (90, 180, 270)
         AND CAST(json_extract(mi.ai_metadata, '$.orientation_detection.confidence') AS REAL) >= ?
         AND json_extract(mi.ai_metadata, '$.wrong_rotation_user_dismissed.dismissed_at') IS NULL
         AND json_extract(mi.ai_metadata, '$.orientation_detection.user_dismissed.dismissed_at') IS NULL
-        AND (
-          json_extract(mi.ai_metadata, '$.orientation_detection_error') IS NULL
-          OR json_extract(mi.ai_metadata, '$.orientation_detection.processed_at') > json_extract(mi.ai_metadata, '$.orientation_detection_error.failed_at')
-        )
+        AND ${ROTATION_DONE_SQL}
         THEN 1 ELSE 0 END) AS rotation_wrong,
-      SUM(CASE WHEN json_extract(mi.ai_metadata, '$.orientation_detection_error') IS NOT NULL
-        AND (
-          json_extract(mi.ai_metadata, '$.orientation_detection') IS NULL
-          OR json_extract(mi.ai_metadata, '$.orientation_detection_error.failed_at') >= json_extract(mi.ai_metadata, '$.orientation_detection.processed_at')
-        )
-        THEN 1 ELSE 0 END) AS rotation_failed,
+      SUM(CASE WHEN ${ROTATION_FAILED_SQL} THEN 1 ELSE 0 END) AS rotation_failed,
       SUM(CASE WHEN ${PHOTO_FAILED_SQL} THEN 1 ELSE 0 END) AS photo_failed,
       SUM(CASE WHEN ${FACE_FAILED_SQL} THEN 1 ELSE 0 END) AS face_failed,
       SUM(CASE WHEN me_img.embedding_status = 'failed' THEN 1 ELSE 0 END) AS semantic_failed,
@@ -274,7 +238,7 @@ export function getFolderAiCoverage(params: {
       ON fi.media_item_id = mi.id
     WHERE mi.library_id = ?
       AND mi.deleted_at IS NULL
-      AND ${imagePred}
+      AND ${IMAGE_FILE_SQL}
       AND mi.source_path LIKE ? ESCAPE '~'
       ${depthClause}
   `;
@@ -335,7 +299,7 @@ export function getFolderAiCoverage(params: {
     WHERE mi.library_id = ?
       AND mi.deleted_at IS NULL
       AND ps.exemplar_face_instance_id IS NOT NULL
-      AND ${imagePred}
+      AND ${IMAGE_FILE_SQL}
       AND mi.source_path LIKE ? ESCAPE '~'
       ${depthClause}
   `;
@@ -352,7 +316,6 @@ export function getFolderAiCoverage(params: {
   let videoFaceFailed = 0;
   let videoFaceTotal = 0;
   if (videosInScope) {
-    const videoPred = buildVideoFilePredicate();
     const videoSql = `
       SELECT
         COUNT(*) AS total,
@@ -361,7 +324,7 @@ export function getFolderAiCoverage(params: {
       FROM media_items mi
       WHERE mi.library_id = ?
         AND mi.deleted_at IS NULL
-        AND ${videoPred}
+        AND ${VIDEO_FILE_SQL}
         AND mi.source_path LIKE ? ESCAPE '~'
         ${depthClause}
     `;
@@ -379,7 +342,7 @@ export function getFolderAiCoverage(params: {
     videoFaceFailed = Number(videoRow?.face_failed ?? 0);
   }
   const videoFaceExtras = videosInScope
-    ? queryFacePresenceCounts(db, buildVideoFilePredicate(), {
+    ? queryFacePresenceCounts(db, VIDEO_FILE_SQL, {
         libraryId,
         likePattern,
         depthClause,
@@ -391,7 +354,7 @@ export function getFolderAiCoverage(params: {
 
   const speechScope: SpeechCoverageScope = {
     libraryId,
-    videoPred: buildVideoFilePredicate(),
+    videoPred: VIDEO_FILE_SQL,
     likePattern,
     depthClause,
     folderPrefix,
@@ -449,10 +412,8 @@ interface SpeechCoverageScope {
   recursive: boolean;
 }
 
-const SPEECH_SUCCESS_SQL = `mi.speech_analysis_processed_at IS NOT NULL AND (mi.speech_analysis_failed_at IS NULL OR mi.speech_analysis_processed_at > mi.speech_analysis_failed_at)`;
-
 /** Successful transcript with voice. A stored language on a silent file stays out of this set. */
-const SPEECH_WITH_VOICE_SQL = `${SPEECH_SUCCESS_SQL}
+const SPEECH_WITH_VOICE_SQL = `${SPEECH_DONE_SQL}
   AND NOT (
     json_extract(mi.ai_metadata, '$.speech_analysis.has_speech') = 0
     OR TRIM(COALESCE(json_extract(mi.ai_metadata, '$.speech_analysis.text'), '')) = ''
@@ -486,7 +447,7 @@ function speechCoverageScope(folderPath: string, recursive: boolean, libraryId: 
   const folderPrefix = trimmed.endsWith(sep) ? trimmed : `${trimmed}${sep}`;
   return {
     libraryId,
-    videoPred: buildVideoFilePredicate(),
+    videoPred: VIDEO_FILE_SQL,
     likePattern: `${escapeLikePattern(folderPrefix)}%`,
     depthClause: recursive ? "" : `AND instr(substr(mi.source_path, length(?) + 1), ?) = 0`,
     folderPrefix,
@@ -502,15 +463,15 @@ function querySpeechCoverage(
   const sql = `
     SELECT
       COUNT(*) AS total,
-      SUM(CASE WHEN ${SPEECH_SUCCESS_SQL} THEN 1 ELSE 0 END) AS speech_done,
-      SUM(CASE WHEN mi.speech_analysis_failed_at IS NOT NULL AND (mi.speech_analysis_processed_at IS NULL OR mi.speech_analysis_failed_at >= mi.speech_analysis_processed_at) THEN 1 ELSE 0 END) AS speech_failed,
-      SUM(CASE WHEN ${SPEECH_SUCCESS_SQL}
+      SUM(CASE WHEN ${SPEECH_DONE_SQL} THEN 1 ELSE 0 END) AS speech_done,
+      SUM(CASE WHEN ${SPEECH_FAILED_SQL} THEN 1 ELSE 0 END) AS speech_failed,
+      SUM(CASE WHEN ${SPEECH_DONE_SQL}
         AND (
           json_extract(mi.ai_metadata, '$.speech_analysis.has_speech') = 0
           OR TRIM(COALESCE(json_extract(mi.ai_metadata, '$.speech_analysis.text'), '')) = ''
         )
         THEN 1 ELSE 0 END) AS speech_without_voice,
-      SUM(CASE WHEN ${SPEECH_SUCCESS_SQL}
+      SUM(CASE WHEN ${SPEECH_DONE_SQL}
         AND json_extract(mi.ai_metadata, '$.speech_analysis.has_speech') = 1
         AND TRIM(COALESCE(json_extract(mi.ai_metadata, '$.speech_analysis.text'), '')) != ''
         AND NOT EXISTS (
@@ -629,168 +590,4 @@ function emptyReport(folderPath: string, recursive: boolean): FolderAiCoverageRe
       },
     },
   };
-}
-
-/** Every file was tried. A failed file counts as tried, as on the dashboard. */
-function isPipelineFinished(pipeline: FolderAiPipelineCounts): boolean {
-  return pipeline.doneCount + pipeline.failedCount >= pipeline.totalImages;
-}
-
-/** `failed` only when no job has a single success. Some failed files leave a finished folder `all_done`. */
-export function folderCoverageToSidebarRollup(coverage: FolderAiCoverageReport): FolderAiSidebarRollup {
-  if (coverage.totalImages === 0 && coverage.face.totalImages === 0) return "empty";
-  const { photo, face, semantic } = coverage;
-  const pipelines = [photo, face, semantic];
-  const open = pipelines.filter((pipeline) => !isPipelineFinished(pipeline));
-  if (open.length === 0) {
-    return pipelines.some((pipeline) => pipeline.doneCount > 0) ? "all_done" : "failed";
-  }
-  const othersSucceeded = face.doneCount > 0 || semantic.doneCount > 0;
-  if (open.length === 1 && open[0] === photo && othersSucceeded) {
-    return "photo_analysis_waiting";
-  }
-  return open.some((pipeline) => pipeline.label === "partial") ? "partial" : "not_done";
-}
-
-/**
- * Sidebar folder icons: **subtree rollup** (all catalogued images under each path), one batched query.
- * Toolbar mini-cards remain direct-only via {@link getFolderAiCoverage} — scopes differ by design.
- */
-export function getFolderAiRollupsForPaths(
-  folderPaths: string[],
-  libraryId?: string,
-  options?: { includeVideosInFaceCoverage?: boolean },
-): Record<string, FolderAiSidebarRollup> {
-  const resolvedLibraryId = libraryId ?? DEFAULT_LIBRARY_ID;
-  const modelVersion = MULTIMODAL_EMBED_MODEL;
-  const imagePred = buildImageFilePredicate();
-  const includeVideosInFaceCoverage = options?.includeVideosInFaceCoverage === true;
-
-  const trimmedPaths = folderPaths
-    .map((p) => p?.trim())
-    .filter((p): p is string => Boolean(p));
-
-  if (trimmedPaths.length === 0) return {};
-
-  const sep = separatorForFolderPath(trimmedPaths[0]);
-  const db = getDesktopDatabase();
-
-  const prefixes = trimmedPaths.map((p) => (p.endsWith(sep) ? p : `${p}${sep}`));
-
-  const valuesRows = prefixes.map(
-    (prefix, i) => `(${i}, '${escapeLikePattern(prefix).replace(/'/g, "''")}%')`,
-  );
-
-  const sql = `
-    SELECT
-      fp.column1 AS folder_idx,
-      COUNT(*) AS total,
-      SUM(CASE WHEN ${PHOTO_DONE_SQL} THEN 1 ELSE 0 END) AS photo_done,
-      SUM(CASE WHEN ${PHOTO_FAILED_SQL} THEN 1 ELSE 0 END) AS photo_failed,
-      SUM(CASE WHEN ${FACE_DONE_SQL} THEN 1 ELSE 0 END) AS face_done,
-      SUM(CASE WHEN ${FACE_FAILED_SQL} THEN 1 ELSE 0 END) AS face_failed,
-      SUM(CASE WHEN me_img.embedding_status = 'ready' THEN 1 ELSE 0 END) AS semantic_done,
-      SUM(CASE WHEN me_img.embedding_status = 'failed' THEN 1 ELSE 0 END) AS semantic_failed
-    FROM (VALUES ${valuesRows.join(", ")}) AS fp
-    JOIN media_items mi
-      ON mi.source_path LIKE fp.column2 ESCAPE '~'
-    LEFT JOIN media_embeddings me_img
-      ON me_img.media_item_id = mi.id
-      AND me_img.library_id = mi.library_id
-      AND me_img.embedding_type = 'image'
-      AND me_img.model_version = ?
-    WHERE mi.library_id = ?
-      AND mi.deleted_at IS NULL
-      AND ${imagePred}
-    GROUP BY fp.column1
-  `;
-
-  const stmt = db.prepare(sql);
-  const rows = stmt.all(modelVersion, resolvedLibraryId) as Array<{
-    folder_idx: number;
-    total: number | null;
-    photo_done: number | null;
-    photo_failed: number | null;
-    face_done: number | null;
-    face_failed: number | null;
-    semantic_done: number | null;
-    semantic_failed: number | null;
-  }>;
-
-  const videoFaceByIdx = new Map<number, { total: number; faceDone: number; faceFailed: number }>();
-  if (includeVideosInFaceCoverage) {
-    const videoPred = buildVideoFilePredicate();
-    const videoSql = `
-      SELECT
-        fp.column1 AS folder_idx,
-        COUNT(*) AS total,
-        SUM(CASE WHEN ${FACE_DONE_SQL} THEN 1 ELSE 0 END) AS face_done,
-        SUM(CASE WHEN ${FACE_FAILED_SQL} THEN 1 ELSE 0 END) AS face_failed
-      FROM (VALUES ${valuesRows.join(", ")}) AS fp
-      JOIN media_items mi
-        ON mi.source_path LIKE fp.column2 ESCAPE '~'
-      WHERE mi.library_id = ?
-        AND mi.deleted_at IS NULL
-        AND ${videoPred}
-      GROUP BY fp.column1
-    `;
-    const videoRows = db.prepare(videoSql).all(resolvedLibraryId) as Array<{
-      folder_idx: number;
-      total: number | null;
-      face_done: number | null;
-      face_failed: number | null;
-    }>;
-    for (const videoRow of videoRows) {
-      videoFaceByIdx.set(videoRow.folder_idx, {
-        total: Number(videoRow.total ?? 0),
-        faceDone: Number(videoRow.face_done ?? 0),
-        faceFailed: Number(videoRow.face_failed ?? 0),
-      });
-    }
-  }
-
-  const out: Record<string, FolderAiSidebarRollup> = {};
-  const rowByIdx = new Map(rows.map((r) => [r.folder_idx, r]));
-
-  for (let i = 0; i < trimmedPaths.length; i++) {
-    const row = rowByIdx.get(i);
-    const total = Number(row?.total ?? 0);
-    const photoDone = Number(row?.photo_done ?? 0);
-    const photoFailed = Number(row?.photo_failed ?? 0);
-    const faceDone = Number(row?.face_done ?? 0);
-    const faceFailed = Number(row?.face_failed ?? 0);
-    const semanticDone = Number(row?.semantic_done ?? 0);
-    const semanticFailed = Number(row?.semantic_failed ?? 0);
-    const videoFace = videoFaceByIdx.get(i);
-    const faceTotal = total + (videoFace?.total ?? 0);
-    const faceDoneTotal = faceDone + (videoFace?.faceDone ?? 0);
-    const faceFailedTotal = faceFailed + (videoFace?.faceFailed ?? 0);
-
-    const cov: FolderAiCoverageReport = {
-      folderPath: trimmedPaths[i],
-      recursive: true,
-      totalImages: total,
-      photo: toPipelineCounts(photoDone, photoFailed, total),
-      face: toPipelineCounts(faceDoneTotal, faceFailedTotal, faceTotal),
-      semantic: toPipelineCounts(semanticDone, semanticFailed, total),
-      rotation: toPipelineCounts(0, 0, total),
-      speech: emptySpeechCounts(),
-      geo: {
-        images: { total, withGpsCount: 0, withoutGpsCount: total, locationDetailsDoneCount: 0 },
-        videos: { total: 0, withGpsCount: 0, withoutGpsCount: 0, locationDetailsDoneCount: 0 },
-        locationDetails: { doneCount: 0, totalWithGps: 0, label: "empty" },
-        pathLlmLocationDetails: {
-          doneCount: 0,
-          totalImages: total,
-          filesWithCountry: 0,
-          filesWithArea: 0,
-          filesWithCity: 0,
-          label: "not_done",
-        },
-      },
-    };
-    out[trimmedPaths[i]] = folderCoverageToSidebarRollup(cov);
-  }
-
-  return out;
 }

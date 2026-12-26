@@ -1,3 +1,5 @@
+import type { FolderStatusJobId } from "../../shared/folder-status";
+
 export const UI_TEXT = {
   addLibrary: "Add library folder",
   collapse: "Collapse",
@@ -220,9 +222,7 @@ export const UI_TEXT = {
   folderAiSummaryFailedListBack: "Back to summary",
   folderAiSummaryFailedListEmpty: "No failed files found for this selection.",
   folderAiSummaryFailedListError: "Could not load failed files list.",
-  folderAiPipelineStripPhoto: "Image analysis",
-  folderAiPipelineStripLabel: "AI pipeline status for this folder (direct images only)",
-  folderAiPipelineStripImagesOnlyHint: "AI status (images only)",
+  folderAiPipelineStripLabel: "AI job status for this folder without subfolders",
   folderAiPipelineStripUnavailable: "AI status unavailable",
   cancelFaceDetection: "Cancel face detection",
   cancelPhotoAnalysis: "Cancel Analysis and data extraction",
@@ -342,6 +342,20 @@ First-time setup downloads ~2 GB of GeoNames geographic data (cached locally for
   workStatusAttention: "Needs attention",
   workStatusFailed: "All failed",
   workStatusDone: "Done",
+  folderStatusJobNames: {
+    semantic: "AI search index",
+    face: "Face detection",
+    photo: "Image analysis",
+    rotation: "Rotation",
+    speech: "Speech to text",
+    geo: "Geo-location",
+  } satisfies Record<FolderStatusJobId, string>,
+  folderStatusJobsTitle: "Counts toward folder status",
+  folderStatusJobsDescription:
+    "A folder gets a green check mark when these jobs are done. Jobs that do not apply to a folder are skipped.",
+  folderStatusLoading: "Loading status",
+  folderStatusUnavailable: "Status not available",
+  folderStatusNoFiles: "No scanned files for the selected jobs",
   folderDashboardLayoutTitle: "Dashboard layout",
   folderDashboardLayoutDescription:
     "How the AI analysis dashboard of a folder looks. Both layouts show the same numbers and start the same jobs. The change applies at once.",

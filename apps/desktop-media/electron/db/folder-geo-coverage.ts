@@ -1,4 +1,3 @@
-import path from "node:path";
 import type {
   FolderAiPipelineLabel,
   FolderGeoCoverageReport,
@@ -8,17 +7,8 @@ import type {
 } from "../../src/shared/ipc";
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "../../src/shared/ipc";
 import { getDesktopDatabase } from "./client";
+import { escapeLikePattern, GPS_PLACE_SQL, HAS_GPS_SQL, separatorForFolderPath } from "./folder-ai-job-sql";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
-
-function escapeLikePattern(value: string): string {
-  return value.replace(/[%_~]/g, "~$&");
-}
-
-function separatorForFolderPath(folderPath: string): string {
-  if (folderPath.includes("\\")) return "\\";
-  if (folderPath.includes("/")) return "/";
-  return path.sep;
-}
 
 function extensionPredicate(alias: string, extensions: Set<string>): string {
   const extClauses = [...extensions].map((ext) => {
@@ -113,9 +103,6 @@ export function getFolderGeoCoverage(params: {
     : `AND instr(substr(mi.source_path, length(?) + 1), ?) = 0`;
   const imagePred = mediaKindPredicate("image");
   const videoPred = mediaKindPredicate("video");
-  const hasGps = "mi.latitude IS NOT NULL AND mi.longitude IS NOT NULL";
-  const hasGpsLocationDetails =
-    "mi.location_source = 'gps' AND (NULLIF(TRIM(COALESCE(mi.country, '')), '') IS NOT NULL OR NULLIF(TRIM(COALESCE(mi.city, '')), '') IS NOT NULL OR NULLIF(TRIM(COALESCE(mi.location_area, '')), '') IS NOT NULL OR NULLIF(TRIM(COALESCE(mi.location_place, '')), '') IS NOT NULL OR NULLIF(TRIM(COALESCE(mi.location_name, '')), '') IS NOT NULL)";
   const hasPathLlmLocationDetails =
     `json_valid(mi.ai_metadata) AND EXISTS (
        SELECT 1
@@ -150,16 +137,16 @@ export function getFolderGeoCoverage(params: {
   const sql = `
     SELECT
       SUM(CASE WHEN ${imagePred} THEN 1 ELSE 0 END) AS image_total,
-      SUM(CASE WHEN ${imagePred} AND ${hasGps} THEN 1 ELSE 0 END) AS image_with_gps,
-      SUM(CASE WHEN ${imagePred} AND ${hasGps} AND ${hasGpsLocationDetails} THEN 1 ELSE 0 END) AS image_location_details_done,
+      SUM(CASE WHEN ${imagePred} AND ${HAS_GPS_SQL} THEN 1 ELSE 0 END) AS image_with_gps,
+      SUM(CASE WHEN ${imagePred} AND ${HAS_GPS_SQL} AND ${GPS_PLACE_SQL} THEN 1 ELSE 0 END) AS image_location_details_done,
       SUM(CASE WHEN ${imagePred} AND ${hasPathLlmLocationDetails} THEN 1 ELSE 0 END) AS image_path_llm_location_details_done,
       SUM(CASE WHEN ${imagePred} AND ${pathLlmHasCountryNameOrCode} THEN 1 ELSE 0 END) AS image_path_llm_with_country,
       SUM(CASE WHEN ${imagePred} AND ${pathLlmFieldPresent("$.area")} THEN 1 ELSE 0 END) AS image_path_llm_with_area,
       SUM(CASE WHEN ${imagePred} AND ${pathLlmFieldPresent("$.city")} THEN 1 ELSE 0 END) AS image_path_llm_with_city,
       SUM(CASE WHEN ${videoPred} THEN 1 ELSE 0 END) AS video_total,
-      SUM(CASE WHEN ${videoPred} AND ${hasGps} THEN 1 ELSE 0 END) AS video_with_gps,
-      SUM(CASE WHEN ${videoPred} AND ${hasGps} AND ${hasGpsLocationDetails} THEN 1 ELSE 0 END) AS video_location_details_done,
-      SUM(CASE WHEN (${imagePred} OR ${videoPred}) AND ${hasGps} AND ${hasGpsLocationDetails} THEN 1 ELSE 0 END) AS location_details_done
+      SUM(CASE WHEN ${videoPred} AND ${HAS_GPS_SQL} THEN 1 ELSE 0 END) AS video_with_gps,
+      SUM(CASE WHEN ${videoPred} AND ${HAS_GPS_SQL} AND ${GPS_PLACE_SQL} THEN 1 ELSE 0 END) AS video_location_details_done,
+      SUM(CASE WHEN (${imagePred} OR ${videoPred}) AND ${HAS_GPS_SQL} AND ${GPS_PLACE_SQL} THEN 1 ELSE 0 END) AS location_details_done
     FROM media_items mi
     WHERE mi.library_id = ?
       AND mi.deleted_at IS NULL
