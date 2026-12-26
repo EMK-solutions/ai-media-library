@@ -1,7 +1,17 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+
+import { createElement, type ReactElement, type ReactNode } from "react";
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { DesktopApi } from "../../shared/ipc";
 import type { BundleView, JobView, PipelineQueueSnapshot } from "../../shared/pipeline-types";
-import { createDesktopStore } from "../stores/desktop-store";
-import { syncSummaryPipelineCompletionsFromQueueSnapshot } from "./use-pipeline-queue-binding";
+import {
+  createDesktopStore,
+  DesktopStoreProvider,
+  useDesktopStoreApi,
+  type DesktopStore,
+} from "../stores/desktop-store";
+import { syncSummaryPipelineCompletionsFromQueueSnapshot, usePipelineQueueBinding } from "./use-pipeline-queue-binding";
 
 function job(overrides: Partial<JobView> & Pick<JobView, "jobId" | "pipelineId" | "state" | "params">): JobView {
   return {
@@ -32,6 +42,84 @@ function snapshotWithRecentJob(recentJob: JobView): PipelineQueueSnapshot {
   };
   return { running: [], queued: [], recent: [bundle] };
 }
+
+function speechBundle(bundleId: string, finishedAt: string): BundleView {
+  const recentJob = job({
+    jobId: "video-speech-to-text",
+    pipelineId: "video-speech-to-text",
+    state: "succeeded",
+    params: { folderPath: `C:\\videos\\${bundleId}`, recursive: true },
+    finishedAt: Date.parse(finishedAt),
+  });
+  return { ...snapshotWithRecentJob(recentJob).recent[0]!, bundleId };
+}
+
+function recordSignals(store: DesktopStore): string[] {
+  const folders: string[] = [];
+  store.subscribe((state, previous) => {
+    const signal = state.lastAiPipelineCompletion;
+    if (signal && signal !== previous.lastAiPipelineCompletion) folders.push(signal.folderPath);
+  });
+  return folders;
+}
+
+const FIRST = speechBundle("first", "2026-05-01T12:01:00.000Z");
+const SECOND = speechBundle("second", "2026-05-01T12:02:00.000Z");
+const THIRD = speechBundle("third", "2026-05-01T12:03:00.000Z");
+
+describe("completion signals of bundles with the same job id", () => {
+  it("gives one signal for each bundle", () => {
+    const store = createDesktopStore();
+    const signals = recordSignals(store);
+    const seenJobKeys = new Set<string>();
+    syncSummaryPipelineCompletionsFromQueueSnapshot(store, { running: [], queued: [], recent: [FIRST] }, seenJobKeys);
+    const next = { running: [], queued: [], recent: [SECOND, FIRST] };
+    syncSummaryPipelineCompletionsFromQueueSnapshot(store, next, seenJobKeys);
+    syncSummaryPipelineCompletionsFromQueueSnapshot(store, next, seenJobKeys);
+    expect(signals).toEqual(["C:\\videos\\first", "C:\\videos\\second"]);
+  });
+
+  it("gives the signals of one snapshot with the oldest first", () => {
+    const store = createDesktopStore();
+    const signals = recordSignals(store);
+    const snapshot = { running: [], queued: [], recent: [THIRD, SECOND, FIRST] };
+    syncSummaryPipelineCompletionsFromQueueSnapshot(store, snapshot, new Set());
+    expect(signals).toEqual(["C:\\videos\\first", "C:\\videos\\second", "C:\\videos\\third"]);
+  });
+
+  it("does not repeat old bundles in the hook, also when its effect runs twice", async () => {
+    let push: (snapshot: PipelineQueueSnapshot) => void = () => undefined;
+    const pipelines = {
+      getSnapshot: vi.fn(async () => ({ running: [], queued: [], recent: [FIRST] })),
+      onQueueChanged: (listener: typeof push) => {
+        push = listener;
+        return () => undefined;
+      },
+      onJobProgress: () => () => undefined,
+      onLifecycle: () => () => undefined,
+    };
+    window.desktopApi = { pipelines } as unknown as DesktopApi;
+    let signals: string[] = [];
+    let recordedStore: DesktopStore | null = null;
+    function Recorder({ children }: { children: ReactNode }): ReactNode {
+      const store = useDesktopStoreApi();
+      if (store !== recordedStore) {
+        recordedStore = store;
+        signals = recordSignals(store);
+      }
+      return children;
+    }
+    const wrapper = ({ children }: { children: ReactNode }): ReactElement =>
+      createElement(DesktopStoreProvider, null, createElement(Recorder, null, children));
+    await act(async () => {
+      renderHook(() => usePipelineQueueBinding(), { wrapper, reactStrictMode: true });
+    });
+    expect(pipelines.getSnapshot).toHaveBeenCalledTimes(2);
+    act(() => push({ running: [], queued: [], recent: [SECOND, FIRST] }));
+    act(() => push({ running: [], queued: [], recent: [SECOND, FIRST] }));
+    expect(signals).toEqual(["C:\\videos\\first", "C:\\videos\\second"]);
+  });
+});
 
 describe("syncSummaryPipelineCompletionsFromQueueSnapshot", () => {
   it("publishes a completion signal for a queued rotation pipeline without running real AI", () => {

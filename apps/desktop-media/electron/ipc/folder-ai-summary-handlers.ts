@@ -16,11 +16,13 @@ import {
   type FolderTreeQuickScanResult,
   type FolderTreeScanSummary,
 } from "../../src/shared/ipc";
+import { FOLDER_STATUS_JOBS } from "../../src/shared/folder-status";
 import { computeFolderTreeQuickScanDiff, folderTreeQuickScanResultFromDiff } from "../lib/folder-tree-quick-scan-engine";
 import { buildFolderTreeQuickScanBreakdown } from "../lib/folder-tree-quick-scan-subfolder-rows";
 import { readSettings } from "../storage";
 import { getDesktopDatabase } from "../db/client";
-import { getFolderAiCoverage, getFolderAiRollupsForPaths } from "../db/folder-ai-coverage";
+import { getFolderAiCoverage } from "../db/folder-ai-coverage";
+import { getFolderStatusProgress } from "../db/folder-status-progress";
 import { readFaceCoverageQueryOptions } from "../lib/face-coverage-settings";
 import { getWronglyRotatedImagesPage } from "../db/folder-ai-wrongly-rotated-images";
 import { getFolderFaceSummaryReport } from "../db/folder-face-summary";
@@ -280,15 +282,14 @@ export function registerFolderAiSummaryHandlers(): void {
     },
   );
 
-  ipcMain.handle(IPC_CHANNELS.getFolderAiRollupsBatch, async (_event, folderPaths: unknown) => {
-    if (!Array.isArray(folderPaths)) {
-      return {};
-    }
-    const paths = folderPaths.filter((p): p is string => typeof p === "string");
-    const coverageOptions = await readFaceCoverageQueryOptions();
-    return getFolderAiRollupsForPaths(paths, undefined, {
-      includeVideosInFaceCoverage: coverageOptions.includeVideosInFaceCoverage,
-    });
+  ipcMain.handle(IPC_CHANNELS.getFolderStatusProgress, async (_event, folderPaths: unknown, jobs: unknown) => {
+    if (!Array.isArray(folderPaths) || !Array.isArray(jobs)) return {};
+    const { includeVideosInFaceCoverage } = await readFaceCoverageQueryOptions();
+    return getFolderStatusProgress(
+      folderPaths.filter((p): p is string => typeof p === "string"),
+      FOLDER_STATUS_JOBS.filter((job) => jobs.includes(job)),
+      { includeVideosInFaceCoverage },
+    );
   });
 
   ipcMain.handle(

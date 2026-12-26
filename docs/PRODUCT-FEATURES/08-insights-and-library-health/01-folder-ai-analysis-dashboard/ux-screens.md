@@ -55,7 +55,7 @@ Screens for [F-08-01](README.md).
   column stays one blended status.
 - Title, Refresh, Close and the tabs stay in view while a table scrolls down or sideways. Long folder
   names wrap.
-- Dashboard **Run** is tree-wide. The media-header Analysis strip remains **direct images only**
+- Dashboard **Run** is tree-wide. The media-header Analysis strip is for **direct files only**
   (`DesktopFolderAiPipelineStrip.tsx`) and is hidden while the summary is open.
 - Child folder names in the Subfolders table open this same view for that child.
 - **View wrongly rotated images** on the rotation card appears only when the wrongly-rotated

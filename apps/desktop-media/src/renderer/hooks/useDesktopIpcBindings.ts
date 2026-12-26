@@ -16,6 +16,7 @@ import {
 } from "./ipc-progress-binders";
 import {
   clearPendingRefreshTimers,
+  queueFolderStatusRefresh,
   refreshFolderAnalysisStatuses,
 } from "./ipc-binding-helpers";
 import { loadSemanticCapability } from "../startup/load-semantic-capability";
@@ -31,6 +32,14 @@ export function useDesktopIpcBindings(): void {
       const pipeline = state.lastAiPipelineCompletion;
       if (pipeline && pipeline !== previous.lastAiPipelineCompletion) {
         void invalidateFolderAiSummarySnapshots([pipeline.folderPath]);
+        // The end of every other job already refreshes the folder tree.
+        const { kind } = pipeline;
+        if (
+          (kind === "rotation" || kind === "speech" || kind === "geo") &&
+          state.folderScanningSettings.folderStatusJobs.includes(kind)
+        ) {
+          queueFolderStatusRefresh(store);
+        }
       }
       const scan = state.lastMetadataScanCompletion;
       if (scan?.changed && scan !== previous.lastMetadataScanCompletion) {
@@ -309,8 +318,6 @@ export function useDesktopSettingsPersistence(): void {
           state.speechAnalysisSettings.fillerDetection !== prev.speechAnalysisSettings.fillerDetection ||
           state.speechAnalysisSettings.fillerWords !== prev.speechAnalysisSettings.fillerWords ||
           state.speechAnalysisSettings.indexForSearch !== prev.speechAnalysisSettings.indexForSearch ||
-          state.photoAnalysisSettings.folderIconWhenPhotoAnalysisPending !==
-            prev.photoAnalysisSettings.folderIconWhenPhotoAnalysisPending ||
           state.hideAdvancedSettings !== prev.hideAdvancedSettings ||
           state.folderScanningSettings.showFolderAiSummaryWhenSelectingEmptyFolder !==
             prev.folderScanningSettings.showFolderAiSummaryWhenSelectingEmptyFolder ||
@@ -330,6 +337,8 @@ export function useDesktopSettingsPersistence(): void {
             prev.folderScanningSettings.folderAiSummaryCacheTtlHours ||
           state.folderScanningSettings.folderDashboardLayout !==
             prev.folderScanningSettings.folderDashboardLayout ||
+          state.folderScanningSettings.folderStatusJobs.join("|") !==
+            prev.folderScanningSettings.folderStatusJobs.join("|") ||
           state.folderScanningSettings.faceSummaryCardToneMode !==
             prev.folderScanningSettings.faceSummaryCardToneMode ||
           JSON.stringify(state.folderScanningSettings.summaryCardDetailLevelByCard) !==

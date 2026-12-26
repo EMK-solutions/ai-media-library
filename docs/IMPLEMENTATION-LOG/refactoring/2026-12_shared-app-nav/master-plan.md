@@ -106,7 +106,7 @@ Steps:
 
 ### PD: Visual design of the whole app
 
-- Status: in progress
+- Status: done
 - Phase file: `PD-visual-design.md`
 - Delivery: branch `feat/shared-app-nav-design`, plan worktree, PR "Refresh the look of the desktop client" into `dev`, one commit per confirmed part
 - Detail: needed · Review: opus · Implementer: opus
@@ -127,7 +127,7 @@ Each step moves the hard-coded colors of its area (about 96 hex values and 118 p
 
 ### PF: Folder status checklist
 
-- Status: todo
+- Status: in progress
 - Phase file: `PF-folder-status.md`
 - Delivery: branch `feat/shared-app-nav-folder-status`, plan worktree, PR "Choose which AI jobs count for the folder status" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -226,3 +226,5 @@ None.
 - 2026-12-25: PD.6 done in auto-approved mode, pictures sent to the user
 - 2026-12-26: PD.7 (3250ec7, 099fd2d) and two reviews. Three blocking findings (dock colors with failed files, image analysis not started in the status strip, hidden menu button with keyboard focus) and the nits fixed in 1b61e32
 - 2026-12-26: PR 86 opened. Second review found one regression (arrow keys switched tabs instead of photos after a click on an info panel tab), fixed with a test, and five nits fixed
+- 2026-12-26: PD done, PR 86 merged into `dev`. PF started
+- 2026-12-26: PF planned in `PF-folder-status.md`: five steps, tree marks with different shapes, amber only in the dashboard. In auto-approved mode the steps are committed first; the lead checks and sends the pictures before the pull request

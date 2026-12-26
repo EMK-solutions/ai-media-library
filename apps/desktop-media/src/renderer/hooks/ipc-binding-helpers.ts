@@ -3,6 +3,7 @@ import { whenDatabaseReady } from "../startup/database-startup-gate";
 
 const pendingRefreshPaths = new Set<string>();
 let refreshTimer: number | null = null;
+let folderStatusRefreshTimer: number | null = null;
 
 export function queueMetadataRefresh(store: DesktopStore, filePath: string): void {
   pendingRefreshPaths.add(filePath);
@@ -29,11 +30,21 @@ export function clearPendingRefreshTimers(): void {
     refreshTimer = null;
   }
   pendingRefreshPaths.clear();
+  if (folderStatusRefreshTimer !== null) {
+    window.clearTimeout(folderStatusRefreshTimer);
+    folderStatusRefreshTimer = null;
+  }
 }
 
-export async function refreshFolderAiRollups(store: DesktopStore): Promise<void> {
+/** Reads the counts for the marks in the folder tree, for the jobs that the user selected. */
+export async function refreshFolderStatusProgress(store: DesktopStore): Promise<void> {
   await whenDatabaseReady();
   const s = store.getState();
+  const jobs = s.folderScanningSettings.folderStatusJobs;
+  // An answer for an older choice of jobs. The changed setting has already asked again.
+  const isOutdated = (): boolean =>
+    store.getState().folderScanningSettings.folderStatusJobs.join("|") !== jobs.join("|");
+  if (jobs.length === 0) return;
   const paths = new Set<string>(s.libraryRoots);
   for (const expandedPath of s.expandedFolders) {
     paths.add(expandedPath);
@@ -45,16 +56,34 @@ export async function refreshFolderAiRollups(store: DesktopStore): Promise<void>
   if (list.length === 0) {
     return;
   }
-  try {
-    const rollups = await window.desktopApi.getFolderAiRollupsBatch(list);
+  if (s.folderStatusUnavailable) {
     store.setState((st) => {
-      for (const [folderPath, rollup] of Object.entries(rollups)) {
-        st.folderRollupByPath[folderPath] = rollup;
-      }
+      st.folderStatusUnavailable = false;
     });
-  } catch {
-    // ignore
   }
+  try {
+    const progressByPath = await window.desktopApi.getFolderStatusProgress(list, [...jobs]);
+    if (isOutdated()) return;
+    store.setState((st) => {
+      Object.assign(st.folderStatusProgressByPath, progressByPath);
+      st.folderStatusUnavailable = false;
+    });
+  } catch (error) {
+    console.warn("[folder-status] reading the counts failed", error);
+    if (isOutdated()) return;
+    store.setState((st) => {
+      st.folderStatusUnavailable = true;
+    });
+  }
+}
+
+/** Joins the calls of 250 ms, because a rotation job reports its end twice. */
+export function queueFolderStatusRefresh(store: DesktopStore): void {
+  if (folderStatusRefreshTimer !== null) return;
+  folderStatusRefreshTimer = window.setTimeout(() => {
+    folderStatusRefreshTimer = null;
+    void refreshFolderStatusProgress(store);
+  }, 250);
 }
 
 export async function refreshFolderAnalysisStatuses(store: DesktopStore): Promise<void> {
@@ -68,7 +97,7 @@ export async function refreshFolderAnalysisStatuses(store: DesktopStore): Promis
         });
       })
       .catch(() => undefined),
-    refreshFolderAiRollups(store).catch(() => undefined),
+    refreshFolderStatusProgress(store).catch(() => undefined),
   ]);
 }
 

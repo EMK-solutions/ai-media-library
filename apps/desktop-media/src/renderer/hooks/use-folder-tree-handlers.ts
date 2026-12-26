@@ -1,5 +1,5 @@
 import { useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
-import { refreshFolderAiRollups } from "./ipc-binding-helpers";
+import { refreshFolderStatusProgress } from "./ipc-binding-helpers";
 import { applyDirectFolderChildren } from "../lib/apply-direct-folder-children";
 import { isPathWithinParent } from "../lib/is-path-within-parent";
 import type { DesktopStore } from "../stores/desktop-store";
@@ -93,9 +93,9 @@ export function useFolderTreeHandlers(opts: {
       store.setState((s) => {
         applyDirectFolderChildren(s, folderPath, latestChildren, { expand: true });
       });
-      // Chevron-only expand does not run folder selection / media stream; still fetch AI rollups
+      // Chevron-only expand does not run folder selection / media stream; still fetch the status
       // for newly visible child rows (otherwise sidebar icons stay on the loading spinner).
-      void refreshFolderAiRollups(store);
+      void refreshFolderStatusProgress(store);
     };
 
     const handleSelectFolder = async (
@@ -131,7 +131,7 @@ export function useFolderTreeHandlers(opts: {
               store.setState((s) => {
                 applyDirectFolderChildren(s, folderPath, latestChildren);
               });
-              void refreshFolderAiRollups(store);
+              void refreshFolderStatusProgress(store);
             })
             .catch(() => undefined);
         }

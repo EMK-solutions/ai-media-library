@@ -32,7 +32,7 @@ interface DesktopAppSidebarProps {
   expandedFolders: DesktopStoreState["expandedFolders"];
   childrenByPath: DesktopStoreState["childrenByPath"];
   folderAnalysisByPath: DesktopStoreState["folderAnalysisByPath"];
-  folderRollupByPath: DesktopStoreState["folderRollupByPath"];
+  folderStatusProgressByPath: DesktopStoreState["folderStatusProgressByPath"];
   pipeline: DesktopPipelineHandlers;
   onCreateAlbum: () => void;
   onAlbumSelected: (albumId: string) => void;
@@ -73,7 +73,7 @@ export function DesktopAppSidebar({
   expandedFolders,
   childrenByPath,
   folderAnalysisByPath,
-  folderRollupByPath,
+  folderStatusProgressByPath,
   pipeline,
   onCreateAlbum,
   onAlbumSelected,
@@ -136,7 +136,7 @@ export function DesktopAppSidebar({
                 expandedFolders={expandedFolders}
                 childrenByPath={childrenByPath}
                 folderAnalysisByPath={folderAnalysisByPath}
-                folderRollupByPath={folderRollupByPath}
+                folderStatusProgressByPath={folderStatusProgressByPath}
                 pipeline={pipeline}
                 handleAddLibrary={folderTree.handleAddLibrary}
                 handleToggleExpand={folderTree.handleToggleExpand}

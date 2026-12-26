@@ -1,6 +1,7 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ElectronApplication } from "@playwright/test";
+import { folderStatusProgressFromCoverage, type FolderStatusJobId } from "../../src/shared/folder-status";
 import {
   FOLDER_FACE_SUMMARY_STREAM_ROW_IDS,
   folderFaceSummarySubfolderRowId,
@@ -90,10 +91,11 @@ export async function mockFolderStates(
   const states = (Object.keys(folderStates) as Array<keyof VisualLibrary>).map((key) => {
     const folderPath = library[key];
     const isRoot = key === "root";
+    const coverage = coverageReport(folderPath, folderStates[key]);
     return {
       folderPath,
-      rollup: folderStates[key].rollup,
-      coverage: coverageReport(folderPath, folderStates[key]),
+      coverage,
+      progress: folderStatusProgressFromCoverage(coverage),
       faces: faceSummary(folderPath, folderStates[key]),
       overview: overviewReport(folderPath, isRoot),
       treeScan: treeScanSummary(isRoot ? subfolders : []),
@@ -123,8 +125,13 @@ export async function mockFolderStates(
     replace(channels.getFolderAiCoverage, (_event, folderPath: string, recursive: boolean) =>
       coverageOf(folderPath, recursive),
     );
-    replace(channels.getFolderAiRollupsBatch, (_event, folderPaths: string[]) =>
-      Object.fromEntries(folderPaths.map((folderPath) => [folderPath, stateOf(folderPath).rollup])),
+    replace(channels.getFolderStatusProgress, (_event, folderPaths: string[], jobs: FolderStatusJobId[]) =>
+      Object.fromEntries(
+        folderPaths.map((folderPath) => {
+          const { progress } = stateOf(folderPath);
+          return [folderPath, Object.fromEntries(jobs.map((job) => [job, progress[job]]))];
+        }),
+      ),
     );
     replace(channels.getFolderAiSummaryCache, () => null);
     replace(channels.saveFolderAiSummaryCache, () => null);

@@ -31,6 +31,7 @@ import {
   type FolderAiSummaryCacheTtlHours,
 } from "./folder-ai-summary-cache";
 import { DEFAULT_FOLDER_DASHBOARD_LAYOUT, type FolderDashboardLayout } from "./folder-dashboard-layout";
+import { DEFAULT_FOLDER_STATUS_JOBS, type FolderStatusJobId, type FolderStatusProgress } from "./folder-status";
 
 export type {
   GuidedExperienceSettings,
@@ -222,7 +223,7 @@ export const IPC_CHANNELS = {
   getFolderAiSummaryCache: "media:get-folder-ai-summary-cache",
   saveFolderAiSummaryCache: "media:save-folder-ai-summary-cache",
   invalidateFolderAiSummaryCache: "media:invalidate-folder-ai-summary-cache",
-  getFolderAiRollupsBatch: "media:get-folder-ai-rollups-batch",
+  getFolderStatusProgress: "media:get-folder-status-progress",
   detectFolderImageRotation: "media:detect-folder-image-rotation",
   cancelImageRotationDetection: "media:cancel-image-rotation-detection",
   imageRotationProgress: "media:image-rotation-progress",
@@ -630,9 +631,6 @@ export const FACE_DETECTOR_MODEL_OPTIONS: readonly FaceDetectorModelOption[] = [
   },
 ] as const;
 
-/** Sidebar folder icon tint when face + AI search are complete but image analysis is still pending. */
-export type PhotoPendingFolderIconTint = "red" | "amber" | "green";
-
 export interface PhotoAnalysisSettings {
   /** Default vision model to use for folder Image AI analysis runs. */
   model: string;
@@ -646,12 +644,6 @@ export interface PhotoAnalysisSettings {
   downscaleLongestSidePx: number;
   enableTwoPassRotationConsistency: boolean;
   extractInvoiceData: boolean;
-  /**
-   * When face detection and AI search indexing are complete for a subtree but image analysis is not,
-   * the folder list uses this color instead of the default “not done” (red) or “partial” (amber) styling.
-   * `green` matches the “all pipelines complete” square (success); use when you want a calm, complete look.
-   */
-  folderIconWhenPhotoAnalysisPending: PhotoPendingFolderIconTint;
 }
 
 export interface WrongImageRotationDetectionSettings {
@@ -768,6 +760,8 @@ export interface FolderScanningSettings {
   folderAiSummaryCacheTtlHours: FolderAiSummaryCacheTtlHours;
   /** Look of the folder dashboard: the compact cards, or the classic large cards and tables. */
   folderDashboardLayout: FolderDashboardLayout;
+  /** AI jobs that count for the status mark in the folder tree and the status strip. Empty: no marks. */
+  folderStatusJobs: FolderStatusJobId[];
   /**
    * When pairing "deleted + new" paths as moves in the normal quick scan: match by filename + size (fast),
    * or verify with SHA-256 of the new file vs catalog `content_hash` (slower, fewer false positives).
@@ -866,7 +860,6 @@ export const DEFAULT_PHOTO_ANALYSIS_SETTINGS: PhotoAnalysisSettings = {
   downscaleLongestSidePx: 1024,
   enableTwoPassRotationConsistency: true,
   extractInvoiceData: true,
-  folderIconWhenPhotoAnalysisPending: "amber",
 };
 
 export const DEFAULT_WRONG_IMAGE_ROTATION_DETECTION_SETTINGS: WrongImageRotationDetectionSettings = {
@@ -916,6 +909,7 @@ export const DEFAULT_FOLDER_SCANNING_SETTINGS: FolderScanningSettings = {
   markFolderScanOutdatedAfterDays: 30,
   folderAiSummaryCacheTtlHours: DEFAULT_FOLDER_AI_SUMMARY_CACHE_TTL_HOURS,
   folderDashboardLayout: DEFAULT_FOLDER_DASHBOARD_LAYOUT,
+  folderStatusJobs: [...DEFAULT_FOLDER_STATUS_JOBS],
   quickScanMovedFileMatchMode: "name-size",
   faceSummaryCardToneMode: "balanced",
   summaryCardDetailLevelByCard: {},
@@ -1162,17 +1156,6 @@ export interface FolderAnalysisStatus {
 }
 
 export type FolderAiPipelineLabel = "empty" | "done" | "not_done" | "partial";
-
-/** Subtree rollup for sidebar folder health (from DB aggregates, recursive). */
-export type FolderAiSidebarRollup =
-  | "empty"
-  | "all_done"
-  | "partial"
-  | "not_done"
-  /** Face + search index complete; image analysis still pending (icon color from settings). */
-  | "photo_analysis_waiting"
-  /** Every file of all three jobs was tried and none succeeded. */
-  | "failed";
 
 export interface FolderAiPipelineCounts {
   doneCount: number;
@@ -2574,7 +2557,11 @@ export interface DesktopApi {
     request: FolderAiSummaryCacheSaveRequest,
   ) => Promise<FolderAiSummaryCacheSaveResult | null>;
   invalidateFolderAiSummaryCache: (folderPaths: string[]) => Promise<void>;
-  getFolderAiRollupsBatch: (folderPaths: string[]) => Promise<Record<string, FolderAiSidebarRollup>>;
+  /** Counts of the asked jobs for each folder with its subfolders. */
+  getFolderStatusProgress: (
+    folderPaths: string[],
+    jobs: FolderStatusJobId[],
+  ) => Promise<Record<string, FolderStatusProgress>>;
   detectFolderImageRotation: (request: {
     folderPath: string;
     recursive?: boolean;

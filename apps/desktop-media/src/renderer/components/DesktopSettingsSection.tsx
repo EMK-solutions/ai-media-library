@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
-import { ChevronDown, Sparkles, Square, Star } from "lucide-react";
+import { ChevronDown, Sparkles, Star } from "lucide-react";
 import {
   AdvancedSettingsStar,
   MediaItemStarRating,
@@ -40,7 +40,6 @@ import {
   type TvBroadcastSettings,
   type PathExtractionSettings,
   type PhotoAnalysisSettings,
-  type PhotoPendingFolderIconTint,
   type QuickScanMovedFileMatchMode,
   type SmartAlbumRatingOperator,
   type SmartAlbumSettings,
@@ -53,8 +52,8 @@ import { buttonClass } from "./ui/button-class";
 import { Notice } from "./ui/notice";
 import { PageHeader } from "./ui/page-header";
 import { FolderDashboardLayoutSetting } from "./settings/FolderDashboardLayoutSetting";
+import { FolderStatusJobsSetting } from "./settings/FolderStatusJobsSetting";
 import { PipelineConcurrencySettings } from "./PipelineConcurrencySettings";
-import { photoPendingTintToSquareClass } from "../lib/photo-pending-folder-tint";
 import { AiModelsReferenceSheet } from "./onboarding/ai-models-reference-sheet";
 import { SettingsModelLocalCopy } from "./settings/SettingsModelLocalCopy";
 import { enqueueSpeechModelDownload, enqueueTextEmbeddingModelDownload } from "../lib/speech-run-enqueue";
@@ -217,11 +216,6 @@ const UI_TEXT = {
   photoAnalysisModelTitle: "AI model",
   photoAnalysisModelInstallNote: `The dropdown is not live-checked against Ollama in Settings. When you run Analysis and data extraction, the app sends images to Ollama using the model id you picked; if that model is not installed locally, Ollama fails the request. Labels such as “recommended default” name our built-in presets, not automatic detection of what is installed.`,
   photoAnalysisModelFutureNote: `Possible improvement: allow any Ollama vision model id (keeping our defaults as shortcuts), a “Test model” action that calls Ollama (for example /api/tags or a tiny request), and a clear reachable / missing result before a long batch.`,
-  folderIconWhenPhotoPendingTitle: "Image analysis pending — folder icon",
-  folderIconWhenPhotoPendingDescription: `Analysis and data extraction on a large library can take a long time. When face detection and AI search indexing are already complete for a folder but analysis and data extraction is not, choose the color of that folder's icon in the folder list.`,
-  folderIconWhenPhotoPendingRed: "Red (urgent)",
-  folderIconWhenPhotoPendingAmber: "Amber (moderate)",
-  folderIconWhenPhotoPendingGreen: "Green (same as fully complete)",
   photoAnalysisModelDescription: `Choose the vision model Ollama uses when you run Analysis and data extraction from folder menus. Larger models are often more accurate; smaller ones are faster and use less VRAM.`,
   photoAnalysisDownscaleTitle: "Downscale image dimensions before passing to LLM",
   /** Checkbox + longest-side input (single section). */
@@ -797,6 +791,7 @@ export function DesktopSettingsSection({
           <FolderDashboardLayoutSetting
             className={`${OPTION_BOX_CLASS} flex flex-col gap-2`}
           />
+          <FolderStatusJobsSetting className={OPTION_BOX_CLASS} />
           <SettingsCheckboxField
             title={UI_TEXT.fullMetadataScanOnAddLibraryRootTitle}
             description={UI_TEXT.fullMetadataScanOnAddLibraryRootDescription}
@@ -920,6 +915,8 @@ export function DesktopSettingsSection({
                   DEFAULT_FOLDER_SCANNING_SETTINGS.folderAiSummaryCacheTtlHours &&
                 folderScanningSettings.folderDashboardLayout ===
                   DEFAULT_FOLDER_SCANNING_SETTINGS.folderDashboardLayout &&
+                folderScanningSettings.folderStatusJobs.join("|") ===
+                  DEFAULT_FOLDER_SCANNING_SETTINGS.folderStatusJobs.join("|") &&
                 folderScanningSettings.quickScanMovedFileMatchMode ===
                   DEFAULT_FOLDER_SCANNING_SETTINGS.quickScanMovedFileMatchMode &&
                 folderScanningSettings.faceSummaryCardToneMode ===
@@ -1564,59 +1561,6 @@ export function DesktopSettingsSection({
 
       <SettingsSectionCard title={UI_TEXT.photoAnalysis}>
         <div className="space-y-3">
-          <div
-            className={OPTION_BOX_CLASS}
-          >
-            <h4 className="m-0 text-sm font-medium text-foreground">{UI_TEXT.folderIconWhenPhotoPendingTitle}</h4>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              {UI_TEXT.folderIconWhenPhotoPendingDescription}
-            </p>
-            <div
-              className="mt-3 flex flex-wrap gap-2"
-              role="radiogroup"
-              aria-label={UI_TEXT.folderIconWhenPhotoPendingTitle}
-            >
-              {(
-                [
-                  ["red", UI_TEXT.folderIconWhenPhotoPendingRed],
-                  ["amber", UI_TEXT.folderIconWhenPhotoPendingAmber],
-                  ["green", UI_TEXT.folderIconWhenPhotoPendingGreen],
-                ] as const
-              ).map(([tint, label]) => (
-                <button
-                  key={tint}
-                  type="button"
-                  role="radio"
-                  aria-checked={
-                    (photoAnalysisSettings.folderIconWhenPhotoAnalysisPending ??
-                      DEFAULT_PHOTO_ANALYSIS_SETTINGS.folderIconWhenPhotoAnalysisPending) === tint
-                  }
-                  aria-label={label}
-                  title={label}
-                  className={cn(
-                    "inline-flex size-11 items-center justify-center rounded-md border-2 p-0 transition-colors",
-                    (photoAnalysisSettings.folderIconWhenPhotoAnalysisPending ??
-                      DEFAULT_PHOTO_ANALYSIS_SETTINGS.folderIconWhenPhotoAnalysisPending) === tint
-                      ? "border-primary bg-tint hover:bg-tint"
-                      : "border-border",
-                  )}
-                  onClick={() =>
-                    onPhotoAnalysisSettingChange(
-                      "folderIconWhenPhotoAnalysisPending",
-                      tint as PhotoPendingFolderIconTint,
-                    )
-                  }
-                >
-                  <Square
-                    className={photoPendingTintToSquareClass(tint)}
-                    size={22}
-                    strokeWidth={2.1}
-                    aria-hidden="true"
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
           <SettingsCheckboxField
             title={UI_TEXT.extractInvoiceDataTitle}
             description={UI_TEXT.extractInvoiceDataDescription}
@@ -1766,9 +1710,7 @@ export function DesktopSettingsSection({
                 photoAnalysisSettings.downscaleLongestSidePx ===
                   DEFAULT_PHOTO_ANALYSIS_SETTINGS.downscaleLongestSidePx &&
                 photoAnalysisSettings.extractInvoiceData ===
-                  DEFAULT_PHOTO_ANALYSIS_SETTINGS.extractInvoiceData &&
-                photoAnalysisSettings.folderIconWhenPhotoAnalysisPending ===
-                  DEFAULT_PHOTO_ANALYSIS_SETTINGS.folderIconWhenPhotoAnalysisPending
+                  DEFAULT_PHOTO_ANALYSIS_SETTINGS.extractInvoiceData
               }
             >
               {UI_TEXT.resetToDefaults}
