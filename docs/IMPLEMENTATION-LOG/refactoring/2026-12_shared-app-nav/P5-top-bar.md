@@ -314,7 +314,7 @@ The menu of a photo and the group picker on the People page always open downward
 - Acceptance: no page names a deleted file or an old title. No em dash and no private names in new text.
 - Parallel: yes, with P5.4a (docs only)
 
-### [ ] P5.4c Full E2E and the packaged app
+### [x] P5.4c Full E2E and the packaged app
 
 - Files: only repairs. A repair of the app is its own commit.
 - Full E2E after one `pnpm build`, one group after another. P4 finished with **163 passed, 0 failed** in these groups. P5.4c must not have fewer passes than that plus the new tests.
