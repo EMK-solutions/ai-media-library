@@ -36,6 +36,7 @@ import {
 import { createDesktopSlice, type DesktopSlice } from "./desktop-slice";
 import { createLibraryProfilesSlice, type LibraryProfilesSlice } from "./library-profiles-slice";
 import { createPipelineQueueSlice, type PipelineQueueSlice } from "./pipeline-queue-slice";
+import { createRemoveFolderSlice, type RemoveFolderSlice } from "./remove-folder-slice";
 
 // Desktop slice uses Set (expandedFolders), so enable Map/Set drafting in Immer.
 enableMapSet();
@@ -54,6 +55,7 @@ export type DesktopStoreState = SidebarSlice &
   SemanticSearchSlice &
   PipelineQueueSlice &
   LibraryProfilesSlice &
+  RemoveFolderSlice &
   DesktopSlice;
 
 export function createDesktopStore(initialState?: Partial<DesktopStoreState>) {
@@ -73,6 +75,7 @@ export function createDesktopStore(initialState?: Partial<DesktopStoreState>) {
       ...createSemanticSearchSlice(...(a as Parameters<typeof createSemanticSearchSlice>)),
       ...createPipelineQueueSlice(...(a as Parameters<typeof createPipelineQueueSlice>)),
       ...createLibraryProfilesSlice(...(a as Parameters<typeof createLibraryProfilesSlice>)),
+      ...createRemoveFolderSlice(...(a as Parameters<typeof createRemoveFolderSlice>)),
       ...createDesktopSlice(...(a as Parameters<typeof createDesktopSlice>)),
       ...initialState,
     })),

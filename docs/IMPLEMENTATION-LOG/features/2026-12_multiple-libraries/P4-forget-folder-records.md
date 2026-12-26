@@ -395,7 +395,7 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 - Acceptance: Check command green. By hand in the app's developer tools with a temp library: `window.desktopApi.folderRecords.count(...)` answers the number of scanned files.
 - Parallel: no
 
-### [ ] P4.5 Remove-folder state and actions
+### [x] P4.5 Remove-folder state and actions
 
 - Files:
   - `R/stores/remove-folder-slice.ts` (create); `R/stores/desktop-store.tsx` (change): add the slice.
