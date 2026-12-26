@@ -31,12 +31,14 @@ export function useDismissPopover({
     };
 
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || isDialogOpen()) return;
+      const wrap = wrapRef.current;
+      // Without its button on the page there is nothing to close, and the key belongs to somebody else.
+      if (event.key !== "Escape" || !wrap || isDialogOpen()) return;
       event.preventDefault();
-      if (wrapRef.current?.querySelector('[role="listbox"]')) return;
+      if (wrap.querySelector('[role="listbox"]')) return;
       event.stopPropagation();
       onCloseRef.current();
-      wrapRef.current?.querySelector<HTMLElement>("button")?.focus();
+      wrap.querySelector<HTMLElement>("button")?.focus();
     };
 
     window.addEventListener("mousedown", handlePointerDown);

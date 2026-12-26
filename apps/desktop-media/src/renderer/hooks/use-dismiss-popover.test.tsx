@@ -98,6 +98,21 @@ describe("useDismissPopover", () => {
     window.removeEventListener("keydown", below);
   });
 
+  it("leaves Escape alone while its button is not on the page", () => {
+    const below = vi.fn();
+    const onClose = vi.fn();
+    const Unmounted = (): null => {
+      useDismissPopover({ open: true, wrapRef: useRef<HTMLDivElement | null>(null), onClose });
+      return null;
+    };
+    window.addEventListener("keydown", below);
+    render(<Unmounted />);
+    expect(escape()).toBe(true);
+    expect(below).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+    window.removeEventListener("keydown", below);
+  });
+
   it("does nothing on Escape while a dialog is open", () => {
     render(
       <>

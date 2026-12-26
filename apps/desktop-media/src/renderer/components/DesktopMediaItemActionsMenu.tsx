@@ -36,6 +36,10 @@ function CloseIcon(): ReactElement {
   );
 }
 
+const MAX_VISIBLE_ALBUMS = 5;
+/** The menu with its list of albums: heading, search field, a status line and all rows. */
+const ALBUMS_MENU_HEIGHT = 130 + MAX_VISIBLE_ALBUMS * 33;
+
 type AlbumChoice = Pick<MediaAlbumSummary, "id" | "title">;
 
 interface DesktopMediaItemActionsMenuProps {
@@ -125,7 +129,7 @@ function AlbumsMenuPanel({
       );
     const prioritizedIds = new Set([...memberIds, ...recent.map((album) => album.id)]);
     const remaining = albums.filter((album) => !prioritizedIds.has(album.id) && matchesQuery(album));
-    return [...memberAlbums, ...recent, ...remaining].slice(0, 5);
+    return [...memberAlbums, ...recent, ...remaining].slice(0, MAX_VISIBLE_ALBUMS);
   }, [albums, albumsById, memberships, normalizedQuery, orderingMembershipIds, recentAlbumIds]);
 
   return (
@@ -228,6 +232,7 @@ export function DesktopMediaItemActionsMenu({
   return (
     <MediaItemActionsMenu
       onOpenChange={handleOpenChange}
+      maxContentHeight={ALBUMS_MENU_HEIGHT}
       actions={albumsPanelOpen
         ? []
         : [

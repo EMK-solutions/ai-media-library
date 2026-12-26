@@ -66,6 +66,33 @@ describe("MediaItemActionsMenu", () => {
     expect(style.overflowY).toBe("auto");
   });
 
+  describe("in the lower half of the window", () => {
+    const openMenu = (buttonTop: number, maxContentHeight?: number): void => {
+      vi.spyOn(window, "innerHeight", "get").mockReturnValue(768);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(800, buttonTop, 32, 32));
+      render(<MediaItemActionsMenu actions={[{ id: "copy", label: "Copy" }]} maxContentHeight={maxContentHeight} />);
+      fireEvent.click(screen.getByTitle("Open media item actions"));
+    };
+
+    it("opens down while it fits, and up when its largest content does not", () => {
+      openMenu(500);
+      expect(screen.getByRole("menu").style.top).toBe("536px");
+      cleanup();
+      openMenu(500, 295);
+      expect(screen.getByRole("menu").style.bottom).toBe("272px");
+    });
+
+    it("keeps its direction while the page scrolls, and chooses again when it opens again", () => {
+      openMenu(500);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(800, 700, 32, 32));
+      fireEvent.scroll(window);
+      expect(screen.getByRole("menu").style.top).toBe("736px");
+      fireEvent.click(screen.getByTitle("Open media item actions"));
+      fireEvent.click(screen.getByTitle("Open media item actions"));
+      expect(screen.getByRole("menu").style.bottom).toBe("72px");
+    });
+  });
+
   it("closes on Escape", async () => {
     render(<MediaItemActionsMenu actions={[{ id: "copy", label: "Copy" }]} />);
 

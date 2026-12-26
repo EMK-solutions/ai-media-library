@@ -132,6 +132,35 @@ test("Escape and a press outside close the filters and More", async ({ mainWindo
   }
 });
 
+test("leaving the page by keyboard closes the filters, and Escape belongs to the next page", async ({ mainWindow }) => {
+  await openFolder(mainWindow);
+  await filtersButton(mainWindow).focus();
+  await mainWindow.keyboard.press("Enter");
+  await expect(filtersMenu(mainWindow)).toBeVisible();
+  await sidebarButton(mainWindow, "People").focus();
+  await mainWindow.keyboard.press("Enter");
+  await expectOneTitle(mainWindow, "People");
+
+  await barButton(mainWindow, "Add person").focus();
+  await mainWindow.keyboard.press("Enter");
+  const nameField = mainPanel(mainWindow).getByPlaceholder("Name", { exact: true });
+  await expect(nameField).toBeFocused();
+  await mainWindow.keyboard.press("Escape");
+  await expect(nameField).toHaveCount(0);
+
+  await openFolder(mainWindow);
+  await expect(filtersMenu(mainWindow)).toHaveCount(0);
+});
+
+test("the X of the image edit suggestions goes back to the photos", async ({ mainWindow }) => {
+  await openFolder(mainWindow);
+  await barButton(mainWindow, "More actions").click();
+  await moreMenu(mainWindow).getByRole("button", { name: "Image edit suggestions" }).click();
+  await expectOneTitle(mainWindow, "Image edit suggestions", path.normalize(folder));
+  await barButton(mainWindow, "Back to photos").click();
+  await expectOneTitle(mainWindow, name, path.normalize(folder));
+});
+
 test("the first Escape closes the menu and keeps a floating panel", async ({ mainWindow }) => {
   await openFolder(mainWindow);
   await sidebarButton(mainWindow, "Sidebar display").click();

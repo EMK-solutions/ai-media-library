@@ -76,7 +76,7 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
 |---|---|
 | The scan that produces dates, ratings and places | [M-02 Catalog & Metadata](../02-catalog-and-metadata/README.md) |
 | The pipeline chips and progress shown above the grid | [M-09 Background Processing](../09-background-processing/README.md) |
-| The folder analysis summary opened for media-less folders | [M-08 Insights & Library Health](../08-insights-and-library-health/README.md) |
+| The folder AI analysis dashboard opened for media-less folders | [M-08 Insights & Library Health](../08-insights-and-library-health/README.md) |
 | Rotation review, reached from the same pane | [M-08 Insights & Library Health](../08-insights-and-library-health/README.md) |
 
 ## 4. Sub-features
@@ -90,7 +90,7 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
 | F-01-02.5 | Open an item | Clicking a thumbnail or row opens the media viewer at that item | shipped |
 | F-01-02.6 | Empty and filtered-out states | Distinct messages for no folder selected, an empty folder, and everything hidden by filters | shipped |
 | F-01-02.7 | Automatic cataloguing of small folders | Files just browsed are catalogued in the background when the folder is below the size threshold | shipped |
-| F-01-02.8 | Media-less folder handling | Folders that only contain subfolders expand and show the folder analysis summary instead of an empty grid | shipped |
+| F-01-02.8 | Media-less folder handling | Folders that only contain subfolders expand and show the folder AI analysis dashboard instead of an empty grid | shipped |
 
 ## 5. User journeys
 
@@ -118,7 +118,7 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
   **Scan for file changes** from the folder's row menu.
 - A folder scan is already running → automatic cataloguing is skipped so the two do not compete.
 - The folder has no photos or videos but does have subfolders → it is expanded in the tree and,
-  with the default setting, the folder analysis summary opens instead of an empty grid.
+  with the default setting, the folder AI analysis dashboard opens instead of an empty grid.
 - The folder is genuinely empty → "No images or videos found in selected folder".
 
 **Failure paths**
@@ -209,7 +209,7 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
   green dot, and a red count when files failed. One that has not started shows only an empty circle.
   It shows the jobs chosen in **Counts toward folder status** that apply to the files of the folder:
   speech to text only with videos, geo-location only when files have GPS.
-  The line links to the folder analysis summary.
+  The line links to the folder AI analysis dashboard.
 
 ## 7. Business rules
 
@@ -221,7 +221,7 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
 | BR-4 | If no progress arrives for 12 seconds while a folder is still marked as loading, the app reads the whole folder in one call and finishes the load with that result. | A stalled stream must never leave the user staring at a spinner. | `apps/desktop-media/src/renderer/hooks/use-folder-images-stream.ts` |
 | BR-5 | Selecting another folder abandons the previous load: batches belonging to the older request are discarded. | Prevents two folders' contents mixing in one grid. | `apps/desktop-media/src/renderer/hooks/use-folder-images-stream.ts` |
 | BR-6 | After a folder finishes loading, its files are catalogued automatically only when the folder holds fewer files than **Automatically scan folder for changes on selection if number of files less than** (default 100), no manual scan is running, and the folder is not a media-less folder that only contains subfolders. | Small folders should just work; large folders must not trigger a long unrequested job. | `apps/desktop-media/electron/ipc/auto-metadata-scan-policy.ts` |
-| BR-7 | When a folder finishes loading with no media but does have subfolders, it is expanded in the tree, and the folder analysis summary opens when **On empty folder selection show AI analysis status summary for subfolders** is on (the default). | Clicking a container folder should give useful information instead of an empty grid. | `apps/desktop-media/src/renderer/hooks/use-folder-images-stream.ts` |
+| BR-7 | When a folder finishes loading with no media but does have subfolders, it is expanded in the tree, and the folder AI analysis dashboard opens when **On empty folder selection show AI analysis status summary for subfolders** is on (the default). | Clicking a container folder should give useful information instead of an empty grid. | `apps/desktop-media/src/renderer/hooks/use-folder-images-stream.ts` |
 | BR-8 | If that setting is off, the empty-folder message is accompanied by a button that opens the same summary on demand. | The information stays one click away without being forced. | `apps/desktop-media/src/renderer/components/DesktopMediaWorkspace.tsx` |
 | BR-9 | Grid and list show the same set of items, and any active quick filters apply to both. | Switching presentation must not silently change what is shown. | `apps/desktop-media/src/renderer/components/DesktopMediaWorkspace.tsx` |
 | BR-10 | Clicking an item opens the viewer positioned on that item within the folder's full item list; a video starts playing on open. | Navigation in the viewer should cover the folder, not only the clicked thumbnail. | `apps/desktop-media/src/renderer/components/DesktopMediaWorkspace.tsx` |
@@ -233,7 +233,7 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
 | Setting (UI label) | Default | Effect | Advanced? |
 |---|---|---|---|
 | Automatically scan folder for changes on selection if number of files less than | 100 | Upper bound on folder size for automatic cataloguing after a browse; a folder with this many files or more is skipped | Yes |
-| On empty folder selection show AI analysis status summary for subfolders | On | Opens the folder analysis summary when the selected folder has subfolders but no media of its own | No |
+| On empty folder selection show AI analysis status summary for subfolders | On | Opens the folder AI analysis dashboard when the selected folder has subfolders but no media of its own | No |
 | Date format | DD.MM.YYYY | Format of the capture date shown on list rows | No |
 
 Defined in `apps/desktop-media/src/shared/ipc.ts` (`DEFAULT_FOLDER_SCANNING_SETTINGS`,

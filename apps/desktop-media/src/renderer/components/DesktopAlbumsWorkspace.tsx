@@ -51,7 +51,6 @@ import {
   sanitizeAlbumYearMonthDigitsInput,
 } from "../lib/album-year-month-input";
 import { smartAlbumAutoOpenFilterPanel } from "../lib/smart-album-auto-open-filter-panel";
-import { useDismissPopover } from "../hooks/use-dismiss-popover";
 import { albumFilterActiveInputClasses } from "../lib/album-filter-active-styles";
 import { cn } from "../lib/cn";
 import { EMPTY_SMART_ALBUM_FILTERS, smartAlbumSettingsToFilters, useSmartAlbums } from "./useSmartAlbums";
@@ -125,7 +124,6 @@ export function DesktopAlbumsWorkspace({
   const viewMode = useDesktopStore((s) => s.viewMode);
   const smartAlbumSettings = useDesktopStore((s) => s.smartAlbumSettings);
   const actions = useMemo(() => createDesktopAlbumActions(store), [store]);
-  const quickFiltersMenuWrapRef = useRef<HTMLDivElement>(null);
   const defaultSmartAlbumFilters = useMemo(
     () => smartAlbumSettingsToFilters(smartAlbumSettings),
     [smartAlbumSettings],
@@ -188,7 +186,6 @@ export function DesktopAlbumsWorkspace({
   const [albumQuickFilters, setAlbumQuickFilters] = useState<ThumbnailQuickFilterState>(
     DEFAULT_THUMBNAIL_QUICK_FILTERS,
   );
-  const [albumQuickFiltersOpen, setAlbumQuickFiltersOpen] = useState(false);
   const [smartFilterPanelOpen, setSmartFilterPanelOpen] = useState(() =>
     smartAlbumAutoOpenFilterPanel(smartAlbumRootKind),
   );
@@ -620,12 +617,6 @@ export function DesktopAlbumsWorkspace({
     setSmartItemsPage(0);
   }, [smartAlbumBestOfPersonTagIds]);
 
-  useDismissPopover({
-    open: albumQuickFiltersOpen,
-    wrapRef: quickFiltersMenuWrapRef,
-    onClose: () => setAlbumQuickFiltersOpen(false),
-  });
-
   const togglePersonTag = (tagId: string): void => {
     setPersonTagIds((current) =>
       current.includes(tagId) ? current.filter((id) => id !== tagId) : [...current, tagId],
@@ -753,12 +744,9 @@ export function DesktopAlbumsWorkspace({
           albumListSearchFiltersActiveCount={albumListSearchFiltersActiveCount}
           store={store}
           viewMode={viewMode}
-          albumQuickFiltersOpen={albumQuickFiltersOpen}
-          onAlbumQuickFiltersOpenChange={setAlbumQuickFiltersOpen}
           albumQuickFiltersActiveCount={albumQuickFiltersActiveCount}
           albumQuickFilters={albumQuickFilters}
           onAlbumQuickFiltersChange={setAlbumQuickFilters}
-          quickFiltersMenuWrapRef={quickFiltersMenuWrapRef}
           inlineAlbumCreateInListHeader={
             isAlbumLibraryEmpty && !showingSmart && !showingDetail && !showingCreate
           }

@@ -43,6 +43,15 @@ describe("PeopleDirectoryGroupCell", () => {
     expect(style.left).toBe("760px");
   });
 
+  it("opens the picker below in the lower half while it fits, and keeps that while the page scrolls", () => {
+    const style = openPickerAt(500);
+    expect(style.top).toBe("528px");
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(900, 700, 24, 24));
+    fireEvent.scroll(window);
+    expect(style.top).toBe("728px");
+    expect(style.bottom).toBe("");
+  });
+
   it("opens the picker above a button at the bottom", () => {
     const style = openPickerAt(700);
     expect(style.top).toBe("");

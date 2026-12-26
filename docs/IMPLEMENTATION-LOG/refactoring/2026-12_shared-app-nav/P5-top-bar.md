@@ -129,7 +129,8 @@ export function useDismissPopover(input: {
 
   - Nothing is bound while `open` is false. `onClose` is read through a ref, so an inline function does not bind again.
   - `mousedown` outside of `wrapRef` closes.
-  - Escape: a `keydown` listener on `window` in the **capture** phase. While `isDialogOpen()` (from `use-dialog-focus.ts`) it does nothing. When a `[role="listbox"]` is open inside `wrapRef`, it only calls `preventDefault()`: the list closes itself, and a floating panel stays. Otherwise it calls `preventDefault()` and `stopPropagation()`, closes, and focuses the first button in `wrapRef`.
+  - The state belongs to the component in the bar (`DesktopMainToolbar`, `AlbumDetailActions`), so a menu closes when its page is left.
+  - Escape: a `keydown` listener on `window` in the **capture** phase. Without its button on the page, or while `isDialogOpen()` (from `use-dialog-focus.ts`) it does nothing. When a `[role="listbox"]` is open inside `wrapRef`, it only calls `preventDefault()`: the list closes itself, and a floating panel stays. Otherwise it calls `preventDefault()` and `stopPropagation()`, closes, and focuses the first button in `wrapRef`.
   - It sets no state itself.
 - AI search opens a panel inside the page and is not a popover. TV broadcast opens its dialog as today.
 
@@ -266,6 +267,7 @@ The menu of a photo and the group picker on the People page always open downward
   - Move `R/lib/menu-placement.ts` and its test to `MV/menu-placement.ts`, exported in `MV/index.ts`. `RC/library-profiles/LibraryMenu.tsx` (change): import from `@emk/media-viewer`.
   - `MV/grid/media-item-actions-menu.tsx` (change): `updateMenuPosition` takes `top`, `bottom` and `maxHeight` from `placeMenuAtTrigger` and keeps its own `right`. Add `overflowY: "auto"`.
   - `RC/people-directory-group-cell.tsx` (change): `updatePopupPosition` uses `placeMenuAtTrigger` with width 256. The popup gets `maxHeight` and `overflow-y-auto`.
+  - After the review: both pass the height of their largest content, so they open upwards only when it does not fit below. The library menu passes none and takes the larger side.
 - Tests: `media-item-actions-menu.test.tsx`: button at the top (opens down) and at the bottom (opens up), height limit. `people-directory-group-cell.test.tsx` (create): the same two cases.
 - Docs: none.
 - Acceptance: the check passes, and E2E group 6 and `viewer`. By hand: the menu of a photo in the last row, also with its Albums list open, in grid and list. The menu of the libraries is unchanged.
@@ -393,8 +395,19 @@ Not part of any step.
    - Escape closes the filters and More and returns the focus to the button.
    - The filters of an album open below their button, no longer in the corner of the window.
    - The hubs in Insights add the parent folder when two libraries have the same name, as the panel does.
-   - The menu of a photo and the group picker open upwards near the bottom of the window.
+   - The menu of a photo and the group picker open upwards when they do not fit below their button and there is more room above. The direction is chosen when they open, for their largest content, and stays while the page scrolls.
 8. **Findings for the shared package**, not needed for this phase: the title has no property for a tooltip, and there is no place for a back button left of the title.
 
 ## Review
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
+
+### Round 1
+
+No blocking findings, 3 nits and 1 plan remark. All fixed in the commit `P5.fix: Fix the review findings of the top bar`.
+
+| # | Finding | Fix |
+|---|---|---|
+| N1 | An open menu of the bar outlived its page: it took one Escape on the next page and was open again on return | The state of the menus moved into the toolbar and the album bar, and the hook leaves the key alone without its button |
+| N2 | No test closed the image edit suggestions | `SuggestionViewActions.test.tsx` and a case in `top-bar.spec.ts` |
+| N3 | Old names of the dashboard in the documentation, and an old comment in `refresh-button.tsx` | Renamed to "Folder AI analysis dashboard" and the menu entry "Dashboard" |
+| P1 | The photo menu and the group picker opened upwards in the whole lower half of the window | They open upwards only when they do not fit below, and keep their direction while open |

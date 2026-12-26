@@ -17,6 +17,12 @@ const UI_TEXT = {
 
 /** Same as the class `w-64`. */
 const POPUP_WIDTH = 256;
+/** Frame, search field and its margin. */
+const POPUP_HEAD_HEIGHT = 58;
+/** Row of the list with its gap. */
+const POPUP_ROW_HEIGHT = 34;
+/** Same as the class `max-h-48`. */
+const POPUP_LIST_MAX_HEIGHT = 192;
 
 export function PeopleDirectoryGroupCell({
   assignedGroups,
@@ -44,6 +50,7 @@ export function PeopleDirectoryGroupCell({
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const openUpwardsRef = useRef<boolean | undefined>(undefined);
   const [popupPosition, setPopupPosition] = useState<MenuPlacement | null>(null);
 
   const assignedIds = useMemo(() => new Set(assignedGroups.map((g) => g.id)), [assignedGroups]);
@@ -56,17 +63,25 @@ export function PeopleDirectoryGroupCell({
       .slice(0, 50);
   }, [allGroups, assignedIds, filter]);
 
+  // The unfiltered list and the row "New group…", because typing only makes the list shorter.
+  const popupHeight =
+    POPUP_HEAD_HEIGHT +
+    Math.min(POPUP_LIST_MAX_HEIGHT, (allGroups.length - assignedIds.size + 1) * POPUP_ROW_HEIGHT);
+
+  /** The direction is chosen when the picker opens, so that it does not jump later. */
   const updatePopupPosition = useCallback(() => {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) return;
-    setPopupPosition(
-      placeMenuAtTrigger({
-        trigger: rect,
-        viewport: { width: window.innerWidth, height: window.innerHeight },
-        menuWidth: POPUP_WIDTH,
-      }),
-    );
-  }, []);
+    const placement = placeMenuAtTrigger({
+      trigger: rect,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      menuWidth: POPUP_WIDTH,
+      menuHeight: popupHeight,
+      openUpwards: openUpwardsRef.current,
+    });
+    openUpwardsRef.current = placement.bottom !== undefined;
+    setPopupPosition(placement);
+  }, [popupHeight]);
 
   useEffect(() => {
     if (!open) return;
@@ -86,7 +101,10 @@ export function PeopleDirectoryGroupCell({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      openUpwardsRef.current = undefined;
+      return;
+    }
     updatePopupPosition();
     window.addEventListener("resize", updatePopupPosition);
     window.addEventListener("scroll", updatePopupPosition, true);

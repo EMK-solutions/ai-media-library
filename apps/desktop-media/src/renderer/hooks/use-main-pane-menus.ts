@@ -7,6 +7,7 @@ import {
 } from "react";
 import { useDismissPopover } from "./use-dismiss-popover";
 
+/** Used by the toolbar itself, so that leaving the page also closes its menus. */
 export function useMainPaneMenus(): {
   actionsMenuOpen: boolean;
   setActionsMenuOpen: Dispatch<SetStateAction<boolean>>;

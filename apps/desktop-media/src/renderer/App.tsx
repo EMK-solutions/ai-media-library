@@ -27,7 +27,6 @@ import { useFolderImagesStream } from "./hooks/use-folder-images-stream";
 import { useFolderMetadataMerge } from "./hooks/use-folder-metadata-merge";
 import { useFolderTreeHandlers } from "./hooks/use-folder-tree-handlers";
 import { useLibraryUiActions } from "./hooks/use-library-ui-actions";
-import { useMainPaneMenus } from "./hooks/use-main-pane-menus";
 import {
   useDesktopFaceServicePolling,
   useDesktopInitialization,
@@ -154,15 +153,6 @@ export function App(): ReactElement {
     mainPane,
     setters: navigationSetters,
   } = useDesktopNavigation({ setProgressPanelCollapsed });
-
-  const {
-    actionsMenuOpen,
-    setActionsMenuOpen,
-    quickFiltersMenuOpen,
-    setQuickFiltersMenuOpen,
-    actionsMenuWrapRef,
-    quickFiltersMenuWrapRef,
-  } = useMainPaneMenus();
 
   useEffect(() => {
     return store.subscribe((state, previousState) => {
@@ -420,15 +410,9 @@ export function App(): ReactElement {
           selectedFolder={selectedFolder}
           aiPipelineStripRefreshKey={aiPipelineStripRefreshKey}
           semanticPanelOpen={semanticPanelOpen}
-          quickFiltersMenuOpen={quickFiltersMenuOpen}
-          setQuickFiltersMenuOpen={setQuickFiltersMenuOpen}
-          quickFiltersMenuWrapRef={quickFiltersMenuWrapRef}
           quickFilters={quickFilters}
           setQuickFilters={setQuickFilters}
           viewMode={viewMode}
-          actionsMenuOpen={actionsMenuOpen}
-          setActionsMenuOpen={setActionsMenuOpen}
-          actionsMenuWrapRef={actionsMenuWrapRef}
           setMainPaneViewMode={navigationSetters.setMainPaneViewMode}
           rotationReviewScope={navigation.rotationReviewScope}
           setRotationReviewScope={navigationSetters.setRotationReviewScope}

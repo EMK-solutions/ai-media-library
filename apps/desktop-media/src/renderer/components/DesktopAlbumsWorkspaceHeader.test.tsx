@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { createRef, type ComponentProps, type ReactElement } from "react";
+import { type ComponentProps, type ReactElement } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { DEFAULT_THUMBNAIL_QUICK_FILTERS } from "@emk/media-metadata-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -37,12 +37,9 @@ function Header(props: Partial<HeaderProps>): ReactElement {
       onSearchControlsOpenChange={vi.fn()}
       albumListSearchFiltersActiveCount={0}
       viewMode="grid"
-      albumQuickFiltersOpen={false}
-      onAlbumQuickFiltersOpenChange={vi.fn()}
       albumQuickFiltersActiveCount={0}
       albumQuickFilters={DEFAULT_THUMBNAIL_QUICK_FILTERS}
       onAlbumQuickFiltersChange={vi.fn()}
-      quickFiltersMenuWrapRef={createRef()}
       {...props}
     />
   );
@@ -94,6 +91,21 @@ describe("DesktopAlbumsWorkspaceHeader", () => {
     expect(screen.queryByText("Summer")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Back to albums" }));
     expect(onBackToList).toHaveBeenCalledOnce();
+  });
+
+  it("forgets the open filters when the album is left", () => {
+    const header = (showingDetail: boolean): ReactElement => (
+      <DesktopStoreProvider>
+        <Header showingDetail={showingDetail} selectedAlbumTitle="Summer" />
+      </DesktopStoreProvider>
+    );
+    const { rerender } = render(header(true));
+    fireEvent.click(screen.getByRole("button", { name: "Open filters" }));
+    expect(screen.getByTestId("desktop-quick-filters-menu")).toBeVisible();
+    rerender(header(false));
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(true);
+    rerender(header(true));
+    expect(screen.queryByTestId("desktop-quick-filters-menu")).toBeNull();
   });
 
   it.each(["country-year-area", "country-area-city", "best-of-year"] as const)("offers only filters for %s", (root) => {

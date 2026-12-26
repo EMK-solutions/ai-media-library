@@ -1,7 +1,8 @@
-import type { Dispatch, ReactElement, RefObject, SetStateAction } from "react";
+import { useRef, useState, type Dispatch, type ReactElement, type SetStateAction } from "react";
 import { Filter, Grid3X3, List, Plus, RefreshCw, Search, Shuffle } from "lucide-react";
 import type { ThumbnailQuickFilterState } from "@emk/media-metadata-core";
 import type { SmartAlbumRootKind } from "@emk/shared-contracts";
+import { useDismissPopover } from "../../hooks/use-dismiss-popover";
 import type { DesktopStore } from "../../stores/desktop-store";
 import { QuickFiltersMenu } from "../QuickFiltersMenu";
 import { ToolbarIconButton } from "../ToolbarIconButton";
@@ -76,12 +77,9 @@ export function SmartAlbumActions({
 export interface AlbumDetailActionsProps {
   store: DesktopStore;
   viewMode: "grid" | "list";
-  albumQuickFiltersOpen: boolean;
-  onAlbumQuickFiltersOpenChange: (open: boolean) => void;
   albumQuickFiltersActiveCount: number;
   albumQuickFilters: ThumbnailQuickFilterState;
   onAlbumQuickFiltersChange: Dispatch<SetStateAction<ThumbnailQuickFilterState>>;
-  quickFiltersMenuWrapRef: RefObject<HTMLDivElement | null>;
   onBackToList: () => void;
 }
 
@@ -89,29 +87,30 @@ export interface AlbumDetailActionsProps {
 export function AlbumDetailActions({
   store,
   viewMode,
-  albumQuickFiltersOpen,
-  onAlbumQuickFiltersOpenChange,
   albumQuickFiltersActiveCount,
   albumQuickFilters,
   onAlbumQuickFiltersChange,
-  quickFiltersMenuWrapRef,
   onBackToList,
 }: AlbumDetailActionsProps): ReactElement {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersWrapRef = useRef<HTMLDivElement | null>(null);
+  useDismissPopover({ open: filtersOpen, wrapRef: filtersWrapRef, onClose: () => setFiltersOpen(false) });
+
   return (
     <PageActions>
-      <div className="relative" ref={quickFiltersMenuWrapRef}>
+      <div className="relative" ref={filtersWrapRef}>
         <ToolbarIconButton
-          title={albumQuickFiltersOpen ? "Close filters" : "Open filters"}
-          ariaExpanded={albumQuickFiltersOpen}
+          title={filtersOpen ? "Close filters" : "Open filters"}
+          ariaExpanded={filtersOpen}
           ariaPressed={albumQuickFiltersActiveCount > 0}
           isActive={albumQuickFiltersActiveCount > 0}
           badgeCount={albumQuickFiltersActiveCount}
-          onClick={() => onAlbumQuickFiltersOpenChange(!albumQuickFiltersOpen)}
+          onClick={() => setFiltersOpen((open) => !open)}
         >
           <Filter size={16} aria-hidden="true" />
         </ToolbarIconButton>
         <QuickFiltersMenu
-          isOpen={albumQuickFiltersOpen}
+          isOpen={filtersOpen}
           filters={albumQuickFilters}
           onFiltersChange={onAlbumQuickFiltersChange}
         />

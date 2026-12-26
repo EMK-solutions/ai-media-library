@@ -173,7 +173,7 @@ itself.
 | Path extraction settings | Settings → **Folder scanning, file metadata and Geo-location** | **Extract date(s) from file path**; and, under advanced, **Detect location and dates from file paths using AI (LLM)** with **Primary (Ollama model id)** and **Fallback (Ollama model id)** | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 | Extract path metadata (LLM) | Folder right-click → **Extract path metadata (LLM)** — only present when the AI setting is on | Expandable row with **Include sub-folders** and a play / cancel button | `apps/desktop-media/src/renderer/components/FolderAnalysisMenuSection.tsx` |
 | Path metadata (LLM) card | Background operations, while the AI pass runs | Processed and total counts, cancel control | `apps/desktop-media/src/renderer/components/progress-dock/cards/PathAnalysisCard.tsx` |
-| Location from file path by LLM | Folder AI analysis summary → **Geo-location** tab | Per-folder count of photos given a place by the AI pass | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
+| Location from file path by LLM | Folder AI analysis dashboard → **Geo-location** tab | Per-folder count of photos given a place by the AI pass | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
 | Path date notice | Viewer, when a path date won | Amber **Date extracted from file path** under the headline date | `apps/desktop-media/src/renderer/components/DesktopViewerInfoPanel.tsx` |
 
 **States**

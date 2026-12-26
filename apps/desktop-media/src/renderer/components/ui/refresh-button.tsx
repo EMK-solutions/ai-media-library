@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { buttonClass } from "./button-class";
 
-/** Refresh button in the title row of a page. It turns while `busy`. */
+/** Refresh button in the top bar. It turns while `busy`. */
 export function RefreshButton({
   label,
   busy,

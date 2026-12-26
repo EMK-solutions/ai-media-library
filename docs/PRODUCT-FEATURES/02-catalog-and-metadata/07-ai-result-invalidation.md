@@ -114,7 +114,7 @@ There is no dedicated screen. Effects surface as:
 | Where | What the user sees |
 |---|---|
 | Folder tree status icons | Pipelines that were complete may return to waiting |
-| Folder AI analysis summary | Coverage counts drop for the affected files |
+| Folder AI analysis dashboard | Coverage counts drop for the affected files |
 | Background operations | Scan completion can list files needing AI follow-up |
 | Viewer / People | Faces and descriptions gone for a replaced file; still present after a rating |
 

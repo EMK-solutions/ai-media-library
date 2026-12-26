@@ -140,7 +140,7 @@ model gives none), a short reason, and a confidence figure between 0 and 1.
 
 ### J-03-04-3 — Fix orientation from the review screen
 
-**Trigger:** the user opens **Wrongly rotated images** from the folder AI analysis summary or from
+**Trigger:** the user opens **Wrongly rotated images** from the folder AI analysis dashboard or from
 Insights.
 
 1. The same layout appears, titled **Wrongly rotated images: (folder name)** with the full path in
@@ -159,7 +159,7 @@ Insights.
 | Image edit suggestions | **More actions** (⋮) in the top bar → **Image edit suggestions** | X (**Back to photos**) in the top bar; a row with the counts; one card per image with original, preview and suggestion lists | `packages/media-viewer/src/image-edit-suggestions-view.tsx` |
 | Suggested preview | Inside each card | Rotate and Crop tags, rotate-clockwise and flip-vertically controls, the rendered image | `packages/media-viewer/src/image-edit-suggestion-preview.tsx` |
 | Suggestion lists | Inside each card | **High priority suggestions** and **Other improvements**, each entry with a type, a priority badge, a reason and a **Shown in preview** marker | `packages/media-viewer/src/image-edit-suggestion-section.tsx` |
-| Wrongly rotated images | Folder AI analysis summary or Insights | The same layout with Save, Discard, confidence, paging and an include-sub-folders toggle | Same view, rotation review variant |
+| Wrongly rotated images | Folder AI analysis dashboard or Insights | The same layout with Save, Discard, confidence, paging and an include-sub-folders toggle | Same view, rotation review variant |
 
 **States**
 

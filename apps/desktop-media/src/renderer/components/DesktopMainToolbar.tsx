@@ -1,4 +1,4 @@
-import type { Dispatch, ReactElement, RefObject, SetStateAction } from "react";
+import type { Dispatch, ReactElement, SetStateAction } from "react";
 import { Filter, Grid3X3, List, MoreVertical, Search, Tv } from "lucide-react";
 import type { ThumbnailQuickFilterState } from "@emk/media-metadata-core";
 import { DesktopActionsMenu } from "./DesktopActionsMenu";
@@ -6,6 +6,7 @@ import { DesktopFolderAiPipelineStrip } from "./DesktopFolderAiPipelineStrip";
 import { QuickFiltersMenu } from "./QuickFiltersMenu";
 import { ToolbarIconButton } from "./ToolbarIconButton";
 import { PageActions } from "./ui/page-actions";
+import { useMainPaneMenus } from "../hooks/use-main-pane-menus";
 import type { DesktopPipelineHandlers } from "../hooks/use-desktop-pipeline-handlers";
 import { UI_TEXT } from "../lib/ui-text";
 import type { MainPaneViewMode } from "../types/app-types";
@@ -26,15 +27,9 @@ interface DesktopMainToolbarProps {
   mediaVideosCount: number;
   aiPipelineStripRefreshKey: string;
   semanticPanelOpen: boolean;
-  quickFiltersMenuOpen: boolean;
-  setQuickFiltersMenuOpen: Dispatch<SetStateAction<boolean>>;
-  quickFiltersMenuWrapRef: RefObject<HTMLDivElement | null>;
   quickFilters: ThumbnailQuickFilterState;
   setQuickFilters: Dispatch<SetStateAction<ThumbnailQuickFilterState>>;
   viewMode: DesktopStoreState["viewMode"];
-  actionsMenuOpen: boolean;
-  setActionsMenuOpen: Dispatch<SetStateAction<boolean>>;
-  actionsMenuWrapRef: RefObject<HTMLDivElement | null>;
   setMainPaneViewMode: Dispatch<SetStateAction<MainPaneViewMode>>;
   onOpenImageEditSuggestions?: () => void;
   pipeline: DesktopPipelineHandlers;
@@ -58,15 +53,9 @@ export function DesktopMainToolbar({
   mediaVideosCount,
   aiPipelineStripRefreshKey,
   semanticPanelOpen,
-  quickFiltersMenuOpen,
-  setQuickFiltersMenuOpen,
-  quickFiltersMenuWrapRef,
   quickFilters,
   setQuickFilters,
   viewMode,
-  actionsMenuOpen,
-  setActionsMenuOpen,
-  actionsMenuWrapRef,
   setMainPaneViewMode,
   onOpenImageEditSuggestions,
   pipeline,
@@ -74,6 +63,14 @@ export function DesktopMainToolbar({
   tvBroadcastActive = false,
   onTvBroadcastClick,
 }: DesktopMainToolbarProps): ReactElement {
+  const {
+    actionsMenuOpen,
+    setActionsMenuOpen,
+    quickFiltersMenuOpen,
+    setQuickFiltersMenuOpen,
+    actionsMenuWrapRef,
+    quickFiltersMenuWrapRef,
+  } = useMainPaneMenus();
   const filteredCount = semanticModeActive ? filteredDisplaySemanticResultsCount : filteredMediaItemsLength;
   const totalCount = semanticModeActive ? displaySemanticResultsCount : mediaItemsLength;
   const showFilterCount = quickFiltersActiveCount > 0 && totalCount > 0;

@@ -27,9 +27,15 @@ interface MediaItemActionsMenuProps {
   buttonTitle?: string;
   onOpenChange?: (open: boolean) => void;
   renderContent?: (context: { closeMenu: () => void }) => ReactNode;
+  /** The largest height of the menu when `renderContent` can make it higher than its actions. */
+  maxContentHeight?: number;
 }
 
 const MENU_MIN_WIDTH = 220;
+/** Line of text with the padding of `styles.item`. */
+const ITEM_HEIGHT = 33;
+/** Padding and border of `styles.menu`. */
+const MENU_FRAME_HEIGHT = 14;
 
 const styles: Record<string, CSSProperties> = {
   wrap: {
@@ -117,10 +123,12 @@ export function MediaItemActionsMenu({
   buttonTitle = "Open media item actions",
   onOpenChange,
   renderContent,
+  maxContentHeight = 0,
 }: MediaItemActionsMenuProps): ReactElement | null {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const openUpwardsRef = useRef<boolean | undefined>(undefined);
   const [menuPosition, setMenuPosition] = useState<CSSProperties | null>(null);
 
   const setOpenAndNotify = (next: boolean): void => {
@@ -128,6 +136,7 @@ export function MediaItemActionsMenu({
     onOpenChange?.(next);
   };
 
+  /** The direction is chosen when the menu opens, so that it does not jump while the page scrolls or its content grows. */
   const updateMenuPosition = (): void => {
     const root = rootRef.current;
     if (!root) {
@@ -138,7 +147,10 @@ export function MediaItemActionsMenu({
       trigger: rect,
       viewport: { width: window.innerWidth, height: window.innerHeight },
       menuWidth: MENU_MIN_WIDTH,
+      menuHeight: Math.max(actions.length * ITEM_HEIGHT + MENU_FRAME_HEIGHT, maxContentHeight),
+      openUpwards: openUpwardsRef.current,
     });
+    openUpwardsRef.current = bottom !== undefined;
     setMenuPosition({ top, bottom, maxHeight, right: Math.max(8, window.innerWidth - rect.right) });
   };
 
@@ -146,6 +158,7 @@ export function MediaItemActionsMenu({
     if (!open) {
       return;
     }
+    openUpwardsRef.current = undefined;
     updateMenuPosition();
   }, [open]);
 

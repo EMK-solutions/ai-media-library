@@ -46,7 +46,7 @@ product, taking seconds to a minute per image, which is why the recommended setu
 |---|---|---|---|---|
 | F-03-01 | AI image analysis | shipped | Folder ⋮ menu → Image AI analysis; Background operations | [01-ai-image-analysis.md](01-ai-image-analysis.md) |
 | F-03-02 | Analysis prompts & models | shipped | Settings → AI image analysis | [02-analysis-prompts-and-models.md](02-analysis-prompts-and-models.md) |
-| F-03-03 | Wrong rotation detection | shipped | Settings → Wrong image rotation detection; Folder AI analysis summary | [03-wrong-rotation-detection.md](03-wrong-rotation-detection.md) |
+| F-03-03 | Wrong rotation detection | shipped | Settings → Wrong image rotation detection; Folder AI analysis dashboard | [03-wrong-rotation-detection.md](03-wrong-rotation-detection.md) |
 | F-03-04 | Image edit suggestions | shipped | ⋮ in the top bar → Image edit suggestions | [04-image-edit-suggestions.md](04-image-edit-suggestions.md) |
 | F-03-05 | Invoice & receipt extraction | shipped | Settings → AI image analysis → Extract invoice data | [05-invoice-and-receipt-extraction.md](05-invoice-and-receipt-extraction.md) |
 
@@ -58,7 +58,7 @@ product, taking seconds to a minute per image, which is why the recommended setu
 | J-03-2 | Analyse only what is new | Re-run on the same folder with **Override existing** left unchecked → already-analysed images are skipped |
 | J-03-3 | Re-analyse with a different model | Settings → AI image analysis → AI model → re-run with **Override existing** checked |
 | J-03-4 | Review what the model suggests improving | Select folder → ⋮ in the top bar → Image edit suggestions → compare original against preview |
-| J-03-5 | Find sideways images | Run analysis (rotation check runs first) → Folder AI analysis summary → **Wrongly rotated images** → review screen |
+| J-03-5 | Find sideways images | Run analysis (rotation check runs first) → Folder AI analysis dashboard → **Wrongly rotated images** → review screen |
 | J-03-6 | Turn photographed bills into a table | Keep **Extract invoice data** on → run analysis → Documents → Invoices & Receipts |
 
 Cross-module flows, including where this module sits in the recommended setup order, are in
@@ -72,8 +72,8 @@ Cross-module flows, including where this module sits in the recommended setup or
 | **More actions** (⋮) in the top bar → **Image AI analysis** | Same controls for the selected folder | Same menu section as face detection and search indexing |
 | **More actions** (⋮) in the top bar → **Image edit suggestions** | Full-pane list of suggested improvements for the current folder | Replaces the media grid until closed |
 | **Background operations** dock → *Local AI analysis* card | Live progress, time left, cancel | Two phases: model loading, then analysing |
-| Folder AI analysis summary → **AI Image analysis** card | Coverage per folder, plus a run action | Owned by [M-08](../08-insights-and-library-health/README.md) |
-| Folder AI analysis summary → **Wrongly rotated images** card | Coverage, the wrongly rotated count and the review screen | Owned by [M-08](../08-insights-and-library-health/README.md) |
+| Folder AI analysis dashboard → **AI Image analysis** card | Coverage per folder, plus a run action | Owned by [M-08](../08-insights-and-library-health/README.md) |
+| Folder AI analysis dashboard → **Wrongly rotated images** card | Coverage, the wrongly rotated count and the review screen | Owned by [M-08](../08-insights-and-library-health/README.md) |
 | Settings → **AI image analysis** / **Wrong image rotation detection** | Model, timeout, downscaling, invoice extraction, rotation thresholds | Several controls only appear when advanced settings are shown |
 
 ## 6. Key concepts

@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 
 import type { ComponentProps, ReactElement } from "react";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { DEFAULT_THUMBNAIL_QUICK_FILTERS } from "@emk/media-metadata-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesktopPipelineHandlers } from "../hooks/use-desktop-pipeline-handlers";
-import { useMainPaneMenus } from "../hooks/use-main-pane-menus";
 import { DesktopStoreProvider, useDesktopStoreApi } from "../stores/desktop-store";
 import { DesktopMainToolbar } from "./DesktopMainToolbar";
 
@@ -22,7 +21,6 @@ type ToolbarProps = ComponentProps<typeof DesktopMainToolbar>;
 
 function Toolbar(props: Partial<ToolbarProps>): ReactElement {
   const store = useDesktopStoreApi();
-  const menus = useMainPaneMenus();
   const [quickFilters, setQuickFilters] = useState(DEFAULT_THUMBNAIL_QUICK_FILTERS);
   return (
     <DesktopMainToolbar
@@ -45,7 +43,6 @@ function Toolbar(props: Partial<ToolbarProps>): ReactElement {
       setMainPaneViewMode={vi.fn()}
       pipeline={{} as DesktopPipelineHandlers}
       onTvBroadcastClick={vi.fn()}
-      {...menus}
       {...props}
     />
   );
@@ -109,6 +106,25 @@ describe("DesktopMainToolbar", () => {
     press("Open filters");
     expect(more()).toBeNull();
     expect(filters()).not.toBeNull();
+  });
+
+  it.each([
+    ["Open filters", filters],
+    ["More actions", more],
+  ])("forgets the open menu of %s when the page is left", (name, menu) => {
+    const page = (visible: boolean): ReactElement => (
+      <StrictMode>
+        <DesktopStoreProvider>{visible ? <Toolbar /> : null}</DesktopStoreProvider>
+      </StrictMode>
+    );
+    const { rerender } = render(page(true));
+    press(name);
+    expect(menu()).not.toBeNull();
+    rerender(page(false));
+    // `false` would mean that a listener of the toolbar took the key.
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(true);
+    rerender(page(true));
+    expect(menu()).toBeNull();
   });
 
   it("closes an open menu with its button and with Escape", () => {
