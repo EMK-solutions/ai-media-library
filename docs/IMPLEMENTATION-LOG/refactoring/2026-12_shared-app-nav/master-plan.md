@@ -173,11 +173,11 @@ Steps:
 - Blocking questions: none. Answered by the user on 2026-12-25: the bar shows the folder name, with the full path in its tooltip, and the status strip stays below it. PD.3 designs the folder view for that
 
 Steps:
-- P5.1 Remove the two header rules of P4.5. **Preview for the user before the commit**: move search, filters, grid/list, TV and more actions from `DesktopMainToolbar` into `PageHeaderActions`. The AI status strip and filter counts stay in the page.
-- P5.2 Remove the duplicate `<h1>` from People, Settings, Albums, Documents, Insights and Duplicate files. Move their header actions into the bar where they fit.
-  The folder dashboard also has its own title, refresh and close buttons: decide with the user what moves.
-- P5.3 Remove `MainAppSidebar` and its tests from `packages/media-viewer`, and `main-app-sidebar-active-section-id.ts`.
-- P5.4 Update the affected pages in `docs/PRODUCT-FEATURES/`, `AGENTS.md`, `CLAUDE.md` and the Cursor rules. Run the full E2E suite.
+- P5.1a Titles of all pages in the bar, without the two header rules of P4. P5.1b The folder toolbar moves into the bar.
+- P5.2a Dashboard, both layouts: title, refresh and close move into the bar. P5.2b Rotation review, edit suggestions, duplicates, similar images. P5.2c Albums. P5.2d People, Documents, Settings, Insights.
+- P5.3a Remove `MainAppSidebar`, `main-app-sidebar-active-section-id.ts` and the unused sidebar slice. P5.3b The photo menu and the group picker open upwards near the bottom of the window.
+- P5.4a `top-bar.spec.ts` and pictures. P5.4b Product docs, `AGENTS.md`, `desktop-media.mdc`. P5.4c Full E2E run and the packaged app.
+- `CLAUDE.md` and `project-rules.mdc` change only after the user's OK.
 
 ## Verification
 
@@ -235,3 +235,4 @@ None.
 - 2026-12-26: The user confirmed the release. `app-nav-v0.1.1` published from `shared-packages` commit dc54bd7, release workflow green, asset `emk-app-nav-0.1.1.tgz`. P4 started
 - 2026-12-26: P4 planned in `P4-left-panel.md`. Settings and the library switcher are in the footer of the panel, the bar at the top stays hidden until P5. Behaviour changes that come with the shared panel are listed there for the user
 - 2026-12-26: P4 done, PR 91 merged into `dev` (78d0ae8). Two review rounds: three blocking findings (menus in the sheet of a zoomed window, a press beside the menu there, GPU of the start) and the nits, all fixed. P5 started
+- 2026-12-26: P5 planned in `P5-top-bar.md`. One title per page, in the bar. Pages hand their actions to the bar through the portal of the package
