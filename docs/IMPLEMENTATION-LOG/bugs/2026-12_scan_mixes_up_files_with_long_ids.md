@@ -12,9 +12,9 @@ A drive that gives no file IDs (0 or all bits set for every file) had the same p
 
 - `electron/lib/file-stats.ts` reads the ID as a bigint. The two values for "no ID" never match. Times are calculated as in Node, so no file looks changed after the update.
 - Migration `033_exact_file_ids` puts `~` before the rounded IDs that are already stored, because such a number can be the exact ID of another file. When a scan reads the file, it finds it by its path and stores the exact ID.
-- A marked ID is only a hint. A file at a new path is followed by it when size, time and content are the same, the old path is free, and only one stored file fits. So a photo that is renamed right after the update keeps its history.
+- A marked ID is only a hint. A file at a new path is followed by it when size, time and content are the same, the old path is free, and only one stored file fits. When no content hash was stored for the old file, size and time decide. So a photo that is renamed right after the update keeps its history.
 
 ## Limits
 
 - Entries that were mixed up before stay as they are, because nothing recorded shows which ones they are.
-- A file with a marked ID that is moved and edited before a scan reads it again is treated as a new file.
+- A file with a marked ID that is moved and edited before a scan reads it again is treated as a new file. So are exact copies with the same marked ID that are all moved before that.

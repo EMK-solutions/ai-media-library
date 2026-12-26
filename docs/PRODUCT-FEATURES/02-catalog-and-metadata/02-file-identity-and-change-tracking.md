@@ -197,7 +197,7 @@ without reading a single file's contents.
 | BR-10 | The quick scan compares filename, byte size and modification time against the catalog. A file whose size or modification time differs is reported as modified. | Gives a useful change report at a fraction of the cost of reading files. | `apps/desktop-media/electron/lib/folder-tree-quick-scan-compute.ts` |
 | BR-11 | A removed path and a new path are paired as a move only when their filenames match, case-insensitively. Under the default mode the byte sizes must also match; under content-hash mode the new file's hash must additionally equal the removed entry's recorded hash. | Filename equality is the strongest cheap signal for a move; the optional hash check removes the remaining false pairs. | `apps/desktop-media/electron/lib/folder-tree-quick-scan-moves.ts` |
 | BR-12 | Content-hash move matching is skipped for files over 128 MiB or for entries with no recorded hash, and those candidates are not paired as moves. | Consistent with the fingerprinting limit; the alternative would be silently unreliable pairs. | `apps/desktop-media/electron/lib/folder-tree-quick-scan-moves.ts` |
-| BR-13 | The file id is compared exactly. A drive that gives no file id is matched by path and by recent removals only. | Windows ids are often too long for an ordinary JavaScript number. Rounded, two different files can look like one that moved, and the history of one photo would go to the other. | `apps/desktop-media/electron/lib/file-stats.ts` |
+| BR-13 | The file id is compared exactly. A rounded id from an older version only counts together with the same size, time and content. A drive that gives no file id is matched by path and by recent removals only. | Windows ids are often too long for an ordinary JavaScript number. Rounded, two different files can look like one that moved, and the history of one photo would go to the other. | `apps/desktop-media/electron/lib/file-stats.ts` |
 
 ## 8. Settings & defaults
 
@@ -268,8 +268,9 @@ matching and the 30-day limit of the purge all lack automated coverage.
 - **Limitation:** a move is only recognised within the same library. Moving files between two
   library roots is seen as a deletion and an unrelated addition.
 - **Limitation:** versions before 2026-12-26 could give the history of one photo to another on Windows. The
-  app cannot tell which entries that happened to, so wrong AI results stay until the photo is analysed again, and wrong ratings and album entries until the
-  user corrects them.
+  app cannot tell which entries that happened to, so wrong AI results stay until the photo is analysed
+  again, and wrong album entries until the user corrects them. A rating that was stored only in the app
+  can be lost.
 - **Open question:** permanent removal of long-deleted entries is exposed as an action but has no
   scheduled trigger or UI, so in practice deleted entries accumulate. They also go when the user
   [removes their folder with its records](../01-library-browsing-and-media-viewer/01-library-roots-and-folder-tree.md#what-is-deleted).

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream } from "node:fs";
 import path from "node:path";
 import { readFileStats, type FileStats } from "../lib/file-stats";
 import { getDesktopDatabase } from "./client";
@@ -98,12 +98,12 @@ function getFsObjectPersistence(db: DesktopSqliteDatabase) {
  * A file that was moved after an older version stored its ID rounded (`~` before the number). Many files can
  * have that number, so its content must be the same too, and its old path must be free.
  */
-function findByRoundedId(
+async function findByRoundedId(
   p: ReturnType<typeof getFsObjectPersistence>,
   libraryId: string,
   item: ObservedFile,
   strongHash: string | null,
-): { id: string; current_path: string } | undefined {
+): Promise<{ id: string; current_path: string } | undefined> {
   const { volumeId, osFileId } = item.stats;
   if (osFileId === null) return undefined;
   const rows = p.findActiveByRoundedId.all(
@@ -112,10 +112,21 @@ function findByRoundedId(
     `~${Number(osFileId)}`,
     item.quickFingerprint,
   ) as Array<{ id: string; current_path: string; strong_hash: string | null }>;
-  // Large files have no hash here. Then the ID, the size and the time decide.
-  const candidates = rows.filter((row) => !strongHash || !row.strong_hash || row.strong_hash === strongHash);
+  // Large files have no hash yet, but the stored file usually does.
+  const hash = strongHash ?? (rows.some((row) => row.strong_hash) ? await computeSha256(item.absolutePath) : null);
+  const candidates = rows.filter((row) => !row.strong_hash || row.strong_hash === hash);
   const [found] = candidates;
-  return candidates.length === 1 && !existsSync(found.current_path) ? found : undefined;
+  return candidates.length === 1 && (await isOldPathFree(found.current_path, item)) ? found : undefined;
+}
+
+/** On Windows the old path still exists after a rename that only changes upper and lower case. */
+async function isOldPathFree(oldPath: string, item: ObservedFile): Promise<boolean> {
+  try {
+    const { osFileId } = await readFileStats(oldPath);
+    return oldPath.toLowerCase() === item.absolutePath.toLowerCase() && osFileId === item.stats.osFileId;
+  } catch {
+    return true;
+  }
 }
 
 async function persistObservedFileIntoFsObjects(params: {
@@ -134,7 +145,7 @@ async function persistObservedFileIntoFsObjects(params: {
     | { id: string; current_path: string }
     | undefined;
   const byPath = p.findActiveByPath.get(libraryId, item.absolutePath) as { id: string } | undefined;
-  const sameFile = byOsId ?? (byPath ? undefined : findByRoundedId(p, libraryId, item, strongHash));
+  const sameFile = byOsId ?? (byPath ? undefined : await findByRoundedId(p, libraryId, item, strongHash));
   if (sameFile) {
     const oldPath = sameFile.current_path;
     p.updateExistingById.run(

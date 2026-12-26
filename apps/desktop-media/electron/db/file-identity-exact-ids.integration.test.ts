@@ -2,6 +2,7 @@
  * Windows file IDs are often larger than a JavaScript number can hold. Two files whose IDs become equal
  * when rounded must stay two files. Skipped when better-sqlite3 cannot load.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import fsPromises from "node:fs/promises";
 import os from "node:os";
@@ -40,6 +41,7 @@ describe.skipIf(!canOpenSqlite())("file identity with large file IDs", () => {
   let first = "";
   let second = "";
   const ids = new Map<string, bigint>();
+  let volume: bigint | undefined;
 
   beforeAll(async () => {
     client = await import("./client");
@@ -57,6 +59,7 @@ describe.skipIf(!canOpenSqlite())("file identity with large file IDs", () => {
     fs.writeFileSync(first, "one");
     fs.writeFileSync(second, "two!");
     ids.clear();
+    volume = undefined;
     ids.set(first, LARGE_ID).set(second, NEXT_ID);
     client.initDesktopDatabase(root);
 
@@ -66,6 +69,7 @@ describe.skipIf(!canOpenSqlite())("file identity with large file IDs", () => {
       const stats = await realStat(target, options as never);
       const id = ids.get(target);
       if (id !== undefined) Object.assign(stats, { ino: options?.bigint ? id : Number(id) });
+      if (volume !== undefined) Object.assign(stats, { dev: options?.bigint ? volume : Number(volume) });
       return stats;
     }) as never);
   });
@@ -151,14 +155,18 @@ describe.skipIf(!canOpenSqlite())("file identity with large file IDs", () => {
   });
 
   /** The second file, stored by an older version and then renamed after the update. */
-  const renameAfterUpdate = async (): Promise<string> => {
+  const renameAfterUpdate = async (newName = "renamed.jpg", size?: number): Promise<string> => {
     fs.copyFileSync(PHOTO, second);
+    if (size) fs.truncateSync(second, size);
     await scan([second]);
     await metadata.upsertMediaItemFromFilePath({ filePath: second });
     setStoredId(second, ROUNDED_ID);
     client.getDesktopDatabase().prepare(`UPDATE media_items SET star_rating = 5`).run();
+    if (volume !== undefined) {
+      client.getDesktopDatabase().prepare(`UPDATE fs_objects SET volume_id = ?`).run(String(Number(volume)));
+    }
     reopenAsUpdate();
-    const renamed = path.join(folder, "renamed.jpg");
+    const renamed = path.join(folder, newName);
     fs.renameSync(second, renamed);
     ids.set(renamed, NEXT_ID);
     return renamed;
@@ -189,6 +197,52 @@ describe.skipIf(!canOpenSqlite())("file identity with large file IDs", () => {
     const renamed = await renameAfterUpdate();
     fs.copyFileSync(renamed, second);
     expect(await scan([renamed])).toEqual([]);
+  });
+
+  it("does not follow a rounded ID when the time is different and no hash is stored", async () => {
+    const renamed = await renameAfterUpdate();
+    client.getDesktopDatabase().prepare(`UPDATE fs_objects SET strong_hash = NULL`).run();
+    fs.utimesSync(renamed, 1_600_000_000, 1_600_000_000);
+    expect(await scan([renamed])).toEqual([]);
+  });
+
+  it("does not follow a rounded ID that fits two files", async () => {
+    const renamed = await renameAfterUpdate();
+    client
+      .getDesktopDatabase()
+      .prepare(
+        `INSERT INTO fs_objects (id, library_id, current_path, volume_id, os_file_id, file_size, mtime_ms, ctime_ms,
+           quick_fingerprint, strong_hash, last_seen_at, created_at, updated_at)
+         SELECT 'copy', library_id, current_path || '.copy.jpg', volume_id, os_file_id, file_size, mtime_ms, ctime_ms,
+           quick_fingerprint, strong_hash, last_seen_at, created_at, updated_at FROM fs_objects`,
+      )
+      .run();
+    expect(await scan([renamed])).toEqual([]);
+  });
+
+  it("follows a file on a volume whose own ID was rounded", async () => {
+    volume = NEXT_ID;
+    expect(await scan([await renameAfterUpdate()])).toEqual(["second.jpg -> renamed.jpg"]);
+  });
+
+  describe("large files, which have no hash yet when the scan reads them", () => {
+    const LARGE = 129 * 1024 * 1024;
+    const storeHash = (file: string): void => {
+      const hash = createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+      client.getDesktopDatabase().prepare(`UPDATE fs_objects SET strong_hash = ?`).run(hash);
+    };
+
+    it("follows a rename that only changes upper and lower case", async () => {
+      const renamed = await renameAfterUpdate("SECOND.jpg", LARGE);
+      storeHash(renamed);
+      expect(await scan([renamed])).toEqual(["second.jpg -> SECOND.jpg"]);
+    });
+
+    it("does not follow a rounded ID to other content", async () => {
+      const renamed = await renameAfterUpdate(undefined, LARGE);
+      client.getDesktopDatabase().prepare(`UPDATE fs_objects SET strong_hash = 'other'`).run();
+      expect(await scan([renamed])).toEqual([]);
+    });
   });
 
   it("marks IDs on a volume whose own ID was rounded", async () => {
