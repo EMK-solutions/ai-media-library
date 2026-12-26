@@ -1,8 +1,10 @@
 /** Pictures of the library switcher and its dialogs. Not part of `test:visual:capture`. */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { expect, saveRoots, test } from "../e2e/fixtures/library-profiles-fixture";
+import { mockFolderDialog } from "../e2e/fixtures/mock-dialog";
 import { createTestImageFolder, removeTestImageFolder } from "../e2e/fixtures/test-images";
 import { LIBRARY_TEXT } from "../../src/renderer/components/library-profiles/library-text";
 import { LIBRARY_PROFILE_IPC_CHANNELS, type SwitchLibraryResult } from "../../src/shared/library-profile-ipc";
@@ -381,4 +383,28 @@ test("the notices", async ({ libraryApp }) => {
   await captureNotices(page, "32-notice-both", [LIBRARY_TEXT.listFromBackup, LIBRARY_TEXT.foldersNotSaved]);
   await toggleSidebar(page, "Collapse");
   await captureBothSizes(page, "33-notice-both-collapsed");
+});
+
+test("a folder of another library", async ({ libraryApp }) => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), "emk-visual-blocked-"));
+  try {
+    const taken = path.join(parent, "Family-photo-archive-restored-from-old-backup-drives-1950-1980");
+    const inside = path.join(taken, "Summer-holidays-at-the-lake");
+    fs.mkdirSync(inside, { recursive: true });
+
+    let page = await libraryApp.start();
+    await prepareWindow(page);
+    await saveRoots(page, [taken]);
+    page = await libraryApp.switchTo(await createLibrary(page, "Documents"));
+    await prepareWindow(page);
+    await mockFolderDialog(libraryApp.app(), inside);
+    await page.getByRole("button", { name: "Add library folder" }).click();
+
+    const dialog = page.getByRole("dialog", { name: LIBRARY_TEXT.blockedTitle });
+    await expect(dialog).toContainText(taken);
+    await expect.poll(() => dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    await captureBothSizes(page, "34-folder-blocked");
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true, maxRetries: 5 });
+  }
 });

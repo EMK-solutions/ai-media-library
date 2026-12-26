@@ -311,7 +311,7 @@ It is enforced in two places:
 - Acceptance: check command green, and the Electron-as-Node run of `electron/library-profiles` and `electron/storage*.test.ts` without skipped tests.
 - Parallel: yes, with P3.1a to P3.3a
 
-### [ ] P3.4b Tell the user about a blocked folder
+### [x] P3.4b Tell the user about a blocked folder
 
 - Files: `R/actions/library-folder-actions.ts` (create): `addLibraryFolder(deps: { store: DesktopStore; api: Pick<DesktopApi, "selectLibraryFolder" | "scanFolderMetadata" | "libraryProfiles"> }): Promise<void>`, the code of `handleAddLibrary` with the check between choosing and adding. When it is refused, it opens the `folder-blocked` dialog, adds nothing and scans nothing. A rejected check counts as refused, with `noAnswer`. `R/hooks/use-folder-tree-handlers.ts` (change) calls it.
 - Tests: `library-folder-actions.test.ts`: cancelled; added with and without the scan setting; blocked; rejected; "Choose another folder" opens the picker again.

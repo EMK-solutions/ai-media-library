@@ -1,4 +1,5 @@
 import { useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { addLibraryFolder } from "../actions/library-folder-actions";
 import { refreshFolderAiRollups } from "./ipc-binding-helpers";
 import { applyDirectFolderChildren } from "../lib/apply-direct-folder-children";
 import { isPathWithinParent } from "../lib/is-path-within-parent";
@@ -36,17 +37,7 @@ export function useFolderTreeHandlers(opts: {
   } = opts;
 
   return useMemo(() => {
-    const handleAddLibrary = async (): Promise<void> => {
-      const picked = await window.desktopApi.selectLibraryFolder();
-      if (!picked) return;
-      store.getState().addLibraryRoot(picked);
-      const runFullOnAdd = store.getState().folderScanningSettings.runFullMetadataScanWhenLibraryRootAdded;
-      if (runFullOnAdd) {
-        void window.desktopApi
-          .scanFolderMetadata({ folderPath: picked, recursive: true, scanScope: "full" })
-          .catch(() => undefined);
-      }
-    };
+    const handleAddLibrary = (): Promise<void> => addLibraryFolder({ store, api: window.desktopApi });
 
     const handleRemoveLibrary = (rootPath: string): void => {
       store.setState((s) => {
