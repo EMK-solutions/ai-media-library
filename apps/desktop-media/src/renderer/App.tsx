@@ -13,6 +13,7 @@ import { useDatabaseStartupStatus } from "./startup/database-startup-gate";
 import { DesktopProductWelcomeLayer } from "./components/onboarding/desktop-product-welcome-layer";
 import { TvBroadcastDialogs } from "./components/tv-broadcast/TvBroadcastDialogs";
 import { DesktopAppSidebar } from "./components/DesktopAppSidebar";
+import { LibraryDialogs } from "./components/library-profiles/LibraryDialogs";
 import { DesktopSwiperInfoPanel } from "./components/DesktopSwiperInfoPanel";
 import { useAppStoreSideEffects } from "./hooks/use-app-store-side-effects";
 import { useDescEmbedBackfill } from "./hooks/use-desc-embed-backfill";
@@ -22,6 +23,7 @@ import { useDesktopViewerBridge } from "./hooks/use-desktop-viewer-bridge";
 import { useFolderImagesStream } from "./hooks/use-folder-images-stream";
 import { useFolderMetadataMerge } from "./hooks/use-folder-metadata-merge";
 import { useFolderTreeHandlers } from "./hooks/use-folder-tree-handlers";
+import { useLibraryUiActions } from "./hooks/use-library-ui-actions";
 import { useMainPaneMenus } from "./hooks/use-main-pane-menus";
 import {
   useDesktopFaceServicePolling,
@@ -68,6 +70,10 @@ export function App(): ReactElement {
   useDesktopSettingsPersistence();
   usePipelineQueueBinding();
   const databaseStartupStatus = useDatabaseStartupStatus();
+  const libraryUiActions = useLibraryUiActions();
+  useEffect(() => {
+    void libraryUiActions.loadLibraries();
+  }, [libraryUiActions]);
 
   const libraryRoots = useDesktopStore((s) => s.libraryRoots);
   const sidebarCollapsed = useDesktopStore((s) => s.sidebarCollapsed);
@@ -367,6 +373,7 @@ export function App(): ReactElement {
         onOpenInsightsFolderAnalysis={navigationActions.openFolderAnalysisStatus}
         onOpenInsightsWronglyRotatedImages={navigationActions.openWronglyRotatedImages}
         onOpenInvoicesReceipts={navigationActions.openInvoicesReceipts}
+        onOpenSettings={navigationActions.openSettings}
         insightsDuplicateFilesActive={insightsSubSection === "duplicate-files"}
         insightsFolderAnalysisActive={insightsSubSection === "folder-analysis-status"}
         insightsWronglyRotatedImagesActive={insightsSubSection === "wrongly-rotated-images"}
@@ -520,7 +527,9 @@ export function App(): ReactElement {
         skipVideosInSlideshow={mediaViewerSettings.skipVideosInSlideshow}
       />
 
-      <DesktopProductWelcomeLayer />
+      {/* The welcome slides lie above the failed library and would take its keyboard focus. */}
+      {databaseStartupStatus.stage === "failed" ? null : <DesktopProductWelcomeLayer />}
+      <LibraryDialogs onChooseFolder={() => void folderTree.handleAddLibrary()} />
       <DatabaseStartupOverlay status={databaseStartupStatus} />
     </div>
   );

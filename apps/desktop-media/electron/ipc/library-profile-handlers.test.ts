@@ -3,7 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIBRARY_PROFILE_IPC_CHANNELS, type RunningWorkItem } from "../../src/shared/library-profile-ipc";
-import { __resetActiveLibraryForTesting, setActiveLibraryOpenState } from "../library-profiles/active-library";
+import {
+  __resetActiveLibraryForTesting,
+  protectActiveLibraryRoots,
+  setActiveLibraryOpenState,
+} from "../library-profiles/active-library";
 import { __resetSwitchLibraryForTesting } from "../library-profiles/switch-library";
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown;
@@ -110,6 +114,32 @@ describe("library profile handlers", () => {
     expect(await invoke(CHANNELS.switchTo, id, { stopRunningWork: true })).toEqual({ ok: true });
     expect(deps.stopRunningWork).toHaveBeenCalledOnce();
     expect(deps.restartApp).toHaveBeenCalledOnce();
+  });
+
+  it("answers with the notices of the open library", async () => {
+    expect(await invoke(CHANNELS.getNotices)).toEqual([]);
+    protectActiveLibraryRoots();
+    expect(await invoke(CHANNELS.getNotices)).toEqual(["folders-not-saved"]);
+  });
+
+  it("checks a folder against the other libraries", async () => {
+    const id = await createDocuments();
+    const folder = path.join(electron.userData, "photos");
+    const libraryDir = path.join(electron.userData, "libraries", id);
+    fs.mkdirSync(libraryDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(libraryDir, "library-settings.json"),
+      JSON.stringify({ version: 1, libraryRoots: [folder] }),
+    );
+
+    expect(await invoke(CHANNELS.checkFolder, folder)).toEqual({
+      ok: false,
+      message: 'This folder is already in the library "Documents".',
+    });
+    expect(await invoke(CHANNELS.checkFolder, `${folder}2`)).toEqual({ ok: true });
+    for (const value of [undefined, null, 5, {}, [folder]]) {
+      expect(await invoke(CHANNELS.checkFolder, value)).toEqual({ ok: true });
+    }
   });
 
   it("reopens only a library that failed to open", async () => {

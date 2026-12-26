@@ -147,7 +147,7 @@ export function PopoverMenuRadio({
       <span className={iconBoxClass}>
         {selected ? <Check size={POPOVER_MENU_ICON_SIZE} aria-hidden="true" className="text-primary" /> : null}
       </span>
-      {label}
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
     </button>
   );
 }

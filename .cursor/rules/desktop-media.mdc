@@ -62,6 +62,13 @@ See also: `apps/desktop-media/AGENTS.md` for full conventions.
 
 ---
 
+## Libraries
+
+- UI in `src/renderer/components/library-profiles/` (texts in `library-text.ts`) and `src/renderer/startup/LibraryOpenFailure.tsx`. State is `libraryProfiles` in `src/renderer/stores/library-profiles-slice.ts`. Actions are in `src/renderer/actions/library-ui-actions.ts`, `library-folder-actions.ts` (adding a folder) and `library-profile-actions.ts` (IPC calls). The main process side is `electron/library-profiles/`.
+- The shared navigation plan must keep `LibrarySwitcher` when it replaces `DesktopAppSidebar`.
+
+---
+
 ## Writes into the User's Files
 
 - Code that writes into, moves or deletes the user's media files takes `beginUserFileWrite()` from `electron/lib/user-file-writes.ts` before its first database change, and calls the result on every path when the write and its database update are done. For `null` the app is about to restart: change nothing.
@@ -81,6 +88,7 @@ See also: `apps/desktop-media/AGENTS.md` for full conventions.
 - Use parameterized queries — never interpolate user input into SQL.
 - Vector search via `SQLiteVectorStoreAdapter` in `electron/db/vector-store.ts`.
 - Files that belong to one library (database, face crops, folder list) go under `getActiveLibraryDataDir()` from `electron/library-profiles/active-library.ts`, never directly under `userData`.
+- Save the folders of a library only through `writeSettings` in `electron/storage.ts`. It leaves out new folders that belong to another library and returns the settings as saved, so use the returned value.
 
 ---
 
@@ -114,6 +122,10 @@ Desktop implements the shared adapter interfaces from `@emk/shared-contracts`. W
 - Actions receive explicit parameters (no React state dependencies).
 - UI components and automation scripts call the same action functions.
 - Organize by domain: `viewer-actions.ts`, `folder-actions.ts`, `analysis-actions.ts`, `search-actions.ts`.
+
+### Popup Menus
+
+- A new menu takes its keyboard use from `src/renderer/hooks/use-menu-keys.ts` (`useMenuKeys`): focus on open, arrows, Home, End, Escape, Tab and a press outside. Build it from `components/popover-menu.tsx`.
 
 ### Navigation
 

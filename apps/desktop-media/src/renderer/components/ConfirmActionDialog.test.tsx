@@ -40,6 +40,24 @@ describe("ConfirmActionDialog", () => {
     expect(screen.getByRole("button", { name: "Open" })).toHaveFocus();
   });
 
+  it("focuses Cancel again when work that lost the focus ends", () => {
+    const busy = (isBusy: boolean): ReactElement => (
+      <ConfirmActionDialog open title="Open?" confirmLabel="Open" isBusy={isBusy} onConfirm={vi.fn()} onCancel={vi.fn()}>
+        <p>The app restarts.</p>
+      </ConfirmActionDialog>
+    );
+    const { rerender } = render(busy(false));
+    screen.getByRole("button", { name: "Open" }).focus();
+    rerender(busy(true));
+    // A browser takes the focus from a disabled button, jsdom does not.
+    const elsewhere = document.body.appendChild(document.createElement("input"));
+    elsewhere.focus();
+    elsewhere.remove();
+    expect(document.body).toHaveFocus();
+    rerender(busy(false));
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  });
+
   it("uses red only for a destructive question", () => {
     const { rerender } = render(dialog(true));
     expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("text-destructive");
