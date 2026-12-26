@@ -112,9 +112,8 @@ async function findByRoundedId(
     `~${Number(osFileId)}`,
     item.quickFingerprint,
   ) as Array<{ id: string; current_path: string; strong_hash: string | null }>;
-  // Large files have no hash yet, but the stored file usually does.
-  const hash = strongHash ?? (rows.some((row) => row.strong_hash) ? await computeSha256(item.absolutePath) : null);
-  const candidates = rows.filter((row) => !row.strong_hash || row.strong_hash === hash);
+  // Large files have no hash here, and the stored one can be out of date. Then the ID, size and time decide.
+  const candidates = rows.filter((row) => !strongHash || !row.strong_hash || row.strong_hash === strongHash);
   const [found] = candidates;
   return candidates.length === 1 && (await isOldPathFree(found.current_path, item)) ? found : undefined;
 }

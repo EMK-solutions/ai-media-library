@@ -2,7 +2,6 @@
  * Windows file IDs are often larger than a JavaScript number can hold. Two files whose IDs become equal
  * when rounded must stay two files. Skipped when better-sqlite3 cannot load.
  */
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import fsPromises from "node:fs/promises";
 import os from "node:os";
@@ -225,24 +224,10 @@ describe.skipIf(!canOpenSqlite())("file identity with large file IDs", () => {
     expect(await scan([await renameAfterUpdate()])).toEqual(["second.jpg -> renamed.jpg"]);
   });
 
-  describe("large files, which have no hash yet when the scan reads them", () => {
-    const LARGE = 129 * 1024 * 1024;
-    const storeHash = (file: string): void => {
-      const hash = createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-      client.getDesktopDatabase().prepare(`UPDATE fs_objects SET strong_hash = ?`).run(hash);
-    };
-
-    it("follows a rename that only changes upper and lower case", async () => {
-      const renamed = await renameAfterUpdate("SECOND.jpg", LARGE);
-      storeHash(renamed);
-      expect(await scan([renamed])).toEqual(["second.jpg -> SECOND.jpg"]);
-    });
-
-    it("does not follow a rounded ID to other content", async () => {
-      const renamed = await renameAfterUpdate(undefined, LARGE);
-      client.getDesktopDatabase().prepare(`UPDATE fs_objects SET strong_hash = 'other'`).run();
-      expect(await scan([renamed])).toEqual([]);
-    });
+  it.each(["renamed.jpg", "SECOND.jpg"])("follows a large file to %s, also when its stored hash is out of date", async (name) => {
+    const renamed = await renameAfterUpdate(name, 129 * 1024 * 1024);
+    client.getDesktopDatabase().prepare(`UPDATE fs_objects SET strong_hash = 'hash of older content'`).run();
+    expect(await scan([renamed])).toEqual([`second.jpg -> ${name}`]);
   });
 
   it("marks IDs on a volume whose own ID was rounded", async () => {
