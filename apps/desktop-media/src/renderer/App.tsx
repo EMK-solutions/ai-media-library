@@ -40,7 +40,6 @@ import { useRecentAlbumsPersistence } from "./hooks/use-recent-albums-persistenc
 import { useFilteredMediaItems } from "./hooks/use-filtered-media-items";
 import { lookupMediaMetadataByItemId } from "./lib/media-metadata-lookup";
 import { useAnalysisEta, useFaceDetectionEta, useMetadataProgress, useSemanticIndexEta } from "./hooks/use-eta-tracking";
-import { UI_TEXT } from "./lib/ui-text";
 import { useDesktopStore, useDesktopStoreApi } from "./stores/desktop-store";
 import { createFolderNavigationActions } from "./actions/folder-navigation-actions";
 import type { DesktopViewerItem } from "./types/viewer-types";
@@ -305,7 +304,6 @@ export function App(): ReactElement {
       setQuickFilters(DEFAULT_THUMBNAIL_QUICK_FILTERS);
     }
   }, [semanticModeActive]);
-  const selectedFolderLabel = useMemo(() => selectedFolder ?? UI_TEXT.noFolder, [selectedFolder]);
   const selectedModelSupportsThinking = useMemo(() => supportsThinkingMode(aiSelectedModel), [aiSelectedModel]);
 
   const aiPipelineStripRefreshKey = useMemo(
@@ -411,7 +409,6 @@ export function App(): ReactElement {
           pathExtractionSettings={pathExtractionSettings}
           aiInferencePreferredGpuId={aiInferencePreferredGpuId}
           aiInferenceGpuOptions={aiInferenceGpuOptions}
-          selectedFolderLabel={selectedFolderLabel}
           quickFiltersActiveCount={quickFiltersActiveCount}
           mediaItemsLength={mediaItems.length}
           mediaImagesCount={mediaImagesCount}

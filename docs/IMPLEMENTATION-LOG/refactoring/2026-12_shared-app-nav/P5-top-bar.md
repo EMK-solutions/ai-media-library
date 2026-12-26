@@ -168,7 +168,7 @@ Page-wide locators (`getByRole("button", { name: "More actions" })`, the `deskto
 - Risk: outside of the smoke list, a page-wide heading locator can find two elements until P5.2. A smoke spec that breaks for this reason is repaired here.
 - Parallel: no
 
-### [ ] P5.1b Folder toolbar in the bar
+### [x] P5.1b Folder toolbar in the bar
 
 - Files:
   - `RC/ui/page-actions.tsx`, `R/hooks/use-dismiss-popover.ts` (create): Design 3 and 6.

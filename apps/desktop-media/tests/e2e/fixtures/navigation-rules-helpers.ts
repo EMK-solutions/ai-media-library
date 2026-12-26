@@ -34,7 +34,7 @@ export async function expectFolded(page: Page, name: "Folders" | "Albums"): Prom
 }
 
 export function emptyFoldersPage(page: Page): Locator {
-  return mainPanel(page).getByText("Select a folder to view media").last();
+  return mainPanel(page).getByText("Select a folder to view media");
 }
 
 export async function addLibrary(electronApp: ElectronApplication, page: Page, folder: string): Promise<void> {

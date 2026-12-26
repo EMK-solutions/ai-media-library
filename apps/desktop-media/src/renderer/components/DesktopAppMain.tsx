@@ -72,7 +72,6 @@ interface DesktopAppMainProps {
   pathExtractionSettings: PathExtractionSettings;
   aiInferencePreferredGpuId: string | null;
   aiInferenceGpuOptions: DesktopStoreState["aiInferenceGpuOptions"];
-  selectedFolderLabel: string;
   quickFiltersActiveCount: number;
   mediaItemsLength: number;
   mediaImagesCount: number;
@@ -170,7 +169,6 @@ export function DesktopAppMain({
   pathExtractionSettings,
   aiInferencePreferredGpuId,
   aiInferenceGpuOptions,
-  selectedFolderLabel,
   quickFiltersActiveCount,
   mediaItemsLength,
   mediaImagesCount,
@@ -387,7 +385,6 @@ export function DesktopAppMain({
           {mainPaneViewMode !== "folderAiSummary" && mainPaneViewMode !== "imageEditSuggestions" ? (
             <DesktopMainToolbar
               store={store}
-              selectedFolderLabel={selectedFolderLabel}
               quickFiltersActiveCount={quickFiltersActiveCount}
               mediaItemsLength={mediaItemsLength}
               mediaImagesCount={mediaImagesCount}
