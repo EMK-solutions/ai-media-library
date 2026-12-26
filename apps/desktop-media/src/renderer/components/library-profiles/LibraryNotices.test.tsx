@@ -55,6 +55,17 @@ describe("LibraryNotices", () => {
     expect(screen.queryByText(LIBRARY_TEXT.listFromBackup)).not.toBeInTheDocument();
   });
 
+  it("closes the notice about damaged folders on its own", async () => {
+    const { save } = setup(["list-from-backup", "folders-damaged"]);
+    await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(2));
+
+    fireEvent.click(screen.getAllByRole("button", { name: LIBRARY_TEXT.closeMessage })[1]!);
+    await save();
+
+    expect(screen.queryByText(LIBRARY_TEXT.foldersDamaged)).not.toBeInTheDocument();
+    expect(screen.getByText(LIBRARY_TEXT.listFromBackup)).toBeInTheDocument();
+  });
+
   it("shows a notice that starts after a save", async () => {
     const { api, settle, save } = setup([]);
     await settle();

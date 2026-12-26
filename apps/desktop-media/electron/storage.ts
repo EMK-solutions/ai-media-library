@@ -2,14 +2,18 @@ import { randomUUID } from "node:crypto";
 import { sanitizeSpeechLanguage } from "./speech/speech-language";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { writeFileAtomic } from "./lib/atomic-file";
 import {
   getLibraryRootsWriteTarget,
   readActiveLibraryRoots,
   writeLibraryRootsFile,
 } from "./library-profiles/library-roots";
 import { dropForeignRoots } from "./library-profiles/root-overlap";
-import { getSharedSettingsPath, readSharedRoots } from "./library-profiles/shared-roots-file";
+import {
+  getSharedSettingsPath,
+  parseSharedRoots,
+  readSharedRoots,
+  replaceSharedSettingsFile,
+} from "./library-profiles/shared-roots-file";
 import {
   AUX_MODEL_OPTIONS,
   DEFAULT_AI_IMAGE_SEARCH_SETTINGS,
@@ -83,9 +87,11 @@ async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
   const settingsPath = getSharedSettingsPath(userDataPath);
 
   let parsed: Partial<AppSettings> = {};
+  let sharedRoots: string[] | null = [];
   try {
     const raw = await fs.readFile(settingsPath, "utf-8");
-    parsed = JSON.parse(raw) as Partial<AppSettings>;
+    sharedRoots = parseSharedRoots(raw);
+    parsed = (JSON.parse(raw) as Partial<AppSettings> | null) ?? {};
   } catch {
     // First launch or corrupt file — start from defaults.
   }
@@ -94,8 +100,6 @@ async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
     typeof parsed.clientId === "string" && parsed.clientId.length > 0
       ? parsed.clientId
       : randomUUID();
-
-  const sharedRoots = Array.isArray(parsed.libraryRoots) ? parsed.libraryRoots : [];
 
   const settings: AppSettings = {
     libraryRoots: await readActiveLibraryRoots(sharedRoots),
@@ -287,25 +291,27 @@ async function writeSettingsLocked(
   settings: AppSettings,
   callerStack: string,
 ): Promise<AppSettings> {
-  const settingsPath = getSharedSettingsPath(userDataPath);
   const target = getLibraryRootsWriteTarget();
   let libraryRoots = settings.libraryRoots;
-  if (target.kind === "library-file") {
-    libraryRoots = await writeLibraryRootsFile(userDataPath, target.filePath, libraryRoots);
-  } else if (target.kind === "shared") {
+  /** In the shared file. `null` when it is damaged, `undefined` when it cannot be read. */
+  let storedRoots: string[] | null | undefined;
+  if (target.kind === "shared") {
+    storedRoots = await readSharedRoots(userDataPath).catch(() => undefined);
     // Without the stored roots, nobody knows which ones are new, so none is dropped.
-    const storedRoots = await readSharedRoots(userDataPath).catch(() => null);
-    if (storedRoots !== null) {
+    if (storedRoots) {
       libraryRoots = await dropForeignRoots(userDataPath, storedRoots, libraryRoots);
     }
+  } else {
+    if (target.kind === "library-file") {
+      libraryRoots = await writeLibraryRootsFile(userDataPath, target.filePath, libraryRoots);
+    }
+    storedRoots = await readSharedRoots(userDataPath);
   }
   // Copies, because the caller still uses `settings` after the save.
   const savedSettings: AppSettings = { ...settings, libraryRoots };
   const sharedSettings: AppSettings =
-    target.kind === "shared"
-      ? savedSettings
-      : { ...settings, libraryRoots: (await readSharedRoots(userDataPath)) ?? [] };
-  await writeFileAtomic(settingsPath, JSON.stringify(sharedSettings, null, 2));
+    target.kind === "shared" ? savedSettings : { ...settings, libraryRoots: storedRoots ?? [] };
+  await replaceSharedSettingsFile(userDataPath, sharedSettings, storedRoots === null);
   if (process.env.EMK_E2E_RUN_PIPELINES_UI === "1") {
     const logPath = path.join(userDataPath, "settings-writes.log");
     await fs.appendFile(

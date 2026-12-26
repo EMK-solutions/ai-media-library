@@ -1,9 +1,6 @@
-import fs from "node:fs/promises";
 import { getLibraryFolderKey } from "./library-files";
-import { readOtherLibraryRoots } from "./other-library-roots";
-
-/** A server that is off can take much longer to answer. */
-const REAL_PATH_TIMEOUT_MS = 2000;
+import { readOtherLibraryRoots, type LibraryRoot } from "./other-library-roots";
+import { findRealPath } from "./real-paths";
 
 export type FolderRelation = "same" | "inside" | "contains";
 export interface RootOverlap {
@@ -30,38 +27,42 @@ export function compareFolders(folder: string, other: string): FolderRelation | 
   return isParentKey(folderKey, otherKey) ? "contains" : null;
 }
 
+interface FolderSpellings {
+  root: LibraryRoot;
+  spellings: string[];
+}
+
+function findOverlap(spellings: string[], others: FolderSpellings[]): RootOverlap | null {
+  for (const { root, spellings: otherSpellings } of others) {
+    for (const other of otherSpellings) {
+      const relation = spellings.map((spelling) => compareFolders(spelling, other)).find((found) => found !== null);
+      if (relation) {
+        return { libraryName: root.libraryName, libraryFolder: root.folder, relation };
+      }
+    }
+  }
+  return null;
+}
+
 /** The folder as given and, when that can be found out in time, its real path behind links and mapped drives. */
-async function getSpellings(folder: string): Promise<string[]> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), REAL_PATH_TIMEOUT_MS);
-  });
-  const realPath = await Promise.race([fs.realpath(folder).catch(() => null), timeout]);
-  clearTimeout(timer);
+async function getSpellings(folder: string, isUrgent: boolean): Promise<string[]> {
+  const realPath = await findRealPath(folder, isUrgent);
   return realPath === null || realPath === folder ? [folder] : [folder, realPath];
 }
 
-/** One entry per folder, in the same order. */
+/** One entry per folder, in the same order. Looks up real paths only when the spelling of a folder finds nothing. */
 async function findOverlaps(userDataPath: string, folders: string[]): Promise<Array<RootOverlap | null>> {
   const roots = await readOtherLibraryRoots(userDataPath);
-  if (roots.length === 0) {
-    return folders.map(() => null);
+  const rootsAsGiven = roots.map((root) => ({ root, spellings: [root.folder] }));
+  const overlaps = folders.map((folder) => findOverlap([folder], rootsAsGiven));
+  if (roots.length === 0 || overlaps.every((overlap) => overlap !== null)) {
+    return overlaps;
   }
   const [folderSpellings, rootSpellings] = await Promise.all([
-    Promise.all(folders.map(getSpellings)),
-    Promise.all(roots.map((root) => getSpellings(root.folder))),
+    Promise.all(folders.map((folder, index) => (overlaps[index] ? [folder] : getSpellings(folder, true)))),
+    Promise.all(roots.map(async (root) => ({ root, spellings: await getSpellings(root.folder, false) }))),
   ]);
-  return folderSpellings.map((spellings) => {
-    for (const [index, root] of roots.entries()) {
-      for (const other of rootSpellings[index] ?? []) {
-        const relation = spellings.map((spelling) => compareFolders(spelling, other)).find((found) => found !== null);
-        if (relation) {
-          return { libraryName: root.libraryName, libraryFolder: root.folder, relation };
-        }
-      }
-    }
-    return null;
-  });
+  return folderSpellings.map((spellings, index) => overlaps[index] ?? findOverlap(spellings, rootSpellings));
 }
 
 /** Never throws. null when no other library has the folder. */

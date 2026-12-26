@@ -145,6 +145,7 @@ be read.
 | At the limit | **New library** and **Restore** are disabled. **You can have at most 10 libraries.** |
 | List cannot be read | The reason and **Try again** in the menu and the card |
 | List loaded from backup | **The list of libraries was damaged and was loaded from its backup. The last change to it may be missing.** Can be closed. |
+| Folder list was damaged | **The folder list of this library was damaged. Add its folders again. What the app knows about the files is kept.** Can be closed. |
 | Folder changes not saved | **The folder list of this library could not be read, so folder changes are not saved. Restart the app. If that does not help, update it.** Stays. |
 
 **UX notes**
@@ -197,7 +198,8 @@ See [App data locations](04-app-data-locations.md).
 | List and backup are damaged, or written by a newer version | The cannot-open screen. Nothing is changed. |
 | List and backup are both gone | The first library opens. Other libraries with a database show as **Recovered library**. Old names and removed states are lost. |
 | Folder list of an added library cannot be read | The library opens without folders and shows the folder message |
-| Folder list of an added library is damaged | The library opens without folders, with no message. The next save keeps a copy of the damaged file. |
+| Folder list of a library is damaged | The library opens without folders and shows the damaged message. The next save keeps a copy of the damaged file. If no copy can be made, nothing is saved. |
+| `media-settings.json` is damaged | The same for the first library. All shared settings are back at their defaults, for every library. If it is saved while an added library is open, the first library later opens without folders and without a message. |
 
 ## 11. Automatable actions & API surface
 
@@ -231,6 +233,7 @@ See [App data locations](04-app-data-locations.md).
 - **Limitation:** a link inside a folder that leads into another library is not found.
 - **Limitation:** folders that overlapped before, or after restoring a library, stay in both.
 - **Limitation:** a server that does not answer within 2 seconds is compared by spelling only.
+  While two such folders do not answer, this is true for every new folder, for about 20 seconds.
 - **Limitation:** a switch that is under way cannot be cancelled.
 - **Limitation:** two app windows can show different libraries. The last switch decides what opens
   next, and an open menu does not follow changes made in the other window.

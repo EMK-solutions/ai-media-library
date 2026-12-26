@@ -11,6 +11,22 @@ import * as profiles from "./library-profile-actions";
 
 type LibraryUiState = LibraryProfilesSlice["libraryProfiles"];
 
+export interface LibraryRequests {
+  current: () => LibraryUiState;
+  update: (change: (state: LibraryUiState) => void) => void;
+  begin: (busy: "saving" | "restarting") => void;
+  loadLibraries: () => Promise<void>;
+  /** `null` stands for a rejected call. */
+  fail: (failure: LibraryProfileFailure | { message: string; reason?: never } | null) => Promise<void>;
+  /** For rename, remove and restore. Loads the list and closes the dialog. */
+  save: (
+    call: () => Promise<LibraryProfileResult>,
+    onRefused?: (failure: LibraryProfileFailure) => void,
+  ) => Promise<void>;
+  /** For switch and reopen. After `ok: true` the app exits, so `busy` stays. */
+  restart: (call: () => Promise<SwitchLibraryResult>) => Promise<void>;
+}
+
 /** `null` when the call was rejected. */
 export async function answerOf<T>(call: () => Promise<T>): Promise<T | null> {
   try {
@@ -21,7 +37,7 @@ export async function answerOf<T>(call: () => Promise<T>): Promise<T | null> {
   }
 }
 
-export function createLibraryRequests(store: DesktopStore, api: profiles.LibraryProfilesApi) {
+export function createLibraryRequests(store: DesktopStore, api: profiles.LibraryProfilesApi): LibraryRequests {
   const current = (): LibraryUiState => store.getState().libraryProfiles;
   const update = (change: (state: LibraryUiState) => void): void =>
     store.setState((state) => change(state.libraryProfiles));
@@ -41,7 +57,6 @@ export function createLibraryRequests(store: DesktopStore, api: profiles.Library
     });
   }
 
-  /** `null` stands for a rejected call. */
   async function fail(
     failure: LibraryProfileFailure | { message: string; reason?: never } | null,
   ): Promise<void> {
@@ -55,7 +70,6 @@ export function createLibraryRequests(store: DesktopStore, api: profiles.Library
     await loadLibraries();
   }
 
-  /** For rename, remove and restore. Loads the list and closes the dialog. */
   async function save(
     call: () => Promise<LibraryProfileResult>,
     onRefused?: (failure: LibraryProfileFailure) => void,
@@ -73,7 +87,6 @@ export function createLibraryRequests(store: DesktopStore, api: profiles.Library
     });
   }
 
-  /** For switch and reopen. After `ok: true` the app exits, so `busy` stays. */
   async function restart(call: () => Promise<SwitchLibraryResult>): Promise<void> {
     begin("restarting");
     const result = await answerOf(call);

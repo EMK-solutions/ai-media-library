@@ -353,12 +353,12 @@ test("the notices", async ({ libraryApp }) => {
   const goodList = fs.readFileSync(list);
   const goodSettings = fs.readFileSync(settings);
   const newerSettings = JSON.stringify({ ...JSON.parse(goodSettings.toString()), version: 2 });
-  /** A damaged list with a good backup, or a folder list of a newer version, or both. */
-  const startWith = async (damage: { list?: boolean; folders?: boolean }): Promise<Page> => {
+  /** A damaged list with a good backup, or a folder list that is damaged or of a newer version, or both. */
+  const startWith = async (damage: { list?: boolean; folders?: "newer" | "damaged" }): Promise<Page> => {
     await libraryApp.quit();
     fs.writeFileSync(`${list}.bak`, goodList);
     fs.writeFileSync(list, damage.list ? "{ damaged" : goodList);
-    fs.writeFileSync(settings, damage.folders ? newerSettings : goodSettings);
+    fs.writeFileSync(settings, damage.folders === "newer" ? newerSettings : damage.folders ? "{ damaged" : goodSettings);
     const started = await libraryApp.start();
     await prepareWindow(started);
     await expect(switcher(started)).toHaveAccessibleName("Library: Documents");
@@ -370,7 +370,7 @@ test("the notices", async ({ libraryApp }) => {
   await mainPanel(page).getByRole("button", { name: LIBRARY_TEXT.closeMessage }).click();
   await expect(mainPanel(page).getByText(LIBRARY_TEXT.listFromBackup)).toHaveCount(0);
 
-  page = await startWith({ folders: true });
+  page = await startWith({ folders: "newer" });
   await captureNotices(page, "31-notice-folders", [LIBRARY_TEXT.foldersNotSaved]);
   // A folder change is not saved, and the newer file keeps its bytes.
   await page.evaluate(async (folder) => {
@@ -379,10 +379,22 @@ test("the notices", async ({ libraryApp }) => {
   }, photos);
   expect(fs.readFileSync(settings, "utf-8")).toBe(newerSettings);
 
-  page = await startWith({ list: true, folders: true });
+  page = await startWith({ list: true, folders: "newer" });
   await captureNotices(page, "32-notice-both", [LIBRARY_TEXT.listFromBackup, LIBRARY_TEXT.foldersNotSaved]);
   await toggleSidebar(page, "Collapse");
   await captureBothSizes(page, "33-notice-both-collapsed");
+  await toggleSidebar(page, "Expand");
+  // Saved before the app quits, so that the next pictures show "Add library folder".
+  const isCollapsed = () => page.evaluate(async () => (await window.desktopApi.getSettings()).sidebarCollapsed);
+  await expect.poll(isCollapsed).toBe(false);
+
+  page = await startWith({ folders: "damaged" });
+  await captureNotices(page, "35-notice-damaged", [LIBRARY_TEXT.foldersDamaged]);
+  page = await startWith({ list: true, folders: "damaged" });
+  await captureNotices(page, "36-notice-damaged-and-backup", [LIBRARY_TEXT.listFromBackup, LIBRARY_TEXT.foldersDamaged]);
+  await mainPanel(page).getByRole("button", { name: LIBRARY_TEXT.closeMessage }).last().click();
+  await expect(mainPanel(page).getByText(LIBRARY_TEXT.foldersDamaged)).toHaveCount(0);
+  await expect(mainPanel(page).getByText(LIBRARY_TEXT.listFromBackup)).toBeVisible();
 });
 
 test("a folder of another library", async ({ libraryApp }) => {

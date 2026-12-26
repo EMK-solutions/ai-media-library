@@ -84,6 +84,25 @@ describe("addLibraryFolder", () => {
     expect(api.scanFolderMetadata).not.toHaveBeenCalled();
   });
 
+  it("ignores a second call while one runs, until it was added, cancelled or failed", async () => {
+    const { api } = folderApi();
+    const store = createDesktopStore();
+    const add = (): Promise<void> => addLibraryFolder({ store, api });
+
+    await Promise.all([add(), add()]);
+    expect(api.selectLibraryFolder).toHaveBeenCalledTimes(1);
+    expect(roots(store)).toEqual(["/photos"]);
+
+    api.selectLibraryFolder.mockResolvedValueOnce(null);
+    await add();
+    api.selectLibraryFolder.mockRejectedValueOnce(new Error("no window"));
+    await expect(add()).rejects.toThrow("no window");
+    api.selectLibraryFolder.mockResolvedValueOnce("/other");
+    await add();
+    expect(api.selectLibraryFolder).toHaveBeenCalledTimes(4);
+    expect(roots(store)).toEqual(["/photos", "/other"]);
+  });
+
   it("opens the picker again for \"Choose another folder\"", async () => {
     const { api, libraries } = folderApi();
     libraries.checkFolder.mockResolvedValueOnce({ ok: false, message: BLOCKED });

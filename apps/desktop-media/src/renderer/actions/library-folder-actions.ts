@@ -9,6 +9,9 @@ export interface LibraryFolderDeps {
   api: Pick<DesktopApi, "selectLibraryFolder" | "scanFolderMetadata" | "libraryProfiles">;
 }
 
+/** Stores where the user is choosing or checking a folder right now. */
+const addingFolder = new WeakSet<DesktopStore>();
+
 async function checkFolder({ api }: LibraryFolderDeps, folderPath: string): Promise<LibraryFolderCheckResult> {
   try {
     return await api.libraryProfiles.checkFolder(folderPath);
@@ -17,8 +20,18 @@ async function checkFolder({ api }: LibraryFolderDeps, folderPath: string): Prom
   }
 }
 
-/** Asks for a folder and adds it to the open library, unless another library has it. */
+/** Asks for a folder and adds it to the open library, unless another library has it. Ignored while it already runs. */
 export async function addLibraryFolder(deps: LibraryFolderDeps): Promise<void> {
+  if (addingFolder.has(deps.store)) return;
+  addingFolder.add(deps.store);
+  try {
+    await chooseAndAddFolder(deps);
+  } finally {
+    addingFolder.delete(deps.store);
+  }
+}
+
+async function chooseAndAddFolder(deps: LibraryFolderDeps): Promise<void> {
   const { store, api } = deps;
   const picked = await api.selectLibraryFolder();
   if (!picked) return;

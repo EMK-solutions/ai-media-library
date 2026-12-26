@@ -7,6 +7,7 @@ import type { LibraryProfile } from "../../src/shared/library-profiles";
 import { writeFileAtomic } from "../lib/atomic-file";
 import {
   __resetActiveLibraryForTesting,
+  markActiveLibraryRootsDamaged,
   protectActiveLibraryRoots,
   resolveActiveLibrary,
   setActiveLibraryOpenState,
@@ -225,10 +226,17 @@ describe("getLibraryNotices", () => {
     expect(getLibraryNotices()).toEqual(["folders-not-saved"]);
   });
 
-  it("tells both", () => {
+  it("tells that the folder list was damaged", () => {
+    resolveActiveLibrary(userDataPath);
+    markActiveLibraryRootsDamaged();
+    expect(getLibraryNotices()).toEqual(["folders-damaged"]);
+  });
+
+  it("tells all", () => {
     resolveFromBackup();
+    markActiveLibraryRootsDamaged();
     protectActiveLibraryRoots();
-    expect(getLibraryNotices()).toEqual(["list-from-backup", "folders-not-saved"]);
+    expect(getLibraryNotices()).toEqual(["list-from-backup", "folders-damaged", "folders-not-saved"]);
   });
 
   it("has none when the library could not be determined", () => {

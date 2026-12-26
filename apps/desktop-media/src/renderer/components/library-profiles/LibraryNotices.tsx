@@ -8,6 +8,7 @@ import { LIBRARY_TEXT } from "./library-text";
 
 const NOTICE_TEXT: Record<LibraryNotice, string> = {
   "list-from-backup": LIBRARY_TEXT.listFromBackup,
+  "folders-damaged": LIBRARY_TEXT.foldersDamaged,
   "folders-not-saved": LIBRARY_TEXT.foldersNotSaved,
 };
 
@@ -41,8 +42,8 @@ function useLibraryNotices(): LibraryNotice[] {
 export function LibraryNotices(): ReactElement | null {
   const notices = useLibraryNotices();
   // "folders-not-saved" cannot be closed: every folder change made from now on is lost.
-  const [backupClosed, setBackupClosed] = useState(false);
-  const shown = notices.filter((notice) => notice !== "list-from-backup" || !backupClosed);
+  const [closed, setClosed] = useState<readonly LibraryNotice[]>([]);
+  const shown = notices.filter((notice) => !closed.includes(notice));
   if (shown.length === 0) return null;
 
   return (
@@ -52,18 +53,18 @@ export function LibraryNotices(): ReactElement | null {
           <Notice
             tone="attention"
             action={
-              notice === "list-from-backup" ? (
+              notice === "folders-not-saved" ? undefined : (
                 <button
                   type="button"
                   aria-label={LIBRARY_TEXT.closeMessage}
                   title={LIBRARY_TEXT.closeMessage}
-                  onClick={() => setBackupClosed(true)}
+                  onClick={() => setClosed((before) => [...before, notice])}
                   // Negative margin: the button must not make the box taller than its text.
                   className={buttonClass({ variant: "ghost", size: "iconSm", className: "-my-0.5" })}
                 >
                   <X size={16} aria-hidden="true" />
                 </button>
-              ) : undefined
+              )
             }
           >
             {NOTICE_TEXT[notice]}

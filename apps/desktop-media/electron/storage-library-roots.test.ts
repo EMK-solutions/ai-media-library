@@ -10,6 +10,7 @@ import {
   setActiveLibraryOpenState,
   type LibraryOpenState,
 } from "./library-profiles/active-library";
+import { getLibraryNotices } from "./library-profiles/library-notices";
 import {
   createInitialRegistry,
   serializeLibraryRegistry,
@@ -81,6 +82,17 @@ function failReads(filePath: string, times: number): void {
     return readFile(file, encoding);
   };
   vi.spyOn(fsPromises, "readFile").mockImplementation(readOrFail as typeof fsPromises.readFile);
+}
+
+/** No damaged file can be renamed. Other renames work, so a save would replace the file if it ignored the failure. */
+function failCopies(): void {
+  const rename = fsPromises.rename;
+  vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
+    if (String(to).includes(".damaged-")) {
+      throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
+    }
+    await rename(from, to);
+  });
 }
 
 function listTempFiles(): string[] {
@@ -251,14 +263,7 @@ describe("settings with a second library", () => {
       activateLibrary("second", "open");
       fs.writeFileSync(ownFile, "{ damaged");
       const sharedBefore = fs.readFileSync(settingsPath);
-      const rename = fsPromises.rename;
-      // Other renames work, so the save would replace the file if it ignored the failure.
-      vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
-        if (String(to).includes(".damaged-")) {
-          throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
-        }
-        await rename(from, to);
-      });
+      failCopies();
 
       const save = writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
 
@@ -442,6 +447,100 @@ describe("folders of another library", () => {
     expect(saved.libraryRoots).toEqual(libraryRoots);
     expect(readOwnRoots()).toEqual(ROOTS_B);
     expect(readSharedFile().sidebarCollapsed).toBe(true);
+  });
+});
+
+describe("a damaged folder list", () => {
+  const DAMAGED = "{ damaged";
+  let ownFile: string;
+
+  beforeEach(() => {
+    ownFile = path.join(secondDir, "library-settings.json");
+    fs.mkdirSync(secondDir, { recursive: true });
+    fs.writeFileSync(ownFile, JSON.stringify({ version: 1, libraryRoots: ROOTS_B }));
+  });
+
+  function readCopies(): string[] {
+    const names = fs.readdirSync(userDataPath).filter((name) => name.startsWith("media-settings.json.damaged-"));
+    return names.map((name) => fs.readFileSync(path.join(userDataPath, name), "utf-8"));
+  }
+
+  it.each([
+    ["default", DAMAGED],
+    ["default", "null"],
+    ["default", '{ "libraryRoots": "x", "sidebarCollapsed": true }'],
+    ["second", DAMAGED],
+  ] as const)("in %s is told, also after a save replaced it: %s", async (id, text) => {
+    activateLibrary(id, "open");
+    expect(await readSettings(userDataPath)).toMatchObject({ libraryRoots: id === "default" ? ROOTS_A : ROOTS_B });
+    expect(getLibraryNotices()).toEqual([]);
+    fs.writeFileSync(id === "default" ? settingsPath : ownFile, text);
+
+    const settings = await readSettings(userDataPath);
+    expect(settings.libraryRoots).toEqual([]);
+    expect(getLibraryNotices()).toEqual(["folders-damaged"]);
+
+    await writeSettings(userDataPath, { ...settings, libraryRoots: ["/photos/new"] });
+    expect((await readSettings(userDataPath)).libraryRoots).toEqual(["/photos/new"]);
+    expect(getLibraryNotices()).toEqual(["folders-damaged"]);
+  });
+
+  it("is not told when it belongs to another library", async () => {
+    fs.writeFileSync(settingsPath, DAMAGED);
+    activateLibrary("second", "open");
+
+    expect((await readSettings(userDataPath)).libraryRoots).toEqual(ROOTS_B);
+    expect(getLibraryNotices()).toEqual([]);
+  });
+
+  it("is not told for a missing or unreadable file", async () => {
+    activateLibrary("default", "open");
+    failReads(settingsPath, 1);
+    await readSettings(userDataPath);
+    fs.rmSync(settingsPath);
+    await readSettings(userDataPath);
+
+    expect(getLibraryNotices()).toEqual([]);
+  });
+
+  it.each<["default" | "second", LibraryOpenState]>([
+    ["default", "open"],
+    ["default", "failed"],
+    ["second", "open"],
+    ["second", "failed"],
+  ])("of the default library is kept as a copy before a save, while %s is %s", async (id, openState) => {
+    activateLibrary(id, openState);
+    fs.writeFileSync(settingsPath, DAMAGED);
+
+    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B, sidebarCollapsed: true }));
+    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B, sidebarCollapsed: true }));
+
+    expect(readCopies()).toEqual([DAMAGED]);
+    expect(readSharedFile().sidebarCollapsed).toBe(true);
+  });
+
+  it("makes no copy of a file that is good, missing or cannot be read", async () => {
+    activateLibrary("default", "open");
+    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
+    fs.rmSync(settingsPath);
+    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
+    failReads(settingsPath, 1);
+    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
+
+    expect(readCopies()).toEqual([]);
+    expect(readSharedFile().libraryRoots).toEqual(ROOTS_B);
+  });
+
+  it.each(["default", "second"] as const)("of the default library stays when no copy can be made in %s", async (id) => {
+    activateLibrary(id, "open");
+    fs.writeFileSync(settingsPath, DAMAGED);
+    failCopies();
+
+    const save = writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
+
+    await expect(save).rejects.toMatchObject({ code: "ENOSPC" });
+    expect(fs.readFileSync(settingsPath, "utf-8")).toBe(DAMAGED);
+    expect(listTempFiles()).toEqual([]);
   });
 });
 

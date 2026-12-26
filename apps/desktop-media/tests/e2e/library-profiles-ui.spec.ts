@@ -153,6 +153,8 @@ test.describe("Libraries in the window", () => {
       await addFolderButton(page).click();
       await expect(folderRoot(page, tripsFolder)).toBeVisible();
       await expect(blocked).toHaveCount(0);
+      // The window saves the added folder a moment later, which must not overwrite the next save.
+      await expect.poll(() => readRoots(page)).toEqual([tripsFolder]);
 
       // Automation cannot go around the check: only the folder of no other library is stored.
       await page.evaluate(

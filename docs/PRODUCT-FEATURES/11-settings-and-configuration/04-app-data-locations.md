@@ -142,6 +142,7 @@ The card stores nothing. It reads `media:get-database-location`.
 | Catalog and face crops of the first library | `userData/desktop-media.db`, `userData/face-crops/` | Back up |
 | List of libraries | `userData/libraries.json` and `libraries.json.bak` | Back up. Absent until a library is created or renamed |
 | Added libraries | `userData/libraries/<id>/`: `desktop-media.db`, `library-settings.json` (its folders), `face-crops/` | Back up. A removed library keeps its folder |
+| Copies of damaged files | Next to the file, for example `media-settings.json.damaged-<time>` or `library-settings.json.damaged-<time>` | Made before the app replaces a damaged file. Can be deleted when the folders and settings are right again |
 | ONNX / Hugging Face weights | `ai-models/` | Re-downloadable; not the catalog |
 | GeoNames cache | `geonames/` | Place-name lookup; large |
 | Session and other cache | `cache/` | Safe to delete if the app is closed |

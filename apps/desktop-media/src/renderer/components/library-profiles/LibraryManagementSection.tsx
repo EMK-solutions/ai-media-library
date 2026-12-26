@@ -19,7 +19,7 @@ export function LibraryManagementSection(): ReactElement {
 }
 
 /** Opens, scrolls to and focuses the card when "Manage libraries" asked for it. */
-function useManagementRequest() {
+function useManagementRequest(): RefObject<HTMLDivElement | null> {
   const requested = useDesktopStore((state) => state.libraryProfiles.managementRequested);
   const actions = useLibraryUiActions();
   const contentRef = useRef<HTMLDivElement | null>(null);

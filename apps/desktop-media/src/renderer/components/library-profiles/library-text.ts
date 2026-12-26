@@ -42,6 +42,8 @@ export const LIBRARY_TEXT = {
   closeMessage: "Close message",
   listFromBackup:
     "The list of libraries was damaged and was loaded from its backup. The last change to it may be missing.",
+  foldersDamaged:
+    "The folder list of this library was damaged. Add its folders again. What the app knows about the files is kept.",
   foldersNotSaved:
     "The folder list of this library could not be read, so folder changes are not saved. Restart the app. If that does not help, update it.",
 } as const;

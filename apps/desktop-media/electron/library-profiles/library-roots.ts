@@ -4,6 +4,7 @@ import {
   getActiveLibrary,
   getActiveLibraryOpenState,
   isActiveLibraryRootsProtected,
+  markActiveLibraryRootsDamaged,
   protectActiveLibraryRoots,
   type ActiveLibraryState,
 } from "./active-library";
@@ -69,19 +70,28 @@ async function readRootsAndProtect(filePath: string): Promise<LibraryRootsFileRe
   return read;
 }
 
-/** Never throws. `sharedRoots` are the roots in `media-settings.json`, which belong to the default library. */
-export async function readActiveLibraryRoots(sharedRoots: string[]): Promise<string[]> {
+/**
+ * Never throws. `sharedRoots` are the roots in `media-settings.json`, which belong to the default library,
+ * or `null` when that file is damaged. A damaged list gives no roots, and the user is told.
+ */
+export async function readActiveLibraryRoots(sharedRoots: string[] | null): Promise<string[]> {
   const active = getActiveLibrary();
   if (active === null) {
-    return sharedRoots;
+    return sharedRoots ?? [];
   }
   if (active.status === "failed") {
     return [];
   }
   if (active.profile.id === DEFAULT_LIBRARY_PROFILE_ID) {
-    return sharedRoots;
+    if (sharedRoots === null) {
+      markActiveLibraryRootsDamaged();
+    }
+    return sharedRoots ?? [];
   }
   const read = await readRootsAndProtect(path.join(active.dataDir, LIBRARY_SETTINGS_FILE_NAME));
+  if (read.status === "damaged") {
+    markActiveLibraryRootsDamaged();
+  }
   return read.status === "ok" ? read.roots : [];
 }
 

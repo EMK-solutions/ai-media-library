@@ -107,6 +107,7 @@ Every failure reason has a place:
 | `failedTitle(name?)` | Could not open the library “{name}” / Could not open the library |
 | `openOther(name)` | Open “{name}” |
 | `listFromBackup` | The list of libraries was damaged and was loaded from its backup. The last change to it may be missing. |
+| `foldersDamaged` | The folder list of this library was damaged. Add its folders again. What the app knows about the files is kept. |
 | `foldersNotSaved` | The folder list of this library could not be read, so folder changes are not saved. Restart the app. If that does not help, update it. |
 
 ### Switcher: `R/components/library-profiles/LibrarySwitcher.tsx`
@@ -165,9 +166,10 @@ So a user with one library sees one more icon, and finds "New library" in its me
 
 First child of `<main>` in `DesktopAppMain.tsx`, so that they show in every section and with a collapsed sidebar. Without notices it renders nothing.
 
-- New API method `getNotices(): Promise<LibraryNotice[]>` with `type LibraryNotice = "list-from-backup" | "folders-not-saved"`. It reads no file. The first comes from `getActiveLibrary()` with `source === "backup"`, the second from `isActiveLibraryRootsProtected()`.
+- New API method `getNotices(): Promise<LibraryNotice[]>` with `type LibraryNotice = "list-from-backup" | "folders-damaged" | "folders-not-saved"`. It reads no file. The first comes from `getActiveLibrary()` with `source === "backup"`, the second from `wereActiveLibraryRootsDamaged()`, the third from `isActiveLibraryRootsProtected()`.
+- "Folders damaged": reading the settings of the open library, added or default, found a damaged folder list since the app started. A later save that replaces the list does not end it. The save renames the damaged file first, `media-settings.json` too, also when another library is open. When that fails, the save fails and the file stays.
 - The protection starts during a read or a save of the settings. The component therefore asks on mount, when `persistedSettingsHydrated` becomes true, and after each `onSettingsSaved`. An error means no change.
-- Each is a `<Notice tone="attention">` in a `role="status"` box. "List from backup" has a close button (`X`, ghost, `iconSm`, label "Close message", local state). "Folders not saved" stays, because every change made now is lost.
+- Each is a `<Notice tone="attention">` in a `role="status"` box. "List from backup" and "folders damaged" each have a close button (`X`, ghost, `iconSm`, label "Close message", local state). "Folders not saved" stays, because every change made now is lost.
 
 ### Folder check
 
@@ -186,7 +188,8 @@ export async function dropForeignRoots(userDataPath: string, storedRoots: readon
 ```
 
 - `compareFolders` compares `getLibraryFolderKey` of both, and "inside" needs the key plus one separator (`\` when the key has a backslash or a drive letter, else `/`). This covers letter case on Windows, `D:\Doc` and `D:\Docs`, drive roots, `/`, and server paths.
-- Links, mapped drives and other spellings: each folder is compared as given and as `fs.promises.realpath` gives it. When that fails or takes more than 2 s (a server that is off), only the given spelling counts. All lookups run at the same time.
+- The spelling is compared first. Only for a folder where that finds nothing, links, mapped drives and other spellings are followed: it is compared again with the real paths of both sides. When a real path cannot be found in time, only the given spelling counts.
+- Real paths, `electron/library-profiles/real-paths.ts`, `findRealPath(folder: string, isUrgent: boolean): Promise<string | null>`: a `realpath` call cannot be stopped, and on a server that is off it holds one of Node's 4 file threads for about 20 s. So at most 2 calls are unfinished in the whole process, and the folder being added goes before the folders of other libraries. An unfinished call is shared by later checks, a finished one is not kept. A check waits at most 2 s, counted from the start of the call, so the save after `checkFolder` does not wait for the same server again. While both calls are out of time, other folders count by their spelling at once.
 - Other libraries: `loadLibraryRegistry`, without removed ones and without `getOpenLibraryId()`. The default library's folders come from `media-settings.json`, others' from `readLibraryRootsFile(file, [])`.
 - **A library whose folder list cannot be read, or a list of libraries that cannot be read, does not block.** It gives a `console.warn`. Blocking every new folder because of another library's broken file would be worse than a folder in two libraries, which loses no data.
 - Messages: same `This folder is already in the library "X".`; inside `This folder is inside <folder>, which belongs to the library "X".`; contains `This folder contains <folder>, which belongs to the library "X".`
@@ -353,8 +356,8 @@ Whole phase, by hand: a packaged Windows build as in P2.3, with temp folders: cr
 
 - **Long switch.** Stopping jobs takes up to 10 s and file writes up to 90 s. The window is blocked for that time and says so. The switch cannot be cancelled then, because P2 has no way to do it. Closing the window still works.
 - **Collapsed sidebar in a new library.** It is a shared setting, so "Add library folder" can be hidden after creating a library. A click on the Folders icon unfolds it, as today.
-- **Folder check.** A link *inside* a folder that leads into another library is not found. Folders that overlapped before, or after restoring a library, stay in both. A server that does not answer within 2 s is compared by its spelling only.
-- **Damaged folder list.** P1 shows such a library without folders and keeps the damaged file. There is no notice for it, because the first save already replaces the list. The user adds the folders again, and the analysis is still in the database.
+- **Folder check.** A link *inside* a folder that leads into another library is not found. Folders that overlapped before, or after restoring a library, stay in both. A server that does not answer within 2 s is compared by its spelling only. While two such calls are unfinished (about 20 s), that is true for every folder, also a local link.
+- **Damaged folder list.** Such a library opens without folders, and the notice "folders damaged" says so until the app restarts. The first save replaces the list and keeps a copy of the damaged file. The user adds the folders again, and the analysis is still in the database. When `media-settings.json` is damaged and saved while another library is open, the default library has an empty list afterwards, and opening it later shows no notice. The copy is still there.
 - **Two app windows.** Each shows its own library. The menu reads the list again when it opens, but an open menu does not follow changes.
 - **Conflicts.** The shared navigation plan changes `App.tsx`, `DesktopAppSidebar.tsx` and `main-app-sidebar.tsx`. The edits there are a few lines.
 

@@ -212,18 +212,50 @@ describe("folders of other libraries", () => {
     expect(console.warn).toHaveBeenCalled();
   });
 
-  it("uses only the spelling when the real path does not come in time", async () => {
+  it("looks up no real path when the spelling is enough", async () => {
     openLibrary("default");
-    saveOwnRoots([folder]);
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const realpath = vi.spyOn(fsPromises, "realpath").mockReturnValue(new Promise<never>(() => undefined));
+    saveOwnRoots([folder, path.join(tempDir, "other")]);
+    const realpath = vi.spyOn(fsPromises, "realpath");
 
-    const search = findRootOverlap(userDataPath, path.join(folder, "2026"));
-    await vi.waitFor(() => expect(realpath).toHaveBeenCalledTimes(2));
+    expect(await findRootOverlap(userDataPath, path.join(folder, "2026"))).toMatchObject({ relation: "inside" });
+    expect(await dropForeignRoots(userDataPath, [], [folder])).toEqual([]);
+
+    expect(realpath).not.toHaveBeenCalled();
+  });
+
+  it("has at most two open calls for folders that never answer, and waits for them only once", async () => {
+    openLibrary("default");
+    saveOwnRoots([1, 2, 3, 4, 5].map((server) => `\\\\192.0.2.${server}\\share`));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const giveUp: Array<() => void> = [];
+    let openCalls = 0;
+    let mostOpenCalls = 0;
+    const realpath = (called: string): Promise<string> => {
+      openCalls += 1;
+      mostOpenCalls = Math.max(mostOpenCalls, openCalls);
+      const answer = called.includes("192.0.2.")
+        ? new Promise<string>((_resolve, reject) => giveUp.push(() => reject(new Error("ENOENT"))))
+        : Promise.resolve(called);
+      return answer.finally(() => {
+        openCalls -= 1;
+      });
+    };
+    const spy = vi.spyOn(fsPromises, "realpath").mockImplementation(realpath as typeof fsPromises.realpath);
+
+    const search = findRootOverlap(userDataPath, folder);
+    await vi.waitFor(() => expect(giveUp).toHaveLength(2));
+    expect(spy.mock.calls[0]).toEqual([folder]);
     await vi.advanceTimersByTimeAsync(2000);
+    expect(await search).toBeNull();
 
-    expect(await search).toMatchObject({ relation: "inside" });
+    // The time stands still now, so the save would never end if it waited again.
+    expect(await dropForeignRoots(userDataPath, [], [folder])).toEqual([folder]);
+    expect(mostOpenCalls).toBe(2);
+    expect(giveUp).toHaveLength(2);
     expect(vi.getTimerCount()).toBe(0);
+    giveUp.forEach((answer) => answer());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(openCalls).toBe(0);
   });
 
   it("drops only new folders of other libraries and keeps the order", async () => {
