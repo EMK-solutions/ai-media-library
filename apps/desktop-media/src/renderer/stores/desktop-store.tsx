@@ -34,6 +34,7 @@ import {
 } from "@emk/media-store";
 
 import { createDesktopSlice, type DesktopSlice } from "./desktop-slice";
+import { createLibraryProfilesSlice, type LibraryProfilesSlice } from "./library-profiles-slice";
 import { createPipelineQueueSlice, type PipelineQueueSlice } from "./pipeline-queue-slice";
 
 // Desktop slice uses Set (expandedFolders), so enable Map/Set drafting in Immer.
@@ -52,6 +53,7 @@ export type DesktopStoreState = SidebarSlice &
   FaceClusteringSlice &
   SemanticSearchSlice &
   PipelineQueueSlice &
+  LibraryProfilesSlice &
   DesktopSlice;
 
 export function createDesktopStore(initialState?: Partial<DesktopStoreState>) {
@@ -70,6 +72,7 @@ export function createDesktopStore(initialState?: Partial<DesktopStoreState>) {
       ...createFaceClusteringSlice(...(a as Parameters<typeof createFaceClusteringSlice>)),
       ...createSemanticSearchSlice(...(a as Parameters<typeof createSemanticSearchSlice>)),
       ...createPipelineQueueSlice(...(a as Parameters<typeof createPipelineQueueSlice>)),
+      ...createLibraryProfilesSlice(...(a as Parameters<typeof createLibraryProfilesSlice>)),
       ...createDesktopSlice(...(a as Parameters<typeof createDesktopSlice>)),
       ...initialState,
     })),
