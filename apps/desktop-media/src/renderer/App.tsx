@@ -523,7 +523,8 @@ export function App(): ReactElement {
         skipVideosInSlideshow={mediaViewerSettings.skipVideosInSlideshow}
       />
 
-      <DesktopProductWelcomeLayer />
+      {/* The welcome slides lie above the failed library and would take its keyboard focus. */}
+      {databaseStartupStatus.stage === "failed" ? null : <DesktopProductWelcomeLayer />}
       <LibraryDialogs onChooseFolder={() => void folderTree.handleAddLibrary()} />
       <DatabaseStartupOverlay status={databaseStartupStatus} />
     </div>

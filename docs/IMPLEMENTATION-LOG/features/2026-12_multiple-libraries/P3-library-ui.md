@@ -275,7 +275,7 @@ It is enforced in two places:
 - Acceptance: check command green. **In the real app before the commit**, pictures in both sizes: one library; three libraries plus one removed, with a long name; ten libraries; failed list; remove dialog; restore with a taken name. By hand: rename the open library and see the new name in the sidebar at once; remove and restore; "Manage libraries" from the menu, in Folders and in Settings.
 - Parallel: no
 
-### [ ] P3.3a A library that cannot be opened
+### [x] P3.3a A library that cannot be opened
 
 - Files: `R/startup/LibraryOpenFailure.tsx` (create), `R/startup/DatabaseStartupOverlay.tsx` (change), `R/App.tsx` (change: the welcome layer).
 - Tests: `LibraryOpenFailure.test.tsx`: name with two libraries, none with one; the path only when the reason lacks it; other libraries without the removed and the failed one; list failed and still loading: "Try again" works; one click sends one request, and all buttons are disabled; a failure shows and the buttons work again; focus inside. `DatabaseStartupOverlay.test.tsx` (change): the failed case renders the new component inside a `DesktopStoreProvider`.

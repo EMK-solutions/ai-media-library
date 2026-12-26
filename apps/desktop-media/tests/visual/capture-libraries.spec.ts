@@ -1,4 +1,6 @@
 /** Pictures of the library switcher and its dialogs. Not part of `test:visual:capture`. */
+import fs from "node:fs";
+import path from "node:path";
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { expect, saveRoots, test } from "../e2e/fixtures/library-profiles-fixture";
 import { createTestImageFolder, removeTestImageFolder } from "../e2e/fixtures/test-images";
@@ -254,4 +256,71 @@ test("the libraries in Settings", async ({ libraryApp }) => {
   card = await manageLibraries(page);
   await expect(card.getByRole("button", { name: "Try again" })).toBeVisible();
   await captureBothSizes(page, "24-settings-failed-list");
+});
+
+/** Opens the app on a library that fails, and checks that no text leaves the box. */
+async function captureFailure(page: Page, name: string): Promise<void> {
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect
+    .poll(() => dialog.evaluate((element) => element.scrollWidth - element.clientWidth))
+    .toBe(0);
+  await captureBothSizes(page, name);
+}
+
+/** As a text file, so that SQLite refuses it. */
+function damage(file: string): void {
+  for (const suffix of ["-wal", "-shm"]) fs.rmSync(`${file}${suffix}`, { force: true });
+  fs.writeFileSync(file, "This is a text file and no database. ".repeat(100));
+}
+
+test("a library that cannot be opened", async ({ libraryApp }) => {
+  let page = await libraryApp.start();
+  await prepareWindow(page);
+  const documentsId = await createLibrary(page, "Documents");
+  page = await libraryApp.switchTo(documentsId);
+  await libraryApp.quit();
+  const database = path.join(libraryApp.userDataPath, "libraries", documentsId, "desktop-media.db");
+  fs.renameSync(database, `${database}.away`);
+
+  page = await libraryApp.start("failed");
+  await expect(page.getByRole("dialog")).toHaveAccessibleName("Could not open the library “Documents”");
+  await captureFailure(page, "25-failed-missing-database");
+
+  // Last on this start, because the answer never comes and every button stays disabled.
+  await libraryApp.app().evaluate(({ ipcMain }, channel) => {
+    ipcMain.removeHandler(channel);
+    ipcMain.handle(channel, () => new Promise(() => undefined));
+  }, LIBRARY_PROFILE_IPC_CHANNELS.reopen);
+  await page.getByRole("dialog").getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("dialog").getByRole("status")).toBeVisible();
+  await captureBothSizes(page, "29-failed-busy");
+
+  for (const name of [LONG_NAME, ...TEN_NAMES.slice(0, 7)]) await createLibrary(page, name);
+  await libraryApp.quit();
+  page = await libraryApp.start("failed");
+  await expect(page.getByRole("dialog").getByRole("button", { name: /^Open “/ })).toHaveCount(10 - 1);
+  await captureFailure(page, "26-failed-nine-others");
+});
+
+test("a damaged database of the only library, and a damaged list", async ({ libraryApp }) => {
+  let page = await libraryApp.start();
+  await libraryApp.quit();
+  const database = path.join(libraryApp.userDataPath, "desktop-media.db");
+  const stored = fs.readFileSync(database);
+  damage(database);
+  page = await libraryApp.start("failed");
+  await captureFailure(page, "27-failed-damaged-database");
+  await libraryApp.quit();
+
+  fs.writeFileSync(database, stored);
+  page = await libraryApp.start();
+  await createLibrary(page, "Documents");
+  await libraryApp.quit();
+  for (const file of ["libraries.json", "libraries.json.bak"]) {
+    fs.writeFileSync(path.join(libraryApp.userDataPath, file), "{ damaged");
+  }
+  page = await libraryApp.start("failed");
+  await expect(page.getByRole("dialog").getByRole("button")).toHaveText(["Try again"]);
+  await captureFailure(page, "28-failed-damaged-list");
 });

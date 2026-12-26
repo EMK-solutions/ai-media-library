@@ -5,6 +5,8 @@ import "@testing-library/jest-dom/vitest";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import type { DatabaseStartupProgressEvent } from "../../shared/database-startup";
 import { databaseStartupStageLabel } from "../../shared/database-startup";
+import { installLibraryApi } from "../components/library-profiles/library-ui-test-helpers";
+import { DesktopStoreProvider } from "../stores/desktop-store";
 import {
   __resetDatabaseStartupGateForTesting,
   publishDatabaseStartupProgress,
@@ -33,11 +35,12 @@ describe("DatabaseStartupOverlay", () => {
     expect(screen.getByText("Opening database…")).toBeInTheDocument();
   });
 
-  it("shows the failure instead of the spinner", () => {
-    render(<DatabaseStartupOverlay status={status("failed", "disk full")} />);
-    expect(screen.getByRole("heading", { name: "Could not open the database" })).toBeInTheDocument();
-    expect(screen.getByText("disk full")).toBeInTheDocument();
-    expect(screen.getByRole("status")).not.toHaveAttribute("aria-busy", "true");
+  it("shows the failed library instead of the spinner", () => {
+    installLibraryApi();
+    render(<DatabaseStartupOverlay status={status("failed", "disk full")} />, { wrapper: DesktopStoreProvider });
+    expect(screen.getByRole("dialog", { name: "Could not open the library" })).toHaveAccessibleDescription("disk full");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("hides once the database is ready", () => {
