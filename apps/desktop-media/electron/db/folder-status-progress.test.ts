@@ -66,6 +66,7 @@ interface TestFile {
   speech?: JobResult;
   /** False: a transcript without a single word. */
   spoken?: boolean;
+  brokenMetadata?: boolean;
   /** Where the place comes from. Undefined: the file has no GPS position. */
   gps?: Place;
   video?: boolean;
@@ -121,7 +122,7 @@ function addFile(file: TestFile): void {
     longitude: file.gps ? 16.4 : null,
     location_source: hasPlace ? (file.gps ?? null) : null,
     country: hasPlace ? "Austria" : null,
-    ai_metadata: aiMetadata(file),
+    ai_metadata: file.brokenMetadata ? '{"orientation_detection":' : aiMetadata(file),
   });
   if (file.search && file.search !== "open") {
     insertInto("media_embeddings", {
@@ -283,6 +284,24 @@ describe("getFolderStatusProgress folders and jobs", () => {
       });
     },
   );
+
+  it("counts a file with broken metadata as open for rotation and keeps the other counts", () => {
+    addFile({ ...done, rotation: "done" });
+    addFile({ ...done, rotation: "failed" });
+    addFile({ ...done, brokenMetadata: true });
+    expect(getFolderStatusProgress([FOLDER], ["photo", "rotation"])[FOLDER]).toEqual({
+      photo: { done: 3, failed: 0, total: 3 },
+      rotation: { done: 1, failed: 1, total: 3 },
+    });
+  });
+
+  it("uses the paths as they were asked for as keys", () => {
+    addFile(done);
+    const asked = ` ${FOLDER} `;
+    const progress = getFolderStatusProgress([asked, FOLDER], ["photo"]);
+    expect(Object.keys(progress)).toEqual([asked, FOLDER]);
+    expect(progress[asked]).toEqual({ photo: { done: 1, failed: 0, total: 1 } });
+  });
 
   it("answers only for the asked jobs, with zeros for a folder without files", () => {
     const zeros = { done: 0, failed: 0, total: 0 };

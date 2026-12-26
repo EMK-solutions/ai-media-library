@@ -90,6 +90,20 @@ describe("refreshFolderStatusProgress", () => {
     expect(store.getState().folderStatusProgressByPath).toEqual({});
   });
 
+  it("logs a failed query and says that the status is not available until a query works", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const store = storeWithJobs(["photo"]);
+    getFolderStatusProgress.mockRejectedValueOnce(new Error("malformed JSON"));
+    await refreshFolderStatusProgress(store);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(store.getState().folderStatusUnavailable).toBe(true);
+
+    await refreshFolderStatusProgress(store);
+    expect(store.getState().folderStatusUnavailable).toBe(false);
+    expect(store.getState().folderStatusProgressByPath).toEqual({ [LIBRARY]: COUNTS });
+    warn.mockRestore();
+  });
+
   it("joins queued refreshes", async () => {
     vi.useFakeTimers();
     const store = storeWithJobs(["rotation"]);

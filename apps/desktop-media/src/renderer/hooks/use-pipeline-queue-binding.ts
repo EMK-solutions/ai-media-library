@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { JobView, PipelineId, PipelineQueueSnapshot } from "../../shared/pipeline-types";
 import { queueMetadataRefresh } from "./ipc-binding-helpers";
 import { useDesktopStoreApi } from "../stores/desktop-store";
@@ -51,25 +51,32 @@ function completionSignalFromJob(job: JobView): AiPipelineCompletionSignal | nul
   };
 }
 
+/**
+ * Sets one completion signal for each finished job that is not in `seenJobKeys`, the oldest first.
+ * Read the signals with `store.subscribe`: React renders only the last one of a snapshot.
+ */
 export function syncSummaryPipelineCompletionsFromQueueSnapshot(
   store: DesktopStore,
   snapshot: PipelineQueueSnapshot,
-  seenJobIds: Set<string>,
+  seenJobKeys: Set<string>,
 ): void {
   const completions: AiPipelineCompletionSignal[] = [];
-  for (const bundle of snapshot.recent) {
+  // `recent` starts with the newest bundle.
+  for (const bundle of [...snapshot.recent].reverse()) {
     for (const job of bundle.jobs) {
-      if (seenJobIds.has(job.jobId)) continue;
+      // Presets use fixed job ids, so the job id alone is the same in every run.
+      const jobKey = `${bundle.bundleId}/${job.jobId}`;
+      if (seenJobKeys.has(jobKey)) continue;
       const signal = completionSignalFromJob(job);
       if (!signal) continue;
-      seenJobIds.add(job.jobId);
+      seenJobKeys.add(jobKey);
       completions.push(signal);
     }
   }
-  if (completions.length === 0) return;
-  store.setState((state) => {
-    state.lastAiPipelineCompletion = completions[completions.length - 1]!;
-  });
+  completions.sort((a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt));
+  for (const completion of completions) {
+    store.getState().setLastAiPipelineCompletion(completion);
+  }
 }
 
 /**
@@ -82,17 +89,19 @@ export function syncSummaryPipelineCompletionsFromQueueSnapshot(
  */
 export function usePipelineQueueBinding(): void {
   const store = useDesktopStoreApi();
+  /** A ref, so that a second run of the effect does not report the old bundles again. */
+  const seenJobKeysRef = useRef(new Set<string>());
 
   useEffect(() => {
     const api = window.desktopApi.pipelines;
     if (!api) return;
-    const seenCompletedSummaryJobIds = new Set<string>();
+    const seenJobKeys = seenJobKeysRef.current;
 
     void api
       .getSnapshot()
       .then((snapshot) => {
         store.getState().setPipelineQueueSnapshot(snapshot);
-        syncSummaryPipelineCompletionsFromQueueSnapshot(store, snapshot, seenCompletedSummaryJobIds);
+        syncSummaryPipelineCompletionsFromQueueSnapshot(store, snapshot, seenJobKeys);
       })
       .catch((err: unknown) => {
         // Snapshot priming is best-effort; subsequent push events will hydrate.
@@ -101,7 +110,7 @@ export function usePipelineQueueBinding(): void {
 
     const offQueueChanged = api.onQueueChanged((snapshot) => {
       store.getState().setPipelineQueueSnapshot(snapshot);
-      syncSummaryPipelineCompletionsFromQueueSnapshot(store, snapshot, seenCompletedSummaryJobIds);
+      syncSummaryPipelineCompletionsFromQueueSnapshot(store, snapshot, seenJobKeys);
     });
     const offJobProgress = api.onJobProgress((event) => {
       store.getState().patchJobProgress(event.bundleId, event.jobId, event.progress);

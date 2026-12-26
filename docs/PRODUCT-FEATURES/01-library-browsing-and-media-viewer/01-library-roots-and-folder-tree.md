@@ -170,6 +170,7 @@ everything.
 - A job is currently running for that folder → the icon becomes a spinner and the tooltip starts with
   "Running".
 - The status has not been loaded yet → a neutral spinner is shown with "Loading status".
+- The status could not be read → no mark, and the tooltip says "Status not available". The next successful read brings the mark back.
 
 ### J-01-01-4 — Remove a library root
 
@@ -207,6 +208,7 @@ everything.
 | Root added, not expanded | One row labelled with the full folder path |
 | Loading children | The row stays in place; children appear when the folder has been read |
 | Status unknown | A neutral grey spinner as the row's status icon |
+| Status could not be read | No mark; the tooltip says "Status not available" |
 | Job running for the folder | A blue spinner as the row's status icon |
 | No scanned files for the selected jobs | A thin gray square |
 | No selected job started | A gray square |
@@ -240,7 +242,7 @@ everything.
 | BR-6 | Removing a library root removes only app state — the root entry, its expansion, its cached children and its folder status. No file or folder on disk is modified. | Trust: the app is read-only towards the user's originals unless write-back is explicitly enabled. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 | BR-7 | **Remove (does not delete)** appears only on library root rows. | Subfolders are part of a root and cannot be detached individually. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | BR-8 | Selecting a folder clears the current media list and any active AI search results before loading the new folder. | Prevents a mixture of search results and folder contents in one grid. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
-| BR-9 | The status icon is a spinner while a job runs for that folder, a neutral spinner while its counts are unknown, and otherwise a mark for the selected jobs of the subtree: done, in progress, not started, all failed, or no scanned files. | One glance per row has to answer "is this folder done?" without opening anything. | `apps/desktop-media/src/renderer/components/FolderStatusMark.tsx`, `apps/desktop-media/src/shared/folder-status.ts` |
+| BR-9 | The status icon is a spinner while a job runs for that folder, a neutral spinner while its counts load, nothing when they could not be read, and otherwise a mark for the selected jobs of the subtree: done, in progress, not started, all failed, or no scanned files. | One glance per row has to answer "is this folder done?" without opening anything. | `apps/desktop-media/src/renderer/components/FolderStatusMark.tsx`, `apps/desktop-media/src/shared/folder-status.ts` |
 | BR-10 | Only the jobs chosen in **Counts toward folder status** decide the mark. Rules: [Failed files & folder status](../08-insights-and-library-health/04-failed-files-and-folder-status.md). | Users who deliberately skip a slow job should not see their whole library flagged as incomplete. | `apps/desktop-media/src/shared/folder-status.ts` |
 | BR-11 | Expanding a folder refreshes the job counts for the newly visible rows. | Otherwise newly revealed rows would sit on a loading spinner indefinitely. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 
@@ -271,7 +273,7 @@ action.
 | Depends on | Needed for | What the user sees if unavailable |
 |---|---|---|
 | The folders being readable at their recorded paths | Listing children and streaming media | The row remains but shows no children; selecting it yields an empty pane |
-| Local catalog database | Folder status indicators | Rows stay on the neutral spinner |
+| Local catalog database | Folder status indicators | Rows without counts show no mark, with the tooltip "Status not available" |
 | [M-02 Catalog & Metadata](../02-catalog-and-metadata/README.md) | The scan triggered on add, and the data behind status | Status never progresses past "not done" |
 
 ## 11. Automatable actions & API surface

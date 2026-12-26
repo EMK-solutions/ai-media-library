@@ -107,13 +107,14 @@ function queryVideoProgress(scope: QueryScope, jobs: readonly ColumnJobId[]): Co
 /**
  * Its own query, because rotation is stored in a JSON column. The conditions run once per file before the files
  * are matched with the folders. As columns of the photo query they run for every folder and take seconds.
+ * A file with broken JSON is open. Without `json_valid` it would fail the query, and with it all other jobs.
  */
 function queryRotationProgress(scope: QueryScope): CountRow[] {
   const sql = `
     WITH rotation AS MATERIALIZED (
       SELECT mi.source_path,
-        CASE WHEN ${ROTATION_DONE_SQL} THEN 1 ELSE 0 END AS done,
-        CASE WHEN ${ROTATION_FAILED_SQL} THEN 1 ELSE 0 END AS failed
+        CASE WHEN NOT json_valid(mi.ai_metadata) THEN 0 WHEN ${ROTATION_DONE_SQL} THEN 1 ELSE 0 END AS done,
+        CASE WHEN NOT json_valid(mi.ai_metadata) THEN 0 WHEN ${ROTATION_FAILED_SQL} THEN 1 ELSE 0 END AS failed
       FROM media_items mi
       WHERE mi.library_id = ? AND mi.deleted_at IS NULL AND ${IMAGE_FILE_SQL}
     )
@@ -132,19 +133,19 @@ function likePatternForFolder(folderPath: string): string {
 
 /**
  * Counts of the asked jobs for each folder with its subfolders, by the same rules as `getFolderAiCoverage`.
- * Every folder has an entry for each asked job, with zeros when it has no files.
+ * Every folder has an entry for each asked job, with zeros when it has no files. The keys are the paths as asked.
  */
 export function getFolderStatusProgress(
   folderPaths: string[],
   jobs: readonly FolderStatusJobId[],
   options?: { libraryId?: string; includeVideosInFaceCoverage?: boolean },
 ): Record<string, FolderStatusProgress> {
-  const folders = folderPaths.map((folderPath) => folderPath.trim()).filter(Boolean);
+  const folders = folderPaths.filter((folderPath) => folderPath.trim());
   if (folders.length === 0 || jobs.length === 0) return {};
 
   const scope: QueryScope = {
     folderValues: folders
-      .map((folder, index) => `(${index}, '${likePatternForFolder(folder).replace(/'/g, "''")}')`)
+      .map((folder, index) => `(${index}, '${likePatternForFolder(folder.trim()).replace(/'/g, "''")}')`)
       .join(", "),
     libraryId: options?.libraryId ?? DEFAULT_LIBRARY_ID,
   };

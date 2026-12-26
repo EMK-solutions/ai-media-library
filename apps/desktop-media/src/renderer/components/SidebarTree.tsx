@@ -237,6 +237,7 @@ function TreeNode({
   onCheckDuplicateFiles,
 }: TreeNodeProps): ReactElement {
   const statusJobs = useDesktopStore((s) => s.folderScanningSettings.folderStatusJobs);
+  const statusUnavailable = useDesktopStore((s) => s.folderStatusUnavailable);
   const statusDescriptionId = useId();
   const [scanIncludeSubfolders, setScanIncludeSubfolders] = useState(true);
   const [duplicateIncludeSubfolders, setDuplicateIncludeSubfolders] = useState(true);
@@ -316,7 +317,12 @@ function TreeNode({
     hasSubdirectories !== null ? hasSubdirectories : hasLoadedChildren ? hasKnownChildren : true;
   const isJobRunning = folderAnalysisByPath[folderPath]?.state === "in_progress";
   const statusProgress = folderStatusProgressByPath[folderPath];
-  const statusLines = folderStatusLines({ running: isJobRunning, progress: statusProgress, jobs: statusJobs });
+  const statusLines = folderStatusLines({
+    running: isJobRunning,
+    progress: statusProgress,
+    jobs: statusJobs,
+    unavailable: statusUnavailable,
+  });
   const hasStatusLines = statusLines.length > 0;
   const rowClassName = cn(
     "group relative flex w-full items-center gap-0 rounded-md py-1 pl-1 pr-0",
@@ -372,6 +378,7 @@ function TreeNode({
             <FolderStatusMark
               running={isJobRunning}
               status={folderWorkStatus(statusProgress, statusJobs)}
+              unavailable={statusUnavailable}
               hasJobs={statusJobs.length > 0}
               title={hasStatusLines ? statusLines.join("\n") : undefined}
             />

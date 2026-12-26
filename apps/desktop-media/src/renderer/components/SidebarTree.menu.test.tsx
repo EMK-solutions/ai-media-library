@@ -100,6 +100,15 @@ describe("SidebarTree folder status", () => {
     expect(screen.getByRole("button", { name: "Expand folder" })).toHaveAttribute("title", "Expand folder");
   });
 
+  it("shows no spinner when the counts could not be read", () => {
+    renderTree();
+    expect(mark()).toHaveAttribute("data-folder-status", "loading");
+    act(() => store.setState((state) => void (state.folderStatusUnavailable = true)));
+    expect(mark()).toBeEmptyDOMElement();
+    expect(mark()).toHaveAttribute("title", "Status not available");
+    expect(folderButton()).toHaveAccessibleDescription("Status not available");
+  });
+
   it("follows the selected jobs without new counts", () => {
     renderTree({ progress: ANALYSIS_OPEN });
     act(() => setFolderStatusJob(store, "photo", false));

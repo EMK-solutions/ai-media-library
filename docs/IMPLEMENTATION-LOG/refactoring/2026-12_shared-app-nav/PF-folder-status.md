@@ -389,3 +389,8 @@ Preview part 2 before the commit.
 
 ## Review
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
+
+**Round 1** (2026-12-26), all fixed in the commit "PF.fix":
+- **Blocking**: only the first speech or geo-location run of a session updated the tree, the strip and the dashboard, because presets use fixed job ids. Finished jobs are now remembered by bundle and job. Each one gives its own signal, the oldest first. The dashboard subscribes to the store, because React shows only the last of several signals in one tick.
+- **Nits**: a failed status query is logged, and the folder shows no mark with "Status not available" instead of an endless spinner. A file with broken `ai_metadata` counts as open for rotation and no longer breaks the other jobs. The dashboard still fails for such a file, as before this phase. Settings are written in the order of the saves (`electron/ipc/save-settings-handler.ts`). The answer for the tree uses the paths as asked. `preload.ts` has its CRLF line endings again. The comment in `folder-ai-job-sql.ts` names the geo-location exception. An unused text is gone.
+- **Tests added**: the refresh after a finished job, two jobs in one tick on the dashboard, and the late answer in the strip.

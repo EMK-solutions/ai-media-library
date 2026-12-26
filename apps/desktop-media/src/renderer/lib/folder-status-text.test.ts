@@ -14,8 +14,9 @@ function lines(
   folderProgress: FolderStatusProgress | undefined,
   jobs: readonly FolderStatusJobId[] = DEFAULT_FOLDER_STATUS_JOBS,
   running = false,
+  unavailable = false,
 ): string[] {
-  return folderStatusLines({ running, progress: folderProgress, jobs });
+  return folderStatusLines({ running, progress: folderProgress, jobs, unavailable });
 }
 
 describe("folderStatusLines", () => {
@@ -71,6 +72,12 @@ describe("folderStatusLines", () => {
 
   it("says that the counts load", () => {
     expect(lines(undefined)).toEqual(["Loading status"]);
+  });
+
+  it("says that the counts could not be read, only for a folder without them", () => {
+    expect(lines(undefined, ["photo"], false, true)).toEqual(["Status not available"]);
+    expect(lines({ photo: DONE }, ["photo"], false, true)).toEqual(["Done"]);
+    expect(lines(undefined, ["photo"], true, true)).toEqual(["Running"]);
   });
 
   it("says nothing without selected jobs, unless a job runs", () => {

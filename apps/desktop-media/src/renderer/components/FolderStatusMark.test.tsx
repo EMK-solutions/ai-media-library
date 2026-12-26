@@ -6,11 +6,19 @@ import { cleanup, render } from "@testing-library/react";
 import type { JobWorkStatus } from "../../shared/folder-status";
 import { FolderStatusMark } from "./FolderStatusMark";
 
-function renderMark(options: { running?: boolean; status: JobWorkStatus | null; hasJobs?: boolean }): HTMLElement {
+interface MarkOptions {
+  running?: boolean;
+  status: JobWorkStatus | null;
+  unavailable?: boolean;
+  hasJobs?: boolean;
+}
+
+function renderMark(options: MarkOptions): HTMLElement {
   const { container } = render(
     <FolderStatusMark
       running={options.running ?? false}
       status={options.status}
+      unavailable={options.unavailable ?? false}
       hasJobs={options.hasJobs ?? true}
       title="Status"
     />,
@@ -51,6 +59,16 @@ describe("FolderStatusMark", () => {
     expect(renderMark({ status: "empty" }).querySelector("svg")).toHaveAttribute("stroke-width", "1.6");
     cleanup();
     expect(renderMark({ status: "notStarted" }).querySelector("svg")).toHaveAttribute("stroke-width", "2.1");
+  });
+
+  it("draws nothing but keeps the title when the counts could not be read", () => {
+    const mark = renderMark({ status: null, unavailable: true });
+    expect(mark).toBeEmptyDOMElement();
+    expect(mark).toHaveClass("size-4");
+    expect(mark).toHaveAttribute("title", "Status");
+    expect(mark).toHaveAttribute("data-folder-status", "unavailable");
+    cleanup();
+    expect(renderMark({ status: "done", unavailable: true })).toHaveAttribute("data-folder-status", "done");
   });
 
   it("draws nothing without selected jobs but keeps its place, and shows a running job", () => {

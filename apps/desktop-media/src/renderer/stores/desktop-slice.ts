@@ -68,6 +68,8 @@ export interface DesktopSlice {
   folderAnalysisByPath: Record<string, FolderAnalysisStatus>;
   /** Counts of the selected folder status jobs per folder with its subfolders (marks in the folder tree). */
   folderStatusProgressByPath: Record<string, FolderStatusProgress>;
+  /** The last query of the counts failed. Folders without counts show no mark instead of the loading mark. */
+  folderStatusUnavailable: boolean;
 
   lastMetadataScanCompletion: MetadataScanCompletionSignal | null;
   lastAiPipelineCompletion: AiPipelineCompletionSignal | null;
@@ -257,6 +259,7 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   childrenByPath: {},
   folderAnalysisByPath: {},
   folderStatusProgressByPath: {},
+  folderStatusUnavailable: false,
   lastMetadataScanCompletion: null,
   lastAiPipelineCompletion: null,
   isFolderLoading: false,

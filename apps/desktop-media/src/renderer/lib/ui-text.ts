@@ -223,7 +223,6 @@ export const UI_TEXT = {
   folderAiSummaryFailedListEmpty: "No failed files found for this selection.",
   folderAiSummaryFailedListError: "Could not load failed files list.",
   folderAiPipelineStripLabel: "AI job status for this folder without subfolders",
-  folderAiPipelineStripImagesOnlyHint: "AI status (images only)",
   folderAiPipelineStripUnavailable: "AI status unavailable",
   cancelFaceDetection: "Cancel face detection",
   cancelPhotoAnalysis: "Cancel Analysis and data extraction",
@@ -355,6 +354,7 @@ First-time setup downloads ~2 GB of GeoNames geographic data (cached locally for
   folderStatusJobsDescription:
     "A folder gets a green check mark when these jobs are done. Jobs that do not apply to a folder are skipped.",
   folderStatusLoading: "Loading status",
+  folderStatusUnavailable: "Status not available",
   folderStatusNoFiles: "No scanned files for the selected jobs",
   folderDashboardLayoutTitle: "Dashboard layout",
   folderDashboardLayoutDescription:

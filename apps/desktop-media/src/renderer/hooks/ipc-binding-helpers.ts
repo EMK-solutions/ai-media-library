@@ -59,9 +59,13 @@ export async function refreshFolderStatusProgress(store: DesktopStore): Promise<
     if (store.getState().folderScanningSettings.folderStatusJobs.join("|") !== jobs.join("|")) return;
     store.setState((st) => {
       Object.assign(st.folderStatusProgressByPath, progressByPath);
+      st.folderStatusUnavailable = false;
     });
-  } catch {
-    // ignore
+  } catch (error) {
+    console.warn("[folder-status] reading the counts failed", error);
+    store.setState((st) => {
+      st.folderStatusUnavailable = true;
+    });
   }
 }
 

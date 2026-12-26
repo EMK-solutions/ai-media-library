@@ -3,7 +3,7 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { DEFAULT_THUMBNAIL_QUICK_FILTERS } from "@emk/media-metadata-core";
 import { FOLDER_STATUS_JOBS, type FolderStatusJobId } from "../../shared/folder-status";
 import { DEFAULT_FOLDER_SCANNING_SETTINGS, type FolderAiPipelineCounts } from "../../shared/ipc";
@@ -73,6 +73,33 @@ function renderStrip(
       <ToggleImageAnalysis />
     </DesktopStoreProvider>,
   );
+}
+
+/** The strip and its answers for two folders, which the test gives in its own order. */
+function renderTwoFolders(): { open: (folderPath: string) => void; answer: (folderPath: string, value: unknown) => Promise<void> } {
+  const answers = new Map<string, (value: unknown) => void>();
+  getFolderAiCoverage.mockImplementation(
+    (folderPath: string) => new Promise((resolve) => answers.set(folderPath, resolve)),
+  );
+  Object.defineProperty(window, "desktopApi", { configurable: true, value: { getFolderAiCoverage } });
+  const strip = (folderPath: string): ReactElement => (
+    <DesktopStoreProvider>
+      <DesktopFolderAiPipelineStrip
+        folderPath={folderPath}
+        imagesCount={10}
+        videosCount={0}
+        refreshKey="1"
+        onOpenFolderAiSummary={onOpenFolderAiSummary}
+        quickFilters={DEFAULT_THUMBNAIL_QUICK_FILTERS}
+        setQuickFilters={vi.fn()}
+      />
+    </DesktopStoreProvider>
+  );
+  const { rerender } = render(strip("First"));
+  return {
+    open: (folderPath) => rerender(strip(folderPath)),
+    answer: (folderPath, value) => act(async () => answers.get(folderPath)?.(value)),
+  };
 }
 
 function jobNames(): string[] {
@@ -189,6 +216,26 @@ describe("DesktopFolderAiPipelineStrip", () => {
       expect(await entry(name)).toHaveAttribute("data-status", "notStarted");
     }
     expect(screen.queryByText("—")).toBeNull();
+  });
+
+  it("drops the late answer for a folder that is no longer open", async () => {
+    const first = report({ photo: [1, 0, 10] }, undefined);
+    const second = report({ photo: [7, 0, 10] }, undefined);
+    const { open, answer } = renderTwoFolders();
+    open("Second");
+    await answer("First", first);
+    expect(screen.getByRole("group")).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByText("10%")).toBeNull();
+    await answer("Second", second);
+    expect(await entry(ANALYSIS)).toHaveTextContent("70%");
+  });
+
+  it("keeps the counts of the open folder when the older answer comes last", async () => {
+    const { open, answer } = renderTwoFolders();
+    open("Second");
+    await answer("Second", report({ photo: [7, 0, 10] }, undefined));
+    await answer("First", report({ photo: [1, 0, 10] }, undefined));
+    expect(await entry(ANALYSIS)).toHaveTextContent("70%");
   });
 
   it("says when the status cannot be read", async () => {

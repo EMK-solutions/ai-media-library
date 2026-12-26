@@ -4,6 +4,9 @@ import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "../../src/shared/ipc";
 /**
  * SQL conditions for the AI jobs of one file (`media_items mi`). The dashboard and the folder tree must use
  * the same ones, or a folder is done in one and open in the other.
+ *
+ * One exception: which files are photos for geo-location. The dashboard (`folder-geo-coverage.ts`) has its own
+ * condition there, which also accepts `media_kind = 'image'`. The tree uses `IMAGE_FILE_SQL` for every job.
  */
 
 function extensionClauses(extensions: Set<string>): string {

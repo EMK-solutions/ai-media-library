@@ -13,12 +13,14 @@ interface FolderStatusTextArgs {
   running: boolean;
   progress: FolderStatusProgress | undefined;
   jobs: readonly FolderStatusJobId[];
+  /** The counts could not be read. Only matters for a folder without counts. */
+  unavailable: boolean;
 }
 
-function statusLine({ running, progress, jobs }: FolderStatusTextArgs): string {
+function statusLine({ running, progress, jobs, unavailable }: FolderStatusTextArgs): string {
   if (running) return UI_TEXT.jobRunning;
   const status = folderWorkStatus(progress, jobs);
-  if (status === null) return UI_TEXT.folderStatusLoading;
+  if (status === null) return unavailable ? UI_TEXT.folderStatusUnavailable : UI_TEXT.folderStatusLoading;
   return status === "empty" ? UI_TEXT.folderStatusNoFiles : workStatusLabel(status);
 }
 
