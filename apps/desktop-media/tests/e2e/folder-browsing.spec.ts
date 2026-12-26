@@ -130,23 +130,10 @@ async function expectRecords(page: Page, folder: string, count: number): Promise
   await expect.poll(() => countRecords(page, folder)).toBe(count);
 }
 
-/**
- * Writes a different photo to each path. The scan knows a file by `stats.ino`, which Node rounds on Windows,
- * so two new files can look like one that moved. Such a file is put aside in `parent` and written again.
- */
-function writePhotos(parent: string, files: string[]): void {
-  const usedIds = new Set<number>();
-  let asideCount = 0;
+/** Writes a different photo to each path. */
+function writePhotos(files: string[]): void {
   for (const [index, file] of files.entries()) {
-    const content = Buffer.from(E2E_JPEG_VARIANTS_BASE64[index]!, "base64");
-    fs.writeFileSync(file, content);
-    while (usedIds.has(fs.statSync(file).ino)) {
-      // Not deleted, because the next file would get its place on the disk.
-      fs.renameSync(file, path.join(parent, `aside-${asideCount}.jpg`));
-      asideCount += 1;
-      fs.writeFileSync(file, content);
-    }
-    usedIds.add(fs.statSync(file).ino);
+    fs.writeFileSync(file, Buffer.from(E2E_JPEG_VARIANTS_BASE64[index]!, "base64"));
   }
 }
 
@@ -178,7 +165,7 @@ test.describe("Removing a folder", () => {
     fs.mkdirSync(photos);
     fs.mkdirSync(photos2);
     const names = ["a.jpg", "b.jpg", "c.jpg"].map((name) => path.join(photos, name));
-    writePhotos(parent, [...names, path.join(photos2, "d.jpg"), path.join(photos2, "e.jpg")]);
+    writePhotos([...names, path.join(photos2, "d.jpg"), path.join(photos2, "e.jpg")]);
   });
 
   test.afterEach(() => {

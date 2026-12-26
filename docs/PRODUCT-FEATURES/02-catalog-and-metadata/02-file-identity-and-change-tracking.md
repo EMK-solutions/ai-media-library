@@ -3,7 +3,7 @@ id: F-02-02
 module: 02-catalog-and-metadata
 title: File identity & change tracking
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/electron/db/file-identity.ts
   - apps/desktop-media/electron/db/media-item-reconciliation.ts
@@ -197,6 +197,7 @@ without reading a single file's contents.
 | BR-10 | The quick scan compares filename, byte size and modification time against the catalog. A file whose size or modification time differs is reported as modified. | Gives a useful change report at a fraction of the cost of reading files. | `apps/desktop-media/electron/lib/folder-tree-quick-scan-compute.ts` |
 | BR-11 | A removed path and a new path are paired as a move only when their filenames match, case-insensitively. Under the default mode the byte sizes must also match; under content-hash mode the new file's hash must additionally equal the removed entry's recorded hash. | Filename equality is the strongest cheap signal for a move; the optional hash check removes the remaining false pairs. | `apps/desktop-media/electron/lib/folder-tree-quick-scan-moves.ts` |
 | BR-12 | Content-hash move matching is skipped for files over 128 MiB or for entries with no recorded hash, and those candidates are not paired as moves. | Consistent with the fingerprinting limit; the alternative would be silently unreliable pairs. | `apps/desktop-media/electron/lib/folder-tree-quick-scan-moves.ts` |
+| BR-13 | The file id is compared exactly. A drive that gives no file id is matched by path and by recent removals only. | Windows ids are often too long for an ordinary JavaScript number. Rounded, two different files can look like one that moved, and the history of one photo would go to the other. | `apps/desktop-media/electron/lib/file-stats.ts` |
 
 ## 8. Settings & defaults
 
@@ -243,6 +244,8 @@ Defined in `apps/desktop-media/src/shared/ipc.ts`.
 |---|---|---|
 | Integration | `apps/desktop-media/electron/db/observe-files-move.integration.test.ts` | A file moved between folders is not marked deleted when the source folder is prepared before the destination |
 | Integration | `apps/desktop-media/electron/db/media-item-cascade.integration.test.ts` | Permanent removal takes everything that depends on an entry and nothing else; a duplicate group is dissolved when fewer than two files are left |
+| Integration | `apps/desktop-media/electron/db/file-identity-exact-ids.integration.test.ts` | Two files with almost equal long ids stay two files; a rounded id of an older version only counts together with the content; a real move is still followed, also right after the update |
+| Unit | `apps/desktop-media/electron/lib/file-stats.test.ts` | Exact ids, and the same sizes and times as an ordinary file check |
 | E2E | `apps/desktop-media/tests/e2e/metadata-scan-file-churn.spec.ts` | A cross-folder move is not reported as missing on disk; a deletion is; a same-folder duplicate and a rename cause no missing-on-disk regression |
 | E2E | `apps/desktop-media/tests/e2e/metadata-scan-edited-file-reset.spec.ts` | A file replaced with different content under the same name is re-read on the next scan |
 | Unit | `apps/desktop-media/electron/lib/folder-tree-quick-scan-moves.test.ts` | Same filename and size are paired as a move in the default mode; differing byte sizes are not; parent-folder derivation for both path styles |
@@ -264,6 +267,9 @@ matching and the 30-day limit of the purge all lack automated coverage.
   coincide. The safer mode exists but is hidden behind advanced settings.
 - **Limitation:** a move is only recognised within the same library. Moving files between two
   library roots is seen as a deletion and an unrelated addition.
+- **Limitation:** versions before 2026-12-26 could give the history of one photo to another on Windows. The
+  app cannot tell which entries that happened to, so wrong AI results stay until the photo is analysed again, and wrong ratings and album entries until the
+  user corrects them.
 - **Open question:** permanent removal of long-deleted entries is exposed as an action but has no
   scheduled trigger or UI, so in practice deleted entries accumulate. They also go when the user
   [removes their folder with its records](../01-library-browsing-and-media-viewer/01-library-roots-and-folder-tree.md#what-is-deleted).

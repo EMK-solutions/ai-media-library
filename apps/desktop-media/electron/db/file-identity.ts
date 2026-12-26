@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { createHash } from "node:crypto";
-import fs from "node:fs/promises";
-import type { Stats } from "node:fs";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import path from "node:path";
+import { readFileStats, type FileStats } from "../lib/file-stats";
 import { getDesktopDatabase } from "./client";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 import { updateSourcePath } from "./media-item-sources";
@@ -13,9 +12,7 @@ const OBSERVED_PATHS_QUERY_CHUNK = 900;
 
 interface ObservedFile {
   absolutePath: string;
-  stats: Stats;
-  volumeId: string;
-  osFileId: string;
+  stats: FileStats;
   quickFingerprint: string;
 }
 
@@ -30,6 +27,11 @@ function getFsObjectPersistence(db: DesktopSqliteDatabase) {
   );
   const findActiveByPath = db.prepare(
     `SELECT id FROM fs_objects WHERE library_id = ? AND current_path = ? AND deleted_at IS NULL LIMIT 1`,
+  );
+  const findActiveByRoundedId = db.prepare(
+    `SELECT id, current_path, strong_hash
+     FROM fs_objects
+     WHERE library_id = ? AND volume_id = ? AND os_file_id = ? AND quick_fingerprint = ? AND deleted_at IS NULL`,
   );
   const findDeletedByQuickFingerprint = db.prepare(
     `SELECT id, strong_hash
@@ -85,10 +87,35 @@ function getFsObjectPersistence(db: DesktopSqliteDatabase) {
   return {
     findActiveByOsId,
     findActiveByPath,
+    findActiveByRoundedId,
     findDeletedByQuickFingerprint,
     insertOrUpdateByPath,
     updateExistingById,
   };
+}
+
+/**
+ * A file that was moved after an older version stored its ID rounded (`~` before the number). Many files can
+ * have that number, so its content must be the same too, and its old path must be free.
+ */
+function findByRoundedId(
+  p: ReturnType<typeof getFsObjectPersistence>,
+  libraryId: string,
+  item: ObservedFile,
+  strongHash: string | null,
+): { id: string; current_path: string } | undefined {
+  const { volumeId, osFileId } = item.stats;
+  if (osFileId === null) return undefined;
+  const rows = p.findActiveByRoundedId.all(
+    libraryId,
+    String(Number(volumeId)),
+    `~${Number(osFileId)}`,
+    item.quickFingerprint,
+  ) as Array<{ id: string; current_path: string; strong_hash: string | null }>;
+  // Large files have no hash here. Then the ID, the size and the time decide.
+  const candidates = rows.filter((row) => !strongHash || !row.strong_hash || row.strong_hash === strongHash);
+  const [found] = candidates;
+  return candidates.length === 1 && !existsSync(found.current_path) ? found : undefined;
 }
 
 async function persistObservedFileIntoFsObjects(params: {
@@ -102,15 +129,18 @@ async function persistObservedFileIntoFsObjects(params: {
   const now = new Date().toISOString();
   const strongHash = await maybeComputeStrongHash(item.absolutePath, item.stats.size);
 
-  const byOsId = p.findActiveByOsId.get(libraryId, item.volumeId, item.osFileId) as
+  // Without an ID (null) this finds nothing.
+  const byOsId = p.findActiveByOsId.get(libraryId, item.stats.volumeId, item.stats.osFileId) as
     | { id: string; current_path: string }
     | undefined;
-  if (byOsId) {
-    const oldPath = byOsId.current_path;
+  const byPath = p.findActiveByPath.get(libraryId, item.absolutePath) as { id: string } | undefined;
+  const sameFile = byOsId ?? (byPath ? undefined : findByRoundedId(p, libraryId, item, strongHash));
+  if (sameFile) {
+    const oldPath = sameFile.current_path;
     p.updateExistingById.run(
       item.absolutePath,
-      item.volumeId,
-      item.osFileId,
+      item.stats.volumeId,
+      item.stats.osFileId,
       item.stats.size,
       Math.trunc(item.stats.mtimeMs),
       Math.trunc(item.stats.ctimeMs),
@@ -118,7 +148,7 @@ async function persistObservedFileIntoFsObjects(params: {
       strongHash,
       now,
       now,
-      byOsId.id,
+      sameFile.id,
     );
 
     if (oldPath !== item.absolutePath) {
@@ -128,12 +158,11 @@ async function persistObservedFileIntoFsObjects(params: {
     return strongHash;
   }
 
-  const byPath = p.findActiveByPath.get(libraryId, item.absolutePath) as { id: string } | undefined;
   if (byPath) {
     p.updateExistingById.run(
       item.absolutePath,
-      item.volumeId,
-      item.osFileId,
+      item.stats.volumeId,
+      item.stats.osFileId,
       item.stats.size,
       Math.trunc(item.stats.mtimeMs),
       Math.trunc(item.stats.ctimeMs),
@@ -156,8 +185,8 @@ async function persistObservedFileIntoFsObjects(params: {
   if (resurrectCandidate) {
     p.updateExistingById.run(
       item.absolutePath,
-      item.volumeId,
-      item.osFileId,
+      item.stats.volumeId,
+      item.stats.osFileId,
       item.stats.size,
       Math.trunc(item.stats.mtimeMs),
       Math.trunc(item.stats.ctimeMs),
@@ -174,8 +203,8 @@ async function persistObservedFileIntoFsObjects(params: {
     randomUUID(),
     libraryId,
     item.absolutePath,
-    item.volumeId,
-    item.osFileId,
+    item.stats.volumeId,
+    item.stats.osFileId,
     item.stats.size,
     Math.trunc(item.stats.mtimeMs),
     Math.trunc(item.stats.ctimeMs),
@@ -211,18 +240,14 @@ export async function refreshObservedStateForPaths(
       continue;
     }
     try {
-      const stats = await fs.stat(trimmed);
-      if (!stats.isFile()) {
+      const stats = await readFileStats(trimmed);
+      if (!stats.isFile) {
         continue;
       }
-      const volumeId = String(stats.dev);
-      const osFileId = String(stats.ino);
       const quickFingerprint = `${stats.size}:${Math.trunc(stats.mtimeMs)}`;
       const item: ObservedFile = {
         absolutePath: trimmed,
         stats,
-        volumeId,
-        osFileId,
         quickFingerprint,
       };
       const strongHash = await persistObservedFileIntoFsObjects({
@@ -303,14 +328,12 @@ export async function observeFiles(
   for (const absolutePath of filePaths) {
     if (isCancelled?.()) break;
     try {
-      const stats = await fs.stat(absolutePath);
-      if (stats.isFile()) {
+      const stats = await readFileStats(absolutePath);
+      if (stats.isFile) {
         sawFile = true;
         const item: ObservedFile = {
           absolutePath,
           stats,
-          volumeId: String(stats.dev),
-          osFileId: String(stats.ino),
           quickFingerprint: `${stats.size}:${Math.trunc(stats.mtimeMs)}`,
         };
         activeSeenPaths.add(absolutePath);

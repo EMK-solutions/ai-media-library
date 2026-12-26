@@ -784,6 +784,18 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
         ON media_speech_chunks (library_id, media_item_id, model_version);
     `,
   },
+  {
+    // Older versions stored IDs above 2^53 rounded, and such a number can be the exact ID of another file.
+    // With the mark they are only a hint: see `findByRoundedId` in file-identity.ts.
+    id: "033_exact_file_ids",
+    sql: `
+      UPDATE fs_objects
+      SET os_file_id = CASE WHEN os_file_id = '0' THEN NULL ELSE '~' || os_file_id END
+      WHERE os_file_id = '0'
+        OR CAST(os_file_id AS INTEGER) >= 9007199254740992
+        OR CAST(volume_id AS INTEGER) >= 9007199254740992;
+    `,
+  },
 ];
 
 let db: SQLiteDatabase | null = null;
