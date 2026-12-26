@@ -18,6 +18,7 @@ export const LIBRARY_TEXT = {
   rename: "Rename",
   removeTitle: (name: string): string => `Remove “${name}”?`,
   remove: "Remove",
+  removeLabel: (name: string): string => `Remove “${name}”`,
   removeBody: "It is hidden, and its files stay on disk. You can restore it in Settings.",
   restoreTitle: (name: string): string => `Restore “${name}”`,
   restore: "Restore",

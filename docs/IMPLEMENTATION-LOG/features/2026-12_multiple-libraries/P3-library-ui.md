@@ -253,7 +253,7 @@ It is enforced in two places:
   By hand: create "Documents", see the restart and the empty library with "Add library folder", switch back with the keyboard only, and cancel a switch during a scan.
 - Parallel: no
 
-### [ ] P3.2 Manage libraries in Settings
+### [x] P3.2 Manage libraries in Settings
 
 - Files:
   - `R/components/library-profiles/LibraryManagementSection.tsx` (create): `SettingsSectionCard` "Libraries", not advanced. Content: `cardBody`; one row per library that is not removed; "New library" (`buttonClass()`, `Plus`; at the limit disabled, with `limit` as text beside it); then, only when there are any, the heading `removed` (`text-xs text-muted-foreground`) and the removed rows. Loading, failed (red `Notice` with "Try again" as `action`) and `error` without an open dialog (red `Notice`).
@@ -269,6 +269,7 @@ It is enforced in two places:
     Rename (`Pencil`) and remove (`X`) are `ghost`, `iconSm` icons with `aria-label` "Rename “{name}”" and "Remove “{name}”". "Open" and "Restore" are `secondary`, `sm`, with the same kind of label.
   - `R/components/DesktopSettingsSection.tsx` (change): one import, and `<LibraryManagementSection />` directly after the media viewer card. `settings.spec.ts` needs the media viewer card to stay first.
   - When `managementRequested` is true, an effect opens the card (`ref.current.closest("details")`), scrolls it to the top, focuses its `<summary>` and calls `clearManagementRequest()`. `defaultOpen` cannot do this, because the card can be on screen already.
+  - After removing or restoring, the row moves away with its focused button. The focus then goes to the card's `<summary>` (added by the lead).
 - Tests: `LibraryManagementSection.test.tsx`: the actions of each row type; removed group only when needed; limit for new and restore; loading, failed, retry; error of a restore; a request opens and focuses the card, also when Settings is already open. `requestManagement` in `library-ui-actions.test.ts`.
 - Docs: none, see P3.6.
 - Acceptance: check command green. **In the real app before the commit**, pictures in both sizes: one library; three libraries plus one removed, with a long name; ten libraries; failed list; remove dialog; restore with a taken name. By hand: rename the open library and see the new name in the sidebar at once; remove and restore; "Manage libraries" from the menu, in Folders and in Settings.

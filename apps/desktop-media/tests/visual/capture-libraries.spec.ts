@@ -1,9 +1,9 @@
 /** Pictures of the library switcher and its dialogs. Not part of `test:visual:capture`. */
-import type { ElectronApplication, Page } from "@playwright/test";
+import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { expect, saveRoots, test } from "../e2e/fixtures/library-profiles-fixture";
 import { createTestImageFolder, removeTestImageFolder } from "../e2e/fixtures/test-images";
 import { LIBRARY_PROFILE_IPC_CHANNELS, type SwitchLibraryResult } from "../../src/shared/library-profile-ipc";
-import { captureBothSizes, prepareWindow, sidebarButton } from "./capture-helpers";
+import { capture, captureBothSizes, prepareWindow, sidebarButton } from "./capture-helpers";
 
 const LONG_NAME = "Grandparents-scanned-photo-albums-1950-1980-restored-archive";
 const TEN_NAMES = ["Trips", "Work", "School", "Wedding", "Garden", "Pets", "Scans", "Videos"];
@@ -188,4 +188,70 @@ test("the dialogs", async ({ libraryApp }) => {
   await dialog.getByRole("button", { name: "Open", exact: true }).click();
   await expect(dialog.getByRole("status")).toBeVisible();
   await captureBothSizes(page, "17-switch-busy");
+});
+
+/** Through the menu, which reads the list again and shows the card. */
+async function manageLibraries(page: Page): Promise<Locator> {
+  await switcher(page).click();
+  await menu(page).getByRole("menuitem", { name: "Manage libraries" }).click();
+  const card = page.locator("main details", { has: page.locator("summary", { hasText: "Libraries" }) });
+  await expect(card).toHaveAttribute("open", "");
+  await expect(card.locator("summary")).toBeFocused();
+  return card;
+}
+
+async function removeLibrary(page: Page, libraryId: string): Promise<void> {
+  const result = await page.evaluate((id) => window.desktopApi.libraryProfiles.remove(id), libraryId);
+  if (!result.ok) throw new Error(result.message);
+}
+
+test("the libraries in Settings", async ({ libraryApp }) => {
+  let page = await libraryApp.start();
+  await prepareWindow(page);
+  await saveRoots(page, [photos]);
+  let card = await manageLibraries(page);
+  await expect(card.getByText("Open now")).toBeVisible();
+  await captureBothSizes(page, "19-settings-one");
+
+  const documentsId = await createLibrary(page, "Documents");
+  await createLibrary(page, LONG_NAME);
+  await removeLibrary(page, await createLibrary(page, "Trips"));
+  page = await libraryApp.switchTo(documentsId);
+  await prepareWindow(page);
+  card = await manageLibraries(page);
+  await expect(card.getByRole("button", { name: "Restore “Trips”" })).toBeVisible();
+  await captureBothSizes(page, "20-settings-three-and-removed");
+
+  const dialog = page.getByRole("dialog");
+  const cancel = dialog.getByRole("button", { name: "Cancel" });
+  await card.getByRole("button", { name: `Remove “${LONG_NAME}”` }).click();
+  await expect(dialog).toBeVisible();
+  await captureBothSizes(page, "21-settings-remove");
+  await cancel.click();
+
+  await createLibrary(page, "Trips");
+  card = await manageLibraries(page);
+  await card.getByRole("button", { name: "Restore “Trips”" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await captureBothSizes(page, "22-settings-restore-name-taken");
+  await cancel.click();
+
+  for (const name of TEN_NAMES.slice(1, 7)) await createLibrary(page, name);
+  card = await manageLibraries(page);
+  await expect(card.getByRole("button", { name: "New library" })).toBeDisabled();
+  await captureBothSizes(page, "23-settings-ten");
+  await capture(page, "23-settings-ten-tall", { tall: true });
+
+  await libraryApp.app().evaluate(({ ipcMain }, channel) => {
+    ipcMain.removeHandler(channel);
+    ipcMain.handle(channel, () => ({
+      ok: false,
+      reason: "list-unavailable",
+      message:
+        "The list of libraries could not be read: C:\\Users\\someone\\AppData\\Roaming\\ai-media-library\\libraries.json is damaged, and so is its backup.",
+    }));
+  }, LIBRARY_PROFILE_IPC_CHANNELS.list);
+  card = await manageLibraries(page);
+  await expect(card.getByRole("button", { name: "Try again" })).toBeVisible();
+  await captureBothSizes(page, "24-settings-failed-list");
 });
