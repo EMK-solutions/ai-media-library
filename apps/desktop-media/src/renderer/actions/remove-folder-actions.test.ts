@@ -14,6 +14,8 @@ function setup(itemCount = 12) {
   const store = createDesktopStore({
     libraryRoots: [PHOTOS, OTHER],
     folderStatusProgressByPath: { [PHOTOS]: {}, [OTHER]: {} },
+    semanticResults: [{}] as never,
+    semanticStatus: "1 result",
   });
   const actions = createRemoveFolderActions({ store, api });
   return {
@@ -192,7 +194,7 @@ describe("confirmRemoveFolder", () => {
     ["the old number when the new one is not known", { ok: false, message: "No." }, 12],
   ])("shows %s after a part was deleted, and stays busy until then", async (_name, answer, expected) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const { actions, count, forget, dialog, roots, openWithChoice } = setup();
+    const { actions, count, forget, dialog, roots, store, openWithChoice } = setup();
     forget.mockResolvedValueOnce({ ok: false, reason: "failed", message: "Some are gone.", deletedCount: 5 });
     await openWithChoice();
     count.mockImplementationOnce(async () => {
@@ -202,14 +204,17 @@ describe("confirmRemoveFolder", () => {
     await actions.confirmRemoveFolder();
     expect(dialog()).toMatchObject({ itemCount: expected, error: "Some are gone.", busy: false, deleteRecords: true });
     expect(roots()).toContain(PHOTOS);
+    // They can show deleted items.
+    expect(store.getState()).toMatchObject({ semanticResults: [], semanticStatus: null });
   });
 
-  it("does not count again when nothing was deleted", async () => {
-    const { actions, count, forget, openWithChoice } = setup();
+  it("does not count again and keeps the search results when nothing was deleted", async () => {
+    const { actions, count, forget, store, openWithChoice } = setup();
     forget.mockResolvedValueOnce(BUSY_FILES);
     await openWithChoice();
     await actions.confirmRemoveFolder();
     expect(count).toHaveBeenCalledOnce();
+    expect(store.getState().semanticResults).toHaveLength(1);
   });
 
   it("forgets the running work and the error when the choice changes", async () => {

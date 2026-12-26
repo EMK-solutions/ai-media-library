@@ -54,7 +54,7 @@ export function readItemsInScope(
 /**
  * Deletes the items in batches. The last one is a single item, and everything that needs no item is done
  * before it. So as soon as no item is left, the work is finished, also when the app crashes right then:
- * without items, nobody would offer to finish it.
+ * without items, nobody would offer to finish it. Each batch makes sure that such an item is left.
  */
 export async function deleteItems(
   db: SQLiteDatabase,
@@ -69,19 +69,25 @@ export async function deleteItems(
     includePendingLog: true,
   });
   await giveWay();
-  const lastId = findItemWithFewestPersons(db, items);
+  const countPersons = readPersonCounts(db);
+  let lastId = findItemWithFewestPersons(items, countPersons).id;
   const otherIds = items.map((item) => item.id).filter((id) => id !== lastId);
 
   const deleteBatch = (ids: readonly string[], isLast: boolean): void => {
-    const { targets, result } = db
+    const { targets, result, newLast } = db
       .transaction(() => {
         const targets = readItemsInScope(db, scope, ids);
+        // Other code can have moved or deleted the last item. Then one of this batch takes its place.
+        const isLastGone = !isLast && targets.length > 0 && readItemsInScope(db, scope, [lastId]).length === 0;
+        const newLast = isLastGone ? findItemWithFewestPersons(targets, countPersons) : null;
+        if (newLast !== null) targets.splice(targets.indexOf(newLast), 1);
         deleteSecondFiles(db, scope, targets);
         const result = deleteMediaItemsCascade(db, DEFAULT_LIBRARY_ID, targets, index);
         if (isLast) result.affectedTagIds.forEach((tagId) => refreshPerson(db, tagId));
-        return { targets, result };
+        return { targets, result, newLast };
       })
       .immediate();
+    if (newLast !== null) lastId = newLast.id;
     for (const target of targets) deleted.itemIds.push(target.id);
     for (const faceId of result.deletedFaceIds) deleted.faceIds.add(faceId);
     if (!isLast) for (const tagId of result.affectedTagIds) deleted.tagIds.add(tagId);
@@ -96,8 +102,7 @@ export async function deleteItems(
   deleteBatch([lastId], true);
 }
 
-/** The average face of each person in the last item is computed inside one transaction, so they should be few. */
-function findItemWithFewestPersons(db: SQLiteDatabase, items: readonly MediaItemTarget[]): string {
+function readPersonCounts(db: SQLiteDatabase): (item: MediaItemTarget) => number {
   const rows = db
     .prepare(
       `SELECT media_item_id AS id, COUNT(DISTINCT tag_id) AS cnt FROM media_face_instances
@@ -105,8 +110,15 @@ function findItemWithFewestPersons(db: SQLiteDatabase, items: readonly MediaItem
     )
     .all(DEFAULT_LIBRARY_ID) as Array<{ id: string; cnt: number }>;
   const personCounts = new Map(rows.map((row) => [row.id, row.cnt]));
-  const countOf = (item: MediaItemTarget): number => personCounts.get(item.id) ?? 0;
-  return items.reduce((best, item) => (countOf(item) <= countOf(best) ? item : best)).id;
+  return (item) => personCounts.get(item.id) ?? 0;
+}
+
+/** The average face of each person in the last item is computed inside one transaction, so they should be few. */
+function findItemWithFewestPersons(
+  items: readonly MediaItemTarget[],
+  countPersons: (item: MediaItemTarget) => number,
+): MediaItemTarget {
+  return items.reduce((best, item) => (countPersons(item) <= countPersons(best) ? item : best));
 }
 
 /** File identities of further paths of the items. The cascade knows only the first path of each item. */

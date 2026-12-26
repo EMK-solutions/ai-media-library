@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { linkFolder, removeFolderWithLinks } from "./link-test-helpers";
+import { hasNetworkPaths, linkFolder, NETWORK_HOSTS, removeFolderWithLinks, toNetworkPath } from "./link-test-helpers";
 
 vi.mock("../face-crop", () => ({ deleteFaceCropFiles: vi.fn(async () => undefined) }));
 
@@ -50,6 +50,7 @@ async function remove(folderPath: string, keptFolders: string[]): Promise<{ coun
     readStoredRoots: async () => [folderPath, ...keptFolders],
     isRootsListProtected: () => false,
     findRealPath: (folder: string) => realPaths.findRealPath(folder, true),
+    findFolderIds: (folder: string, paths: readonly string[]) => realPaths.findFolderIds(folder, paths, true),
     listRunningWork: () => [],
     stopRunningJobs: async () => true,
   };
@@ -125,6 +126,73 @@ describe.skipIf(!canOpenSqlite())("deleting the records of a folder that is reac
     await scan(at("photos"));
     expect(await remove(at("photos"), [at("link")])).toEqual({ counted: 1, deleted: 1 });
     expect(itemPaths()).toEqual(["photos/keep/b.jpg"]);
+  });
+
+  describe.skipIf(!hasNetworkPaths())("a network folder with two names", () => {
+    const [one, two] = NETWORK_HOSTS;
+    const itemNames = (): string[] =>
+      (client.getDesktopDatabase().prepare(`SELECT source_path AS path FROM media_items ORDER BY 1`).all() as Array<{ path: string }>)
+        .map((row) => row.path);
+
+    it.each([
+      ["the first name", one, two],
+      ["the second name", two, one],
+    ])("keeps the items when %s is removed", async (_name, removedHost, keptHost) => {
+      const removed = toNetworkPath(removedHost, at("photos"));
+      const kept = toNetworkPath(keptHost, at("photos"));
+      expect(await realPaths.findRealPath(removed, true)).not.toBe(await realPaths.findRealPath(kept, true));
+      await scan(kept);
+      await scan(removed);
+      expect(itemNames()).toEqual([path.join(removed, "a.jpg"), path.join(removed, "keep", "b.jpg")]);
+      expect(await remove(removed, [kept])).toEqual({ counted: 0, deleted: 0 });
+      expect(itemNames()).toHaveLength(2);
+    });
+
+    it("keeps the items when the folder is kept or removed by its drive letter", async () => {
+      const network = toNetworkPath(one, at("photos"));
+      await scan(at("photos"));
+      await scan(network);
+      expect(await remove(network, [at("photos")])).toEqual({ counted: 0, deleted: 0 });
+      await scan(at("photos"));
+      expect(await remove(at("photos"), [network])).toEqual({ counted: 0, deleted: 0 });
+      expect(itemNames()).toHaveLength(2);
+    });
+
+    it("keeps only the shared part when a folder in the removed one is kept", async () => {
+      const removed = toNetworkPath(one, at("photos"));
+      const kept = toNetworkPath(two, at("photos", "keep"));
+      await scan(kept);
+      await scan(removed);
+      expect(await remove(removed, [kept])).toEqual({ counted: 1, deleted: 1 });
+      expect(itemNames()).toEqual([path.join(removed, "keep", "b.jpg")]);
+    });
+
+    it("keeps the items when a folder above the removed one is kept", async () => {
+      const removed = toNetworkPath(one, at("photos", "keep"));
+      const kept = toNetworkPath(two, at("photos"));
+      await scan(kept);
+      await scan(removed);
+      expect(itemNames()).toContain(path.join(removed, "b.jpg"));
+      expect(await remove(removed, [kept])).toEqual({ counted: 0, deleted: 0 });
+      expect(itemNames()).toHaveLength(2);
+    });
+
+    it("deletes everything when another folder of the share is kept", async () => {
+      fs.mkdirSync(at("other"));
+      const removed = toNetworkPath(one, at("photos"));
+      await scan(removed);
+      expect(await remove(removed, [toNetworkPath(two, at("other")), at("other")])).toEqual({ counted: 2, deleted: 2 });
+      expect(itemNames()).toEqual([]);
+    });
+  });
+
+  it("deletes everything of an ordinary folder next to a kept one", async () => {
+    fs.mkdirSync(at("other"));
+    fs.copyFileSync(PHOTO, at("other", "c.jpg"));
+    await scan(at("photos"));
+    await scan(at("other"));
+    expect(await remove(at("photos"), [at("other")])).toEqual({ counted: 2, deleted: 2 });
+    expect(itemPaths()).toEqual(["other/c.jpg"]);
   });
 
   it("does not scan through a link inside a folder", async () => {

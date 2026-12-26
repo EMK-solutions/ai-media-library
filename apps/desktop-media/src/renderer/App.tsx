@@ -530,8 +530,9 @@ export function App(): ReactElement {
 
       {/* The welcome slides lie above the failed library and would take its keyboard focus. */}
       {databaseStartupStatus.stage === "failed" ? null : <DesktopProductWelcomeLayer />}
-      <LibraryDialogs onChooseFolder={() => void folderTree.handleAddLibrary()} />
       <RemoveFolderDialog />
+      {/* After it, so that "Add this folder afterwards" lies above a running deletion. */}
+      <LibraryDialogs onChooseFolder={() => void folderTree.handleAddLibrary()} />
       <DatabaseStartupOverlay status={databaseStartupStatus} />
     </div>
   );

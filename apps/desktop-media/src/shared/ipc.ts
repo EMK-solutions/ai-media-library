@@ -2774,10 +2774,11 @@ export interface DesktopApi {
   ) => Promise<{ success: true } | { success: false; error: string }>;
   clearPersonTagFromFace: (faceInstanceId: string) => Promise<DesktopFaceInstance | null>;
   deleteFaceInstance: (faceInstanceId: string) => Promise<boolean>;
+  /** `stopped`: a library switch or the deletion of folder records stopped it. */
   detectFacesForMediaItem: (
     sourcePath: string,
     faceDetectionSettings?: FaceDetectionSettings,
-  ) => Promise<{ success: boolean; faceCount: number }>;
+  ) => Promise<{ success: boolean; faceCount: number; stopped?: boolean }>;
   embedFolderFaces: (
     request: EmbedFolderFacesRequest,
   ) => Promise<EmbedFolderFacesResult>;

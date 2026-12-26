@@ -69,12 +69,14 @@ Paths are compared in JavaScript. There is no `LIKE`, so `%` and `_` in names me
 
 **Kept folders** are the stored folders (`readStoredLibraryRoots(userDataPath)` in `electron/storage.ts`, which rejects when the list cannot be read) plus the folders the window sends, without the string that equals the removed folder exactly. A second spelling of the same folder (`d:\photos`) that stays in the list therefore protects everything. The stored list is not known when the read rejects, or when `isActiveLibraryRootsProtected()` or `wereActiveLibraryRootsDamaged()` is true after it. After a damaged list, the stored one holds only folders that were added again. Then the count is 0 and `forget` refuses.
 
-**Two paths to the same files.** The scan knows a file by its volume and file ID, so a file has one item, under the path scanned last. A link, a mapped drive or a `subst` drive can therefore put the items of a kept folder under the path of the removed one. `electron/folder-records/read-folder-scope.ts` looks up the real paths of the removed folder and of all kept ones with `findRealPath`, and `count` and `forget` both use it:
+**Two paths to the same files.** The scan knows a file by its volume and file ID, so a file has one item, under the path scanned last. A link, a mapped drive or a `subst` drive can therefore put the items of a kept folder under the path of the removed one. `electron/folder-records/read-folder-scope.ts` looks up the real paths of the removed folder and of all kept ones with `findRealPath` and their identities with `findFolderIds`, and `count` and `forget` both use it:
 
 - The real paths of the kept folders are kept folders too.
 - A path in the removed folder is also translated: the real path of the folder plus the rest of the path. It is out of scope when the path as stored **or** the translated one is in a kept folder.
-- All lookups start together, and each gives up 2 seconds after the request, so together they take at most 2 seconds. There is no lookup when no other folder stays, or when the text already protects everything.
-- **Without a real path, only the text counts**, so that a drive that is off does not block the removal of another folder. The last real path found since the app started is used first. Otherwise a slow drive could let `forget` delete more than `count` said.
+- **Identity.** One network folder under two names (`\\NAS\photos` and `Z:` mapped by IP address) has two real paths. So the volume and file ID (`fs.stat` with `bigint`) of each folder and of all folders above it are compared too, in the pure `electron/lib/folder-identity.ts`. When the removed folder or one above it is a kept one, everything is protected. When a folder above a kept one is the removed one, the rest of the path is a kept folder under the removed spelling. An ID of 0 or a failed call is unknown and equals nothing. A wrong match only keeps more.
+- The folders above are those of the real path, or of the path as given when there is none. They end at the drive or at `\\server\share`.
+- Real paths and identities share the limit of `real-paths.ts`: at most 2 open calls, and each lookup gives up 2 seconds after its request. The identities of a folder are asked after its real path. So a drive that hangs costs 2 seconds, and the worst case is 4. When the real path of a folder hangs, its identities are not asked, so that the other folders keep a slot. There is no lookup when no other folder stays, or when the text already protects everything.
+- **For a folder that does not answer, only the text counts**, so that a drive that is off does not block the removal of another folder. The last real path and identities found since the app started are used first. Otherwise a slow drive could let `forget` delete more than `count` said.
 - The scan does not follow links inside a folder (`readdir` reports them as links and not as folders), so the translated path is right for everything a scan of the folder finds.
 
 ### What happens to each table
@@ -174,7 +176,7 @@ One round:
 4. Load the row index, then run the batches (`BEGIN IMMEDIATE`). Each batch first reads its items again by ID and leaves out those that are gone, no longer in scope, or have another source outside. It also deletes the `fs_objects` of further paths of its items in scope. Report the progress after each batch.
 5. The **last batch is one item**. Before it come the lost paths and the persons (below). Its own transaction also computes the persons of that item again.
 
-**A count of 0 means finished.** Without items the app removes a folder at once and offers no deletion, so nothing may be left to do after the commit that deletes the last item. That is why step 5 has this order. The last item is the one with the fewest named persons, so its transaction stays short.
+**A count of 0 means finished.** Without items the app removes a folder at once and offers no deletion, so nothing may be left to do after the commit that deletes the last item. That is why step 5 has this order. The last item is the one with the fewest named persons, so its transaction stays short. Other code can move or delete it meanwhile, so each batch looks for it before it commits, and holds back one of its own items when it is gone.
 
 When a round finds no items, the parts without items run once more, for what other code wrote meanwhile. Then the next round starts, with `beforeRound` and the reading. Only when that finds no item either is the result `done`, without an `await` in between. An item that came back is deleted in another round. When items are found after the third deletion, the result is `incomplete`.
 
@@ -195,6 +197,7 @@ export interface ForgetFolderDeps {
   readStoredRoots: () => Promise<string[]>;
   isRootsListProtected: () => boolean;
   findRealPath: (folder: string) => Promise<string | null>;
+  findFolderIds: (folder: string, paths: readonly string[]) => Promise<Array<string | null>>;
   listRunningWork: () => RunningWorkItem[];
   stopRunningJobs: (timeoutMs: number) => Promise<boolean>;
 }
@@ -220,7 +223,7 @@ Both never reject. `forgetFolder`, in order:
 
 An unexpected error is logged and gives `failed`. When some records are already gone, the failure has `deletedCount` and another message.
 
-**The face detection of one photo** (`detectFacesForMediaItem`) has no progress and was in no list, so it could save a face result, and with it the item, after the deletion. `runAsListedJob` in `electron/ipc/listed-job.ts` now puts it into `runningJobs`. So it is listed as **Detect faces**, stopping aborts it, and `stopRunningJobs` waits for its end. A library switch uses the same lists. A write token would fit less: it cannot be stopped, it would hold a switch for up to 90 s, and the message would speak of a file that is being written.
+**The face detection of one photo** (`detectFacesForMediaItem`) has no progress and was in no list, so it could save a face result, and with it the item, after the deletion. `runAsListedJob` in `electron/ipc/listed-job.ts` now puts it into `runningJobs`. So it is listed as **Detect faces**, stopping aborts it, and `stopRunningJobs` waits for its end. A library switch uses the same lists. A write token would fit less: it cannot be stopped, it would hold a switch for up to 90 s, and the message would speak of a file that is being written. A stopped detection answers with `stopped: true`, and the Face tags tab says **Face detection was stopped.**
 
 New helpers:
 
@@ -311,15 +314,15 @@ export function createRemoveFolderActions(deps: {
 - `requestRemoveFolder` asks for the count. More than 0: it opens the dialog. **0, or no count: it removes the folder at once, as today**; a failure is logged. It does nothing while a dialog is open or a count for this store runs (a `WeakSet`, as in `library-folder-actions.ts`).
 - `setDeleteRecords` also clears `error` and `runningWork`. It and `closeRemoveFolderDialog` do nothing while `busy`.
 - `confirmRemoveFolder` without the choice: removes the folder and closes. No call to the main process.
-- With the choice: sets `busy`, listens to the progress and calls `forget`, with `stopRunningWork: true` only when `runningWork` is already on screen. Success: remove the folder, clear stale results, close. `running-work`: fill the list, end `busy`. Any other refusal, or no answer (`LIBRARY_TEXT.noAnswer`): show `error`, end `busy`, **and the folder stays**. With `deletedCount` it counts again before `busy` ends and shows the new number. It always stops listening.
-- `addLibraryFolder` (`library-folder-actions.ts`) adds nothing while `busy`, because the deletion does not know the new folder. It does not ask for a folder then. When the deletion started while the user was choosing, the dialog **This folder cannot be added** says: "The records of another folder are being deleted. Add this folder afterwards."
+- With the choice: sets `busy`, listens to the progress and calls `forget`, with `stopRunningWork: true` only when `runningWork` is already on screen. Success: remove the folder, clear stale results, close. `running-work`: fill the list, end `busy`. Any other refusal, or no answer (`LIBRARY_TEXT.noAnswer`): show `error`, end `busy`, **and the folder stays**. With `deletedCount` it clears the AI search results and counts again before `busy` ends and shows the new number. It always stops listening.
+- `addLibraryFolder` (`library-folder-actions.ts`) adds nothing while `busy`, because the deletion does not know the new folder. It does not ask for a folder then. When the deletion started while the user was choosing, the dialog **This folder cannot be added** says: "The records of another folder are being deleted. Add this folder afterwards." It lies above the busy dialog and has only a **Close** button.
 - `keptFolders` is `libraryRoots` without the removed string, read at the time of each call.
 
 `R/lib/remove-library-root.ts` exports `removeLibraryRootFromStore(store: DesktopStore, rootPath: string): void`: the body of today's `handleRemoveLibrary`, moved unchanged, and `clearForgottenFolderState(store: DesktopStore, folderPath: string): void`: deletes `folderStatusProgressByPath` entries inside the folder and resets the AI search results (`semanticResults`, `semanticStatus`, `semanticSearching`), because they can show deleted items.
 
 ### The dialog: `R/components/RemoveFolderDialog.tsx`
 
-It uses `ConfirmActionDialog` and is mounted once in `App.tsx`, next to `LibraryDialogs`. Few words, one checkbox. Texts in `UI_TEXT` (`R/lib/ui-text.ts`); numbers with `toLocaleString()`.
+It uses `ConfirmActionDialog` and is mounted once in `App.tsx`, before `LibraryDialogs`, so that their messages lie above it. Few words, one checkbox. Texts in `UI_TEXT` (`R/lib/ui-text.ts`); numbers with `toLocaleString()`.
 
 | Part | Text |
 |---|---|
@@ -470,7 +473,9 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 
 - **Wrong scope is the worst error.** It is decided in one pure function, checked again in each batch, and every doubt keeps records.
 - **Work that starts during the deletion.** The dialog blocks the window, each round stops jobs again, and so does the last look for items at the very end.
-- **A folder behind a link or a mapped drive whose real path cannot be found**, because the drive is off or slow. Only the text is compared. When such a kept folder and the removed one lead to the same files, their records are deleted. This needs both folders in one library and a drive that has not answered since the app started. `findRealPath` has two slots, so two drives that hang also leave the real paths of other folders unknown.
+- **A folder behind a link or a mapped drive that does not answer**, because the drive is off or slow. Only the text is compared. When such a kept folder and the removed one lead to the same files, their records are deleted. This needs both folders in one library and a drive that has not answered since the app started. There are two slots for lookups, so two folders that hang also leave the other folders unknown.
+- **Shares inside each other.** Nothing above `\\server\share` can be seen. When one library folder is reached through a share and another through a second share that contains or lies inside the first, only the folders below both can be recognized. Example: with `\\NAS\photos` and `\\NAS\all\photos` everything is protected, but with `\\NAS\photos` and `\\NAS\all` it is not.
+- **Hard links.** One file with two names in two folders has one item, under the path scanned last, and comparing folders does not show that. When that folder is removed with the choice, the records are deleted although the file is still in the other folder. Accepted, because hard links between photo folders are rare.
 - **Links inside a removed folder.** No scan follows them. Items under such a link exist only when the link was a folder of the library itself and was removed without the choice. They are deleted with the folder around it, also when their real path is in a kept folder. A lookup for every subfolder would be needed to protect them.
 - **Slow disks.** Batches can take longer than measured. The main process still answers between them. 41,000 items take about a minute, more on a hard disk. The bar shows it.
 - **Quitting or a crash during the deletion.** Finished batches stay deleted, and the folder is still in the list. Once no item is left, the work is finished. Crop files of finished batches can remain; nothing uses them.
@@ -489,7 +494,7 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 3. **The menu text changes** from "Remove (does not delete)" to "Remove from library", because the old one contradicts the new choice.
 4. **The purge changes too.** It now uses the same complete deletion. Otherwise two lists of tables would drift apart, and the old one already misses five tables.
 5. **Running work must stop first**, after asking. The plan does not mention it. Without it, a job would put records back.
-6. **Real paths decide too.** The plan speaks only of the folder and of folders that still cover a file. Two folders of one library can lead to the same files through a link or a mapped drive, so these are recognized, except when the drive is off.
+6. **Real paths decide too.** The plan speaks only of the folder and of folders that still cover a file. Two folders of one library can lead to the same files through a link or a mapped drive, so these are recognized, except when the drive is off or for the cases under Risks.
 7. **The face detection of one photo is now running work**, so a library switch lists it and asks as well.
 8. **Seven steps instead of three.** P4.1 to P4.4 are the plan's P4.1, P4.5 and P4.6 its P4.2, P4.7 its P4.3.
 
@@ -506,3 +511,13 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 - N3: a folder can be added while a deletion runs, and is then not protected.
 - N4: after a partial deletion the texts say that nothing was deleted, and face pictures of finished batches stay.
 - N5: the design names `readSettings`, the code uses `readStoredLibraryRoots`. `source_of_truth` of the folder tree doc has six paths instead of at most five.
+
+Fixed in f9929e6. Run on a fresh copy of the real database with the new order: the largest root, 41,003 items, in 58.1 s, longest block 314 ms, `integrity_check` ok, all other items unchanged, count 0 afterwards.
+
+**Round 2, 2026-12-26, range 373f17f..f9929e6.** One blocking finding, one plan finding, five nits. B1 is closed for junctions, link chains and `subst`, B2 for every normal run.
+
+- Blocking: one network folder under two names (`\\NAS\photos` and `Z:` mapped by IP address) has two different real paths, so the records of the kept folder were deleted. Confirmed with `\\localhost` and `\\127.0.0.1`. To `P4.fix2`: compare folder identity as well.
+- Plan: hard links. One file with two names in two folders has one item, and no comparison of folders sees that. Accepted by the lead under auto-approved mode, as the reviewer recommends, and added to Risks and the product doc.
+- Nits, to `P4.fix2`: the reserved last item can change meanwhile; the message about adding a folder lies behind the busy dialog; stale search results after a partial deletion; a rotated temp picture stays after a stop; raw error text in the Face tags tab.
+
+All fixed in `P4.fix2`. One gap stays, accepted by the lead under auto-approved mode: when one network share contains another (`\\NAS\all` and `\\NAS\photos`) and both are in the library, nothing above a share root can be compared. Risks and the product doc say so.

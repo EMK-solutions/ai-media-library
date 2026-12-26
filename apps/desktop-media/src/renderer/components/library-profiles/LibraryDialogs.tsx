@@ -8,7 +8,7 @@ import { Notice } from "../ui/notice";
 import { LIBRARY_TEXT } from "./library-text";
 import { LibraryDialogBody } from "./LibraryDialogBody";
 
-function titleAndConfirm(dialog: LibraryDialogState): { title: string; confirmLabel: string } {
+function titleAndConfirm(dialog: LibraryDialogState): { title: string; confirmLabel: string | null } {
   switch (dialog.kind) {
     case "create":
       return { title: LIBRARY_TEXT.newLibrary, confirmLabel: LIBRARY_TEXT.createConfirm };
@@ -24,7 +24,11 @@ function titleAndConfirm(dialog: LibraryDialogState): { title: string; confirmLa
         confirmLabel: dialog.runningWork.length > 0 ? LIBRARY_TEXT.stopAndOpen : LIBRARY_TEXT.open,
       };
     case "folder-blocked":
-      return { title: LIBRARY_TEXT.blockedTitle, confirmLabel: LIBRARY_TEXT.chooseAnother };
+      return {
+        title: LIBRARY_TEXT.blockedTitle,
+        // No folder can be added at the moment.
+        confirmLabel: dialog.isForNow ? null : LIBRARY_TEXT.chooseAnother,
+      };
   }
 }
 
@@ -54,6 +58,7 @@ export function LibraryDialogs({ onChooseFolder }: { onChooseFolder: () => void 
       open={dialog !== null}
       title={texts.title}
       confirmLabel={texts.confirmLabel}
+      cancelLabel={texts.confirmLabel === null ? LIBRARY_TEXT.close : undefined}
       isBusy={busy !== null}
       tone="default"
       icon={LibraryBig}

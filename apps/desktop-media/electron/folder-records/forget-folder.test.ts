@@ -39,6 +39,7 @@ const deps = {
   readStoredRoots: vi.fn<ForgetFolderDeps["readStoredRoots"]>(),
   isRootsListProtected: vi.fn<ForgetFolderDeps["isRootsListProtected"]>(),
   findRealPath: vi.fn<ForgetFolderDeps["findRealPath"]>(),
+  findFolderIds: vi.fn<ForgetFolderDeps["findFolderIds"]>(),
   listRunningWork: vi.fn<ForgetFolderDeps["listRunningWork"]>(),
   stopRunningJobs: vi.fn<ForgetFolderDeps["stopRunningJobs"]>(),
 };
@@ -82,6 +83,7 @@ beforeEach(() => {
   deps.readStoredRoots.mockResolvedValue([FOLDER]);
   deps.isRootsListProtected.mockReturnValue(false);
   deps.findRealPath.mockResolvedValue(null);
+  deps.findFolderIds.mockResolvedValue([]);
   deps.listRunningWork.mockReturnValue([]);
   deps.stopRunningJobs.mockResolvedValue(true);
   analyzedPhotosByFolder.clear();

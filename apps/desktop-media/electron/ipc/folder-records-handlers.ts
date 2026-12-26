@@ -7,7 +7,7 @@ import {
 import { countFolder, forgetFolder, type ForgetFolderDeps } from "../folder-records/forget-folder";
 import { countFailure, forgetFailure } from "../folder-records/forget-folder-failures";
 import { isActiveLibraryRootsProtected, wereActiveLibraryRootsDamaged } from "../library-profiles/active-library";
-import { findRealPath } from "../library-profiles/real-paths";
+import { findFolderIds, findRealPath } from "../library-profiles/real-paths";
 import { listRunningWork, stopRunningJobs } from "../library-profiles/running-work";
 import { readStoredLibraryRoots } from "../storage";
 
@@ -17,6 +17,7 @@ const deps: ForgetFolderDeps = {
   // are not known until the app restarts, also when the list was saved meanwhile.
   isRootsListProtected: () => isActiveLibraryRootsProtected() || wereActiveLibraryRootsDamaged(),
   findRealPath: (folder) => findRealPath(folder, true),
+  findFolderIds: (folder, paths) => findFolderIds(folder, paths, true),
   listRunningWork,
   stopRunningJobs,
 };

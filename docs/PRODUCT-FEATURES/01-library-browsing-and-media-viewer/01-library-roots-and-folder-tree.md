@@ -282,7 +282,7 @@ app keeps its records, so albums, people and AI search can still show these file
 | BR-11 | Expanding a folder refreshes the job counts for the newly visible rows. | Otherwise newly revealed rows would sit on a loading spinner indefinitely. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 | BR-12 | A folder that is the same as, inside of or above a folder of another library is not added. The dialog **This folder cannot be added** names that library and offers **Choose another folder**. Removed libraries are ignored. | A folder belongs to one library. | `apps/desktop-media/src/renderer/actions/library-folder-actions.ts`, `apps/desktop-media/electron/library-profiles/root-overlap.ts` |
 | BR-13 | The records of a removed folder are deleted only when the checkbox is on. It is off each time the dialog opens. | Weeks of AI results must not go by accident. | `apps/desktop-media/src/renderer/actions/remove-folder-actions.ts` |
-| BR-14 | Files that another folder of the library also covers keep their records, also when one of the two folders is a link or a mapped drive to the same files. The number in the dialog leaves them out. When the drive of a folder does not answer, links and mapped drives are not recognized and only the folder paths are compared. | They are still in the library. A drive that is off must not block the removal of another folder. | `apps/desktop-media/electron/lib/folder-scope.ts`, `apps/desktop-media/electron/folder-records/read-folder-scope.ts` |
+| BR-14 | Files that another folder of the library also covers keep their records, also when the two folders lead to the same files through a link, a mapped drive or another name of the same network folder. The number in the dialog leaves them out. When the drive of a folder does not answer within a few seconds, only the folder paths are compared. Section 13 names the cases that are not recognized. | They are still in the library. A drive that is off must not block the removal of another folder. | `apps/desktop-media/electron/lib/folder-scope.ts`, `apps/desktop-media/electron/lib/folder-identity.ts`, `apps/desktop-media/electron/folder-records/read-folder-scope.ts` |
 | BR-15 | Listed work must be confirmed before it is stopped. All jobs of the library stop, not only those of this folder. Automatic folder scans stop without being listed, and a TV broadcast goes on. | A running job could write the records again. | `apps/desktop-media/electron/folder-records/forget-folder.ts` |
 | BR-16 | With the checkbox on, the folder leaves the tree only after its records were deleted. When that fails, it stays. | The user can repeat it. | `apps/desktop-media/src/renderer/actions/remove-folder-actions.ts` |
 | BR-17 | People keep their names and albums stay, also when they are empty. | The user made them. | `apps/desktop-media/electron/db/media-item-cascade.ts` |
@@ -368,7 +368,7 @@ Channel names are defined in `apps/desktop-media/src/shared/ipc.ts` and
 | E2E | `apps/desktop-media/tests/e2e/sidebar-navigation.spec.ts` | Switching away from and back to Folders, and collapsing the sidebar |
 | Unit | `apps/desktop-media/src/renderer/lib/is-path-within-parent.test.ts` | The path containment used to decide which subtrees are affected by a removal |
 | Unit | `apps/desktop-media/electron/lib/folder-scope.test.ts` | Which paths belong to a removed folder: similar names, letter case, server paths, folders that stay |
-| Unit, integration | `apps/desktop-media/electron/folder-records/read-folder-scope.test.ts`, `apps/desktop-media/electron/folder-records/forget-folder-links.integration.test.ts` | Folders that lead to the same files through a link, with a real scan; a drive that is off |
+| Unit, integration | `apps/desktop-media/electron/folder-records/read-folder-scope.test.ts`, `apps/desktop-media/electron/folder-records/forget-folder-links.integration.test.ts` | Folders that lead to the same files through a link or two network names, with a real scan; a drive that is off |
 | Integration | `apps/desktop-media/electron/db/forget-folder-records.integration.test.ts`, `apps/desktop-media/electron/db/forget-folder-records-crash.integration.test.ts`, `apps/desktop-media/electron/db/media-item-cascade.integration.test.ts` | What is deleted and what stays, for every table; a crash after any step; files are not touched |
 | Unit | `apps/desktop-media/electron/folder-records/forget-folder.test.ts` | Every reason to refuse; the order of stopping work and deleting |
 | Unit | `apps/desktop-media/src/renderer/actions/remove-folder-actions.test.ts` | The checkbox starts off; the folder stays when deleting fails |
@@ -397,9 +397,13 @@ expand, or for the scan that is triggered when a root is added.
   it runs.
 - **Limitation:** the records can only be deleted while the folder is removed. For a folder that was
   removed before, add it again and remove it with the checkbox on.
-- **Limitation:** when two folders of the library lead to the same files through a link or a mapped
-  drive, and that drive is off while one of them is removed with the checkbox on, the records of the
-  shared files can be deleted.
+- **Limitation:** when two folders of the library lead to the same files through a link, a mapped
+  drive or two names of a network folder, and that drive is off while one of them is removed with the
+  checkbox on, the records of the shared files can be deleted.
+- **Limitation:** the same can happen when the two folders come from two different network shares, and
+  one share lies inside the other.
+- **Limitation:** when one file is in two library folders through a hard link, removing one of the
+  folders with the checkbox on can delete the records of that file.
 - **Limitation:** the database file keeps its size after the deletion, and old data can stay readable
   in it until the space is used again.
 - **Limitation:** search entries of files that an older app version had already dropped name no

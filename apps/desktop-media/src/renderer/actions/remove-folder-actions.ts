@@ -1,7 +1,7 @@
 import type { FolderRecordsRequest, ForgetFolderRecordsResult } from "../../shared/folder-records-ipc";
 import type { DesktopApi } from "../../shared/ipc";
 import { LIBRARY_TEXT } from "../components/library-profiles/library-text";
-import { clearForgottenFolderState, removeLibraryRootFromStore } from "../lib/remove-library-root";
+import { clearForgottenFolderState, clearSearchResults, removeLibraryRootFromStore } from "../lib/remove-library-root";
 import type { DesktopStore } from "../stores/desktop-store";
 import type { RemoveFolderDialogState } from "../stores/remove-folder-slice";
 import { answerOf } from "./library-ui-requests";
@@ -108,6 +108,7 @@ export function createRemoveFolderActions(deps: {
       return;
     }
     const isPartlyDeleted = result !== null && "deletedCount" in result && result.deletedCount !== undefined;
+    if (isPartlyDeleted) clearSearchResults(store);
     const itemsLeft = isPartlyDeleted ? await countRecords(dialog.folderPath) : null;
     updateDialog((state) => {
       state.busy = false;

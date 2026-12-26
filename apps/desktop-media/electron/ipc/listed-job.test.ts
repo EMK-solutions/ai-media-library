@@ -37,7 +37,7 @@ describe("runAsListedJob", () => {
       signal.throwIfAborted();
       save();
     });
-    const stopped = expect(work).rejects.toThrow("The work was stopped.");
+    const stopped = expect(work).resolves.toBeNull();
     expect(await Promise.race([stopRunningJobs(5_000), vi.advanceTimersByTimeAsync(900).then(() => "waiting")])).toBe("waiting");
     const stopping = stopRunningJobs(5_000);
     await vi.advanceTimersByTimeAsync(300);

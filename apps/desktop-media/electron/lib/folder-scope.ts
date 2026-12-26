@@ -11,12 +11,17 @@ interface PathKey {
   value: string;
 }
 
-/** The style depends only on the path, never on the machine. null for an empty or blank path. */
+/** The style depends only on the path, never on the machine. */
+export function isPosixPath(target: string): boolean {
+  return target.startsWith("/") && !target.startsWith("//");
+}
+
+/** null for an empty or blank path. */
 function normalizePath(target: string): PathKey | null {
   if (target.trim() === "") {
     return null;
   }
-  if (target.startsWith("/") && !target.startsWith("//")) {
+  if (isPosixPath(target)) {
     return { separator: "/", value: path.posix.normalize(target).replace(/\/+$/, "") };
   }
   return { separator: "\\", value: path.win32.normalize(target).replace(/\\+$/, "") };
@@ -53,8 +58,8 @@ function isSameOrInside(folder: PathKey, target: PathKey): boolean {
  * answer, so every doubt must give false.
  *
  * One file can have two paths, through links and mapped drives. So `keptFolders` also holds the real
- * paths of the kept folders, and `realFolderPath` is the one of the removed folder, when it is known.
- * A path is then also kept when its real path is in a kept folder.
+ * paths of the kept folders and the parts found by `findSharedParts`, and `realFolderPath` is the real path
+ * of the removed folder, when it is known. A path is then also kept when its real path is in a kept folder.
  */
 export function createFolderScope(
   folderPath: string,

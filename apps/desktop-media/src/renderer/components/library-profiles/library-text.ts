@@ -34,6 +34,7 @@ export const LIBRARY_TEXT = {
   blockedByDeletion: "The records of another folder are being deleted. Add this folder afterwards.",
   blockedBody: "A folder can be in one library only.",
   chooseAnother: "Choose another folder",
+  close: "Close",
   cardBody: "Each library has its own folders, albums and people.",
   openNow: "Open now",
   removed: "Removed",

@@ -6,6 +6,7 @@ import { test, expect } from "../e2e/fixtures/app-fixture";
 import { clickSidebarLibraryRoot, mainDesktopSidebar } from "./fixtures/desktop-sidebar";
 import { addFolderButton, folderRoot, tabTo, watchFolderScan } from "./fixtures/library-ui-helpers";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
+import { FOLDER_RECORDS_IPC_CHANNELS } from "../../src/shared/folder-records-ipc";
 import { createTestImageFolder, E2E_JPEG_VARIANTS_BASE64, removeTestImageFolder } from "./fixtures/test-images";
 
 const REAL_IMAGE_FOLDER = path.resolve(__dirname, "../../test-assets/e2e-photos");
@@ -237,6 +238,42 @@ test.describe("Removing a folder", () => {
     await addScannedFolder(electronApp, mainWindow, photos);
     await expectRecords(mainWindow, photos, 3);
     await expectRecords(mainWindow, photos2, 2);
+  });
+
+  test("a folder chosen while records are deleted is refused above the running deletion", async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await addScannedFolder(electronApp, mainWindow, photos);
+    await expectRecords(mainWindow, photos, 3);
+    // The folder picker stays open until `chooseFolder`, and the deletion never ends.
+    await electronApp.evaluate(({ ipcMain }, forgetChannel) => {
+      const waitFor = (name: string): Promise<unknown> =>
+        new Promise((resolve) => {
+          (globalThis as unknown as Record<string, unknown>)[name] = resolve;
+        });
+      ipcMain.removeHandler("media:select-library-folder");
+      ipcMain.handle("media:select-library-folder", () => waitFor("chooseFolder"));
+      ipcMain.removeHandler(forgetChannel);
+      ipcMain.handle(forgetChannel, () => waitFor("endDeletion"));
+    }, FOLDER_RECORDS_IPC_CHANNELS.forget);
+    await addFolderButton(mainWindow).click();
+
+    const deletion = await openRemoveQuestion(mainWindow, photos);
+    await deletion.getByRole("checkbox").check();
+    await deletion.getByRole("button", { name: "Remove and delete" }).click();
+    await expect(deletion.getByText("Stopping running work…")).toBeVisible();
+    await electronApp.evaluate((_electron, folder) => {
+      (globalThis as unknown as { chooseFolder: (path: string) => void }).chooseFolder(folder);
+    }, photos2);
+
+    const message = mainWindow.getByRole("dialog", { name: "This folder cannot be added" });
+    await expect(message.getByRole("button")).toHaveText(["Close"]);
+    // A click fails when another dialog lies above the button.
+    await message.getByRole("button", { name: "Close" }).click();
+    await expect(message).toBeHidden();
+    await expect(deletion).toBeVisible();
+    await expect(folderRoot(mainWindow, photos2)).toBeHidden();
   });
 
   test("Cancel changes nothing, and the choice is off the next time", async ({ electronApp, mainWindow }) => {

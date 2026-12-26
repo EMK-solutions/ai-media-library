@@ -255,6 +255,41 @@ describe.skipIf(!canOpenSqlite())("forgetFolderRecords after a crash", () => {
     expect(finished).toBeGreaterThan(0);
   }, 60_000);
 
+  it("has nothing left to do without items, also when the last item leaves the folder meanwhile", async () => {
+    /** The item without persons is always the last one. Other code moves it after the first batch. */
+    const forgetWhileMoved = (db: SQLiteDatabase): Promise<ForgetFolderOutcome> => {
+      let isMoved = false;
+      return forget(() => {
+        if (isMoved) return;
+        isMoved = true;
+        expect(db.prepare(`UPDATE media_items SET source_path = 'D:\\Other\\60.jpg' WHERE id = 'in-60.'`).run().changes).toBe(1);
+        db.prepare(`UPDATE media_item_sources SET source_path = 'D:\\Other\\60.jpg' WHERE media_item_id = 'in-60.'`).run();
+      });
+    };
+    const openPrepared = (name: string): SQLiteDatabase => {
+      const db = openCopy(name);
+      db.prepare(`UPDATE media_face_instances SET tag_id = NULL WHERE media_item_id = 'in-60.'`).run();
+      return db;
+    };
+    const db = openPrepared("moved");
+    const { commits } = crashAfterCommit(db, 0);
+    expect(await forgetWhileMoved(db)).toMatchObject({ status: "done", itemCount: ITEMS_INSIDE - 1 });
+    let finished = 0;
+    for (let crashAt = 1; crashAt <= commits.length; crashAt += 1) {
+      const name = `moved-${crashAt}`;
+      const crashing = openPrepared(name);
+      crashAfterCommit(crashing, crashAt);
+      expect(await forgetWhileMoved(crashing), name).toMatchObject({ status: "failed" });
+      const crashed = reopen(name);
+      if (records.countFolderRecords(createFolderScope(FOLDER, [])) > 0) continue;
+      finished += 1;
+      const before = content(crashed);
+      expect(await forget(), name).toMatchObject({ status: "done", itemCount: 0 });
+      expect(content(crashed), `${name}, no item left`).toEqual(before);
+    }
+    expect(finished).toBeGreaterThan(0);
+  }, 60_000);
+
   it("keeps finished batches when the progress report throws", async () => {
     const db = openCopy("progress");
     const outcome = await forget(() => {

@@ -1,23 +1,31 @@
 import fs from "node:fs";
+import fsPromises from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { findRealPath } from "../library-profiles/real-paths";
+import { findFolderIds, findRealPath } from "../library-profiles/real-paths";
 import { linkFolder, removeFolderWithLinks } from "./link-test-helpers";
 import { readFolderScope, type FolderScopeDeps } from "./read-folder-scope";
 
 const realPathOf = vi.fn<FolderScopeDeps["findRealPath"]>();
+const folderIdsOf = vi.fn<FolderScopeDeps["findFolderIds"]>();
 
 async function readContains(folderPath: string, keptFolders: string[]): Promise<(target: string) => boolean> {
   const scope = await readFolderScope(
     { folderPath, keptFolders },
-    { readStoredRoots: async () => [folderPath, ...keptFolders], isRootsListProtected: () => false, findRealPath: realPathOf },
+    {
+      readStoredRoots: async () => [folderPath, ...keptFolders],
+      isRootsListProtected: () => false,
+      findRealPath: realPathOf,
+      findFolderIds: folderIdsOf,
+    },
   );
   return (target) => scope!.contains(target);
 }
 
 beforeEach(() => {
   realPathOf.mockReset();
+  folderIdsOf.mockReset().mockImplementation(async (_folder, paths) => paths.map(() => null));
 });
 
 describe("readFolderScope with real links", () => {
@@ -28,6 +36,7 @@ describe("readFolderScope with real links", () => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), "emk-scope-links-"));
     fs.mkdirSync(at("photos", "keep"), { recursive: true });
     realPathOf.mockImplementation((folder) => findRealPath(folder, true));
+    folderIdsOf.mockImplementation((folder, paths) => findFolderIds(folder, paths, true));
   });
   afterEach(() => removeFolderWithLinks(root));
 
@@ -72,6 +81,7 @@ describe("readFolderScope", () => {
     expect((await readContains("D:\\Photos", []))("D:\\Photos\\a.jpg")).toBe(true);
     expect((await readContains("D:\\Photos", ["D:\\"]))("D:\\Photos\\a.jpg")).toBe(false);
     expect(realPathOf).not.toHaveBeenCalled();
+    expect(folderIdsOf).not.toHaveBeenCalled();
   });
 
   it("asks for all folders at the same time, the removed one first", async () => {
@@ -97,5 +107,113 @@ describe("readFolderScope", () => {
     expect((await readContains("D:\\Was link", ["E:\\Real"]))("D:\\Was link\\a.jpg")).toBe(false);
     realPathOf.mockResolvedValue(null);
     expect((await readContains("D:\\Was link", ["E:\\Real"]))("D:\\Was link\\a.jpg")).toBe(false);
+  });
+});
+
+/** A fake server with two names, so that these tests run on every system. */
+describe("readFolderScope for a network folder with two names", () => {
+  const NAS = "\\\\NAS\\photos";
+  const BY_IP = "\\\\192.168.0.9\\photos";
+  /** `Z:` is a mapped drive to the address. */
+  const toRealPath = (folder: string): string => folder.replace(/^Z:/, BY_IP);
+  /** The same for both names. The drive root and each share have one too. */
+  const toId = (folder: string): string => folder.replace(BY_IP, NAS).replace(/\\$/, "").toLowerCase();
+
+  beforeEach(() => {
+    realPathOf.mockImplementation(async (folder) => toRealPath(folder));
+    folderIdsOf.mockImplementation(async (_folder, paths) => paths.map(toId));
+  });
+
+  it.each([
+    [NAS, "Z:\\"],
+    ["Z:\\", NAS],
+    [NAS, BY_IP],
+    [`${NAS}\\2020`, "Z:\\2020"],
+    // A folder above the removed one.
+    [`${NAS}\\2020\\May`, "Z:\\"],
+    ["Z:\\2020\\May", `${NAS}\\2020`],
+  ])("deletes nothing of %s when %s stays", async (removed, kept) => {
+    const contains = await readContains(removed, [kept]);
+    expect(contains(removed)).toBe(false);
+    expect(contains(`${removed}\\a.jpg`)).toBe(false);
+  });
+
+  it.each([
+    [NAS, "Z:\\2020\\May", "2020\\May"],
+    ["Z:\\", `${NAS}\\2020`, "2020"],
+    [`${NAS}\\2020`, "Z:\\2020\\May", "May"],
+  ])("deletes %s without the part that %s leads to", async (removed, kept, part) => {
+    const contains = await readContains(removed, [kept]);
+    expect(contains(`${removed}\\${part}\\a.jpg`)).toBe(false);
+    expect(contains(`${removed}\\${part.toUpperCase()}\\a.jpg`)).toBe(false);
+    expect(contains(`${removed}\\${part} 2\\a.jpg`)).toBe(true);
+    expect(contains(`${removed}\\a.jpg`)).toBe(true);
+  });
+
+  it("deletes everything next to other folders on the same drive or share", async () => {
+    const contains = await readContains(`${NAS}\\2020`, ["Z:\\2021", `${NAS}\\2020 b`, "D:\\Photos"]);
+    expect(contains(`${NAS}\\2020\\a.jpg`)).toBe(true);
+    expect((await readContains("D:\\Photos", ["D:\\Other", NAS]))("D:\\Photos\\a.jpg")).toBe(true);
+  });
+
+  it("treats unknown identities as different", async () => {
+    folderIdsOf.mockImplementation(async (_folder, paths) => paths.map(() => null));
+    expect((await readContains("\\\\A\\x\\new", ["\\\\B\\x\\new"]))("\\\\A\\x\\new\\a.jpg")).toBe(true);
+  });
+
+  it("reads the identities from the path as given when there is no real path", async () => {
+    realPathOf.mockResolvedValue(null);
+    expect((await readContains(`${NAS}\\ram`, [`${BY_IP}\\ram`]))(`${NAS}\\ram\\a.jpg`)).toBe(false);
+  });
+
+  it("still uses the last identities when the server does not answer any more", async () => {
+    const isKept = async (): Promise<boolean> => !(await readContains(`${NAS}\\last`, ["Z:\\last"]))(`${NAS}\\last\\a.jpg`);
+    expect(await isKept()).toBe(true);
+    realPathOf.mockResolvedValue(null);
+    folderIdsOf.mockImplementation(async (_folder, paths) => paths.map(() => null));
+    expect(await isKept()).toBe(true);
+  });
+});
+
+describe("readFolderScope with a drive that hangs", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    realPathOf.mockImplementation((folder) => findRealPath(folder, true));
+    folderIdsOf.mockImplementation((folder, paths) => findFolderIds(folder, paths, true));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** Answers after `delayMs`, and fails after 30 seconds, as a server that is off. */
+  const answerLate = <T>(value: T, delayMs: number): Promise<T> =>
+    new Promise((resolve, reject) => {
+      if (delayMs < 30_000) setTimeout(() => resolve(value), delayMs);
+      else setTimeout(() => reject(new Error("ETIMEDOUT")), 30_000);
+    });
+
+  async function measure(realPathMs: (folder: string) => number, idMs: (folder: string) => number): Promise<number> {
+    vi.spyOn(fsPromises, "realpath").mockImplementation(((folder: string) => answerLate(folder, realPathMs(folder))) as never);
+    vi.spyOn(fsPromises, "stat").mockImplementation(((folder: string) => answerLate({ dev: BigInt(1), ino: BigInt(folder.length) }, idMs(folder))) as never);
+    const startedAt = performance.now();
+    let endedAt = 0;
+    const reading = readContains("/slow/a", ["/off/1", "/on/22"]).then(() => (endedAt = performance.now()));
+    await vi.advanceTimersByTimeAsync(70_000);
+    await reading;
+    return endedAt - startedAt;
+  }
+
+  it("waits 2 seconds for one drive that is off", async () => {
+    const isOff = (folder: string): number => (folder.startsWith("/off") ? 30_000 : 1);
+    expect(await measure(isOff, isOff)).toBe(2000);
+    // The other folders were still identified.
+    expect(vi.mocked(fsPromises.stat).mock.calls.map(([folder]) => folder)).toEqual(["/slow/a", "/slow", "/", "/on/22", "/on"]);
+  });
+
+  it("never waits longer than 4 seconds", async () => {
+    expect(await measure(() => 990, () => 30_000)).toBeLessThanOrEqual(4000);
+    expect(await measure(() => 1_999, () => 30_000)).toBeLessThanOrEqual(4000);
+    expect(await measure(() => 30_000, () => 30_000)).toBe(2000);
   });
 });

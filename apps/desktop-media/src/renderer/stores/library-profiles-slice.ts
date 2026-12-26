@@ -10,7 +10,7 @@ export type LibraryDialogState =
   | { kind: "create" }
   | { kind: "rename" | "remove" | "restore"; library: LibraryProfileSummary }
   | { kind: "switch"; library: LibraryProfileSummary; runningWork: RunningWorkItem[] }
-  /** `isForNow`: the folder can be added later, so no rule about libraries is shown. */
+  /** `isForNow`: the folder can be added later, so neither a rule about libraries nor another choice is shown. */
   | { kind: "folder-blocked"; message: string; isForNow?: boolean };
 
 /** State only. The actions of `library-ui-actions.ts` change it. */

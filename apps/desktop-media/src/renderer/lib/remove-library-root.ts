@@ -30,7 +30,16 @@ export function removeLibraryRootFromStore(store: DesktopStore, rootPath: string
   });
 }
 
-/** Call it after the records of the folder were deleted, because these results can show deleted items. */
+/** Call it after records were deleted, also when only a part is gone, because the results can show deleted items. */
+export function clearSearchResults(store: DesktopStore): void {
+  store.setState((s) => {
+    s.semanticResults = [];
+    s.semanticStatus = null;
+    s.semanticSearching = false;
+  });
+}
+
+/** Call it after all records of the folder were deleted. */
 export function clearForgottenFolderState(store: DesktopStore, folderPath: string): void {
   store.setState((s) => {
     // Files in another folder of the library keep their records, so its status stays right.
@@ -41,8 +50,6 @@ export function clearForgottenFolderState(store: DesktopStore, folderPath: strin
         delete s.folderStatusProgressByPath[statusPath];
       }
     }
-    s.semanticResults = [];
-    s.semanticStatus = null;
-    s.semanticSearching = false;
   });
+  clearSearchResults(store);
 }
