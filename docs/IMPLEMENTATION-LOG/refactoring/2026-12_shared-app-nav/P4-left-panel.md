@@ -388,6 +388,7 @@ New files only. Nothing uses them in the app yet.
 - Docs: `D/AGENTS.md` and `.cursor/rules/desktop-media.mdc`:
   - Navigation: the frame is in `components/app-frame/`, a new page also gets an entry in `lib/app-panel-profile.ts`, choosing an item in the panel content calls `useAppPanelItemSelect()`, groups in the content need a name, no dialog is rendered inside the panel, the panel layout is `navigationPanel` in the settings.
   - Remove the rule about the sidebar expansion in one call and the sentence that this plan must keep `LibrarySwitcher`. In its place: the switcher is in the footer of the panel.
+  - `CLAUDE.md` and `.cursor/rules/project-rules.mdc` (Styling): color and radius names and the dark variant come from `@emk/ui-kit/theme.css`, the values from `:root` in `styles.css`. The same for the sentence in `desktop-media.mdc`.
   - `packages/media-store/AGENTS.md`: the line about `sidebar.ts`. `CLAUDE.md`: the project uses `@emk/app-nav` and `@emk/ui-kit`, installed by address.
 - Acceptance: the check passes. `git grep -nE "sidebarCollapsed|expandedSidebarSection|ExpandedSidebarSectionId|DesktopAppSidebar"` finds only the migration, its tests and `docs/IMPLEMENTATION-LOG/`. Groups 1 to 4 of the E2E table pass. The pictures `03`, `09` and `110` to `112` equal those of P4.6a.
 - Parallel: no
