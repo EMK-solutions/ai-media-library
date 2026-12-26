@@ -13,7 +13,7 @@ function renderListThumbnail(imageUrl: string | null | undefined, title: string,
   if (mediaType === "video") {
     return (
       <video
-        className="h-36 w-36 shrink-0 rounded object-cover"
+        className="h-36 w-36 shrink-0 rounded-lg object-cover"
         src={imageUrl ?? undefined}
         muted
         preload="metadata"
@@ -23,7 +23,7 @@ function renderListThumbnail(imageUrl: string | null | undefined, title: string,
   }
   return (
     <img
-      className="h-36 w-36 shrink-0 rounded object-cover"
+      className="h-36 w-36 shrink-0 rounded-lg object-cover"
       src={imageUrl ?? undefined}
       alt={title}
       loading="lazy"

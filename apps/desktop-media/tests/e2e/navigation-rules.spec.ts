@@ -1,17 +1,15 @@
 import { expect, test } from "./fixtures/app-fixture";
+import { mainPanel, sidebarButton } from "./fixtures/desktop-sidebar";
 import {
   emptyFoldersPage,
   expectFolded,
   expectUnfolded,
-  mainPanel,
   pageTitle,
-  sidebarButton,
-  toggleSidebarButton,
   waitForStoredSettings,
 } from "./fixtures/navigation-rules-helpers";
 
 /**
- * Pins how the sections of the sidebar behave without a library, oddities included. The R numbers are the rules in
+ * Pins how the entries of the navigation panel behave without a library. The R numbers are the rules in
  * docs/IMPLEMENTATION-LOG/refactoring/2026-12_shared-app-nav/P3-navigation-actions.md.
  */
 
@@ -20,92 +18,62 @@ test.beforeEach(async ({ mainWindow }) => {
 });
 
 test.describe("Navigation rules without a library", () => {
-  test("a second click folds a section and keeps the page; Documents and Insights only fold (R4, R6)", async ({
-    mainWindow,
-  }) => {
+  test("a second click on an entry keeps the page and the content", async ({ mainWindow }) => {
     await expectUnfolded(mainWindow, "Folders");
-
-    for (const section of ["Insights", "Documents"]) {
-      await sidebarButton(mainWindow, section).click();
-      await expectUnfolded(mainWindow, section);
-      await expectFolded(mainWindow, "Folders");
-      await expect(emptyFoldersPage(mainWindow)).toBeVisible();
-      await sidebarButton(mainWindow, section).click();
-      await expectFolded(mainWindow, section);
-      await expect(emptyFoldersPage(mainWindow)).toBeVisible();
-    }
-
-    await sidebarButton(mainWindow, "Albums").click();
-    await expectUnfolded(mainWindow, "Albums");
-    await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
-    await sidebarButton(mainWindow, "Albums").click();
-    await expectFolded(mainWindow, "Albums");
-    await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
-  });
-
-  test("collapsed sidebar: People and Settings leave it collapsed and unfold nothing (R5)", async ({
-    mainWindow,
-  }) => {
-    for (const section of ["People", "Settings"]) {
-      await toggleSidebarButton(mainWindow, "Collapse").click();
-      await sidebarButton(mainWindow, section).click();
-      await expect(pageTitle(mainWindow, section)).toBeVisible();
-      await expect(toggleSidebarButton(mainWindow, "Expand")).toBeVisible();
-
-      // What is unfolded only shows once the sidebar is expanded.
-      await toggleSidebarButton(mainWindow, "Expand").click();
-      await expect(toggleSidebarButton(mainWindow, "Collapse")).toBeVisible();
-      for (const name of ["Folders", "Albums", "People", "Documents", "Insights", "Settings"]) {
-        await expectFolded(mainWindow, name);
-      }
-    }
-  });
-
-  test("collapsed sidebar: Folders and Albums expand it and always unfold (R5)", async ({ mainWindow }) => {
-    // Folders is already unfolded here, so a plain toggle would fold it.
-    await expectUnfolded(mainWindow, "Folders");
-    await toggleSidebarButton(mainWindow, "Collapse").click();
     await sidebarButton(mainWindow, "Folders").click();
-    await expect(toggleSidebarButton(mainWindow, "Collapse")).toBeVisible();
     await expectUnfolded(mainWindow, "Folders");
     await expect(emptyFoldersPage(mainWindow)).toBeVisible();
 
-    await toggleSidebarButton(mainWindow, "Collapse").click();
-    await sidebarButton(mainWindow, "Albums").click();
-    await expect(toggleSidebarButton(mainWindow, "Collapse")).toBeVisible();
-    await expectUnfolded(mainWindow, "Albums");
-    await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
-  });
+    for (const click of ["first", "second"]) {
+      await test.step(`${click} click on Albums`, async () => {
+        await sidebarButton(mainWindow, "Albums").click();
+        await expectUnfolded(mainWindow, "Albums");
+        await expectUnfolded(mainWindow, "Folders");
+        await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
+      });
+    }
 
-  test("collapsed sidebar: Documents and Insights expand it, unfold and open no page (R6)", async ({
-    mainWindow,
-  }) => {
-    for (const section of ["Documents", "Insights"]) {
-      await toggleSidebarButton(mainWindow, "Collapse").click();
-      await sidebarButton(mainWindow, section).click();
-      await expect(toggleSidebarButton(mainWindow, "Collapse")).toBeVisible();
-      await expectUnfolded(mainWindow, section);
-      await expect(emptyFoldersPage(mainWindow)).toBeVisible();
+    for (const name of ["People", "Folder analysis status", "Settings"]) {
+      await sidebarButton(mainWindow, name).click();
+      await expect(pageTitle(mainWindow, name)).toBeVisible();
+      await sidebarButton(mainWindow, name).click();
+      await expect(pageTitle(mainWindow, name)).toBeVisible();
     }
   });
 
-  // An oddity of the old sidebar, not a wish: expanding it unfolds the section of the open page,
-  // which wins over the section that was clicked.
-  test("collapsed sidebar with Invoices & Receipts open: Insights unfolds Documents (R8)", async ({
-    mainWindow,
-  }) => {
-    await sidebarButton(mainWindow, "Documents").click();
-    await sidebarButton(mainWindow, "Invoices & Receipts").click();
-    const closeGuide = mainWindow.getByRole("button", { name: "Close guide" });
-    await closeGuide.click();
-    await expect(closeGuide).toBeHidden();
+  test("the arrow of Folders and of Albums folds only the content", async ({ mainWindow }) => {
+    const addFolder = sidebarButton(mainWindow, "Add library folder");
+    await expect(addFolder).toBeVisible();
+    await sidebarButton(mainWindow, "Collapse Folders").click();
+    await expectFolded(mainWindow, "Folders");
+    await expect(addFolder).toBeHidden();
+    await expect(emptyFoldersPage(mainWindow)).toBeVisible();
 
-    await toggleSidebarButton(mainWindow, "Collapse").click();
-    await sidebarButton(mainWindow, "Insights").click();
-    await expect(toggleSidebarButton(mainWindow, "Collapse")).toBeVisible();
-    await expectUnfolded(mainWindow, "Documents");
-    await expectFolded(mainWindow, "Insights");
+    const smartAlbums = sidebarButton(mainWindow, "SMART ALBUMS");
+    await sidebarButton(mainWindow, "Expand Albums").click();
+    await expect(smartAlbums).toBeVisible();
+    await expect(emptyFoldersPage(mainWindow)).toBeVisible();
+
+    await sidebarButton(mainWindow, "Albums").click();
+    await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
+    await sidebarButton(mainWindow, "Collapse Albums").click();
+    await expectFolded(mainWindow, "Albums");
+    await expect(smartAlbums).toBeHidden();
+    await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
+
+    await sidebarButton(mainWindow, "Expand Folders").click();
+    await expect(addFolder).toBeVisible();
+    await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
+  });
+
+  test("Documents and Insights pages open with one click", async ({ mainWindow }) => {
+    for (const name of ["Folder analysis status", "Wrongly rotated images", "Duplicate files"]) {
+      await sidebarButton(mainWindow, name).click();
+      await expect(pageTitle(mainWindow, name)).toBeVisible();
+    }
+    await sidebarButton(mainWindow, "Invoices & Receipts").click();
     await expect(mainPanel(mainWindow).getByRole("heading", { name: "Invoices & Receipts" })).toBeVisible();
+    await expect(pageTitle(mainWindow, "Duplicate files")).toBeHidden();
   });
 
   test("Albums keeps an open smart album while another section is shown (R3)", async ({ mainWindow }) => {
@@ -134,7 +102,7 @@ test.describe("Navigation rules without a library", () => {
     await expect(main.getByPlaceholder("Album title", { exact: true })).toBeVisible();
 
     await sidebarButton(mainWindow, "Albums").click();
-    await expectFolded(mainWindow, "Albums");
+    await expectUnfolded(mainWindow, "Albums");
     await expect(main.getByPlaceholder("Album title", { exact: true })).toBeVisible();
 
     await sidebarButton(mainWindow, "Folders").click();

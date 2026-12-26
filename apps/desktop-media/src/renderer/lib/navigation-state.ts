@@ -2,7 +2,6 @@ import type { SetStateAction } from "react";
 import type { SmartAlbumRootKind } from "@emk/shared-contracts";
 import type {
   DocumentsSidebarSubSection,
-  ExpandedSidebarSectionId,
   InsightsSidebarSubSection,
   PrimarySidebarSectionId,
 } from "../types/app-types";
@@ -32,7 +31,6 @@ const CLOSED_VIEWS = {
 export const INITIAL_NAVIGATION_STATE: DesktopNavigationState = {
   ...CLOSED_VIEWS,
   primarySection: "folders",
-  expandedSidebarSection: "folders",
   mainPaneReturnTarget: "media",
   albumWorkspaceMode: "list",
   albumSearchControlsOpen: false,
@@ -49,7 +47,7 @@ export function changeNavigation(
   return keys.every((key) => Object.is(state[key], changes[key])) ? state : { ...state, ...changes };
 }
 
-/** Leaves the return target, the album fields, the active and the unfolded section alone. */
+/** Leaves the return target, the album fields and the active section alone. */
 export function closeAllViews(state: DesktopNavigationState): DesktopNavigationState {
   return changeNavigation(state, CLOSED_VIEWS);
 }
@@ -100,27 +98,6 @@ export function showInsightsPage(
     insightsSubSection: page,
     insightsHubOpen: hubOpen,
   });
-}
-
-export function unfoldSidebarSection(
-  state: DesktopNavigationState,
-  section: ExpandedSidebarSectionId | null,
-): DesktopNavigationState {
-  return changeNavigation(state, { expandedSidebarSection: section });
-}
-
-export function toggleSidebarSectionFold(
-  state: DesktopNavigationState,
-  section: ExpandedSidebarSectionId,
-): DesktopNavigationState {
-  return unfoldSidebarSection(state, state.expandedSidebarSection === section ? null : section);
-}
-
-/** Unfolds the section of the open Documents or Insights page. */
-export function unfoldActiveSidebarSection(state: DesktopNavigationState): DesktopNavigationState {
-  if (state.documentsSubSection !== null) return unfoldSidebarSection(state, "documents");
-  if (state.insightsSubSection !== null) return unfoldSidebarSection(state, "insights");
-  return state;
 }
 
 /** For setters that take a value or a function, like those of `useState`. */

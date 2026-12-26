@@ -99,17 +99,22 @@ built by M-02. See [JOURNEYS.md](JOURNEYS.md) for the order this implies for a n
 
 ## 4. Navigation map
 
-The app has a single window: a sidebar of sections on the left, one workspace at a time on the
+The app has a single window: a navigation panel on the left, one workspace at a time on the
 right, a progress dock at the bottom, and a full-screen viewer over everything.
 
-| Sidebar section | Workspace | Module |
+The panel has the groups **Library**, **Documents** and **Insights**. Each entry opens its page with one
+click. **Settings** and the library button stay at the bottom. The panel can also show icons only, be
+hidden, or float over the page.
+
+| Panel entry | Workspace | Module |
 |---|---|---|
-| **Folders** | Folder tree, media grid or list, AI search results, folder AI summary | M-01, M-02, M-05 |
-| **Albums** | Album list, album detail, smart album browsing | M-06 |
-| **People** | People directory, People groups, Tagged faces, Untagged faces | M-04 |
-| **Documents** | Invoices & Receipts table | M-07 |
-| **Insights** | Folder analysis status, Wrongly rotated images, Duplicate files | M-08 |
-| **Settings** | All configuration sections | M-11 |
+| Library: **Folders** | Folder tree, media grid or list, AI search results, folder AI summary | M-01, M-02, M-05 |
+| Library: **Albums** | Album list, album detail, smart album browsing | M-06 |
+| Library: **People** | People directory, People groups, Tagged faces, Untagged faces | M-04 |
+| Documents: **Invoices & Receipts** | Table of invoices and receipts | M-07 |
+| Insights: **Folder analysis status**, **Wrongly rotated images**, **Duplicate files** | One page each | M-08 |
+| *(bottom of the panel)* **Settings** | All configuration sections | M-11 |
+| *(bottom of the panel)* Library button | Menu of [libraries](11-settings-and-configuration/05-libraries.md) | M-11 |
 | *(bottom dock)* | Background operations: running, queued and recent jobs | M-09 |
 | *(overlay)* | Photo and video viewer with Info, Face tags and Metadata tabs | M-01, M-04 |
 

@@ -24,7 +24,7 @@ related:
 
 ## 1. Summary
 
-Settings is a sidebar section, not a dialog. Choosing it replaces the main pane with a long
+Settings is an entry at the bottom of the navigation panel, not a dialog. Choosing it replaces the main pane with a long
 page of `<details>` cards that all start **collapsed**. Everyday cards (viewer, TV broadcast,
 libraries, albums, folder scanning, AI image search, AI image analysis) stay visible. A checkbox
 **Hide advanced settings** (default **on**) hides GPU, rotation detection, face detection,
@@ -153,6 +153,7 @@ Other groups: [F-11-02](02-settings-ownership-index.md).
 | Data | Where | User-visible meaning |
 |---|---|---|
 | All `AppSettings` | `<userData>/media-settings.json` | Survives restart; shared by all libraries; not inside the photo folders |
+| Layout of the navigation panel | `navigationPanel` in `media-settings.json` | Expanded or icons only, hidden, floating over the page, closing on click, and the button at the left edge come back after a restart. Shared by all libraries. Chosen in the **Sidebar display** menu of the panel, not on this page |
 | Folder list of an added library | `library-settings.json` in the library's data folder | Each library has its own folders ([F-11-05](05-libraries.md)) |
 | In-memory mirror | Desktop Zustand store | What the UI edits; hydrated from disk on launch |
 
@@ -179,6 +180,7 @@ Other groups: [F-11-02](02-settings-ownership-index.md).
 |---|---|---|
 | E2E | `apps/desktop-media/tests/e2e/settings.spec.ts` | Opens Settings; file-metadata labels; LLM path field hidden while advanced hidden; date format options |
 | E2E | `apps/desktop-media/tests/e2e/photo-analysis-downscale-settings.spec.ts` | Downscale default on / 1024 px; unchecking persist through analysis request |
+| E2E | `apps/desktop-media/tests/e2e/navigation-panel.spec.ts` | The layout of the panel is kept after a new start |
 | Unit | `apps/desktop-media/src/renderer/lib/apply-persisted-app-settings.test.ts` | Hydration of a folder-scanning flag |
 
 **Coverage gaps:** hide-advanced persistence itself; per-card reset; multi-window save race.

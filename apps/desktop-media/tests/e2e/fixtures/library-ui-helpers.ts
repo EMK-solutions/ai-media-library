@@ -2,23 +2,18 @@
 import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./library-profiles-fixture";
-import { mainDesktopSidebar } from "./desktop-sidebar";
+import { mainDesktopSidebar, sidebarButton } from "./desktop-sidebar";
 
-export const sidebar = (page: Page): Locator => page.getByRole("complementary");
-
-export const switcher = (page: Page): Locator => sidebar(page).getByRole("button", { name: /^Librar/ });
+export const switcher = (page: Page): Locator =>
+  mainDesktopSidebar(page).getByRole("button", { name: /^(Libraries$|Library: )/ });
 
 export const libraryMenu = (page: Page): Locator => page.getByRole("menu", { name: "Libraries" });
 
 export const folderRoot = (page: Page, folder: string): Locator =>
-  mainDesktopSidebar(page).getByRole("button", { name: path.normalize(folder), exact: true });
+  sidebarButton(page, path.normalize(folder));
 
-/** In the panel without folders, beside the "Folders" header with them. */
-export const addFolderButton = (page: Page): Locator =>
-  sidebar(page).getByRole("button", { name: "Add library folder", exact: true });
-
-export const sidebarButton = (page: Page, name: string): Locator =>
-  sidebar(page).getByRole("button", { name, exact: true });
+/** Below "Folders" without folders, in its row with them. */
+export const addFolderButton = (page: Page): Locator => sidebarButton(page, "Add library folder");
 
 /** Opens the switch question of another library through the menu. */
 export async function chooseLibrary(page: Page, name: string): Promise<Locator> {

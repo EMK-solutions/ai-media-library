@@ -6,7 +6,7 @@ This document defines package-manager and workspace conventions for the hybrid t
 
 - Single package manager: `pnpm`
 - Required lockfile: `pnpm-lock.yaml`
-- Required root manifest field: `"packageManager": "pnpm@10.16.1"`
+- Required root manifest field: `"packageManager": "pnpm@10.34.10"`
 - Disallowed lockfiles: `package-lock.json`, `yarn.lock`
 
 ## Workspace Layout (Stage A)
@@ -47,7 +47,7 @@ Example CI command sequence:
 
 ```bash
 corepack enable
-corepack prepare pnpm@10.16.1 --activate
+corepack prepare pnpm@10.34.10 --activate
 pnpm install --frozen-lockfile
 pnpm lint
 pnpm test

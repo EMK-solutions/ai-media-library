@@ -123,6 +123,7 @@ export function TvBroadcastDialogs({
         helpAriaLabel="How to view on TV"
         onHelp={() => setHelpOpen(true)}
         onConfirm={() => setActiveInfo(null)}
+        onEscape={() => setActiveInfo(null)}
         onCancel={() => {
           void (async () => {
             const next = await stopBroadcast(window.desktopApi);

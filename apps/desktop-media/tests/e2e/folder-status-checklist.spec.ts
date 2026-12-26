@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { ElectronApplication, Page } from "@playwright/test";
 import { expect, restartApp, test } from "./fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainDesktopSidebar } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainDesktopSidebar, mainPanel } from "./fixtures/desktop-sidebar";
 import { folderStatusMark, setFolderStatusJobs } from "./fixtures/folder-status";
 import { addLibrary } from "./fixtures/navigation-rules-helpers";
 import { createTestImageFolder, removeTestImageFolder } from "./fixtures/test-images";
@@ -36,7 +36,7 @@ async function reportOpenImageAnalysis(app: ElectronApplication): Promise<void> 
 }
 
 function stripJobs(page: Page): ReturnType<Page["locator"]> {
-  return page.locator("main.main-panel [aria-busy] [data-status]");
+  return mainPanel(page).locator("[aria-busy] [data-status]");
 }
 
 test("the selected jobs decide the folder mark and the status line, and survive a restart", async ({

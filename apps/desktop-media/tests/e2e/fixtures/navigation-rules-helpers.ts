@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, type ElectronApplication, type Locator, type Page } from "@playwright/test";
-import { mainDesktopSidebar } from "./desktop-sidebar";
+import { mainPanel, sidebarButton } from "./desktop-sidebar";
 import { mockFolderDialog } from "./mock-dialog";
 
 /** Shared by the two navigation-rules specs. */
@@ -14,14 +14,6 @@ export async function waitForStoredSettings(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await window.desktopApi.getSettings();
   });
-}
-
-export function sidebarButton(page: Page, name: string): Locator {
-  return mainDesktopSidebar(page).getByRole("button", { name, exact: true });
-}
-
-export function mainPanel(page: Page): Locator {
-  return page.getByRole("main");
 }
 
 /** The title of a page or an Insights hub. The rotation review has the name of its hub, but at another level. */
@@ -39,16 +31,13 @@ export function dashboardTitle(page: Page, folder: "with subfolders" | "without 
   return mainPanel(page).getByRole("heading", { name, exact: true });
 }
 
-export async function expectUnfolded(page: Page, name: string): Promise<void> {
-  await expect(sidebarButton(page, name)).toHaveAttribute("aria-expanded", "true");
+/** Only the arrow folds the content of an entry, and its name says what it does next. */
+export async function expectUnfolded(page: Page, name: "Folders" | "Albums"): Promise<void> {
+  await expect(sidebarButton(page, `Collapse ${name}`)).toHaveAttribute("aria-expanded", "true");
 }
 
-export async function expectFolded(page: Page, name: string): Promise<void> {
-  await expect(sidebarButton(page, name)).toHaveAttribute("aria-expanded", "false");
-}
-
-export function toggleSidebarButton(page: Page, name: "Collapse" | "Expand"): Locator {
-  return page.getByRole("complementary").getByRole("button", { name, exact: true });
+export async function expectFolded(page: Page, name: "Folders" | "Albums"): Promise<void> {
+  await expect(sidebarButton(page, `Expand ${name}`)).toHaveAttribute("aria-expanded", "false");
 }
 
 export function emptyFoldersPage(page: Page): Locator {

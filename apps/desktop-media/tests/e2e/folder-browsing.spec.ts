@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { test, expect } from "../e2e/fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainDesktopSidebar } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainDesktopSidebar, mainPanel } from "./fixtures/desktop-sidebar";
 import { addFolderButton, folderRoot, tabTo, watchFolderScan } from "./fixtures/library-ui-helpers";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import { FOLDER_RECORDS_IPC_CHANNELS } from "../../src/shared/folder-records-ipc";
@@ -60,7 +60,7 @@ test.describe("Folder browsing", () => {
 
     await clickSidebarLibraryRoot(mainWindow, REAL_IMAGE_FOLDER);
 
-    const thumbnails = mainWindow.locator("main.main-panel img[alt]");
+    const thumbnails = mainPanel(mainWindow).locator("img[alt]");
     await expect(thumbnails.first()).toBeVisible({ timeout: 15_000 });
 
     const count = await thumbnails.count();
@@ -73,7 +73,7 @@ test.describe("Folder browsing", () => {
 
     await clickSidebarLibraryRoot(mainWindow, REAL_IMAGE_FOLDER);
 
-    const thumbnail = mainWindow.locator("main.main-panel img[alt]").first();
+    const thumbnail = mainPanel(mainWindow).locator("img[alt]").first();
     await expect(thumbnail).toBeVisible({ timeout: 15_000 });
     // force: true because the card's overlay div sits on top of the img
     await thumbnail.click({ force: true });

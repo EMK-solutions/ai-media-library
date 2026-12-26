@@ -2,10 +2,12 @@ import path from "node:path";
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import type { PipelineQueueSnapshot } from "../../src/shared/pipeline-types";
 import { expect, test } from "../e2e/fixtures/app-fixture";
-import { clickSidebarLibraryRoot } from "../e2e/fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, hideSidebar, setSidebarLayout, showSidebar } from "../e2e/fixtures/desktop-sidebar";
 import { E2E_PHOTOS_DIR, openE2ePhotoLibrary, openFirstPhotoInViewer } from "../e2e/fixtures/e2e-photos-library";
+import { mockFolderDialog } from "../e2e/fixtures/mock-dialog";
 import {
   capture,
+  captureBothSizes,
   dismissScanCard,
   mainPanel,
   openAllDetails,
@@ -13,6 +15,7 @@ import {
   sidebarButton,
   waitForPipelineStrip,
 } from "./capture-helpers";
+import { createPanelFolders } from "./panel-folders";
 
 const PERSON = "Alex Sample";
 
@@ -84,9 +87,9 @@ test("folders and viewer", async ({ electronApp, mainWindow }) => {
   await capture(mainWindow, "08-folder-menu");
   await mainWindow.keyboard.press("Escape");
 
-  await mainWindow.getByRole("button", { name: "Collapse", exact: true }).click();
+  await setSidebarLayout(mainWindow, "Icons only");
   await capture(mainWindow, "09-sidebar-collapsed");
-  await mainWindow.getByRole("button", { name: "Expand", exact: true }).click();
+  await setSidebarLayout(mainWindow, "Expanded");
 
   await mainPanel(mainWindow).locator("img[alt]").first().hover({ force: true });
   await mainPanel(mainWindow).getByTitle("Open media item actions").first().click();
@@ -199,7 +202,6 @@ test("albums and documents", async ({ electronApp, mainWindow }) => {
   await expect(mainPanel(mainWindow).locator(".animate-spin")).toHaveCount(0, { timeout: 60_000 });
   await capture(mainWindow, "27-smart-album-year");
 
-  await sidebarButton(mainWindow, "Documents").click();
   await sidebarButton(mainWindow, "Invoices & Receipts").click();
   await expect(mainPanel(mainWindow).getByRole("heading", { name: "Invoices & Receipts" })).toBeVisible();
   // The help wizard opens on the first visit and covers the page.
@@ -211,7 +213,6 @@ test("albums and documents", async ({ electronApp, mainWindow }) => {
 
 test("insights", async ({ electronApp, mainWindow }) => {
   await openScannedPhotoLibrary(electronApp, mainWindow);
-  await sidebarButton(mainWindow, "Insights").click();
   await sidebarButton(mainWindow, "Folder analysis status").click();
   await mainPanel(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
   await capture(mainWindow, "29-insights-hub");
@@ -219,7 +220,6 @@ test("insights", async ({ electronApp, mainWindow }) => {
 
 test("duplicate files", async ({ electronApp, mainWindow }) => {
   await openScannedPhotoLibrary(electronApp, mainWindow);
-  await sidebarButton(mainWindow, "Insights").click();
   await sidebarButton(mainWindow, "Duplicate files").click();
   await expect(mainWindow.getByRole("heading", { name: /Duplicates in folder/ })).toBeVisible();
   await expect(mainPanel(mainWindow).locator(".animate-spin")).toHaveCount(0, { timeout: 60_000 });
@@ -235,6 +235,63 @@ test("settings", async ({ mainWindow }) => {
   if (await hideAdvanced.isChecked()) await hideAdvanced.uncheck();
   await openAllDetails(mainPanel(mainWindow));
   await capture(mainWindow, "32-settings-open", { tall: true });
+});
+
+test("navigation panel", async ({ electronApp, mainWindow }) => {
+  const { roots, deepPath } = createPanelFolders();
+  for (const root of roots) {
+    await mockFolderDialog(electronApp, root);
+    await sidebarButton(mainWindow, "Add library folder").click();
+    await expect(sidebarButton(mainWindow, root)).toBeVisible();
+  }
+  await sidebarButton(mainWindow, deepPath[0]!).click();
+  for (const folder of deepPath.slice(1)) await sidebarButton(mainWindow, path.basename(folder)).click();
+  await expect(mainPanel(mainWindow).locator("img[alt]").first()).toBeVisible({ timeout: 60_000 });
+  await dismissScanCard(mainWindow);
+  await captureBothSizes(mainWindow, "110-panel-tree", { hover: sidebarButton(mainWindow, "Europe") });
+  await capture(mainWindow, "117-frame-2560", { size: { width: 2560, height: 1200 } });
+
+  await sidebarButton(mainWindow, "Sidebar display").click();
+  await expect(mainWindow.getByRole("menu")).toBeVisible();
+  await captureBothSizes(mainWindow, "115-panel-display-menu");
+  await mainWindow.keyboard.press("Escape");
+  await setSidebarLayout(mainWindow, "Icons only");
+  await captureBothSizes(mainWindow, "112-panel-icons");
+  await setSidebarLayout(mainWindow, "Expanded");
+  await hideSidebar(mainWindow);
+  await captureBothSizes(mainWindow, "113-panel-hidden");
+  await showSidebar(mainWindow);
+
+  const toggleFloating = async (): Promise<void> => {
+    await sidebarButton(mainWindow, "Sidebar display").click();
+    await mainWindow.getByRole("menuitemcheckbox", { name: "Float over the page" }).click();
+    await expect(mainWindow.getByRole("menu")).toHaveCount(0);
+  };
+  await toggleFloating();
+  await captureBothSizes(mainWindow, "114-panel-floating");
+  await toggleFloating();
+
+  await sidebarButton(mainWindow, "Collapse Folders").click();
+  await mainWindow.evaluate(async () => {
+    await window.desktopApi.createAlbum("Grandma turns 80");
+    await window.desktopApi.createAlbum("Summer by the water");
+  });
+  const openAlbum = async (title: string): Promise<void> => {
+    await mainPanel(mainWindow).getByRole("button", { name: title }).click();
+    await expect(mainPanel(mainWindow).getByRole("heading", { name: title })).toBeVisible();
+  };
+  await sidebarButton(mainWindow, "Albums").click();
+  await openAlbum("Grandma turns 80");
+  await sidebarButton(mainWindow, "ALL ALBUMS").click();
+  await openAlbum("Summer by the water");
+  await sidebarButton(mainWindow, "RECENT").click();
+  await captureBothSizes(mainWindow, "111-panel-albums");
+
+  await sidebarButton(mainWindow, "Folder analysis status").click();
+  await expect(
+    mainPanel(mainWindow).getByRole("heading", { level: 1, name: "Folder analysis status", exact: true }),
+  ).toBeVisible();
+  await captureBothSizes(mainWindow, "116-panel-insights");
 });
 
 test("progress dock", async ({ mainWindow }) => {

@@ -62,7 +62,7 @@ files on disk in [App data locations](04-app-data-locations.md).
 
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
-| F-11-05.1 | Switcher | A button in the top row of the sidebar | shipped |
+| F-11-05.1 | Switcher | A button at the bottom of the navigation panel, beside **Settings** | shipped |
 | F-11-05.2 | Manage libraries | A card in Settings | shipped |
 | F-11-05.3 | Folder rule | A folder belongs to one library | shipped |
 | F-11-05.4 | Recovery | A screen for a library that cannot be opened | shipped |
@@ -151,7 +151,7 @@ alone.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Switcher | Top row of the sidebar | Icon; with two or more libraries also the name | `apps/desktop-media/src/renderer/components/library-profiles/LibrarySwitcher.tsx` |
+| Switcher | Bottom of the navigation panel, beside **Settings** | Icon; with two or more libraries also the name | `apps/desktop-media/src/renderer/components/library-profiles/LibrarySwitcher.tsx` |
 | Menu | Click the switcher | Libraries, **New library**, **Manage libraries** | `LibraryMenu.tsx` |
 | Dialogs | Menu, Settings or adding a folder | Create, rename, restore, remove, open, blocked folder | `LibraryDialogs.tsx` |
 | Libraries card | Settings, after the viewer card | Name, data folder and actions per library | `LibraryManagementSection.tsx` |
@@ -173,7 +173,7 @@ alone.
 
 **UX notes**
 
-- The switcher shows in every section and in the collapsed sidebar.
+- The switcher shows on every page, and also when the panel shows icons only.
 - The menu works with the keyboard: arrows, Home, End, Escape and Tab.
 
 ## 7. Business rules

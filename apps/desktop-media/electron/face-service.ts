@@ -6,7 +6,9 @@ import type {
 import {
   DEFAULT_FACE_DETECTION_SETTINGS,
 } from "../src/shared/ipc";
+import { retryFailedNativeEmbedderLoad } from "./native-face/arcface-embedder";
 import { isDetectorBackendReady } from "./native-face/backend-switch";
+import { getDetector } from "./native-face/detector-registry";
 import {
   ensureActiveModels,
   getDetectorModelFilename,
@@ -22,11 +24,17 @@ async function resolveActiveDetectorId(): Promise<FaceDetectorModelId> {
   }
 }
 
+/**
+ * For the start of a job, not for each image: a model that failed to load gets one more try, so that a passing
+ * problem does not need a restart of the app.
+ */
 export async function ensureFaceDetectionServiceRunning(): Promise<boolean> {
   const detectorId = await resolveActiveDetectorId();
   if (isDetectorBackendReady(detectorId)) return true;
   try {
     await ensureActiveModels(detectorId);
+    await getDetector(detectorId).retryFailedLoad();
+    await retryFailedNativeEmbedderLoad();
     return isDetectorBackendReady(detectorId);
   } catch {
     return false;

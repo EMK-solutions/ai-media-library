@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures/app-fixture";
+import { mainPanel } from "./fixtures/desktop-sidebar";
 import { openE2ePhotoLibrary } from "./fixtures/e2e-photos-library";
 
 const TV_SETTINGS_TITLE = "Broadcast album to TV";
@@ -6,7 +7,7 @@ const TV_SETTINGS_TITLE = "Broadcast album to TV";
 test.describe("TV broadcast", () => {
   test("settings section exposes enable toggle and port field", async ({ mainWindow }) => {
     await mainWindow.getByRole("navigation").getByText("Settings", { exact: true }).click();
-    const settingsArea = mainWindow.locator("main.main-panel");
+    const settingsArea = mainPanel(mainWindow);
     await expect(settingsArea).toBeVisible();
     await settingsArea.getByText(TV_SETTINGS_TITLE, { exact: true }).click();
     await expect(settingsArea.getByText("Enable TV broadcast")).toBeVisible();
@@ -43,7 +44,9 @@ test.describe("TV broadcast", () => {
     expect(homeHtml).toContain("Broadcast PIN");
     expect(homeHtml).toContain("Open album");
 
-    await mainWindow.getByRole("button", { name: "Got it" }).click();
+    // Escape closes the message like "Got it". Its cancel button would stop the broadcast.
+    await mainWindow.keyboard.press("Escape");
+    await expect(urlEl).toHaveCount(0);
     await expect(tvButton).toHaveAttribute("aria-pressed", "true");
 
     const unauthorized = await mainWindow.request.get(new URL("/api/playlist", url).toString());
@@ -67,6 +70,13 @@ test.describe("TV broadcast", () => {
     await expect(mainWindow.getByRole("heading", { name: "Stop TV broadcast?" })).toBeVisible();
     await mainWindow.getByRole("button", { name: "Stop broadcast" }).click();
     await expect(tvButton).toHaveAttribute("aria-pressed", "false");
+
+    await tvButton.click();
+    await mainWindow.getByRole("button", { name: "Start broadcast" }).click();
+    await expect(urlEl).toBeVisible({ timeout: 15_000 });
+    await mainWindow.getByRole("button", { name: "Got it" }).click();
+    await expect(urlEl).toHaveCount(0);
+    await expect(tvButton).toHaveAttribute("aria-pressed", "true");
   });
 
   test("disabling TV broadcast in settings hides toolbar icon", async ({
@@ -79,7 +89,7 @@ test.describe("TV broadcast", () => {
     });
 
     await mainWindow.getByRole("navigation").getByText("Settings", { exact: true }).click();
-    const settingsArea = mainWindow.locator("main.main-panel");
+    const settingsArea = mainPanel(mainWindow);
     await settingsArea.getByText(TV_SETTINGS_TITLE, { exact: true }).click();
     await settingsArea.getByRole("checkbox", { name: /Enable TV broadcast/i }).click();
 

@@ -104,7 +104,6 @@ test("documents, duplicates and rotation in detail", async ({ electronApp, mainW
   const library = await openVisualLibrary(electronApp, mainWindow);
   await mockDocuments(electronApp, library);
   const panel = mainPanel(mainWindow);
-  await sidebarButton(mainWindow, "Documents").click();
   await sidebarButton(mainWindow, "Invoices & Receipts").click();
   await mainWindow.getByRole("button", { name: "Close guide" }).click();
   await expect(panel.locator("tbody tr")).toHaveCount(12);
@@ -112,7 +111,6 @@ test("documents, duplicates and rotation in detail", async ({ electronApp, mainW
   await panel.getByRole("button", { name: "Hide thumbnails" }).click();
   await captureBothSizes(mainWindow, "74-documents-filtered");
 
-  await sidebarButton(mainWindow, "Insights").click();
   await sidebarButton(mainWindow, "Duplicate files").click();
   await expect(panel.locator("tbody").getByText("2023 Winter").first()).toBeVisible({ timeout: 60_000 });
   await waitForNoSpinner(panel);

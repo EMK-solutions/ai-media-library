@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { FolderStatusJobId, FolderStatusProgress } from "../../shared/folder-status";
@@ -24,6 +24,7 @@ interface TreeOptions {
   jobs?: FolderStatusJobId[];
   running?: boolean;
   onSelectFolder?: (folderPath: string) => void;
+  roots?: string[];
 }
 
 const RUNNING: FolderAnalysisStatus = {
@@ -35,7 +36,7 @@ const RUNNING: FolderAnalysisStatus = {
   lastUpdatedAt: null,
 };
 
-function renderTree({ progress, jobs, running = false, onSelectFolder = vi.fn() }: TreeOptions = {}): void {
+function renderTree({ progress, jobs, running = false, onSelectFolder = vi.fn(), roots = [FOLDER] }: TreeOptions = {}): void {
   const folderScanningSettings = jobs
     ? { ...DEFAULT_FOLDER_SCANNING_SETTINGS, folderStatusJobs: jobs }
     : DEFAULT_FOLDER_SCANNING_SETTINGS;
@@ -44,13 +45,12 @@ function renderTree({ progress, jobs, running = false, onSelectFolder = vi.fn() 
       <StoreProbe />
       <div>
         <SidebarTree
-          roots={[FOLDER]}
+          roots={roots}
           selectedFolder={null}
           expanded={new Set()}
           childrenByPath={{}}
           folderAnalysisByPath={running ? { [FOLDER]: RUNNING } : {}}
           folderStatusProgressByPath={progress ? { [FOLDER]: progress } : {}}
-          collapsed={false}
           onToggleExpand={vi.fn()}
           onSelectFolder={onSelectFolder}
           onRemoveLibrary={vi.fn()}
@@ -98,6 +98,22 @@ describe("SidebarTree folder status", () => {
     expect(mark()).toHaveAttribute("title", "In progress\nImage analysis: 40 of 148");
     expect(mark()).toHaveAttribute("data-folder-status", "inProgress");
     expect(screen.getByRole("button", { name: "Expand folder" })).toHaveAttribute("title", "Expand folder");
+  });
+
+  it("shows the short name of a library folder and keeps its full path as name and tooltip", () => {
+    const root = "C:\\Archive\\Family photos";
+    renderTree({ roots: [root], jobs: [], running: false });
+    const button = screen.getByRole("button", { name: root });
+    expect(button).toHaveTextContent(/^Family photos$/);
+    expect(button).toHaveAttribute("title", root);
+  });
+
+  it("has only named groups, so that a hovered panel does not show every More button", () => {
+    renderTree();
+    const row = folderButton().closest(".group\\/tree-row");
+    expect(row).not.toBeNull();
+    const classes = [row!, ...row!.querySelectorAll("*")].flatMap((element) => [...element.classList]);
+    expect(classes.filter((name) => name === "group" || /^group-(?:hover|focus-within):/.test(name))).toEqual([]);
   });
 
   it("shows no spinner when the counts could not be read", () => {
@@ -161,6 +177,13 @@ describe("SidebarTree folder menu dismissal", () => {
     expect(screen.getByText("Settings")).toBeVisible();
   });
 
+  it("closes when the panel is hidden", () => {
+    renderTree();
+    openMenu();
+    act(() => store.setState((state) => void (state.navigationPanel = { ...state.navigationPanel, visible: false })));
+    expect(screen.queryByRole("menu", { name: "Folder menu" })).not.toBeInTheDocument();
+  });
+
   it("ignores clicks in a confirm dialog: the menu stays open and no folder is selected", () => {
     const onSelectFolder = vi.fn();
     renderTree({ onSelectFolder });
@@ -173,5 +196,74 @@ describe("SidebarTree folder menu dismissal", () => {
 
     expect(screen.getByRole("menu", { name: "Folder menu" })).toBeVisible();
     expect(onSelectFolder).not.toHaveBeenCalled();
+  });
+});
+
+describe("SidebarTree folder menu position", () => {
+  const EDGE = 8;
+  let menuHeight = 0;
+  let resizeCallbacks: (() => void)[] = [];
+
+  beforeEach(() => {
+    menuHeight = 137;
+    resizeCallbacks = [];
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(260);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => menuHeight);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resizeCallbacks.push(callback);
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+  });
+
+  afterEach(() => {
+    fireEvent.pointerDown(document.body);
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const openMenuAt = (clientX: number, clientY: number): void => {
+    fireEvent.contextMenu(screen.getByRole("button", { name: FOLDER }), { clientX, clientY });
+  };
+  const menuCorner = (): { left: number; top: number } => {
+    const { left, top } = screen.getByRole("menu", { name: "Folder menu" }).style;
+    return { left: Number.parseFloat(left), top: Number.parseFloat(top) };
+  };
+
+  it("opens at the pointer when there is room", () => {
+    renderTree();
+    openMenuAt(94, 100);
+    expect(menuCorner()).toEqual({ left: 94, top: 100 });
+  });
+
+  it("is moved into the window as soon as it opens near the bottom right corner", () => {
+    renderTree();
+    openMenuAt(window.innerWidth - 10, window.innerHeight - 10);
+    expect(menuCorner()).toEqual({
+      left: window.innerWidth - 260 - EDGE,
+      top: window.innerHeight - 137 - EDGE,
+    });
+  });
+
+  it("stays in the window when another page makes it higher", () => {
+    renderTree();
+    openMenuAt(94, window.innerHeight - 10);
+    menuHeight = 300;
+    act(() => resizeCallbacks.forEach((callback) => callback()));
+    expect(menuCorner().top).toBe(window.innerHeight - 300 - EDGE);
+  });
+
+  it("starts at the top edge when the window is lower than the menu", () => {
+    renderTree();
+    menuHeight = window.innerHeight + 100;
+    openMenuAt(94, 300);
+    expect(menuCorner().top).toBe(EDGE);
   });
 });

@@ -137,7 +137,6 @@ test("questions", async ({ electronApp, mainWindow }) => {
 
 test("delete duplicates question", async ({ electronApp, mainWindow }) => {
   await openVisualLibrary(electronApp, mainWindow);
-  await sidebarButton(mainWindow, "Insights").click();
   await sidebarButton(mainWindow, "Duplicate files").click();
   const panel = mainPanel(mainWindow);
   await expect(panel.locator("tbody").getByText("2023 Winter").first()).toBeVisible({ timeout: 60_000 });

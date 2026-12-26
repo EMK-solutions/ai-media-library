@@ -50,7 +50,6 @@ test.beforeEach(async ({ mainWindow }) => {
 test("documents", async ({ electronApp, mainWindow }) => {
   const library = await openVisualLibrary(electronApp, mainWindow);
   await mockDocuments(electronApp, library);
-  await sidebarButton(mainWindow, "Documents").click();
   await sidebarButton(mainWindow, "Invoices & Receipts").click();
   // The help wizard opens on the first visit and covers the page.
   const closeGuide = mainWindow.getByRole("button", { name: "Close guide" });
@@ -72,7 +71,6 @@ test("rotation review", async ({ electronApp, mainWindow }) => {
 
 test("duplicates", async ({ electronApp, mainWindow }) => {
   await openVisualLibrary(electronApp, mainWindow);
-  await sidebarButton(mainWindow, "Insights").click();
   await sidebarButton(mainWindow, "Duplicate files").click();
   const panel = mainPanel(mainWindow);
   await expect(panel.locator("tbody").getByText("2023 Winter").first()).toBeVisible({ timeout: 60_000 });

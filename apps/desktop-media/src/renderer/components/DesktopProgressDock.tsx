@@ -156,7 +156,7 @@ export function DesktopProgressDock({
     return (
       <>
         <section
-          className="absolute bottom-0 left-0 right-0 z-30 flex h-[22px] items-center justify-end border-t border-border bg-sidebar px-2"
+          className="absolute bottom-0 left-0 right-0 z-20 flex h-[22px] items-center justify-end border-t border-border bg-sidebar px-2"
           aria-label="Background operations idle"
         >
           <button
@@ -183,7 +183,7 @@ export function DesktopProgressDock({
 
   return (
     <section
-      className="absolute bottom-0 left-0 right-0 z-30 flex flex-col border-t border-border bg-sidebar"
+      className="absolute bottom-0 left-0 right-0 z-20 flex flex-col border-t border-border bg-sidebar"
       aria-label={UI_TEXT.progressPanelTitle}
     >
       <ProgressDockHeader

@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { Locator } from "@playwright/test";
 import { test, expect } from "./fixtures/app-fixture";
-import { mainDesktopSidebar } from "./fixtures/desktop-sidebar";
+import { mainDesktopSidebar, mainPanel, sidebarButton } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import {
   E2E_JPEG_VARIANTS_BASE64,
@@ -511,13 +511,12 @@ test.describe("Folder AI summary", () => {
       sidebar.getByRole("button", { name: path.normalize(fixture.root), exact: true }),
     ).toBeVisible({ timeout: 10_000 });
 
-    await mainWindow.getByRole("button", { name: "Albums" }).click();
-    await expect(mainWindow.locator("main.main-panel").getByRole("heading", { name: "Albums" })).toBeVisible();
+    await sidebarButton(mainWindow, "Albums").click();
+    await expect(mainPanel(mainWindow).getByRole("heading", { name: "Albums" })).toBeVisible();
 
-    await sidebar.getByRole("button", { name: "Insights", exact: true }).click();
-    await sidebar.getByRole("button", { name: "Folder analysis status" }).click();
+    await sidebarButton(mainWindow, "Folder analysis status").click();
 
-    const main = mainWindow.locator("main.main-panel");
+    const main = mainPanel(mainWindow);
     await expect(main.getByRole("button", { name: "Back to images", exact: true })).toBeVisible({
       timeout: 60_000,
     });
@@ -559,7 +558,7 @@ test.describe("Folder AI summary", () => {
         .getByRole("menuitem", { name: "Dashboard", exact: true })
         .click();
       await mainWindow.getByRole("tab", { name: "Subfolders", exact: true }).click();
-      const main = mainWindow.locator("main.main-panel");
+      const main = mainPanel(mainWindow);
       await expect(main.locator("tbody").getByText(longName)).toBeVisible();
       await expect(main.locator(".animate-spin")).toHaveCount(0, { timeout: 60_000 });
 

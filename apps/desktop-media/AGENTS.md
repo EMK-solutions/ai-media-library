@@ -73,12 +73,14 @@ src/
 - `src/renderer/actions/navigation-actions.ts` has one action per destination, `folder-navigation-actions.ts` opens folders, and `main-pane-actions.ts` holds the special views.
 - `src/renderer/lib/navigation-path.ts` maps each destination to its path and back.
 - Add a new page in these files (type, path, transition, action), not in `App.tsx`.
-- Keep a state change and the sidebar expansion in one synchronous call, without an `await` between them.
+- The frame is in `src/renderer/components/app-frame/` and uses `@emk/app-nav`. The layout of the panel is `navigationPanel` in the settings.
+- A new page also gets an entry in `src/renderer/lib/app-panel-profile.ts`.
+- Content of the panel (folder tree, albums): choosing an item calls `useAppPanelItemSelect()`, which hides a floating panel. Folding does not call it. A Tailwind `group` needs a name, because the panel is an unnamed one. No dialog is rendered inside the panel, or the dock and sticky titles cover it. A dialog that opens from the panel goes into `panelDialogs` of `DesktopAppFrame` (in `App.tsx`), and `PanelSheetGuard.tsx` has to read the state that asks for it: in a narrow window the panel is a modal sheet, which has to close first.
 
 ### Libraries
 
 - UI in `src/renderer/components/library-profiles/` (texts in `library-text.ts`) and `src/renderer/startup/LibraryOpenFailure.tsx`. State is `libraryProfiles` in `src/renderer/stores/library-profiles-slice.ts`. Actions are in `src/renderer/actions/library-ui-actions.ts`, `library-folder-actions.ts` (adding a folder) and `library-profile-actions.ts` (IPC calls). The main process side is `electron/library-profiles/`.
-- The shared navigation plan must keep `LibrarySwitcher` when it replaces `DesktopAppSidebar`.
+- `LibrarySwitcher` is in the footer of the navigation panel, beside Settings.
 
 ### Writes into the User's Files
 
@@ -152,7 +154,7 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 ## Styling (renderer)
 
 - **Tailwind CSS 4** is the primary styling method for `src/renderer/`. Prefer utility classes on `className` over new rules in [`styles.css`](src/renderer/styles.css).
-- Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). `lib/theme-contrast.test.ts` checks the contrast of the values.
+- The names of colors and radii (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`, `rounded-lg`) come from `@emk/ui-kit/theme.css`, and the values from `:root` in [`styles.css`](src/renderer/styles.css). The `@theme inline` block there has only the names of this app, such as `bg-tint`. `lib/theme-contrast.test.ts` checks the contrast of the values.
 - **No fixed colors.** `lib/design-tokens-guard.test.ts` fails on hex, `rgb()`, `hsl()` and `oklch()` with numbers, named colors in inline styles, palette classes (`bg-slate-700`, `text-white`), `text-[13px]`, `outline-hidden`, and `bg-primary` outside `buttonClass`, here and in `packages/media-viewer`. Its short list of exceptions names a reason for each. Add to it only what no token can express. The folder `folder-ai-summary-classic/` is exempt, because it keeps the old look.
 
 | Token | Used for |
@@ -178,10 +180,11 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
   - The rules for the folder status are in `src/shared/folder-status.ts`. Only the jobs in `folderScanning.folderStatusJobs` count, and a job without files is skipped. The main process returns counts per job (`electron/db/folder-status-progress.ts`), the renderer makes the status and the tooltip.
   - The tree and the dashboard share the SQL conditions in `electron/db/folder-ai-job-sql.ts`. Rotation is stored in the large `ai_metadata` text, so read it only when it is selected and only once per file.
 - **Do not add new BEM-style class blocks** to `styles.css` for new UI. Reserve it for `@import`, `@source`, `@theme`, `:root` values, `@layer base` resets, and rare cases Tailwind cannot express (e.g. some `::webkit-details-marker` rules).
+- The base rule for `button` leaves out the controls of the shared panel (`@emk/app-nav`), which bring their own look. The app's own buttons inside the panel keep it. `lib/shared-styles.test.ts` checks this and the order of the imports.
 - `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
 - Inside `space-y-*`, children must not set their own `m-0`.
 - Use **`cn()`** from [`src/renderer/lib/cn.ts`](src/renderer/lib/cn.ts) (`clsx` + `tailwind-merge`) for conditional / merged classes. Shared `@emk/media-viewer` components use the same theme classes, except the photo viewer, see [its AGENTS.md](../../packages/media-viewer/AGENTS.md).
-- **`dark` class:** The root layout should keep `class="dark"` on `<html>` (see `main.tsx`) so the `dark:` variant (`@custom-variant dark` in `styles.css`) applies.
+- **`dark` class:** The root layout should keep `class="dark"` on `<html>` (see `main.tsx`) so the `dark:` variant (from `@emk/ui-kit/theme.css`) applies.
 
 ---
 

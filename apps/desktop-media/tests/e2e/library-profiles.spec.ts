@@ -13,6 +13,7 @@ import {
   saveRoots,
   test,
 } from "./fixtures/library-profiles-fixture";
+import { mainPanel, sidebarButton } from "./fixtures/desktop-sidebar";
 
 const DEFAULT_ID = "default";
 const DATABASE_FILE = "desktop-media.db";
@@ -84,10 +85,9 @@ test.describe("Libraries", () => {
     await saveRoots(page, [folderA]);
     const albumId = await createAlbum(page, "Family album");
     await page.evaluate(() => window.desktopApi.createPersonTag("Anna"));
-    await page.getByRole("button", { name: "Albums" }).click();
-    const mainPanel = page.locator("main.main-panel");
-    await mainPanel.getByRole("button", { name: "Family album" }).click();
-    await expect(mainPanel.getByRole("heading", { name: "Family album" })).toBeVisible();
+    await sidebarButton(page, "Albums").click();
+    await mainPanel(page).getByRole("button", { name: "Family album" }).click();
+    await expect(mainPanel(page).getByRole("heading", { name: "Family album" })).toBeVisible();
     await expect.poll(() => readStoredRecentAlbums(page, DEFAULT_ID)).toEqual([albumId]);
 
     const documents = await createLibrary(page, "Documents");
@@ -108,10 +108,9 @@ test.describe("Libraries", () => {
       people: ["Anna"],
     });
     await expect.poll(() => readStoredRecentAlbums(page, DEFAULT_ID)).toEqual([albumId]);
-    await page.getByRole("button", { name: "Albums" }).click();
-    const sidebar = page.getByRole("complementary");
-    await sidebar.getByRole("button", { name: "RECENT", exact: true }).click();
-    await expect(sidebar.getByRole("button", { name: "Family album" })).toBeVisible();
+    await sidebarButton(page, "Albums").click();
+    await sidebarButton(page, "RECENT").click();
+    await expect(sidebarButton(page, "Family album")).toBeVisible();
     expect(fs.existsSync(path.join(userDataPath, DATABASE_FILE))).toBe(true);
     expect(fs.existsSync(path.join(documents.folderPath, DATABASE_FILE))).toBe(true);
   });

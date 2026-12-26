@@ -7,7 +7,6 @@ import { useDesktopStore, useDesktopStoreApi } from "../stores/desktop-store";
 import { Input } from "./ui/input";
 
 const UI_TEXT = {
-  compactLabel: "Albums",
   recent: "RECENT",
   smartAlbums: "SMART ALBUMS",
   allAlbums: "ALL ALBUMS",
@@ -51,7 +50,7 @@ function AlbumSectionHeader({
     <button
       type="button"
       onClick={onToggle}
-      className={`flex h-8 w-full items-center gap-1 rounded bg-transparent text-left font-semibold focus-visible:-outline-offset-2 uppercase tracking-wide text-muted-foreground ${
+      className={`flex h-8 w-full items-center gap-1 rounded-md bg-transparent text-left font-semibold focus-visible:-outline-offset-2 uppercase tracking-wide text-muted-foreground ${
         nested ? "px-3 text-xs" : "px-1.5 text-sm"
       }`}
       aria-expanded={expanded}
@@ -63,14 +62,14 @@ function AlbumSectionHeader({
 }
 
 export function DesktopSidebarAlbumsSection({
-  collapsed,
   expandRecentAlbumsByDefault,
   onAlbumSelected,
   onSmartAlbumSelected,
   onShowAlbumList,
   highlightedSmartAlbumKind = null,
+  showSelection = true,
+  albumListOpen = false,
 }: {
-  collapsed: boolean;
   /** When omitted, uses `DEFAULT_SIDEBAR_ALBUMS_EXPAND_RECENT` (for future app settings). */
   expandRecentAlbumsByDefault?: boolean;
   onAlbumSelected?: (albumId: string) => void;
@@ -78,10 +77,15 @@ export function DesktopSidebarAlbumsSection({
   onShowAlbumList?: () => void;
   /** Active smart album root when the albums workspace is in smart mode (row highlight). */
   highlightedSmartAlbumKind?: SmartAlbumRootKind | null;
+  /** With `false` no row is marked, because another page is open. */
+  showSelection?: boolean;
+  /** The page with all albums is open. Only then a click on its header folds the group. */
+  albumListOpen?: boolean;
 }): ReactElement {
   const store = useDesktopStoreApi();
   const albums = useDesktopStore((s) => s.albums);
-  const selectedAlbumId = useDesktopStore((s) => s.selectedAlbumId);
+  const selectedAlbumId = useDesktopStore((s) => (showSelection ? s.selectedAlbumId : null));
+  const markedSmartAlbumKind = showSelection ? highlightedSmartAlbumKind : null;
   const recentAlbumIds = useDesktopStore((s) => s.recentAlbumIds);
   const [expandedSection, setExpandedSection] = useState<ExpandedAlbumSubsection>(() =>
     (expandRecentAlbumsByDefault ?? DEFAULT_SIDEBAR_ALBUMS_EXPAND_RECENT) ? "recent" : null,
@@ -120,18 +124,13 @@ export function DesktopSidebarAlbumsSection({
     .sort((a, b) => a.title.localeCompare(b.title));
 
   const toggleSection = (section: Exclude<ExpandedAlbumSubsection, null>): void => {
-    setExpandedSection((current) => {
-      if (current === section) {
-        return null;
-      }
-      if (section === "recent") {
-        setVisibleRecentAlbumIds(recentAlbumIds);
-      }
-      if (section === "all") {
-        onShowAlbumList?.();
-      }
-      return section;
-    });
+    if (expandedSection === section && (section !== "all" || albumListOpen)) {
+      setExpandedSection(null);
+      return;
+    }
+    if (section === "recent") setVisibleRecentAlbumIds(recentAlbumIds);
+    setExpandedSection(section);
+    if (section === "all") onShowAlbumList?.();
   };
 
   const selectAlbum = (albumId: string): void => {
@@ -143,10 +142,6 @@ export function DesktopSidebarAlbumsSection({
     store.getState().selectAlbum(null);
     onSmartAlbumSelected?.(kind);
   };
-
-  if (collapsed) {
-    return <div className="text-xs text-muted-foreground">{UI_TEXT.compactLabel}</div>;
-  }
 
   return (
     <div className="space-y-1 text-xs text-muted-foreground">
@@ -217,21 +212,21 @@ export function DesktopSidebarAlbumsSection({
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("best-of-year")}
-                className={smartAlbumRowClassName(highlightedSmartAlbumKind === "best-of-year")}
+                className={smartAlbumRowClassName(markedSmartAlbumKind === "best-of-year")}
               >
                 {UI_TEXT.bestOfYear}
               </button>
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("best-of-person-people")}
-                className={smartAlbumRowClassName(highlightedSmartAlbumKind === "best-of-person-people")}
+                className={smartAlbumRowClassName(markedSmartAlbumKind === "best-of-person-people")}
               >
                 {UI_TEXT.bestOfPersonPeople}
               </button>
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("best-of-people-group")}
-                className={smartAlbumRowClassName(highlightedSmartAlbumKind === "best-of-people-group")}
+                className={smartAlbumRowClassName(markedSmartAlbumKind === "best-of-people-group")}
               >
                 {UI_TEXT.bestOfPeopleGroup}
               </button>
@@ -248,14 +243,14 @@ export function DesktopSidebarAlbumsSection({
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("country-year-area")}
-                className={smartAlbumRowClassName(highlightedSmartAlbumKind === "country-year-area")}
+                className={smartAlbumRowClassName(markedSmartAlbumKind === "country-year-area")}
               >
                 {UI_TEXT.countryYearArea}
               </button>
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("country-area-city")}
-                className={smartAlbumRowClassName(highlightedSmartAlbumKind === "country-area-city")}
+                className={smartAlbumRowClassName(markedSmartAlbumKind === "country-area-city")}
               >
                 {UI_TEXT.countryAreaCity}
               </button>

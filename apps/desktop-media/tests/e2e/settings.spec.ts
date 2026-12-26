@@ -1,15 +1,16 @@
 import { test, expect } from "../e2e/fixtures/app-fixture";
+import { mainPanel, sidebarButton } from "./fixtures/desktop-sidebar";
 
 /** Must match `UI_TEXT.fileMetadataManagement` in `DesktopSettingsSection.tsx`. */
 const SETTINGS_FILE_METADATA_SECTION_TITLE = "Folder scanning, file metadata and Geo-location";
 
 test.describe("Settings", () => {
   test("settings section renders configuration options", async ({ mainWindow }) => {
-    await mainWindow.getByRole("navigation").getByText("Settings", { exact: true }).click();
+    await sidebarButton(mainWindow, "Settings").click();
 
     // Wait for settings to load — the section should have recognizable labels
     // These labels come from the DesktopSettingsSection component
-    const settingsArea = mainWindow.locator("main.main-panel");
+    const settingsArea = mainPanel(mainWindow);
     await expect(settingsArea).toBeVisible();
 
     // Settings should no longer show the empty folder state

@@ -93,15 +93,10 @@ function awaitNextManualMetadataScanForFolder(
 
 async function ensureFolderTreeRootRowVisible(mainWindow: Page, libraryRoot: string): Promise<void> {
   const normalized = path.normalize(libraryRoot);
-  const aside = mainWindow.getByRole("complementary");
   const sidebar = mainDesktopSidebar(mainWindow);
-  const expandSidebar = aside.getByRole("button", { name: UI_TEXT.expand, exact: true });
-  if ((await expandSidebar.count()) > 0) {
-    await expandSidebar.first().click();
-  }
-  const foldersNav = sidebar.getByRole("button", { name: UI_TEXT.sectionFolders, exact: true });
-  if ((await foldersNav.getAttribute("aria-expanded")) !== "true") {
-    await foldersNav.click();
+  const unfoldFolders = sidebar.getByRole("button", { name: `Expand ${UI_TEXT.sectionFolders}`, exact: true });
+  if ((await unfoldFolders.count()) > 0) {
+    await unfoldFolders.click();
   }
   await expect(sidebar.getByRole("button", { name: normalized, exact: true })).toBeVisible({ timeout: 45_000 });
 }

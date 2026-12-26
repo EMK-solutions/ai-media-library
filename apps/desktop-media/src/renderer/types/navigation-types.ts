@@ -3,7 +3,6 @@ import type { SimilarImagesSession } from "../components/similar-images/desktop-
 import type {
   AlbumWorkspaceMode,
   DocumentsSidebarSubSection,
-  ExpandedSidebarSectionId,
   InsightsSidebarSubSection,
   MainPaneViewMode,
   PrimarySidebarSectionId,
@@ -14,8 +13,6 @@ import type { DuplicateFilesSession } from "./duplicate-files-session";
 /** Which view is open in the main pane, and how to get back from it. */
 export interface DesktopNavigationState {
   primarySection: PrimarySidebarSectionId;
-  /** Unfolded section of the current sidebar. Goes away with it. */
-  expandedSidebarSection: ExpandedSidebarSectionId | null;
   documentsSubSection: DocumentsSidebarSubSection | null;
   insightsSubSection: InsightsSidebarSubSection | null;
   /** The page of `insightsSubSection` that asks for a library folder. */

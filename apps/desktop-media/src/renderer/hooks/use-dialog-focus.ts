@@ -6,6 +6,10 @@ const FOCUSABLE_SELECTOR =
 /** Open dialogs, the last one is on top. Only that one handles keys. */
 const openDialogs: HTMLElement[] = [];
 
+export function isDialogOpen(): boolean {
+  return openDialogs.length > 0;
+}
+
 function keepTabInside(event: KeyboardEvent, dialog: HTMLElement): void {
   const focusable = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
   const first = focusable[0];
@@ -29,7 +33,8 @@ function keepTabInside(event: KeyboardEvent, dialog: HTMLElement): void {
 /**
  * Keyboard focus of a modal dialog: Tab stays inside, and closing gives the focus back.
  * The element needs `tabIndex={-1}`. It gets the focus on open, unless something inside has it already.
- * `onKeyDown` gets every other key while no dialog lies above this one.
+ * `onKeyDown` gets every other key while no dialog lies above this one. Escape goes no further than the dialog,
+ * so that it does not also close the viewer or a floating panel below it.
  */
 export function useDialogFocus(
   open: boolean,
@@ -58,8 +63,15 @@ export function useDialogFocus(
 
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (openDialogs.at(-1) !== dialog) return;
-      if (event.key === "Tab") keepTabInside(event, dialog);
-      else onKeyDownRef.current?.(event);
+      if (event.key === "Tab") {
+        keepTabInside(event, dialog);
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      onKeyDownRef.current?.(event);
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => {

@@ -8,28 +8,9 @@ function createTestStore() {
 }
 
 describe("SidebarSlice", () => {
-  it("starts with sidebar expanded", () => {
+  it("starts without an active section", () => {
     const store = createTestStore();
-    expect(store.getState().sidebarCollapsed).toBe(false);
     expect(store.getState().sidebarActiveSection).toBeNull();
-  });
-
-  it("toggles collapse state", () => {
-    const store = createTestStore();
-    store.getState().toggleSidebarCollapsed();
-    expect(store.getState().sidebarCollapsed).toBe(true);
-
-    store.getState().toggleSidebarCollapsed();
-    expect(store.getState().sidebarCollapsed).toBe(false);
-  });
-
-  it("sets collapse state directly", () => {
-    const store = createTestStore();
-    store.getState().setSidebarCollapsed(true);
-    expect(store.getState().sidebarCollapsed).toBe(true);
-
-    store.getState().setSidebarCollapsed(false);
-    expect(store.getState().sidebarCollapsed).toBe(false);
   });
 
   it("sets active section", () => {

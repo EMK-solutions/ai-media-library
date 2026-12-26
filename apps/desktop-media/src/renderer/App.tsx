@@ -7,14 +7,16 @@ import {
 import type { DesktopMediaItemMetadata, TvBroadcastStatus } from "../shared/ipc";
 import type { BundleView } from "../shared/pipeline-types";
 import { supportsThinkingMode } from "../shared/photo-analysis-prompt";
+import { DesktopAppFrame } from "./components/app-frame/DesktopAppFrame";
+import type { FolderPanelActions } from "./components/app-frame/FoldersPanelContent";
 import { DesktopAppMain } from "./components/DesktopAppMain";
 import { DatabaseStartupOverlay } from "./startup/DatabaseStartupOverlay";
 import { useDatabaseStartupStatus } from "./startup/database-startup-gate";
 import { DesktopProductWelcomeLayer } from "./components/onboarding/desktop-product-welcome-layer";
 import { TvBroadcastDialogs } from "./components/tv-broadcast/TvBroadcastDialogs";
-import { DesktopAppSidebar } from "./components/DesktopAppSidebar";
 import { LibraryDialogs } from "./components/library-profiles/LibraryDialogs";
 import { RemoveFolderDialog } from "./components/RemoveFolderDialog";
+import { SpeechMenuDownloadHost } from "./components/folder-ai-summary/speech-menu-download-host";
 import { DesktopSwiperInfoPanel } from "./components/DesktopSwiperInfoPanel";
 import { useAppStoreSideEffects } from "./hooks/use-app-store-side-effects";
 import { useDescEmbedBackfill } from "./hooks/use-desc-embed-backfill";
@@ -39,7 +41,6 @@ import { useFilteredMediaItems } from "./hooks/use-filtered-media-items";
 import { lookupMediaMetadataByItemId } from "./lib/media-metadata-lookup";
 import { useAnalysisEta, useFaceDetectionEta, useMetadataProgress, useSemanticIndexEta } from "./hooks/use-eta-tracking";
 import { UI_TEXT } from "./lib/ui-text";
-import { cn } from "./lib/cn";
 import { useDesktopStore, useDesktopStoreApi } from "./stores/desktop-store";
 import { createFolderNavigationActions } from "./actions/folder-navigation-actions";
 import type { DesktopViewerItem } from "./types/viewer-types";
@@ -77,12 +78,8 @@ export function App(): ReactElement {
   }, [libraryUiActions]);
 
   const libraryRoots = useDesktopStore((s) => s.libraryRoots);
-  const sidebarCollapsed = useDesktopStore((s) => s.sidebarCollapsed);
   const expandedFolders = useDesktopStore((s) => s.expandedFolders);
   const selectedFolder = useDesktopStore((s) => s.selectedFolder);
-  const childrenByPath = useDesktopStore((s) => s.childrenByPath);
-  const folderAnalysisByPath = useDesktopStore((s) => s.folderAnalysisByPath);
-  const folderStatusProgressByPath = useDesktopStore((s) => s.folderStatusProgressByPath);
   const isFolderLoading = useDesktopStore((s) => s.isFolderLoading);
   const mediaItems = useDesktopStore((s) => s.mediaItems);
   const mediaMetadataByItemId = useDesktopStore((s) => s.mediaMetadataByItemId);
@@ -243,8 +240,24 @@ export function App(): ReactElement {
     setMainPaneViewMode: navigationSetters.setMainPaneViewMode,
   });
   const folderNavigation = useMemo(
-    () => createFolderNavigationActions({ update: updateNavigation, folderTree }),
-    [updateNavigation, folderTree],
+    () =>
+      createFolderNavigationActions({
+        update: updateNavigation,
+        folderTree,
+        checkDuplicateFiles: mainPane.checkDuplicateFiles,
+      }),
+    [updateNavigation, folderTree, mainPane],
+  );
+  const folderActions = useMemo(
+    (): FolderPanelActions => ({
+      addLibraryFolder: folderTree.handleAddLibrary,
+      toggleExpand: folderTree.handleToggleExpand,
+      openFolder: folderNavigation.openFolder,
+      openDashboard: folderNavigation.openDashboardFromTree,
+      findDuplicates: (folderPath, recursive) => void folderNavigation.findDuplicatesFromTree(folderPath, recursive),
+      removeLibraryFolder: folderTree.handleRemoveLibrary,
+    }),
+    [folderTree, folderNavigation],
   );
 
   const pipeline = useDesktopPipelineHandlers({
@@ -345,161 +358,131 @@ export function App(): ReactElement {
   const isAlbumsSectionOpen = primarySection === "albums";
 
   return (
-    <div
-      className={cn(
-        "grid h-screen",
-        sidebarCollapsed ? "grid-cols-[84px_1fr]" : "grid-cols-[320px_1fr]",
-      )}
-    >
-      <DesktopAppSidebar
-        store={store}
-        sidebarCollapsed={sidebarCollapsed}
-        primarySidebarSection={primarySection}
-        insightsSubSection={insightsSubSection}
-        documentsSubSection={documentsSubSection}
-        expandedSidebarSection={navigation.expandedSidebarSection}
-        onSectionToggle={navigationActions.toggleSidebarSection}
-        libraryRoots={libraryRoots}
-        selectedFolder={selectedFolder}
-        expandedFolders={expandedFolders}
-        childrenByPath={childrenByPath}
-        folderAnalysisByPath={folderAnalysisByPath}
-        folderStatusProgressByPath={folderStatusProgressByPath}
+    <>
+      <DesktopAppFrame
+        navigation={navigation}
+        navigationActions={navigationActions}
+        folderActions={folderActions}
         pipeline={pipeline}
-        onCreateAlbum={navigationActions.openAlbumCreation}
-        onAlbumSelected={navigationActions.openAlbum}
-        onSmartAlbumSelected={navigationActions.openSmartAlbum}
-        onShowAlbumList={navigationActions.openAlbumList}
-        onOpenInsightsDuplicateFiles={() => void navigationActions.openDuplicateFiles()}
-        onOpenInsightsFolderAnalysis={navigationActions.openFolderAnalysisStatus}
-        onOpenInsightsWronglyRotatedImages={navigationActions.openWronglyRotatedImages}
-        onOpenInvoicesReceipts={navigationActions.openInvoicesReceipts}
-        onOpenSettings={navigationActions.openSettings}
-        insightsDuplicateFilesActive={insightsSubSection === "duplicate-files"}
-        insightsFolderAnalysisActive={insightsSubSection === "folder-analysis-status"}
-        insightsWronglyRotatedImagesActive={insightsSubSection === "wrongly-rotated-images"}
-        invoicesReceiptsActive={isInvoicesReceiptsWorkspaceOpen}
-        sidebarHighlightedSmartAlbumKind={
-          isAlbumsSectionOpen && navigation.albumWorkspaceMode === "smart" ? navigation.smartAlbumRootKind : null
+        panelDialogs={
+          <>
+            <RemoveFolderDialog />
+            <SpeechMenuDownloadHost />
+            {/* After it, so that "Add this folder afterwards" lies above a running deletion. */}
+            <LibraryDialogs onChooseFolder={() => void folderTree.handleAddLibrary()} />
+          </>
         }
-        folderTree={{
-          ...folderTree,
-          handleSelectFolder: folderNavigation.openFolder,
-          handleOpenFolderAiSummary: folderNavigation.openFolderDashboard,
-          handleCheckDuplicateFiles: (folderPath, recursive) =>
-            void mainPane.checkDuplicateFiles({ folderPath, recursive, fromInsights: false }),
-        }}
-      />
-
-      <DesktopAppMain
-        store={store}
-        isInvoicesReceiptsWorkspaceOpen={isInvoicesReceiptsWorkspaceOpen}
-        isPeopleSectionOpen={primarySection === "people"}
-        isAlbumsSectionOpen={isAlbumsSectionOpen}
-        mainPaneViewMode={navigation.mainPaneViewMode}
-        isInsightsDuplicateFilesHubOpen={insightsHubOpen && insightsSubSection === "duplicate-files"}
-        isInsightsFolderAnalysisHubOpen={insightsHubOpen && insightsSubSection === "folder-analysis-status"}
-        isInsightsWronglyRotatedHubOpen={insightsHubOpen && insightsSubSection === "wrongly-rotated-images"}
-        libraryRoots={libraryRoots}
-        onCheckDuplicateFilesFromInsightsHub={(folderPath) =>
-          void mainPane.checkDuplicateFiles({ folderPath, recursive: true, fromInsights: true })
-        }
-        onOpenFolderAiSummaryFromInsightsHub={mainPane.openInsightsDashboard}
-        onOpenWronglyRotatedFromInsightsHub={(folderPath) =>
-          mainPane.openRotationReview({ folderPath, includeSubfolders: true, fromInsights: true })
-        }
-        albumWorkspaceMode={navigation.albumWorkspaceMode}
-        setAlbumWorkspaceMode={navigationSetters.setAlbumWorkspaceMode}
-        smartAlbumRootKind={navigation.smartAlbumRootKind}
-        yearAreaSubView={navigation.yearAreaSubView}
-        onYearAreaSubViewChange={navigationSetters.setYearAreaSubView}
-        albumSearchControlsOpen={navigation.albumSearchControlsOpen}
-        setAlbumSearchControlsOpen={navigationSetters.setAlbumSearchControlsOpen}
-        isSettingsSectionOpen={primarySection === "settings"}
-        openFacePhotoInViewer={openFacePhotoInViewer}
-        faceDetectionSettings={faceDetectionSettings}
-        wrongImageRotationDetectionSettings={wrongImageRotationDetectionSettings}
-        photoAnalysisSettings={photoAnalysisSettings}
-        folderScanningSettings={folderScanningSettings}
-        smartAlbumSettings={smartAlbumSettings}
-        aiImageSearchSettings={aiImageSearchSettings}
-        hideAdvancedSettings={hideAdvancedSettings}
-        mediaViewerSettings={mediaViewerSettings}
-        tvBroadcastSettings={tvBroadcastSettings}
-        pathExtractionSettings={pathExtractionSettings}
-        aiInferencePreferredGpuId={aiInferencePreferredGpuId}
-        aiInferenceGpuOptions={aiInferenceGpuOptions}
-        selectedFolderLabel={selectedFolderLabel}
-        quickFiltersActiveCount={quickFiltersActiveCount}
-        mediaItemsLength={mediaItems.length}
-        mediaImagesCount={mediaImagesCount}
-        mediaVideosCount={mediaVideosCount}
-        filteredMediaItemsLength={filteredMediaItems.length}
-        semanticModeActive={semanticModeActive}
-        displaySemanticResultsCount={displaySemanticResults.length}
-        filteredDisplaySemanticResultsCount={filteredDisplaySemanticResults.length}
-        selectedFolder={selectedFolder}
-        aiPipelineStripRefreshKey={aiPipelineStripRefreshKey}
-        semanticPanelOpen={semanticPanelOpen}
-        quickFiltersMenuOpen={quickFiltersMenuOpen}
-        setQuickFiltersMenuOpen={setQuickFiltersMenuOpen}
-        quickFiltersMenuWrapRef={quickFiltersMenuWrapRef}
-        quickFilters={quickFilters}
-        setQuickFilters={setQuickFilters}
-        viewMode={viewMode}
-        actionsMenuOpen={actionsMenuOpen}
-        setActionsMenuOpen={setActionsMenuOpen}
-        actionsMenuWrapRef={actionsMenuWrapRef}
-        setMainPaneViewMode={navigationSetters.setMainPaneViewMode}
-        rotationReviewScope={navigation.rotationReviewScope}
-        setRotationReviewScope={navigationSetters.setRotationReviewScope}
-        onOpenRotationReview={(folderPath, includeSubfolders) =>
-          mainPane.openRotationReview({ folderPath, includeSubfolders, fromInsights: false })
-        }
-        onOpenImageEditSuggestions={mainPane.openImageEditSuggestions}
-        onCloseSpecialMainPaneView={mainPane.closeMainPaneView}
-        pipeline={pipeline}
-        handleOpenFolderAiSummary={folderNavigation.openFolderDashboard}
-        folderAiSummaryPathOverride={navigation.folderAiSummaryPathOverride}
-        onFolderAiSummaryClosed={mainPane.closeDashboard}
-        imageEditSuggestionItems={imageEditSuggestionItems}
-        isFolderLoading={isFolderLoading}
-        folderLoadProgress={folderLoadProgress}
-        filteredMediaItems={filteredMediaItems}
-        semanticResults={semanticResults}
-        displaySemanticResults={displaySemanticResults}
-        filteredDisplaySemanticResults={filteredDisplaySemanticResults}
-        filteredSemanticListItems={filteredSemanticListItems}
-        openFolderViewerById={openFolderViewerById}
-        progressPanelCollapsed={progressPanelCollapsed}
-        setProgressPanelCollapsed={setProgressPanelCollapsed}
-        analysisEta={analysisEta}
-        faceEta={faceEta}
-        metadataProgress={metadataProgress}
-        semanticIndexEta={semanticIndexEta}
-        descEmbedBackfill={descEmbedBackfill}
-        setDescEmbedBackfill={setDescEmbedBackfill}
-        similarImagesSession={navigation.similarImagesSession}
-        similarImagesPage={navigation.similarImagesPage}
-        onSimilarImagesPageChange={navigationSetters.setSimilarImagesPage}
-        onCloseSimilarImages={mainPane.closeSimilarImages}
-        onSimilarImagesMinSimilarityChange={mainPane.changeSimilarImagesMinSimilarity}
-        onFindSimilar={mainPane.findSimilarImages}
-        duplicateFilesSession={navigation.duplicateFilesSession}
-        duplicateFilesPage={navigation.duplicateFilesPage}
-        onDuplicateFilesPageChange={navigationSetters.setDuplicateFilesPage}
-        onCloseDuplicateFiles={mainPane.closeDuplicateFiles}
-        onDuplicateFilesDeletedMediaItems={mainPane.removeDeletedDuplicates}
-        tvBroadcastEnabled={tvBroadcastSettings.enabled}
-        tvBroadcastActive={tvBroadcastStatus.active}
-        onTvBroadcastClick={() => {
-          if (tvBroadcastStatus.active) {
-            setTvBroadcastStopOpen(true);
-            return;
+      >
+        <DesktopAppMain
+          store={store}
+          isInvoicesReceiptsWorkspaceOpen={isInvoicesReceiptsWorkspaceOpen}
+          isPeopleSectionOpen={primarySection === "people"}
+          isAlbumsSectionOpen={isAlbumsSectionOpen}
+          mainPaneViewMode={navigation.mainPaneViewMode}
+          isInsightsDuplicateFilesHubOpen={insightsHubOpen && insightsSubSection === "duplicate-files"}
+          isInsightsFolderAnalysisHubOpen={insightsHubOpen && insightsSubSection === "folder-analysis-status"}
+          isInsightsWronglyRotatedHubOpen={insightsHubOpen && insightsSubSection === "wrongly-rotated-images"}
+          libraryRoots={libraryRoots}
+          onCheckDuplicateFilesFromInsightsHub={(folderPath) =>
+            void mainPane.checkDuplicateFiles({ folderPath, recursive: true, fromInsights: true })
           }
-          setTvBroadcastStartOpen(true);
-        }}
-      />
+          onOpenFolderAiSummaryFromInsightsHub={mainPane.openInsightsDashboard}
+          onOpenWronglyRotatedFromInsightsHub={(folderPath) =>
+            mainPane.openRotationReview({ folderPath, includeSubfolders: true, fromInsights: true })
+          }
+          albumWorkspaceMode={navigation.albumWorkspaceMode}
+          setAlbumWorkspaceMode={navigationSetters.setAlbumWorkspaceMode}
+          smartAlbumRootKind={navigation.smartAlbumRootKind}
+          yearAreaSubView={navigation.yearAreaSubView}
+          onYearAreaSubViewChange={navigationSetters.setYearAreaSubView}
+          albumSearchControlsOpen={navigation.albumSearchControlsOpen}
+          setAlbumSearchControlsOpen={navigationSetters.setAlbumSearchControlsOpen}
+          isSettingsSectionOpen={primarySection === "settings"}
+          openFacePhotoInViewer={openFacePhotoInViewer}
+          faceDetectionSettings={faceDetectionSettings}
+          wrongImageRotationDetectionSettings={wrongImageRotationDetectionSettings}
+          photoAnalysisSettings={photoAnalysisSettings}
+          folderScanningSettings={folderScanningSettings}
+          smartAlbumSettings={smartAlbumSettings}
+          aiImageSearchSettings={aiImageSearchSettings}
+          hideAdvancedSettings={hideAdvancedSettings}
+          mediaViewerSettings={mediaViewerSettings}
+          tvBroadcastSettings={tvBroadcastSettings}
+          pathExtractionSettings={pathExtractionSettings}
+          aiInferencePreferredGpuId={aiInferencePreferredGpuId}
+          aiInferenceGpuOptions={aiInferenceGpuOptions}
+          selectedFolderLabel={selectedFolderLabel}
+          quickFiltersActiveCount={quickFiltersActiveCount}
+          mediaItemsLength={mediaItems.length}
+          mediaImagesCount={mediaImagesCount}
+          mediaVideosCount={mediaVideosCount}
+          filteredMediaItemsLength={filteredMediaItems.length}
+          semanticModeActive={semanticModeActive}
+          displaySemanticResultsCount={displaySemanticResults.length}
+          filteredDisplaySemanticResultsCount={filteredDisplaySemanticResults.length}
+          selectedFolder={selectedFolder}
+          aiPipelineStripRefreshKey={aiPipelineStripRefreshKey}
+          semanticPanelOpen={semanticPanelOpen}
+          quickFiltersMenuOpen={quickFiltersMenuOpen}
+          setQuickFiltersMenuOpen={setQuickFiltersMenuOpen}
+          quickFiltersMenuWrapRef={quickFiltersMenuWrapRef}
+          quickFilters={quickFilters}
+          setQuickFilters={setQuickFilters}
+          viewMode={viewMode}
+          actionsMenuOpen={actionsMenuOpen}
+          setActionsMenuOpen={setActionsMenuOpen}
+          actionsMenuWrapRef={actionsMenuWrapRef}
+          setMainPaneViewMode={navigationSetters.setMainPaneViewMode}
+          rotationReviewScope={navigation.rotationReviewScope}
+          setRotationReviewScope={navigationSetters.setRotationReviewScope}
+          onOpenRotationReview={(folderPath, includeSubfolders) =>
+            mainPane.openRotationReview({ folderPath, includeSubfolders, fromInsights: false })
+          }
+          onOpenImageEditSuggestions={mainPane.openImageEditSuggestions}
+          onCloseSpecialMainPaneView={mainPane.closeMainPaneView}
+          pipeline={pipeline}
+          handleOpenFolderAiSummary={folderNavigation.openFolderDashboard}
+          folderAiSummaryPathOverride={navigation.folderAiSummaryPathOverride}
+          onFolderAiSummaryClosed={mainPane.closeDashboard}
+          imageEditSuggestionItems={imageEditSuggestionItems}
+          isFolderLoading={isFolderLoading}
+          folderLoadProgress={folderLoadProgress}
+          filteredMediaItems={filteredMediaItems}
+          semanticResults={semanticResults}
+          displaySemanticResults={displaySemanticResults}
+          filteredDisplaySemanticResults={filteredDisplaySemanticResults}
+          filteredSemanticListItems={filteredSemanticListItems}
+          openFolderViewerById={openFolderViewerById}
+          progressPanelCollapsed={progressPanelCollapsed}
+          setProgressPanelCollapsed={setProgressPanelCollapsed}
+          analysisEta={analysisEta}
+          faceEta={faceEta}
+          metadataProgress={metadataProgress}
+          semanticIndexEta={semanticIndexEta}
+          descEmbedBackfill={descEmbedBackfill}
+          setDescEmbedBackfill={setDescEmbedBackfill}
+          similarImagesSession={navigation.similarImagesSession}
+          similarImagesPage={navigation.similarImagesPage}
+          onSimilarImagesPageChange={navigationSetters.setSimilarImagesPage}
+          onCloseSimilarImages={mainPane.closeSimilarImages}
+          onSimilarImagesMinSimilarityChange={mainPane.changeSimilarImagesMinSimilarity}
+          onFindSimilar={mainPane.findSimilarImages}
+          duplicateFilesSession={navigation.duplicateFilesSession}
+          duplicateFilesPage={navigation.duplicateFilesPage}
+          onDuplicateFilesPageChange={navigationSetters.setDuplicateFilesPage}
+          onCloseDuplicateFiles={mainPane.closeDuplicateFiles}
+          onDuplicateFilesDeletedMediaItems={mainPane.removeDeletedDuplicates}
+          tvBroadcastEnabled={tvBroadcastSettings.enabled}
+          tvBroadcastActive={tvBroadcastStatus.active}
+          onTvBroadcastClick={() => {
+            if (tvBroadcastStatus.active) {
+              setTvBroadcastStopOpen(true);
+              return;
+            }
+            setTvBroadcastStartOpen(true);
+          }}
+        />
+      </DesktopAppFrame>
 
       <TvBroadcastDialogs
         selectedFolder={selectedFolder}
@@ -530,10 +513,7 @@ export function App(): ReactElement {
 
       {/* The welcome slides lie above the failed library and would take its keyboard focus. */}
       {databaseStartupStatus.stage === "failed" ? null : <DesktopProductWelcomeLayer />}
-      <RemoveFolderDialog />
-      {/* After it, so that "Add this folder afterwards" lies above a running deletion. */}
-      <LibraryDialogs onChooseFolder={() => void folderTree.handleAddLibrary()} />
       <DatabaseStartupOverlay status={databaseStartupStatus} />
-    </div>
+    </>
   );
 }

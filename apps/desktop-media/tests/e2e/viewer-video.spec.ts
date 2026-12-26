@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures/app-fixture";
+import { sidebarButton } from "./fixtures/desktop-sidebar";
 import {
   E2E_MEDIA_MIXED_DIR,
   hasE2eMixedMediaAssets,
@@ -196,7 +197,7 @@ async function setAutoPlayVideoOnSelection(
   mainWindow: import("@playwright/test").Page,
   enabled: boolean,
 ): Promise<void> {
-  await mainWindow.getByText("Settings", { exact: true }).click();
+  await sidebarButton(mainWindow, "Settings").click();
   const mediaViewerSection = mainWindow.locator("details").filter({ hasText: "Image / Video viewer" }).first();
   const sectionOpen = await mediaViewerSection.evaluate((el) => el.hasAttribute("open"));
   if (!sectionOpen) {
@@ -215,7 +216,7 @@ async function setAutoPlayVideoOnSelection(
       { timeout: 10_000 },
     )
     .toBe(enabled);
-  await mainWindow.getByText("Folders", { exact: true }).click();
+  await sidebarButton(mainWindow, "Folders").click();
 }
 
 test.describe("Viewer mixed media", () => {

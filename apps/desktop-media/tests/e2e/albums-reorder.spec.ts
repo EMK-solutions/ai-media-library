@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/app-fixture";
-import { clickSidebarLibraryRoot } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainPanel as pagePanel, sidebarButton } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import { createTestImageFolder, removeTestImageFolder } from "./fixtures/test-images";
 
@@ -79,8 +79,8 @@ test.describe("Album grid reorder", () => {
         { title: albumTitle, mediaIds: [id1, id2] },
       );
 
-      await mainWindow.getByRole("button", { name: "Albums" }).click();
-      const mainPanel = mainWindow.locator("main.main-panel");
+      await sidebarButton(mainWindow, "Albums").click();
+      const mainPanel = pagePanel(mainWindow);
       await expect(mainPanel.getByRole("heading", { name: "Albums" })).toBeVisible();
 
       await mainPanel.getByRole("button", { name: albumTitle }).click();
@@ -97,9 +97,9 @@ test.describe("Album grid reorder", () => {
        * uses (`emk-grid-reorder:<fromIndex>`) so we still exercise the renderer → IPC chain.
        */
       await mainWindow.evaluate(() => {
-        const main = document.querySelector("main.main-panel");
+        const main = document.querySelector(".main-panel");
         if (!main) {
-          throw new Error("main.main-panel not found");
+          throw new Error(".main-panel not found");
         }
         const draggables = Array.from(main.querySelectorAll("[draggable='true']")) as HTMLElement[];
         if (draggables.length < 2) {

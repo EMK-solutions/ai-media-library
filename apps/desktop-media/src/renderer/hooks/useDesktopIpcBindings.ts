@@ -3,6 +3,7 @@ import { useDesktopStoreApi } from "../stores/desktop-store";
 import { applyPersistedAppSettingsToStore } from "../lib/apply-persisted-app-settings";
 import { createSettingsEchoGuard } from "../lib/settings-echo-guard";
 import type { GuidedExperienceSettings } from "../../shared/guided-experience-types";
+import { sameNavigationPanelSettings } from "../../shared/navigation-panel-settings";
 import {
   bindPhotoAnalysisProgress,
   bindFaceDetectionProgress,
@@ -134,7 +135,11 @@ export function useDesktopInitialization(): void {
         .then((settings) => {
           applyPersistedAppSettingsToStore(store, settings);
         })
-        .catch(() => undefined);
+        .catch(() => {
+          store.setState((s) => {
+            s.settingsReadFailed = true;
+          });
+        });
     }, 50);
 
     void refreshFolderAnalysisStatuses(store);
@@ -269,9 +274,14 @@ export function useDesktopSettingsPersistence(): void {
         if (!allowAutoPersist.current) {
           return;
         }
+        // The store holds defaults until the stored settings are read, and they must not replace the user's file.
+        // `prev`, because the change that brings the stored settings needs no save either.
+        if (!prev.persistedSettingsHydrated) {
+          return;
+        }
         if (
           !stringArraysEqual(state.libraryRoots, prev.libraryRoots) ||
-          state.sidebarCollapsed !== prev.sidebarCollapsed ||
+          !sameNavigationPanelSettings(state.navigationPanel, prev.navigationPanel) ||
           JSON.stringify(state.faceDetectionSettings) !==
             JSON.stringify(prev.faceDetectionSettings) ||
           state.faceDetectionSettings.minConfidenceThreshold !==
@@ -393,7 +403,7 @@ export function useDesktopSettingsPersistence(): void {
           void window.desktopApi.saveSettings({
             clientId: state.clientId,
             libraryRoots: state.libraryRoots,
-            sidebarCollapsed: state.sidebarCollapsed,
+            navigationPanel: state.navigationPanel,
             hideAdvancedSettings: state.hideAdvancedSettings,
             wrongImageRotationDetection: state.wrongImageRotationDetectionSettings,
             faceDetection: state.faceDetectionSettings,
