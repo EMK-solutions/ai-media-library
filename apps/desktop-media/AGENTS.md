@@ -62,6 +62,10 @@ src/
 - Action functions receive explicit parameters and call store actions or IPC — they never read React component state directly.
 - UI components and automation scripts call the same action functions.
 
+### Popup Menus
+
+- A new menu takes its keyboard use from `src/renderer/hooks/use-menu-keys.ts` (`useMenuKeys`): focus on open, arrows, Home, End, Escape, Tab and a press outside. Build it from `components/popover-menu.tsx`.
+
 ### Navigation
 
 - `src/renderer/hooks/use-desktop-navigation.ts` owns which view is open: one state object (`DesktopNavigationState`). It returns the state, the actions and a few setters. Actions and setters keep their identity between renders, because effects depend on them.

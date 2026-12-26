@@ -225,7 +225,7 @@ It is enforced in two places:
 - Acceptance: check command green. Nothing visible.
 - Parallel: no
 
-### [ ] P3.1b Switcher and dialogs
+### [x] P3.1b Switcher and dialogs
 
 - Files:
   - `packages/media-viewer/src/main-app-sidebar.tsx` (change): optional prop `headerAccessory?: ReactNode`. With it, the Collapse button and the accessory share one row: button `w-9 shrink-0`, accessory in `flex min-w-0 flex-1 justify-end`. Collapsed: below each other, both centered and full width. Without it nothing changes.

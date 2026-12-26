@@ -98,4 +98,53 @@ describe("MainAppSidebar", () => {
 
     expect(onSectionToggle).toHaveBeenCalledWith("albums");
   });
+
+  it.each([
+    [false, "w-9", "justify-end"],
+    [true, "w-full", "justify-center"],
+  ])("places the header accessory (collapsed: %s)", (collapsed, buttonWidth, accessoryAlignment) => {
+    render(
+      <MainAppSidebar
+        collapsed={collapsed}
+        onToggleCollapsed={vi.fn()}
+        expandLabel="Expand"
+        collapseLabel="Collapse"
+        expandIcon={<span>expand</span>}
+        collapseIcon={<span>collapse</span>}
+        headerAccessory={<button type="button">Accessory</button>}
+        activeSectionId={null}
+        expandedSectionId={null}
+        onSectionToggle={vi.fn()}
+        sections={[]}
+      />,
+    );
+
+    const toggle = screen.getByRole("button", { name: collapsed ? "Expand" : "Collapse" });
+    const box = screen.getByRole("button", { name: "Accessory" }).parentElement;
+    expect(toggle).toHaveClass(buttonWidth);
+    expect(box).toHaveClass(accessoryAlignment);
+    expect(box?.parentElement).toBe(toggle.parentElement);
+    expect(toggle.parentElement?.classList.contains("flex-col")).toBe(collapsed);
+  });
+
+  it("keeps the Collapse button alone without an accessory", () => {
+    const { container } = render(
+      <MainAppSidebar
+        collapsed={false}
+        onToggleCollapsed={vi.fn()}
+        expandLabel="Expand"
+        collapseLabel="Collapse"
+        expandIcon={<span>expand</span>}
+        collapseIcon={<span>collapse</span>}
+        activeSectionId={null}
+        expandedSectionId={null}
+        onSectionToggle={vi.fn()}
+        sections={[]}
+      />,
+    );
+
+    const toggle = screen.getByRole("button", { name: "Collapse" });
+    expect(toggle).toHaveClass("w-full");
+    expect(toggle.parentElement).toBe(container.firstElementChild);
+  });
 });

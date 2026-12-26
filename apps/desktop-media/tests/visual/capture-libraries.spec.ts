@@ -1,0 +1,191 @@
+/** Pictures of the library switcher and its dialogs. Not part of `test:visual:capture`. */
+import type { ElectronApplication, Page } from "@playwright/test";
+import { expect, saveRoots, test } from "../e2e/fixtures/library-profiles-fixture";
+import { createTestImageFolder, removeTestImageFolder } from "../e2e/fixtures/test-images";
+import { LIBRARY_PROFILE_IPC_CHANNELS, type SwitchLibraryResult } from "../../src/shared/library-profile-ipc";
+import { captureBothSizes, prepareWindow, sidebarButton } from "./capture-helpers";
+
+const LONG_NAME = "Grandparents-scanned-photo-albums-1950-1980-restored-archive";
+const TEN_NAMES = ["Trips", "Work", "School", "Wedding", "Garden", "Pets", "Scans", "Videos"];
+
+let photos: string;
+
+test.beforeAll(() => {
+  photos = createTestImageFolder(3);
+});
+
+test.afterAll(() => {
+  removeTestImageFolder(photos);
+});
+
+const switcher = (page: Page) => page.getByRole("complementary").getByRole("button", { name: /^Librar/ });
+const menu = (page: Page) => page.getByRole("menu", { name: "Libraries" });
+const toggleSidebar = (page: Page, name: "Expand" | "Collapse") =>
+  page.getByRole("complementary").getByRole("button", { name, exact: true }).click();
+
+async function createLibrary(page: Page, name: string): Promise<string> {
+  const result = await page.evaluate((value) => window.desktopApi.libraryProfiles.create(value), name);
+  if (!result.ok) throw new Error(result.message);
+  return result.library.id;
+}
+
+/** The menu reads the list again when it opens. */
+async function reloadList(page: Page): Promise<void> {
+  await switcher(page).click();
+  await expect(menu(page)).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Escape");
+  await expect(menu(page)).toHaveCount(0);
+  await switcher(page).blur();
+}
+
+async function captureMenu(page: Page, name: string): Promise<void> {
+  await switcher(page).click();
+  await expect(menu(page)).toBeVisible();
+  await captureBothSizes(page, name);
+  await page.keyboard.press("Escape");
+  await expect(menu(page)).toHaveCount(0);
+  await switcher(page).blur();
+}
+
+test("the switcher and its menu", async ({ libraryApp }) => {
+  let page = await libraryApp.start();
+  await prepareWindow(page);
+  await saveRoots(page, [photos]);
+
+  await expect(switcher(page)).toHaveAccessibleName("Libraries");
+  await captureBothSizes(page, "01-one-expanded");
+  await toggleSidebar(page, "Collapse");
+  await captureBothSizes(page, "02-one-collapsed");
+  await toggleSidebar(page, "Expand");
+  await captureMenu(page, "03-one-menu");
+
+  const documentsId = await createLibrary(page, "Documents");
+  page = await libraryApp.switchTo(documentsId);
+  await prepareWindow(page);
+  await saveRoots(page, [photos]);
+  await expect(switcher(page)).toHaveAccessibleName("Library: Documents");
+  await captureBothSizes(page, "04-two-folders");
+  await sidebarButton(page, "People").click();
+  await captureBothSizes(page, "05-two-people");
+  await sidebarButton(page, "Albums").click();
+  await toggleSidebar(page, "Collapse");
+  await captureBothSizes(page, "06-two-collapsed-albums");
+  await toggleSidebar(page, "Expand");
+  await sidebarButton(page, "Folders").click();
+  await captureMenu(page, "07-two-menu");
+
+  const rename = (name: string): Promise<unknown> =>
+    page.evaluate(
+      (request) => window.desktopApi.libraryProfiles.rename(request.id, request.name),
+      { id: documentsId, name },
+    );
+  expect(LONG_NAME).toHaveLength(60);
+  await rename(LONG_NAME);
+  await reloadList(page);
+  await captureBothSizes(page, "08-long-name-expanded");
+  await toggleSidebar(page, "Collapse");
+  await captureBothSizes(page, "09-long-name-collapsed");
+  await toggleSidebar(page, "Expand");
+  await captureMenu(page, "10-long-name-menu");
+
+  await rename("Documents");
+  for (const name of TEN_NAMES) await createLibrary(page, name);
+  await reloadList(page);
+  await captureMenu(page, "11-ten-menu");
+
+  await libraryApp.app().evaluate(({ ipcMain }, channel) => {
+    ipcMain.removeHandler(channel);
+    ipcMain.handle(channel, () => ({
+      ok: false,
+      reason: "list-unavailable",
+      message:
+        "The list of libraries could not be read: C:\\Users\\someone\\AppData\\Roaming\\ai-media-library\\libraries.json is damaged, and so is its backup.",
+    }));
+  }, LIBRARY_PROFILE_IPC_CHANNELS.list);
+  await switcher(page).click();
+  await expect(menu(page).getByRole("menuitem", { name: "Try again" })).toBeVisible();
+  await captureBothSizes(page, "12-failed-list-menu");
+});
+
+/** Replaces the switch with a fixed answer. Without one, it never answers. */
+async function mockSwitch(app: ElectronApplication, answer: SwitchLibraryResult | null): Promise<void> {
+  await app.evaluate(
+    ({ ipcMain }, request) => {
+      ipcMain.removeHandler(request.channel);
+      ipcMain.handle(request.channel, () => request.answer ?? new Promise(() => undefined));
+    },
+    { channel: LIBRARY_PROFILE_IPC_CHANNELS.switchTo, answer },
+  );
+}
+
+test("the dialogs", async ({ libraryApp }) => {
+  const page = await libraryApp.start();
+  await prepareWindow(page);
+  await saveRoots(page, [photos]);
+  await createLibrary(page, "Documents");
+  const dialog = page.getByRole("dialog");
+  const cancel = dialog.getByRole("button", { name: "Cancel" });
+
+  const openCreate = async (): Promise<void> => {
+    await switcher(page).click();
+    await menu(page).getByRole("menuitem", { name: "New library" }).click();
+    await expect(dialog).toBeVisible();
+  };
+  await openCreate();
+  await captureBothSizes(page, "13-create-empty");
+  await dialog.getByRole("textbox").fill("documents");
+  await dialog.getByRole("textbox").press("Enter");
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await captureBothSizes(page, "14-create-name-problem");
+  await cancel.click();
+
+  const openSwitch = async (): Promise<void> => {
+    await switcher(page).click();
+    await menu(page).getByRole("menuitemradio", { name: "Documents" }).click();
+    await expect(dialog).toBeVisible();
+  };
+  await openSwitch();
+  await captureBothSizes(page, "15-switch");
+  await cancel.click();
+
+  const labels = [
+    "Scan folder metadata",
+    "Detect faces",
+    "Analyze photos",
+    "Build AI search index",
+    "Extract context from folder paths",
+    "Group faces by similarity",
+    "TV broadcast",
+  ];
+  await mockSwitch(libraryApp.app(), {
+    ok: false,
+    reason: "running-work",
+    message: "Switching stops the work that is running.",
+    runningWork: labels.map((label, index) => ({ id: `${index}`, kind: "job", label, state: "running" })),
+  });
+  await openSwitch();
+  await dialog.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Stop work and open" })).toBeVisible();
+  await captureBothSizes(page, "16-switch-running-work");
+  await cancel.click();
+
+  await mockSwitch(libraryApp.app(), {
+    ok: false,
+    reason: "cannot-open",
+    message:
+      "The database file of this library is missing or empty: C:\\Users\\someone\\AppData\\Roaming\\ai-media-library\\libraries\\0f8fad5b-d9cb-469f-a165-70867728950e\\desktop-media.db.",
+  });
+  await openSwitch();
+  await dialog.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await captureBothSizes(page, "18-switch-cannot-open");
+  await cancel.click();
+
+  // Last, because this dialog cannot be closed.
+  await mockSwitch(libraryApp.app(), null);
+  await openSwitch();
+  await dialog.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(dialog.getByRole("status")).toBeVisible();
+  await captureBothSizes(page, "17-switch-busy");
+});

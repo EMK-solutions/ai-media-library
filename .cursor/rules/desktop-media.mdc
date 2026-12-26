@@ -114,6 +114,10 @@ Desktop implements the shared adapter interfaces from `@emk/shared-contracts`. W
 - UI components and automation scripts call the same action functions.
 - Organize by domain: `viewer-actions.ts`, `folder-actions.ts`, `analysis-actions.ts`, `search-actions.ts`.
 
+### Popup Menus
+
+- A new menu takes its keyboard use from `src/renderer/hooks/use-menu-keys.ts` (`useMenuKeys`): focus on open, arrows, Home, End, Escape, Tab and a press outside. Build it from `components/popover-menu.tsx`.
+
 ### Navigation
 
 - `hooks/use-desktop-navigation.ts` owns which view is open. Pure transitions in `lib/navigation-state.ts` and `lib/navigation-main-pane.ts` change it.

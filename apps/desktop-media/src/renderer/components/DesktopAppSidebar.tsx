@@ -6,6 +6,7 @@ import { DesktopFoldersSidebarPanel } from "./DesktopFoldersSidebarPanel";
 import { DesktopSidebarAlbumsSection } from "./DesktopSidebarAlbumsSection";
 import { DesktopSidebarDocumentsSection } from "./documents/desktop-sidebar-documents-section";
 import { DesktopSidebarInsightsSection } from "./insights/desktop-sidebar-insights-section";
+import { LibrarySwitcher } from "./library-profiles/LibrarySwitcher";
 import type { DesktopPipelineHandlers } from "../hooks/use-desktop-pipeline-handlers";
 import { UI_TEXT } from "../lib/ui-text";
 import { cn } from "../lib/cn";
@@ -42,6 +43,7 @@ interface DesktopAppSidebarProps {
   onOpenInsightsFolderAnalysis: () => void;
   onOpenInsightsWronglyRotatedImages: () => void;
   onOpenInvoicesReceipts: () => void;
+  onOpenSettings: () => void;
   insightsDuplicateFilesActive: boolean;
   insightsFolderAnalysisActive: boolean;
   insightsWronglyRotatedImagesActive: boolean;
@@ -83,6 +85,7 @@ export function DesktopAppSidebar({
   onOpenInsightsFolderAnalysis,
   onOpenInsightsWronglyRotatedImages,
   onOpenInvoicesReceipts,
+  onOpenSettings,
   insightsDuplicateFilesActive,
   insightsFolderAnalysisActive,
   insightsWronglyRotatedImagesActive,
@@ -105,6 +108,7 @@ export function DesktopAppSidebar({
         collapseLabel={UI_TEXT.collapse}
         expandIcon={<PanelLeftOpen size={24} aria-hidden="true" />}
         collapseIcon={<PanelLeftClose size={24} aria-hidden="true" />}
+        headerAccessory={<LibrarySwitcher collapsed={sidebarCollapsed} onOpenSettings={onOpenSettings} />}
         sections={[
           {
             id: "folders",

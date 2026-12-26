@@ -25,6 +25,8 @@ interface MainAppSidebarProps {
   collapseLabel: string;
   expandIcon: ReactNode;
   collapseIcon: ReactNode;
+  /** Shares the top row with the Collapse button. Below it when collapsed. */
+  headerAccessory?: ReactNode;
   sections: MainAppSidebarSection[];
   bottomSections?: MainAppSidebarSection[];
   activeSectionId: string | null;
@@ -39,6 +41,7 @@ export function MainAppSidebar({
   collapseLabel,
   expandIcon,
   collapseIcon,
+  headerAccessory,
   sections,
   bottomSections = [],
   activeSectionId,
@@ -117,20 +120,35 @@ export function MainAppSidebar({
     );
   };
 
+  const sharesRow = Boolean(headerAccessory) && !collapsed;
+  const collapseButton = (
+    <button
+      type="button"
+      onClick={onToggleCollapsed}
+      title={collapseTitle}
+      aria-label={collapseTitle}
+      className={joinClasses(
+        "inline-flex h-9 items-center border-0 bg-transparent p-0 text-foreground shadow-none",
+        sharesRow ? "w-9 shrink-0" : "w-full",
+        collapsed ? "justify-center" : "justify-start",
+      )}
+    >
+      {collapsed ? expandIcon : collapseIcon}
+    </button>
+  );
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <button
-        type="button"
-        onClick={onToggleCollapsed}
-        title={collapseTitle}
-        aria-label={collapseTitle}
-        className={joinClasses(
-          "inline-flex h-9 w-full items-center border-0 bg-transparent p-0 text-foreground shadow-none",
-          collapsed ? "justify-center" : "justify-start",
-        )}
-      >
-        {collapsed ? expandIcon : collapseIcon}
-      </button>
+      {headerAccessory ? (
+        <div className={joinClasses("flex", collapsed ? "flex-col items-center" : "items-center")}>
+          {collapseButton}
+          <div className={joinClasses("flex min-w-0", collapsed ? "w-full justify-center" : "flex-1 justify-end")}>
+            {headerAccessory}
+          </div>
+        </div>
+      ) : (
+        collapseButton
+      )}
 
       <nav className="flex min-h-0 flex-1 flex-col gap-1">
         {sections.map(renderSection)}
