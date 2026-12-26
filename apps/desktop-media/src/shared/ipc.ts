@@ -30,7 +30,7 @@ import {
   type FolderAiSummaryCacheTtlHours,
 } from "./folder-ai-summary-cache";
 import { DEFAULT_FOLDER_DASHBOARD_LAYOUT, type FolderDashboardLayout } from "./folder-dashboard-layout";
-import { DEFAULT_FOLDER_STATUS_JOBS, type FolderStatusJobId } from "./folder-status";
+import { DEFAULT_FOLDER_STATUS_JOBS, type FolderStatusJobId, type FolderStatusProgress } from "./folder-status";
 
 export type {
   GuidedExperienceSettings,
@@ -223,6 +223,7 @@ export const IPC_CHANNELS = {
   saveFolderAiSummaryCache: "media:save-folder-ai-summary-cache",
   invalidateFolderAiSummaryCache: "media:invalidate-folder-ai-summary-cache",
   getFolderAiRollupsBatch: "media:get-folder-ai-rollups-batch",
+  getFolderStatusProgress: "media:get-folder-status-progress",
   detectFolderImageRotation: "media:detect-folder-image-rotation",
   cancelImageRotationDetection: "media:cancel-image-rotation-detection",
   imageRotationProgress: "media:image-rotation-progress",
@@ -2578,6 +2579,11 @@ export interface DesktopApi {
   ) => Promise<FolderAiSummaryCacheSaveResult | null>;
   invalidateFolderAiSummaryCache: (folderPaths: string[]) => Promise<void>;
   getFolderAiRollupsBatch: (folderPaths: string[]) => Promise<Record<string, FolderAiSidebarRollup>>;
+  /** Counts of the asked jobs for each folder with its subfolders. */
+  getFolderStatusProgress: (
+    folderPaths: string[],
+    jobs: FolderStatusJobId[],
+  ) => Promise<Record<string, FolderStatusProgress>>;
   detectFolderImageRotation: (request: {
     folderPath: string;
     recursive?: boolean;

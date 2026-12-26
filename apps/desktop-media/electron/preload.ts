@@ -172,6 +172,8 @@ const api: DesktopApi = {
     ipcRenderer.invoke(IPC_CHANNELS.invalidateFolderAiSummaryCache, folderPaths),
   getFolderAiRollupsBatch: (folderPaths) =>
     ipcRenderer.invoke(IPC_CHANNELS.getFolderAiRollupsBatch, folderPaths),
+  getFolderStatusProgress: (folderPaths, jobs) =>
+    ipcRenderer.invoke(IPC_CHANNELS.getFolderStatusProgress, folderPaths, jobs),
   detectFolderImageRotation: (request) =>
     ipcRenderer.invoke(IPC_CHANNELS.detectFolderImageRotation, request),
   cancelImageRotationDetection: (jobId) =>

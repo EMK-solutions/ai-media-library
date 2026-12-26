@@ -273,7 +273,7 @@ No visible change.
 - Acceptance: the check passes. The app looks and works as before.
 - Parallel: no
 
-### [ ] PF.2 Counts per job from the database
+### [x] PF.2 Counts per job from the database
 
 No visible change. The old query stays until PF.3.
 
