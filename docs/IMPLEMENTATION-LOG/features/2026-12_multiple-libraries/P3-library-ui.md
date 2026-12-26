@@ -375,3 +375,27 @@ Accepted by the lead on 2026-12-26 under the user's auto-approved mode.
 ## Review
 
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->
+
+**Checks by the lead, 2026-12-26** (a6141f6). The pictures of every screen were looked at before each UI commit. Packaged Windows build with temp folders, through the real buttons: create, switch both ways (about 2 s), switch during a scan of 4,000 photos, a missing database with "Try again" and no empty database created. On a copy of the real data (41,208 items): switch there and back, row counts, 2 folders, 5 albums and 61 people unchanged. A mapped network drive was not tested, only a `subst` drive.
+
+**Round 1** (22ebeab..a6141f6).
+
+| Kind | Finding | Result |
+|---|---|---|
+| blocking | A server that is off fills the file threads of Node, so a new folder reaches the disk only after about 20 s and can be lost | P3.fix (26660be): measured 23 s before, 2 s after |
+| plan | A damaged folder list opens without folders and without a message | P3.fix, decided by the lead: new notice, and a copy of a damaged `media-settings.json` |
+| nit 1 | E2E test 3 does not prove that the folder of a removed library is stored | P3.fix |
+| nit 2 | A second click opens a second folder picker | P3.fix |
+| nit 3 | The backup notice returns at every start until the list changes | Left open |
+| nit 4 | Missing return types | P3.fix |
+
+`dev` with the folder status change (d5c4355) was merged after the fix (a15e471). It had moved the `saveSettings` handler to its own file. The rule to send the settings as saved was carried over, with a test. On the merged code: typecheck, 2316 unit tests, 1110 Electron-as-Node tests, 55 smoke E2E tests and 7 picture tests pass. Known failures: the two `native-face-real-image` tests, and `spawn-live-console` in Electron-as-Node only.
+
+**Round 2** (a6141f6..26660be). No blocking findings. Round 1 is closed, except nit 3. All four points below need a damaged settings file and are left open.
+
+| Kind | Finding | Result |
+|---|---|---|
+| plan | `media-settings.json` is damaged and saved while an added library is open: the default library later opens without folders and without a notice. A copy is kept | Accepted by the lead, see Risks |
+| nit 1 | The user repairs a damaged `media-settings.json` while the app runs: the next save replaces it without a copy (older than P3) | Left open |
+| nit 2 | The damaged file is renamed before the new one is written. When that write fails, the next start has no notice | Left open |
+| nit 3 | "Folders damaged" can show although the window still has all folders | Left open |

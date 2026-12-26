@@ -94,7 +94,7 @@ No UI yet. Steps:
 
 ### P3: Library switcher and management
 
-- Status: in progress
+- Status: in review
 - Phase file: `P3-library-ui.md`
 - Delivery: branch `feat/multiple-libraries-p3`, plan worktree, PR "Keep separate libraries for different folders" into `dev`, one commit per confirmed step
 - Detail: needed · Review: opus · Implementer: sonnet
@@ -148,3 +148,5 @@ None that block the whole plan. Questions per phase are listed above.
 - 2026-12-26: P2.fix (1a9450d) closes the blocking finding. Review round 2: no blocking findings, two small fixes in P2.fix2. Pull request opened
 - 2026-12-26: P2 done. CI green, PR 87 squash-merged into `dev`. P3 started on `feat/multiple-libraries-p3`
 - 2026-12-26: P3 phase file accepted by the lead under auto-approved mode, with its six deviations. The steps above were updated to match
+- 2026-12-26: P3.1a to P3.6 done (c056bee..a6141f6). Packaged Windows check and data-copy check pass. Review round 1: one blocking finding, closed in P3.fix (26660be)
+- 2026-12-26: `dev` (d5c4355) merged into P3. Review round 2: no blocking findings, four rare damaged-file points recorded in the phase file. Pull request opened
