@@ -28,22 +28,42 @@ vi.mock("../storage", () => ({ waitForSettingsWrites: calls.waitForSettingsWrite
 
 import { resolveRestartMode, restartApp, type RestartMode } from "./restart-app";
 
-const ARGV = ["/tmp/.mount_app/app", "--verbose", "--no-sandbox"];
+const EXEC_PATH = "/tmp/.mount_app/app";
+const ARGV = [EXEC_PATH, "--verbose", "--no-sandbox"];
+const APP_IMAGE = { APPIMAGE: "/home/me/App.AppImage", APPDIR: "/tmp/.mount_app" };
 const BOTH_VARIABLES = { EMK_E2E_QUIT_WITHOUT_RESTART: "1", EMK_DEV_RESTART_EXIT_CODE: "75" };
 const RELAUNCH: RestartMode = { kind: "relaunch" };
 
 function modeOf(input: Partial<Parameters<typeof resolveRestartMode>[0]>): RestartMode {
-  return resolveRestartMode({ isPackaged: false, platform: "linux", env: {}, argv: ARGV, ...input });
+  return resolveRestartMode({
+    isPackaged: false,
+    platform: "linux",
+    env: {},
+    argv: ARGV,
+    execPath: EXEC_PATH,
+    ...input,
+  });
 }
 
 describe("resolveRestartMode", () => {
   it("starts the AppImage file again and keeps extra arguments", () => {
-    const env = { APPIMAGE: "/home/me/App.AppImage" };
-    expect(modeOf({ isPackaged: true, env })).toEqual({
+    expect(modeOf({ isPackaged: true, env: APP_IMAGE })).toEqual({
       kind: "relaunch",
       options: { execPath: "/home/me/App.AppImage", args: ["--verbose", "--no-sandbox"] },
     });
-    expect(modeOf({ isPackaged: true, env, platform: "win32" })).toEqual(RELAUNCH);
+    expect(modeOf({ isPackaged: true, env: APP_IMAGE, platform: "win32" })).toEqual(RELAUNCH);
+  });
+
+  it.each(["/opt/AI Media Library/app", "/tmp/.mount_app2/app", "/tmp/app"])(
+    "ignores the AppImage variables of another app when it runs from %s",
+    (execPath) => {
+      expect(modeOf({ isPackaged: true, env: APP_IMAGE, execPath })).toEqual(RELAUNCH);
+    },
+  );
+
+  it("needs both AppImage variables", () => {
+    expect(modeOf({ isPackaged: true, env: { APPIMAGE: APP_IMAGE.APPIMAGE } })).toEqual(RELAUNCH);
+    expect(modeOf({ isPackaged: true, env: { APPDIR: APP_IMAGE.APPDIR } })).toEqual(RELAUNCH);
   });
 
   it.each(["win32", "linux"] as const)("relaunches a packaged app on %s, whatever is set", (platform) => {
@@ -80,6 +100,8 @@ describe("restartApp", () => {
   beforeEach(() => {
     calls.isPackaged = true;
     vi.stubEnv("APPIMAGE", undefined);
+    vi.stubEnv("APPDIR", undefined);
+    vi.stubEnv("EMK_DESKTOP_RESET_DB", undefined);
     vi.stubEnv("EMK_E2E_QUIT_WITHOUT_RESTART", undefined);
     vi.stubEnv("EMK_DEV_RESTART_EXIT_CODE", undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -112,6 +134,26 @@ describe("restartApp", () => {
 
     expect(calls.relaunch).not.toHaveBeenCalled();
     expect(calls.exit.mock.calls).toEqual([[75]]);
+  });
+
+  it.each([
+    ["relaunch", undefined],
+    ["exit", "75"],
+  ])("never hands a database reset to the next start (%s)", async (_mode, exitCode) => {
+    calls.isPackaged = false;
+    vi.stubEnv("EMK_DEV_RESTART_EXIT_CODE", exitCode);
+    vi.stubEnv("EMK_DESKTOP_RESET_DB", "1");
+    const seen: boolean[] = [];
+    const steps = [...cleanupSteps, exitCode === undefined ? calls.relaunch : calls.exit];
+    for (const step of steps) {
+      step.mockImplementationOnce(async (): Promise<void> => {
+        seen.push("EMK_DESKTOP_RESET_DB" in process.env);
+      });
+    }
+
+    await restartApp();
+
+    expect(seen).toEqual(steps.map(() => false));
   });
 
   it.each([0, 1, 2, 3, 4, 5])("still exits once when step %i throws", async (index) => {

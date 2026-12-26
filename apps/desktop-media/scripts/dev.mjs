@@ -204,6 +204,8 @@ function launchElectron() {
     if (code === restartExitCode && !isShuttingDown) {
       console.error("[desktop-media dev] Electron asked for a restart. Launching it again.");
       children.splice(children.indexOf(electron), 1);
+      // A reset is for one start only. It would delete the database of the library that opens now.
+      delete process.env.EMK_DESKTOP_RESET_DB;
       launchElectron();
       return;
     }

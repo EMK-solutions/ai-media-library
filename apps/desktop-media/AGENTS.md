@@ -77,7 +77,7 @@ src/
 
 ### Restarting the App
 
-- Restart the app only through `restartApp()` from `electron/library-profiles/restart-app.ts`. It uses `app.exit`, which skips `before-quit`. New cleanup for quitting goes into both: `before-quit` in `electron/main.ts` and `restartApp()`.
+- Restart the app only through `restartApp()` from `electron/library-profiles/restart-app.ts`. Call it only after `closeUserFileWrites()` gave `true`, because it cuts running writes into photo files. `reopen` is the exception, because no library is open. It uses `app.exit`, which skips `before-quit`. New cleanup for quitting goes into both: `before-quit` in `electron/main.ts` and `restartApp()`.
 
 ### SQLite Database
 

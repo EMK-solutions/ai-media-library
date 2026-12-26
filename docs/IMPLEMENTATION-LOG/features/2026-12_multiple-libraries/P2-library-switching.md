@@ -144,6 +144,7 @@ export type RestartMode =
   | { kind: "exit"; code: number };
 export function resolveRestartMode(input: {
   isPackaged: boolean; platform: NodeJS.Platform; env: NodeJS.ProcessEnv; argv: readonly string[];
+  execPath: string;
 }): RestartMode;
 export async function restartApp(): Promise<void>;
 ```
@@ -152,22 +153,23 @@ export async function restartApp(): Promise<void>;
 
 | Case | Mode |
 |---|---|
-| Packaged, Linux, `APPIMAGE` is set | relaunch with `execPath: env.APPIMAGE`, `args: argv.slice(1)` |
+| Packaged, Linux, `APPIMAGE` is set and `execPath` is inside `env.APPDIR` | relaunch with `execPath: env.APPIMAGE`, `args: argv.slice(1)` |
 | Packaged | relaunch without options (NSIS, deb) |
 | `EMK_E2E_QUIT_WITHOUT_RESTART=1` | exit 0 |
 | `EMK_DEV_RESTART_EXIT_CODE` is an integer from 1 to 255 | exit with that code |
 | else (`pnpm start`) | relaunch without options |
 
-A packaged app never looks at the two variables, so they cannot act in production.
+A packaged app never looks at the two `EMK_` variables, so they cannot act in production. `APPDIR` is checked because child processes inherit both AppImage variables: a deb install started from an AppImage terminal must not start that AppImage.
 
-`restartApp` always uses `app.exit`, never `app.quit`: one path for all cases, no window can cancel it, and dev needs an exit code. Because `before-quit` does not run, it does that work itself. Each line has its own `try`, a failure is logged, and nothing stops the exit:
+`restartApp` always uses `app.exit`, never `app.quit`: one path for all cases, no window can cancel it, and dev needs an exit code. Call it only after `closeUserFileWrites()` gave `true`, because it cuts running writes into photo files. `reopen` is the exception, because no library is open. Because `before-quit` does not run, it does that work itself. From step 2 on, each line has its own `try`, a failure is logged, and nothing stops the exit:
 
-1. `disableUpdateInstallOnQuit()`. The next start finds the downloaded update again.
-2. `releaseAllPowerSave()`.
-3. `exiftool.end()`, at most 5 s.
-4. `session.defaultSession.flushStorageData()`.
-5. `waitForSettingsWrites()`, at most 5 s. Last, so that it includes late saves.
-6. `app.relaunch(options)` when the mode says so, then `app.exit(code)`.
+1. Delete `EMK_DESKTOP_RESET_DB` from `process.env`. The next start inherits the environment, and would delete the database of the library it opens. `scripts/dev.mjs` starts Electron from its own environment, so it deletes the variable there too before it starts Electron again.
+2. `disableUpdateInstallOnQuit()`. The next start finds the downloaded update again.
+3. `releaseAllPowerSave()`.
+4. `exiftool.end()`, at most 5 s.
+5. `session.defaultSession.flushStorageData()`.
+6. `waitForSettingsWrites()`, at most 5 s. Last, so that it includes late saves.
+7. `app.relaunch(options)` when the mode says so, then `app.exit(code)`.
 
 The TV broadcast has already ended in step 3 of the switch. `before-quit` in `main.ts` stays as it is.
 
@@ -373,7 +375,21 @@ P2 adds no single-instance lock. Today a user can open the app twice, and a lock
   - By hand on a **copy** of the real data folder, with `EMK_DESKTOP_USER_DATA_PATH` and `EMK_DESKTOP_RUNTIME_ROOT_PATH` set to copies or temp folders: create a library, switch there and back; folders, people, albums and search are unchanged. Do not rate, rotate or delete photos, because the copy points at the original files.
 - Parallel: no
 
+### [x] P2.fix Close the gaps found in review round 1
+
+1. **Reset for one start only (blocking).** `EMK_DESKTOP_RESET_DB` must never reach a restarted app. `restartApp()` deletes it from `process.env` before anything else, and `scripts/dev.mjs` deletes it from its own environment before it starts Electron again. Tests: the variable is gone when `relaunch` or `exit` is called. Also check it with a real relaunch: a library with data, opened after a start with the variable set for another library, keeps its data.
+2. **Photo-file protections.** Tests for rotation and for duplicate deletion: when writes are closed, nothing changes; the token is released after success and after an error.
+3. **Order.** Test that the work is stopped before file writes are awaited: a token that only the fake `stopRunningWork` releases, and the switch gives `ok: true`.
+4. **Updater.** Test `disableUpdateInstallOnQuit` with a mocked `autoUpdater`, packaged and not packaged.
+5. **AppImage.** Use `APPIMAGE` only when `process.execPath` is inside `env.APPDIR`, because child processes inherit both variables. Pass `execPath` to `resolveRestartMode`.
+6. **Rule.** The comment of `restartApp()` and the rule in `AGENTS.md` and `desktop-media.mdc` say that `closeUserFileWrites()` must have succeeded first. `reopen` is the exception, because no library is open.
+
+- Tests: confirm by mutation that each new test fails when its rule is broken.
+- Parallel: no
+
 ## Risks and edge cases
+
+- **Folder scans in the running-work list (review N5, left open).** An incremental scan is not listed while it is still planning, so a switch at that moment ends it without asking. A scan that throws between registering and its `try` stays listed until the app restarts. The second is older than this plan. Neither loses data. Both need a change in `metadata-scan-handlers.ts`, which is a separate fix.
 
 - **Stopped work after a failed switch.** If the list cannot be saved, the jobs are already stopped. The user agreed to stop them, and the list was read successfully just before, so this is rare.
 - **Slow file writes.** ExifTool stops a write itself after 30 s and tries once more, so 90 s are enough. The app then never cuts a write: it cancels the switch.
@@ -410,3 +426,16 @@ No step was added or dropped. These details differ:
 - After closing the window, no process is left.
 - Not checked: `whisper-cli` during a switch, the installed NSIS app, a pending update, AppImage.
 
+**Gate, 2026-12-26** (14ad75a). Typecheck, build, unit tests (only the two known failures), 638 Electron-as-Node tests, 43 smoke E2E tests and `library-profiles.spec.ts` twice pass. Rotation and permanent duplicate deletion were checked in the real app on temp images in P2.2, and the dev switch in P2.3. On a copy of the real data (41,208 items): a library was created, switched to and back; row counts, 2 folders, 5 albums and 61 people unchanged. AI search was not run. Existing recent albums were not checked by hand, only by unit tests.
+
+**Round 1** (69e8d91..14ad75a).
+
+| Kind | Finding | Result |
+|---|---|---|
+| blocking | A switch repeats `EMK_DESKTOP_RESET_DB=1` and deletes the next library's database | P2.fix |
+| nit 1 to 3 | Missing tests: two photo-file protections, stop order, updater switch | P2.fix |
+| nit 4 | A deb install started from an AppImage terminal relaunches the wrong program | P2.fix |
+| nit 5 | Folder scans can be missing from, or stuck in, the running-work list | Left open, see Risks |
+| nit 6 | The restart rule does not mention file writes | P2.fix |
+
+`dev` with the visual redesign (617a18a) was merged after round 1, without conflicts.

@@ -245,6 +245,21 @@ describe("running work", () => {
     expect(nextLibraryId()).toBe("second");
   });
 
+  it("is stopped before file writes are awaited", async () => {
+    openWith([library("second")]);
+    vi.useFakeTimers();
+    const endWrite = beginUserFileWrite();
+    deps.stopRunningWork.mockImplementation(async () => {
+      endWrite?.();
+      return true;
+    });
+
+    const result = switchTo("second", true);
+    await vi.advanceTimersByTimeAsync(90_000);
+
+    expect(await result).toEqual({ ok: true });
+  });
+
   it("does not hold up the switch when it does not stop in 10 s", async () => {
     openWith([library("second")]);
     deps.listRunningWork.mockReturnValue([WORK]);

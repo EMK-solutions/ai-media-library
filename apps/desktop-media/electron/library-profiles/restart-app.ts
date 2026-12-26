@@ -1,3 +1,4 @@
+import path from "node:path";
 import { app, session } from "electron";
 import { disableUpdateInstallOnQuit } from "../app-updater";
 import { releaseAllPowerSave } from "../ipc/power-save-manager";
@@ -17,19 +18,29 @@ function parseRestartExitCode(value: string | undefined): number | null {
   return code >= 1 && code <= 255 ? code : null;
 }
 
+/** Child processes inherit the AppImage variables, so they count only when this binary is in the mount. */
+function findOwnAppImage(env: NodeJS.ProcessEnv, execPath: string): string | null {
+  if (!env.APPIMAGE || !env.APPDIR) return null;
+  const relative = path.posix.relative(env.APPDIR, execPath);
+  const isInside = relative !== "" && relative.split("/")[0] !== "..";
+  return isInside ? env.APPIMAGE : null;
+}
+
 /** A packaged app ignores the two EMK variables, so they cannot act in production. */
 export function resolveRestartMode(input: {
   isPackaged: boolean;
   platform: NodeJS.Platform;
   env: NodeJS.ProcessEnv;
   argv: readonly string[];
+  execPath: string;
 }): RestartMode {
-  const { isPackaged, platform, env, argv } = input;
+  const { isPackaged, platform, env, argv, execPath } = input;
   if (isPackaged) {
     // The running binary is in a mount that disappears with the app, so start the AppImage file.
-    return platform === "linux" && env.APPIMAGE
-      ? { kind: "relaunch", options: { execPath: env.APPIMAGE, args: argv.slice(1) } }
-      : { kind: "relaunch" };
+    const appImage = platform === "linux" ? findOwnAppImage(env, execPath) : null;
+    return appImage === null
+      ? { kind: "relaunch" }
+      : { kind: "relaunch", options: { execPath: appImage, args: argv.slice(1) } };
   }
   if (env.EMK_E2E_QUIT_WITHOUT_RESTART === "1") {
     return { kind: "exit", code: 0 };
@@ -61,8 +72,13 @@ async function runStep(name: string, step: () => void | Promise<void>): Promise<
 /**
  * Exits the app and starts it again. Never rejects. `app.exit` skips `before-quit`, so the
  * cleanup of `before-quit` in `main.ts` is repeated here.
+ *
+ * Call it only after `closeUserFileWrites()` gave true, because it cuts running writes into photo
+ * files. `reopen` is the exception: no library is open, so nothing can write.
  */
 export async function restartApp(): Promise<void> {
+  // The next start inherits the environment, and would delete the database of the library it opens.
+  delete process.env.EMK_DESKTOP_RESET_DB;
   // app.exit still sends "quit", where a downloaded update would be installed.
   await runStep("Keeping a downloaded update for later", disableUpdateInstallOnQuit);
   await runStep("Releasing the power save blocker", releaseAllPowerSave);
@@ -76,6 +92,7 @@ export async function restartApp(): Promise<void> {
     platform: process.platform,
     env: process.env,
     argv: process.argv,
+    execPath: process.execPath,
   });
   if (mode.kind === "relaunch") {
     await runStep("Starting the app again", () => app.relaunch(mode.options));

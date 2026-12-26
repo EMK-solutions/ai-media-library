@@ -144,3 +144,4 @@ None that block the whole plan. Questions per phase are listed above.
 - 2026-12-26: P1.fix2 done (bc8e675), all checks pass, pull request opened
 - 2026-12-26: P1 done. CI green, PR 85 squash-merged into `dev` as 69e8d91. P2 started on `feat/multiple-libraries-p2`
 - 2026-12-26: P2 phase file accepted by the lead under auto-approved mode, with its six deviations. The steps above were updated to match
+- 2026-12-26: P2.1 to P2.6 done (77e2b99..14ad75a). Review round 1: one blocking finding (database reset carried over a restart). `dev` merged (e5cea40). Fix step started
