@@ -39,6 +39,7 @@ export const LIBRARY_TEXT = {
   failedTitle: (name?: string): string =>
     name === undefined ? "Could not open the library" : `Could not open the library “${name}”`,
   openOther: (name: string): string => `Open “${name}”`,
+  closeMessage: "Close message",
   listFromBackup:
     "The list of libraries was damaged and was loaded from its backup. The last change to it may be missing.",
   foldersNotSaved:

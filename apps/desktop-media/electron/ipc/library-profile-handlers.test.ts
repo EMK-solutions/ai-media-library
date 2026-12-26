@@ -3,7 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIBRARY_PROFILE_IPC_CHANNELS, type RunningWorkItem } from "../../src/shared/library-profile-ipc";
-import { __resetActiveLibraryForTesting, setActiveLibraryOpenState } from "../library-profiles/active-library";
+import {
+  __resetActiveLibraryForTesting,
+  protectActiveLibraryRoots,
+  setActiveLibraryOpenState,
+} from "../library-profiles/active-library";
 import { __resetSwitchLibraryForTesting } from "../library-profiles/switch-library";
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown;
@@ -110,6 +114,12 @@ describe("library profile handlers", () => {
     expect(await invoke(CHANNELS.switchTo, id, { stopRunningWork: true })).toEqual({ ok: true });
     expect(deps.stopRunningWork).toHaveBeenCalledOnce();
     expect(deps.restartApp).toHaveBeenCalledOnce();
+  });
+
+  it("answers with the notices of the open library", async () => {
+    expect(await invoke(CHANNELS.getNotices)).toEqual([]);
+    protectActiveLibraryRoots();
+    expect(await invoke(CHANNELS.getNotices)).toEqual(["folders-not-saved"]);
   });
 
   it("reopens only a library that failed to open", async () => {

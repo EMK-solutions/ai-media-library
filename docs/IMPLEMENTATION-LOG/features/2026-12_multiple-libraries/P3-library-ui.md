@@ -283,7 +283,7 @@ It is enforced in two places:
 - Acceptance: check command green. **In the real app before the commit**, pictures in both sizes: missing database of "Documents" with one other library; the same with nine others; only the default library with a damaged database (text instead of SQLite); `libraries.json` and its backup damaged; busy. No text leaves the box. By hand in `pnpm dev`: rename the database file of the open library, start, "Try again" restarts into the same screen, put the file back, "Try again" opens it. No empty database appears, and `library-settings.json` keeps its bytes.
 - Parallel: no
 
-### [ ] P3.3b Notices
+### [x] P3.3b Notices
 
 - Files:
   - `src/shared/library-profile-ipc.ts` (change): `LibraryNotice`, channel `library-profiles:get-notices`, `getNotices`.

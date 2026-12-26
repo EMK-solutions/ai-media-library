@@ -30,6 +30,7 @@ export function installLibraryApi(libraries: LibraryProfileSummary[] = [testLibr
     restore: vi.fn<LibraryProfilesDesktopApi["restore"]>(async () => ({ ok: true, library: first })),
     switchTo: vi.fn<LibraryProfilesDesktopApi["switchTo"]>(async () => ({ ok: true })),
     reopen: vi.fn<LibraryProfilesDesktopApi["reopen"]>(async () => ({ ok: true })),
+    getNotices: vi.fn<LibraryProfilesDesktopApi["getNotices"]>(async () => []),
   };
   Object.defineProperty(window, "desktopApi", { configurable: true, value: { libraryProfiles: api } });
   return api;

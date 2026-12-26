@@ -45,6 +45,7 @@ function setup() {
     restore: vi.fn<LibraryProfilesDesktopApi["restore"]>(async () => ({ ok: true, library: docs })),
     switchTo: vi.fn<LibraryProfilesDesktopApi["switchTo"]>(async () => ({ ok: true })),
     reopen: vi.fn<LibraryProfilesDesktopApi["reopen"]>(async () => ({ ok: true })),
+    getNotices: vi.fn<LibraryProfilesDesktopApi["getNotices"]>(async () => []),
   };
   const store = createDesktopStore();
   const actions = createLibraryUiActions({ store, api: { libraryProfiles: api } });

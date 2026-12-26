@@ -1,5 +1,6 @@
 import { app, ipcMain } from "electron";
 import { LIBRARY_PROFILE_IPC_CHANNELS } from "../../src/shared/library-profile-ipc";
+import { getLibraryNotices } from "../library-profiles/library-notices";
 import {
   createLibrary,
   getOpenLibraryId,
@@ -54,4 +55,5 @@ export function registerLibraryProfileHandlers(): void {
     ),
   );
   ipcMain.handle(LIBRARY_PROFILE_IPC_CHANNELS.reopen, () => reopenLibrary({ restartApp }));
+  ipcMain.handle(LIBRARY_PROFILE_IPC_CHANNELS.getNotices, () => getLibraryNotices());
 }

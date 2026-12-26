@@ -13,6 +13,7 @@ import { DesktopAlbumsWorkspace } from "./DesktopAlbumsWorkspace";
 import { DesktopPeopleSection } from "./DesktopPeopleSection";
 import { DesktopProgressDock } from "./DesktopProgressDock";
 import { DesktopSettingsSection } from "./DesktopSettingsSection";
+import { LibraryNotices } from "./library-profiles/LibraryNotices";
 import type { DesktopPipelineHandlers } from "../hooks/use-desktop-pipeline-handlers";
 import type {
   DesktopFilteredMediaItem,
@@ -234,6 +235,7 @@ export function DesktopAppMain({
 }: DesktopAppMainProps): ReactElement {
   return (
     <main className="main-panel relative flex min-h-0 min-w-0 flex-col overflow-hidden">
+      <LibraryNotices />
       {/* Duplicate-files view takes precedence when both overlap (latest workflow wins). */}
       {duplicateFilesSession ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">

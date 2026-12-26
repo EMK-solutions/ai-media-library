@@ -7,9 +7,11 @@ import type { LibraryProfile } from "../../src/shared/library-profiles";
 import { writeFileAtomic } from "../lib/atomic-file";
 import {
   __resetActiveLibraryForTesting,
+  protectActiveLibraryRoots,
   resolveActiveLibrary,
   setActiveLibraryOpenState,
 } from "./active-library";
+import { getLibraryNotices } from "./library-notices";
 import {
   createLibrary,
   getOpenLibraryId,
@@ -194,6 +196,46 @@ describe("listLibraries with a list", () => {
     expect(listLibraries(userDataPath)).toMatchObject({
       libraries: [{ id: "default", isOpen: false }, { id: "second", isOpen: true }],
     });
+  });
+});
+
+describe("getLibraryNotices", () => {
+  function resolveFromBackup(): void {
+    fs.writeFileSync(listPath, DAMAGED);
+    fs.writeFileSync(backupPath, listText([library("second")], "second"));
+    resolveActiveLibrary(userDataPath);
+  }
+
+  it("has none for a library that opened normally", () => {
+    expect(getLibraryNotices()).toEqual([]);
+    writeList([library("second")], "second");
+    resolveActiveLibrary(userDataPath);
+    expect(getLibraryNotices()).toEqual([]);
+  });
+
+  it("tells that the list came from its backup", () => {
+    resolveFromBackup();
+    expect(getLibraryNotices()).toEqual(["list-from-backup"]);
+  });
+
+  it("tells that the folders are not saved", () => {
+    writeList([library("second")], "second");
+    resolveActiveLibrary(userDataPath);
+    protectActiveLibraryRoots();
+    expect(getLibraryNotices()).toEqual(["folders-not-saved"]);
+  });
+
+  it("tells both", () => {
+    resolveFromBackup();
+    protectActiveLibraryRoots();
+    expect(getLibraryNotices()).toEqual(["list-from-backup", "folders-not-saved"]);
+  });
+
+  it("has none when the library could not be determined", () => {
+    fs.writeFileSync(listPath, DAMAGED);
+    fs.writeFileSync(backupPath, DAMAGED);
+    resolveActiveLibrary(userDataPath);
+    expect(getLibraryNotices()).toEqual([]);
   });
 });
 

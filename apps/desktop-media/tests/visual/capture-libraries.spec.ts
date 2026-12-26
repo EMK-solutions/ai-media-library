@@ -4,8 +4,9 @@ import path from "node:path";
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { expect, saveRoots, test } from "../e2e/fixtures/library-profiles-fixture";
 import { createTestImageFolder, removeTestImageFolder } from "../e2e/fixtures/test-images";
+import { LIBRARY_TEXT } from "../../src/renderer/components/library-profiles/library-text";
 import { LIBRARY_PROFILE_IPC_CHANNELS, type SwitchLibraryResult } from "../../src/shared/library-profile-ipc";
-import { capture, captureBothSizes, prepareWindow, sidebarButton } from "./capture-helpers";
+import { capture, captureBothSizes, mainPanel, prepareWindow, sidebarButton } from "./capture-helpers";
 
 const LONG_NAME = "Grandparents-scanned-photo-albums-1950-1980-restored-archive";
 const TEN_NAMES = ["Trips", "Work", "School", "Wedding", "Garden", "Pets", "Scans", "Videos"];
@@ -323,4 +324,61 @@ test("a damaged database of the only library, and a damaged list", async ({ libr
   page = await libraryApp.start("failed");
   await expect(page.getByRole("dialog").getByRole("button")).toHaveText(["Try again"]);
   await captureFailure(page, "28-failed-damaged-list");
+});
+
+/** The notices show above every section, so each state is taken in Folders and in People. */
+async function captureNotices(page: Page, name: string, texts: string[]): Promise<void> {
+  for (const text of texts) await expect(mainPanel(page).getByText(text)).toBeVisible();
+  await expect(mainPanel(page).getByRole("status").filter({ hasText: /librar/i })).toHaveCount(texts.length);
+  await captureBothSizes(page, `${name}-folders`);
+  await sidebarButton(page, "People").click();
+  for (const text of texts) await expect(mainPanel(page).getByText(text)).toBeVisible();
+  await captureBothSizes(page, `${name}-people`);
+  await sidebarButton(page, "Folders").click();
+}
+
+test("the notices", async ({ libraryApp }) => {
+  let page = await libraryApp.start();
+  await prepareWindow(page);
+  const documentsId = await createLibrary(page, "Documents");
+  page = await libraryApp.switchTo(documentsId);
+  await prepareWindow(page);
+  await saveRoots(page, [photos]);
+  await libraryApp.quit();
+
+  const list = path.join(libraryApp.userDataPath, "libraries.json");
+  const settings = path.join(libraryApp.userDataPath, "libraries", documentsId, "library-settings.json");
+  const goodList = fs.readFileSync(list);
+  const goodSettings = fs.readFileSync(settings);
+  const newerSettings = JSON.stringify({ ...JSON.parse(goodSettings.toString()), version: 2 });
+  /** A damaged list with a good backup, or a folder list of a newer version, or both. */
+  const startWith = async (damage: { list?: boolean; folders?: boolean }): Promise<Page> => {
+    await libraryApp.quit();
+    fs.writeFileSync(`${list}.bak`, goodList);
+    fs.writeFileSync(list, damage.list ? "{ damaged" : goodList);
+    fs.writeFileSync(settings, damage.folders ? newerSettings : goodSettings);
+    const started = await libraryApp.start();
+    await prepareWindow(started);
+    await expect(switcher(started)).toHaveAccessibleName("Library: Documents");
+    return started;
+  };
+
+  page = await startWith({ list: true });
+  await captureNotices(page, "30-notice-backup", [LIBRARY_TEXT.listFromBackup]);
+  await mainPanel(page).getByRole("button", { name: LIBRARY_TEXT.closeMessage }).click();
+  await expect(mainPanel(page).getByText(LIBRARY_TEXT.listFromBackup)).toHaveCount(0);
+
+  page = await startWith({ folders: true });
+  await captureNotices(page, "31-notice-folders", [LIBRARY_TEXT.foldersNotSaved]);
+  // A folder change is not saved, and the newer file keeps its bytes.
+  await page.evaluate(async (folder) => {
+    const current = await window.desktopApi.getSettings();
+    await window.desktopApi.saveSettings({ ...current, libraryRoots: [folder] });
+  }, photos);
+  expect(fs.readFileSync(settings, "utf-8")).toBe(newerSettings);
+
+  page = await startWith({ list: true, folders: true });
+  await captureNotices(page, "32-notice-both", [LIBRARY_TEXT.listFromBackup, LIBRARY_TEXT.foldersNotSaved]);
+  await toggleSidebar(page, "Collapse");
+  await captureBothSizes(page, "33-notice-both-collapsed");
 });
