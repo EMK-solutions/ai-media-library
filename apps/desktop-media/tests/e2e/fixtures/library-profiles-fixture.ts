@@ -1,10 +1,13 @@
 import fs from "node:fs";
+import type { AddressInfo } from "node:net";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { test as base, type Electron, type ElectronApplication, type Page } from "@playwright/test";
-import type { SwitchLibraryResult } from "../../../src/shared/library-profile-ipc";
+import type { LibraryProfileSummary, SwitchLibraryResult } from "../../../src/shared/library-profile-ipc";
 import { createBaseAppEnv, MAIN_JS, resolveElectronExecutablePath } from "./app-fixture";
 import { startMockOllamaServer } from "./mock-ollama";
+import { createTestImageFolder, removeTestImageFolder } from "./test-images";
 
 const START_TIMEOUT_MS = 120_000;
 const EXIT_TIMEOUT_MS = 60_000;
@@ -159,6 +162,42 @@ export async function saveRoots(page: Page, roots: string[]): Promise<void> {
     matchingReads = isSaved ? matchingReads + 1 : 0;
     await page.waitForTimeout(POLL_INTERVAL_MS);
   }
+}
+
+export async function createLibrary(page: Page, name: string): Promise<LibraryProfileSummary> {
+  const result = await page.evaluate((value) => window.desktopApi.libraryProfiles.create(value), name);
+  if (!result.ok) throw new Error(result.message);
+  return result.library;
+}
+
+export async function listLibraries(page: Page): Promise<LibraryProfileSummary[]> {
+  const result = await page.evaluate(() => window.desktopApi.libraryProfiles.list());
+  if (!result.ok) throw new Error(result.message);
+  return result.libraries;
+}
+
+const photoFolders: string[] = [];
+
+/** A temp folder with two photos. Remove all of them with `removePhotoFolders` after the app quit. */
+export function createPhotoFolder(): string {
+  const folder = createTestImageFolder(2);
+  photoFolders.push(folder);
+  return folder;
+}
+
+export function removePhotoFolders(): void {
+  photoFolders.splice(0).forEach(removeTestImageFolder);
+}
+
+export async function findFreePort(): Promise<number> {
+  const server = net.createServer();
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "0.0.0.0", resolve);
+  });
+  const { port } = server.address() as AddressInfo;
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  return port;
 }
 
 /**

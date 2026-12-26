@@ -319,7 +319,7 @@ It is enforced in two places:
 - Acceptance: check command green. **In the real app before the commit**, pictures in both sizes of the dialog for a folder inside another library's folder, with a long path. By hand: same, parent and child folder, and a mapped or `subst` drive.
 - Parallel: no
 
-### [ ] P3.5 E2E through the UI
+### [x] P3.5 E2E through the UI
 
 - Files: `tests/e2e/library-profiles-ui.spec.ts` (create). `package.json` (change): add it and `library-profiles.spec.ts` to `test:e2e:ci-smoke`.
 - Tests, with the library fixture and `mockFolderDialog(libraryApp.app(), folder)`:
