@@ -3,6 +3,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -14,10 +15,10 @@ import { folderWorkStatus, type FolderStatusProgress } from "../../shared/folder
 import type { FolderAnalysisStatus, FolderNode } from "../../shared/ipc";
 import { FolderStatusMark } from "./FolderStatusMark";
 import { SidebarTreeFolderMenu } from "./SidebarTreeFolderMenu";
-import { SpeechMenuDownloadHost } from "./folder-ai-summary/speech-menu-download-host";
 import { buttonClass } from "./ui/button-class";
 import { cn } from "../lib/cn";
 import { folderStatusLines } from "../lib/folder-status-text";
+import { libraryRootLabels } from "../lib/library-root-labels";
 import { useDesktopStore } from "../stores/desktop-store";
 import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 
@@ -109,6 +110,7 @@ export function SidebarTree({
   onCheckDuplicateFiles,
 }: SidebarTreeProps): ReactElement {
   const treeRef = useRef<HTMLDivElement | null>(null);
+  const rootLabels = useMemo(() => libraryRootLabels(roots), [roots]);
   const metadataStatus = useDesktopStore((s) => s.metadataStatus);
   const isMetadataScanRunning = metadataStatus === "running";
 
@@ -126,12 +128,12 @@ export function SidebarTree({
 
   return (
     <div ref={treeRef} className="flex min-w-full w-max flex-col">
-      <SpeechMenuDownloadHost />
       {roots.map((rootPath) => (
         <TreeNode
           key={rootPath}
           folderPath={rootPath}
-          label={rootPath}
+          label={rootLabels.get(rootPath) ?? rootPath}
+          fullLabel={rootPath}
           hasSubdirectories={null}
           selectedFolder={selectedFolder}
           expanded={expanded}
@@ -177,6 +179,8 @@ function FolderToggleIcon({ expanded }: FolderToggleIconProps): ReactElement {
 interface TreeNodeProps {
   folderPath: string;
   label: string;
+  /** Name and tooltip of the button, when the visible label is shorter. */
+  fullLabel?: string;
   hasSubdirectories: boolean | null;
   selectedFolder: string | null;
   expanded: Set<string>;
@@ -211,6 +215,7 @@ interface TreeNodeProps {
 function TreeNode({
   folderPath,
   label,
+  fullLabel = label,
   hasSubdirectories,
   selectedFolder,
   expanded,
@@ -325,7 +330,8 @@ function TreeNode({
   });
   const hasStatusLines = statusLines.length > 0;
   const rowClassName = cn(
-    "group relative flex w-full items-center gap-0 rounded-md py-1 pl-1 pr-0",
+    // Named, because the panel around the tree is a group without a name.
+    "group/tree-row relative flex w-full items-center gap-0 rounded-md py-1 pl-1 pr-0",
     selectedFolder === folderPath && "bg-tint",
   );
   const isLibraryRoot = level === 0;
@@ -364,7 +370,7 @@ function TreeNode({
           <button
             type="button"
             className="flex min-w-0 flex-1 items-center justify-start gap-2 border-0 bg-transparent p-0 text-left shadow-none rounded-none"
-            aria-label={label}
+            aria-label={fullLabel}
             aria-describedby={hasStatusLines ? statusDescriptionId : undefined}
             onClick={() => {
               if (canExpand && !isExpanded) {
@@ -373,7 +379,7 @@ function TreeNode({
               onSelectFolder(folderPath);
               closeMenu();
             }}
-            title={label}
+            title={fullLabel}
           >
             <FolderStatusMark
               running={isJobRunning}
@@ -402,7 +408,7 @@ function TreeNode({
               "opacity-0 pointer-events-none transition-opacity duration-[120ms] ease-in-out",
               menuOpen
                 ? "pointer-events-auto opacity-100 transition-none"
-                : "group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100",
+                : "group-focus-within/tree-row:pointer-events-auto group-focus-within/tree-row:opacity-100 group-hover/tree-row:pointer-events-auto group-hover/tree-row:opacity-100",
             )}
           >
             <button

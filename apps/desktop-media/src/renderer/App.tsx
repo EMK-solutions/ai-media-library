@@ -15,6 +15,7 @@ import { TvBroadcastDialogs } from "./components/tv-broadcast/TvBroadcastDialogs
 import { DesktopAppSidebar } from "./components/DesktopAppSidebar";
 import { LibraryDialogs } from "./components/library-profiles/LibraryDialogs";
 import { RemoveFolderDialog } from "./components/RemoveFolderDialog";
+import { SpeechMenuDownloadHost } from "./components/folder-ai-summary/speech-menu-download-host";
 import { DesktopSwiperInfoPanel } from "./components/DesktopSwiperInfoPanel";
 import { useAppStoreSideEffects } from "./hooks/use-app-store-side-effects";
 import { useDescEmbedBackfill } from "./hooks/use-desc-embed-backfill";
@@ -531,6 +532,7 @@ export function App(): ReactElement {
       {/* The welcome slides lie above the failed library and would take its keyboard focus. */}
       {databaseStartupStatus.stage === "failed" ? null : <DesktopProductWelcomeLayer />}
       <RemoveFolderDialog />
+      <SpeechMenuDownloadHost />
       {/* After it, so that "Add this folder afterwards" lies above a running deletion. */}
       <LibraryDialogs onChooseFolder={() => void folderTree.handleAddLibrary()} />
       <DatabaseStartupOverlay status={databaseStartupStatus} />

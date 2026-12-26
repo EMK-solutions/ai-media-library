@@ -107,7 +107,7 @@ This is not a file manager: the tree cannot create, rename, move or delete folde
 1. The sidebar shows a single highlighted **Add library folder** button in place of a tree.
 2. The user clicks it and picks a folder in the operating system's directory picker
    ("Select media library folder").
-3. The folder appears as a new root row, labelled with its full path.
+3. The folder appears as a new root row, labelled with its name. The tooltip shows the full path.
 4. Because **After adding a media library root folder, start a full metadata scan** is on by default, a
    recursive folder scan starts immediately in the background and reports progress in the
    progress dock.
@@ -255,13 +255,14 @@ app keeps its records, so albums, people and AI search can still show these file
 
 **UX notes**
 
-- Root rows are labelled with the **full path** so two folders with the same name stay
-  distinguishable; child rows show the folder name only.
+- Every row shows the folder name. For a root row the **full path** is the tooltip and the name for screen
+  readers. Two roots with the same name also show their parent folder, for example `Photos (Archive)`, and
+  their full path when the parents are the same too. A drive and a network share always show their path.
 - The row's menu button is revealed on hover or keyboard focus and pinned open while its menu is open, so the
   pointer can travel to the menu without losing it.
 - The menu is positioned at the pointer (or under the button) and clamped into the window, so it
   is never cut off by the sidebar's scroll area.
-- The chevron reads "Expand folder" / "Collapse folder". The name of the row is only the folder name,
+- The chevron reads "Expand folder" / "Collapse folder". The name of the row holds no status,
   and the status text is its description for assistive technology.
 - Each status has its own shape, so that it can be read without color.
 
@@ -386,8 +387,6 @@ expand, or for the scan that is triggered when a root is added.
 
 - **Limitation:** the tree cannot be searched or filtered; reaching a deep folder in a large
   archive means expanding each level.
-- **Limitation:** root rows are labelled with the full path, which truncates awkwardly in a
-  narrow sidebar; there is no option to show just the folder name.
 - **Limitation:** a folder that stays collapsed is not watched. Direct children of an open folder
   are refreshed when that folder's row is selected. New folders deeper in a collapsed branch
   appear only after that branch is opened.

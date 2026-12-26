@@ -242,7 +242,7 @@ No visible change. The old sidebar still uses `sidebarCollapsed`.
 - Acceptance: the check passes. The settings file of a test profile has `navigationPanel` after the first change of any setting.
 - Parallel: no
 
-### [ ] P4.4a Make the folder tree and the menus fit into the panel
+### [x] P4.4a Make the folder tree and the menus fit into the panel
 
 Works in the old sidebar and stays usable there.
 

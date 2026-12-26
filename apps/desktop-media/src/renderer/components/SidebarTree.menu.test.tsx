@@ -24,6 +24,7 @@ interface TreeOptions {
   jobs?: FolderStatusJobId[];
   running?: boolean;
   onSelectFolder?: (folderPath: string) => void;
+  roots?: string[];
 }
 
 const RUNNING: FolderAnalysisStatus = {
@@ -35,7 +36,7 @@ const RUNNING: FolderAnalysisStatus = {
   lastUpdatedAt: null,
 };
 
-function renderTree({ progress, jobs, running = false, onSelectFolder = vi.fn() }: TreeOptions = {}): void {
+function renderTree({ progress, jobs, running = false, onSelectFolder = vi.fn(), roots = [FOLDER] }: TreeOptions = {}): void {
   const folderScanningSettings = jobs
     ? { ...DEFAULT_FOLDER_SCANNING_SETTINGS, folderStatusJobs: jobs }
     : DEFAULT_FOLDER_SCANNING_SETTINGS;
@@ -44,7 +45,7 @@ function renderTree({ progress, jobs, running = false, onSelectFolder = vi.fn() 
       <StoreProbe />
       <div>
         <SidebarTree
-          roots={[FOLDER]}
+          roots={roots}
           selectedFolder={null}
           expanded={new Set()}
           childrenByPath={{}}
@@ -98,6 +99,22 @@ describe("SidebarTree folder status", () => {
     expect(mark()).toHaveAttribute("title", "In progress\nImage analysis: 40 of 148");
     expect(mark()).toHaveAttribute("data-folder-status", "inProgress");
     expect(screen.getByRole("button", { name: "Expand folder" })).toHaveAttribute("title", "Expand folder");
+  });
+
+  it("shows the short name of a library folder and keeps its full path as name and tooltip", () => {
+    const root = "C:\\Archive\\Family photos";
+    renderTree({ roots: [root], jobs: [], running: false });
+    const button = screen.getByRole("button", { name: root });
+    expect(button).toHaveTextContent(/^Family photos$/);
+    expect(button).toHaveAttribute("title", root);
+  });
+
+  it("has only named groups, so that a hovered panel does not show every More button", () => {
+    renderTree();
+    const row = folderButton().closest(".group\\/tree-row");
+    expect(row).not.toBeNull();
+    const classes = [row!, ...row!.querySelectorAll("*")].flatMap((element) => [...element.classList]);
+    expect(classes.filter((name) => name === "group" || /^group-(?:hover|focus-within):/.test(name))).toEqual([]);
   });
 
   it("shows no spinner when the counts could not be read", () => {

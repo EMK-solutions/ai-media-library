@@ -85,6 +85,17 @@ describe("LibrarySwitcher menu", () => {
     expect(screen.getByRole("menuitemradio", { name: "My library" })).toHaveFocus();
   });
 
+  it("opens above a button at the bottom of the window", async () => {
+    await setup([main]);
+    trigger().getBoundingClientRect = () => new DOMRect(12, window.innerHeight - 40, 32, 32);
+    fireEvent.click(trigger());
+    const menu = screen.getByRole("menu");
+    expect(menu.style.bottom).toBe("44px");
+    expect(menu.style.top).toBe("");
+    expect(menu.style.maxHeight).toBe(`${window.innerHeight - 52}px`);
+    expect(menu).toHaveAttribute("data-state", "open");
+  });
+
   it("asks before it opens another library, with the focus back on the button", async () => {
     const { store } = await setup([main, docs]);
     fireEvent.click(trigger());

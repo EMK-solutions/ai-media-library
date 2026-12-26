@@ -4,6 +4,7 @@ import { Plus, RotateCw, Settings } from "lucide-react";
 import type { LibraryProfileSummary } from "../../../shared/library-profile-ipc";
 import { useLibraryUiActions } from "../../hooks/use-library-ui-actions";
 import { useMenuKeys } from "../../hooks/use-menu-keys";
+import { placeMenuAtTrigger, type MenuPlacement } from "../../lib/menu-placement";
 import { useDesktopStore } from "../../stores/desktop-store";
 import {
   POPOVER_MENU_ICON_SIZE,
@@ -17,21 +18,6 @@ import { LIBRARY_TEXT } from "./library-text";
 
 /** Same as the class `w-72`. */
 const MENU_WIDTH = 288;
-const EDGE = 8;
-const GAP = 4;
-
-interface MenuPosition {
-  top: number;
-  left: number;
-  maxHeight: number;
-}
-
-function positionBelow(trigger: HTMLElement): MenuPosition {
-  const rect = trigger.getBoundingClientRect();
-  const top = rect.bottom + GAP;
-  const left = Math.max(EDGE, Math.min(rect.left, window.innerWidth - MENU_WIDTH - EDGE));
-  return { top, left, maxHeight: window.innerHeight - top - EDGE };
-}
 
 /** The menu of the library switcher. It lies on the body, because the sidebar cuts its content. */
 export function LibraryMenu({
@@ -46,11 +32,18 @@ export function LibraryMenu({
   const list = useDesktopStore((state) => state.libraryProfiles.list);
   const actions = useLibraryUiActions();
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const [position, setPosition] = useState<MenuPosition | null>(null);
+  const [position, setPosition] = useState<MenuPlacement | null>(null);
 
   useLayoutEffect(() => {
     const place = (): void => {
-      if (triggerRef.current) setPosition(positionBelow(triggerRef.current));
+      if (!triggerRef.current) return;
+      setPosition(
+        placeMenuAtTrigger({
+          trigger: triggerRef.current.getBoundingClientRect(),
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          menuWidth: MENU_WIDTH,
+        }),
+      );
     };
     place();
     window.addEventListener("resize", place);
