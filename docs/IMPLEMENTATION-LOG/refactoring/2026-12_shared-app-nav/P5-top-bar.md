@@ -271,7 +271,7 @@ The menu of a photo and the group picker on the People page always open downward
 - Acceptance: the check passes, and E2E group 6 and `viewer`. By hand: the menu of a photo in the last row, also with its Albums list open, in grid and list. The menu of the libraries is unchanged.
 - Parallel: no
 
-### [ ] P5.4a Pictures and E2E tests of the bar
+### [x] P5.4a Pictures and E2E tests of the bar
 
 - Files:
   - `E2E/top-bar.spec.ts` (create), added to `test:e2e:ci-smoke` in `D/package.json`:
