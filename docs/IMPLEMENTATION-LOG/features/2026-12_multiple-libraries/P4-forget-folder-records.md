@@ -1,6 +1,6 @@
 # P4 — Forget a removed folder's records
 
-Master plan: [master-plan.md](./master-plan.md) · Status: in progress
+Master plan: [master-plan.md](./master-plan.md) · Status: done
 
 ## Context
 
@@ -521,3 +521,5 @@ Fixed in f9929e6. Run on a fresh copy of the real database with the new order: t
 - Nits, to `P4.fix2`: the reserved last item can change meanwhile; the message about adding a folder lies behind the busy dialog; stale search results after a partial deletion; a rotated temp picture stays after a stop; raw error text in the Face tags tab.
 
 All fixed in `P4.fix2`. One gap stays, accepted by the lead under auto-approved mode: when one network share contains another (`\\NAS\all` and `\\NAS\photos`) and both are in the library, nothing above a share root can be compared. Risks and the product doc say so.
+
+**Round 3, 2026-12-26, P4.fix2 (8a8ee9a).** No blocking findings, three nits, all fixed in `P4.fix3` by the lead: a drive that is off took both lookup slots from the third folder on; the remove question could open below a library dialog; the face pipeline left a temp picture for each rotated photo without faces (older).

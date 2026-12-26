@@ -129,8 +129,8 @@ export function findFolderIds(
   paths: readonly string[],
   isUrgent: boolean,
 ): Promise<Array<string | null>> {
-  const startedAt = lookups.get(realPathKey(folder))?.startedAt ?? null;
-  const isHanging = startedAt !== null && startedAt + LOOKUP_TIMEOUT_MS <= performance.now();
+  // Without a time limit: a call that had to wait for a slot started later than its caller asked.
+  const isHanging = (lookups.get(realPathKey(folder))?.startedAt ?? null) !== null;
   return Promise.all(
     paths.map((path) => (isHanging ? null : lookUp(`identity of ${path}`, () => readFolderId(path), isUrgent))),
   );

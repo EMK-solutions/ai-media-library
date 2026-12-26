@@ -193,12 +193,16 @@ describe("readFolderScope with a drive that hangs", () => {
       else setTimeout(() => reject(new Error("ETIMEDOUT")), 30_000);
     });
 
-  async function measure(realPathMs: (folder: string) => number, idMs: (folder: string) => number): Promise<number> {
+  async function measure(
+    realPathMs: (folder: string) => number,
+    idMs: (folder: string) => number,
+    keptFolders = ["/off/1", "/on/22"],
+  ): Promise<number> {
     vi.spyOn(fsPromises, "realpath").mockImplementation(((folder: string) => answerLate(folder, realPathMs(folder))) as never);
     vi.spyOn(fsPromises, "stat").mockImplementation(((folder: string) => answerLate({ dev: BigInt(1), ino: BigInt(folder.length) }, idMs(folder))) as never);
     const startedAt = performance.now();
     let endedAt = 0;
-    const reading = readContains("/slow/a", ["/off/1", "/on/22"]).then(() => (endedAt = performance.now()));
+    const reading = readContains("/slow/a", keptFolders).then(() => (endedAt = performance.now()));
     await vi.advanceTimersByTimeAsync(70_000);
     await reading;
     return endedAt - startedAt;
@@ -209,6 +213,12 @@ describe("readFolderScope with a drive that hangs", () => {
     expect(await measure(isOff, isOff)).toBe(2000);
     // The other folders were still identified.
     expect(vi.mocked(fsPromises.stat).mock.calls.map(([folder]) => folder)).toEqual(["/slow/a", "/slow", "/", "/on/22", "/on"]);
+  });
+
+  it("asks a drive that is off only once, also when it had to wait for a slot", async () => {
+    const isOff = (folder: string): number => (folder.startsWith("/off") ? 30_000 : 20);
+    expect(await measure(isOff, isOff, ["/on/22", "/off/1"])).toBeLessThan(2100);
+    expect(vi.mocked(fsPromises.stat).mock.calls.map(([folder]) => folder)).not.toContain("/off/1");
   });
 
   it("never waits longer than 4 seconds", async () => {

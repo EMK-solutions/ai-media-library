@@ -84,6 +84,20 @@ describe("requestRemoveFolder", () => {
     expect(log).toHaveBeenCalledTimes(logged);
   });
 
+  it("does not ask below a library dialog that was opened while it counted", async () => {
+    const { actions, count, dialog, roots, store } = setup();
+    const answer = pending<CountFolderRecordsResult>();
+    count.mockImplementation(() => answer.promise);
+    const request = actions.requestRemoveFolder(PHOTOS);
+    store.setState((state) => {
+      state.libraryProfiles.dialog = { kind: "create" };
+    });
+    answer.resolve({ ok: true, itemCount: 12 });
+    await request;
+    expect(dialog()).toBeNull();
+    expect(roots()).toEqual([PHOTOS, OTHER]);
+  });
+
   it("does nothing while it counts and while the dialog is open", async () => {
     const { actions, count, dialog, roots } = setup();
     await Promise.all([actions.requestRemoveFolder(PHOTOS), actions.requestRemoveFolder(OTHER)]);

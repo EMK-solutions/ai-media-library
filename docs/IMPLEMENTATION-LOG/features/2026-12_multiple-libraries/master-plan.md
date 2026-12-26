@@ -1,7 +1,7 @@
 # Multiple libraries, one open at a time: master plan
 
 Plan folder: `docs/IMPLEMENTATION-LOG/features/2026-12_multiple-libraries/` (this file is `master-plan.md`)
-Status: in progress
+Status: done
 Auto-merge: all automatically, when the merge check passes (user, 2026-12-25). Auto-approved mode (user, 2026-12-25): no stops for routine approvals
 
 ## Context and goal
@@ -110,7 +110,7 @@ Steps (P3.1 to P3.3 each have a **check in the real app before the commit**):
 
 ### P4: Forget a removed folder's records
 
-- Status: in progress
+- Status: done
 - Phase file: `P4-forget-folder-records.md`
 - Delivery: branch `feat/multiple-libraries-p4`, plan worktree, PR "Offer to delete a removed folder's records" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -156,3 +156,4 @@ None that block the whole plan. Questions per phase are listed above.
 - 2026-12-26: `dev` (d5c4355) merged into P3. Review round 2: no blocking findings, four rare damaged-file points recorded in the phase file. Pull request opened
 - 2026-12-26: P3 done. CI green, PR 89 squash-merged into `dev` as fef2984. P4 started on `feat/multiple-libraries-p4`
 - 2026-12-26: P4 phase file accepted by the lead under auto-approved mode, with its six deviations. The steps above were updated to match
+- 2026-12-26: P4.1 to P4.7 done (418c3f0..373f17f). Review rounds 1 and 2: three blocking findings, closed in P4.fix (f9929e6) and P4.fix2 (8a8ee9a). Round 3: no blocking findings, small P4.fix3. All checks and the data-copy run pass. This is the last phase, so the plan is done with the merge of its pull request

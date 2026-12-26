@@ -56,6 +56,8 @@ export function createRemoveFolderActions(deps: {
         removeLibraryRootFromStore(store, folderPath);
         return;
       }
+      // Opened while the files were counted. It lies above this question, which would take its focus.
+      if (store.getState().libraryProfiles.dialog !== null) return;
       store.setState((state) => {
         state.removeFolderDialog = {
           folderPath,
