@@ -77,6 +77,14 @@ src/
 - A new page also gets an entry in `src/renderer/lib/app-panel-profile.ts`.
 - Content of the panel (folder tree, albums): choosing an item calls `useAppPanelItemSelect()`, which hides a floating panel. Folding does not call it. A Tailwind `group` needs a name, because the panel is an unnamed one. No dialog is rendered inside the panel, or the dock and sticky titles cover it. A dialog that opens from the panel goes into `panelDialogs` of `DesktopAppFrame` (in `App.tsx`), and `PanelSheetGuard.tsx` has to read the state that asks for it: in a narrow window the panel is a modal sheet, which has to close first.
 
+### Top Bar
+
+- Every page has one title, in the bar that `@emk/app-nav` draws above it. It comes from `src/renderer/lib/page-title.ts`, which checks the views in the order of `DesktopAppMain`: change both together. A page renders no `h1`. A new page adds its row there.
+- The actions of a page go into the bar with `PageActions` (`components/ui/page-actions.tsx`), rendered in the page itself. No effect sends a title or actions to the frame, and no page stays mounted while it is hidden, because its actions would stay in the bar.
+- A view on top of another page closes with `CloseViewButton` as its last action. A detail inside a page has an arrow and `PageHeader` (`h2`) in the page.
+- A popover in the bar uses `hooks/use-dismiss-popover.ts`: Escape and a press outside close it, and Escape gives the focus back to its button.
+- The actions must fit at 683px (1024px at 150% zoom). Only the title is cut off, and its tooltip shows it in full.
+
 ### Libraries
 
 - UI in `src/renderer/components/library-profiles/` (texts in `library-text.ts`) and `src/renderer/startup/LibraryOpenFailure.tsx`. State is `libraryProfiles` in `src/renderer/stores/library-profiles-slice.ts`. Actions are in `src/renderer/actions/library-ui-actions.ts`, `library-folder-actions.ts` (adding a folder) and `library-profile-actions.ts` (IPC calls). The main process side is `electron/library-profiles/`.
@@ -169,11 +177,11 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 | `success`, `warning`, `destructive` | done; needs attention; failed |
 
 - **One rule for the blue:** `text-primary`, `border-primary` and `ring-primary` are the light blue. Other solid fills are `bg-highlight` with `text-background`. Selected surfaces are `bg-tint` without a hover color. `bg-primary` is the darker fill of the main button, only through `buttonClass({ variant: "primary" })`.
-- **Three text sizes:** `text-base font-semibold` for page and dialog titles, `text-sm` for everything else (default of the page), `text-xs` for status words, captions and badges.
+- **Three text sizes:** `text-base font-semibold` for headings in pages and dialogs, `text-sm` for everything else (default of the page), `text-xs` for status words, captions and badges.
 - **Focus:** the base rule draws the outline. Do not remove it with `outline-hidden`, `focus:outline-none` or `focus:ring-0`; the guard test fails on them. Inside a box that cuts its content, add `focus-visible:-outline-offset-2`.
 - **Shared primitives** in `components/ui/`, use them before writing classes:
   - `buttonClass()` for every button: `primary` (one per screen), `secondary`, `ghost` for icon buttons, `danger`, and `selected` for toggles.
-  - `TabList`, `PageHeader` (`titleAccessory` for the help button), `HelpButton`, `RefreshButton`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.
+  - `TabList`, `PageHeader` (an `h2` for a detail in a page or a dialog, `titleAccessory` for the help button), `HelpButton` (small beside a heading, `size="icon"` in the top bar), `RefreshButton`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.
   - Every dialog has `role="dialog"`, `aria-modal`, a name, and `useDialogFocus(open)` from `hooks/use-dialog-focus.ts` on its container (`tabIndex={-1}`). Questions use `ConfirmActionDialog`.
 - **Status** comes from `lib/work-status.ts`: not started gray, in progress blue, needs attention amber, done green. Red means that every file failed. A finished run with some failed files is done, with `failedCountLabel()` in red beside it. Never show a status by color alone.
   - `StatusDot` is the mark in the dashboard and in the status line above the grid. `FolderStatusMark` is the mark in the folder tree, with its own shape for each state. Amber is only for the dashboard, never for the tree or the status line.

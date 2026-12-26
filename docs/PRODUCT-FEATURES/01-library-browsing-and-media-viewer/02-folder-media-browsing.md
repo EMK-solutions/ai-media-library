@@ -99,7 +99,8 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
 **Trigger:** the user clicks a folder in the sidebar tree.
 **Preconditions:** the folder is a library root or below one.
 
-1. The main pane clears and the toolbar header switches to the folder's path.
+1. The main pane clears and the title in the top bar changes to the name of the folder. Its tooltip
+   shows the full path.
 2. A pill appears reading "Loading folder images…" followed by how many items have been read so
    far.
 3. Thumbnails appear in batches of 24 as the folder is read, so the first pictures are visible
@@ -130,7 +131,7 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
 
 **Trigger:** the user wants dates rather than large pictures, or the reverse.
 
-1. The user clicks the grid or list button in the toolbar; the active one stays highlighted.
+1. The user clicks the grid or list button in the top bar; the active one stays highlighted.
 2. The same items are re-laid out immediately — no reload, and any active quick filters stay
    applied.
 3. In list view each row shows a small thumbnail, the file name and the capture date; in grid
@@ -162,7 +163,7 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
 2. With a folder selected that holds no photos or videos, it reads "No images or videos found in
    selected folder".
 3. With a folder that does hold media but where every item is filtered out, it reads "No images
-   match current filters", and the toolbar's filter button stays highlighted with its badge.
+   match current filters", and the filter button in the top bar stays highlighted with its badge.
 
 **Outcome:** the user can tell an empty folder from an over-filtered one and knows what to change.
 
@@ -176,7 +177,7 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
 | Media pane | Selecting a folder | Loading pill, thumbnail grid or detail list, empty states | `apps/desktop-media/src/renderer/components/DesktopMediaWorkspace.tsx` |
-| Main toolbar | Always above the pane | Folder path, filtered count, pipeline chips, search, filters, grid and list buttons, TV broadcast, more actions | `apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx` |
+| Top bar | Always above the pane | Folder name with the full path in its tooltip; search, filters, grid and list buttons, TV broadcast, more actions. A row below it has the pipeline status and the filtered count | `apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx` |
 | Thumbnail grid | Grid view | Square 256-pixel-high cards, two columns under 768 pixels of window width, three under 1024, four above | `packages/media-viewer/src/grid/media-thumbnail-grid.tsx` |
 | Thumbnail card | Grid view | Image or muted video, star rating top left, actions menu top right on hover, dimmed caption overlay on hover | `packages/media-viewer/src/grid/media-item-grid-card.tsx` |
 | Detail list row | List view | Small thumbnail, title, capture date, star rating, actions menu | `apps/desktop-media/src/renderer/components/DesktopMediaItemListRow.tsx` |
@@ -201,7 +202,7 @@ step 2 of the recommended setup path in [`../JOURNEYS.md`](../JOURNEYS.md).
   assistive technology; they preview muted and never play sound in the grid.
 - Hovering a grid card zooms the picture slightly, darkens its lower part and reveals the file name, the
   actions menu and the full star row — so an unhovered grid stays clean.
-- When any quick filter is active the toolbar shows "Filtered: 12/240", making it obvious that
+- When any quick filter is active the row below the top bar shows "Filtered: 12/240", making it obvious that
   the pane is not showing everything.
 - Above the grid, one line reports the counts of photos and videos in the folder and how far the AI
   jobs have got: a colored dot, the name, and a percent or word. A finished job shows only its
@@ -278,7 +279,8 @@ Channel names are defined in `apps/desktop-media/src/shared/ipc.ts`; handlers in
 |---|---|---|
 | E2E | `apps/desktop-media/tests/e2e/folder-browsing.spec.ts` | Selecting a folder loads thumbnails into the grid and clicking one opens the viewer |
 | E2E | `apps/desktop-media/tests/e2e/app-launch.spec.ts` | The "select a folder" empty state on first launch |
-| E2E | `apps/desktop-media/tests/e2e/quick-filters.spec.ts` | The filtered-out empty state and the filtered count in the toolbar |
+| E2E | `apps/desktop-media/tests/e2e/top-bar.spec.ts` | One title on every page, the actions of a folder, their menus, the smallest window and the keyboard order |
+| E2E | `apps/desktop-media/tests/e2e/quick-filters.spec.ts` | The filtered-out empty state and the filtered count below the top bar |
 | Unit | `apps/desktop-media/electron/ipc/auto-metadata-scan-policy.test.ts` | When automatic cataloguing after a browse is allowed to run |
 | Unit | `apps/desktop-media/src/renderer/lib/photo-date-format.test.ts` | The capture-date label shown on list rows |
 | Unit | `apps/desktop-media/src/renderer/lib/media-metadata-lookup.test.ts` | Matching streamed file paths to their catalog metadata |

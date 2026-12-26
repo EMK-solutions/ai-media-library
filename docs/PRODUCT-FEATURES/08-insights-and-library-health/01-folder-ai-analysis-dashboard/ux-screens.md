@@ -6,14 +6,14 @@ Screens for [F-08-01](README.md).
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Summary dashboard | Folder ⋮ **AI analysis dashboard**; Insights hub; empty-folder auto-open; Analysis strip **Analysis** | Title, path, **Updated … ago** when the summary is stored, Refresh, Close; Images/Videos; File scan and metadata; Images and videos: Face detection and recognition; Images: pipeline cards; Videos: speech to text, without voice, language count, and in details two equal columns titled Analysis summary and Top languages (top five, count and share of videos with voice and a language); auto-open checkbox | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
-| Summary shell | Same | Tabs, sticky header, geo download dialog | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryView.tsx` |
+| Summary dashboard | Folder ⋮ **AI analysis dashboard**; Insights hub; empty-folder auto-open; Analysis strip **Analysis** | In the top bar: title with the path in its tooltip, **Updated … ago** when the summary is stored, Refresh, X; Images/Videos; File scan and metadata; Images and videos: Face detection and recognition; Images: pipeline cards; Videos: speech to text, without voice, language count, and in details two equal columns titled Analysis summary and Top languages (top five, count and share of videos with voice and a language); auto-open checkbox | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
+| Summary shell | Same | Sticky row of tabs, geo download dialog | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryView.tsx` |
 | Subfolders → AI analysis pipelines | **Subfolders** tab | Rows: Total with sub-folders, This folder without sub-folders, one recursive row per immediate child | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryTable.tsx` |
 | Subfolders → Quick folder scan | Nested tab under Subfolders | New / Modified / Removed / Moved / Folders with media / Scan status | `apps/desktop-media/src/renderer/components/DesktopFolderQuickScanSummaryTable.tsx` |
 | Face detection tab | **Face detection** | Media counts and face status split into Images and Videos; faces found/tagged, suggested matches, and people-per-image stay image-only | `apps/desktop-media/src/renderer/components/DesktopFolderFaceSummaryTable.tsx` |
 | Speech to text tab | **Speech to text** | Videos, transcription percent without a count after it, search-index percent of videos with voice, transcribed count with without-voice, distinct languages and the leading names. Only **Done** has a status icon. | `apps/desktop-media/src/renderer/components/DesktopFolderSpeechSummaryTable.tsx` |
 | Geo-location tab | **Geo-location** | GPS Location extracted, Files with GPS, Location from file path by LLM | `apps/desktop-media/src/renderer/components/DesktopFolderGeoSummaryTable.tsx` |
-| Insights library pick hub | Insights child rows when >1 root, or after Back from a single-root open | Title, root cards (short name + full path) | `apps/desktop-media/src/renderer/components/insights/desktop-insight-library-pick-hub.tsx` |
+| Insights library pick hub | Insights child rows when >1 root, or after Back from a single-root open | Root cards (short name, with the parent folder when two names are equal, and full path) | `apps/desktop-media/src/renderer/components/insights/desktop-insight-library-pick-hub.tsx` |
 | Pipeline explainer | Info control on a card | Short slides (face, rotation, folder scan, geo) | `apps/desktop-media/src/renderer/components/folder-ai-summary/PipelineOnboardingModal.tsx` |
 | Scan Play menu | Play on Folder tree scan | **Folder tree scan** → **Catch up** (disabled when nothing needs it) / **Re-read all files** | `apps/desktop-media/src/renderer/components/folder-ai-summary/FolderTreeScanPlayMenu.tsx` |
 | Geo download confirm | First geo Play without a local database | ~2 GB GeoNames; OK / cancel | `DesktopFolderAiSummaryView.tsx` |
@@ -53,9 +53,9 @@ Screens for [F-08-01](README.md).
   their counts are calculated only then. Face-detail columns stay image-only:
   `—` when the folder has no images, blank while images are not processed. The Subfolders face
   column stays one blended status.
-- Title, Refresh, Close and the tabs stay in view while a table scrolls down or sideways. Long folder
-  names wrap.
-- Dashboard **Run** is tree-wide. The media-header Analysis strip is for **direct files only**
+- Title, Refresh, X and the tabs stay in view while a table scrolls down or sideways. A long title is
+  cut off, and its tooltip shows the full path.
+- Dashboard **Run** is tree-wide. The Analysis strip above the photos is for **direct files only**
   (`DesktopFolderAiPipelineStrip.tsx`) and is hidden while the summary is open.
 - Child folder names in the Subfolders table open this same view for that child.
 - **View wrongly rotated images** on the rotation card appears only when the wrongly-rotated

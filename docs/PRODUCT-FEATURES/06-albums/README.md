@@ -65,7 +65,7 @@ Cross-module flows, including the recommended setup path, are in [`../JOURNEYS.m
 | Sidebar **RECENT** | Album detail | Up to 10 recently used manual albums; collapsed by default |
 | Sidebar **ALL ALBUMS** | Full album list, with search filters open | Does not list albums inside the sidebar |
 | Sidebar **SMART ALBUMS** | A smart album root | Nested **Best of** and **Countries** groups |
-| Sidebar Albums **+** / workspace **Create album** | Inline create | Empty library shows the title field in the list header |
+| Sidebar Albums **+** / workspace **Create album** | Inline create | An empty library shows the title field at the top of the page |
 | Item ⋮ → **Albums** | Membership checkboxes | Owned by [F-01-07](../01-library-browsing-and-media-viewer/07-media-item-actions.md) |
 | Settings → **Albums** | Default ratings and category exclusions | Owned with [F-06-03](03-album-filters-and-defaults.md) |
 
@@ -110,7 +110,7 @@ Full definitions: [`../GLOSSARY.md`](../GLOSSARY.md).
 
 | Type | Coverage |
 |---|---|
-| E2E | `apps/desktop-media/tests/e2e/albums.spec.ts` — create from the empty-library header, open detail, return to the list |
+| E2E | `apps/desktop-media/tests/e2e/albums.spec.ts` — create in an empty library, open detail, return to the list |
 | E2E | `apps/desktop-media/tests/e2e/albums-reorder.spec.ts` — drag-reorder in the album grid updates persisted order |
 | Integration | `apps/desktop-media/electron/db/media-albums.integration.test.ts` — membership, cover fallback, list filters, place/year/people smart queries, category exclusions, randomize |
 | Unit | `apps/desktop-media/src/renderer/actions/album-actions.test.ts`, `.../DesktopAlbumsWorkspace.test.tsx`, `packages/media-store/src/slices/albums.test.ts`, `packages/shared-contracts/src/utils/album-date-filters.test.ts` |
@@ -127,5 +127,5 @@ Full definitions: [`../GLOSSARY.md`](../GLOSSARY.md).
   filename, display title and AI-written title/description, not [AI image search](../05-search-and-discovery/README.md).
 - Combining star rating with AI rating as **AND** is implemented in queries; the filter panel shows
   a fixed **OR**.
-- Settings copy says **Broadcast album to TV**, but the toolbar broadcast control starts from a
+- Settings copy says **Broadcast album to TV**, but the broadcast button in the top bar starts from a
   selected folder, not from an album.

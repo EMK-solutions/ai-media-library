@@ -142,7 +142,7 @@ matches are unit-tested, not in Playwright.
 
 - **Limitation:** files larger than 128 MiB are not strongly hashed, so they may only appear as
   weak matches — or not at all.
-- **Limitation:** the toolbar **More actions** menu does not start a duplicate check; only
+- **Limitation:** the **More actions** menu in the top bar does not start a duplicate check; only
   Insights and the folder-row menu do.
 - **Limitation:** queued duplicate scans have no **X** on the dock card (only running cancel and
   completed dismiss).

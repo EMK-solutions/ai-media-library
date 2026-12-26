@@ -23,7 +23,7 @@ open in the same viewer. A spoken hit seeks the video to that moment.
 A second matching signal — comparing the query with AI-written titles and descriptions — arrives
 later, once [AI image analysis](../03-ai-image-analysis/README.md) has run. The two lists are
 fused into one ranking. Optional people, folder, date and location filters narrow who and where
-before ranking; toolbar [quick filters](../01-library-browsing-and-media-viewer/06-quick-filters.md)
+before ranking; the [quick filters](../01-library-browsing-and-media-viewer/06-quick-filters.md)
 narrow what is shown afterwards. From any image, **Find similar** opens a workspace of
 look-alikes from the same visual index.
 
@@ -46,9 +46,9 @@ This module is not a filename or folder-name search, and it does not search vide
 
 | ID | Feature | Status | Primary screen | Doc |
 |---|---|---|---|---|
-| F-05-01 | AI image search | shipped | Toolbar search → **AI image search** panel; results in the media grid / list | [01-ai-image-search.md](01-ai-image-search.md) |
+| F-05-01 | AI image search | shipped | Search in the top bar → **AI image search** panel; results in the media grid / list | [01-ai-image-search.md](01-ai-image-search.md) |
 | F-05-02 | Search indexing | shipped | Folder ⋮ / More actions → **Index images for AI search** | [02-search-indexing.md](02-search-indexing.md) |
-| F-05-03 | Search filters & scope | shipped | Search panel (scope, people) and toolbar quick filters | [03-search-filters-and-scope.md](03-search-filters-and-scope.md) |
+| F-05-03 | Search filters & scope | shipped | Search panel (scope, people) and quick filters in the top bar | [03-search-filters-and-scope.md](03-search-filters-and-scope.md) |
 | F-05-04 | Keyword re-ranking | experimental | Settings → **AI image search** → **Experimental - Advanced search** | [04-keyword-reranking.md](04-keyword-reranking.md) |
 | F-05-05 | Find similar images | shipped | Item ⋮ → **Find similar**; **Similar images** workspace | [05-find-similar-images.md](05-find-similar-images.md) |
 
@@ -67,8 +67,8 @@ Cross-module flows, including J-X1 step 3 and J-X2, are in [`../JOURNEYS.md`](..
 
 | Entry point | Leads to | Notes |
 |---|---|---|
-| Toolbar search icon (**Open AI search**) | Search panel above the media pane | Toggles the panel; results replace the folder grid until cleared or a folder is selected |
-| Folder ⋮ / toolbar **More actions** | **Index images for AI search** | Include sub-folders on by default; Override existing off |
+| Search icon in the top bar (**Open AI search**) | Search panel above the media pane | Toggles the panel; results replace the folder grid until cleared or a folder is selected |
+| Folder ⋮ / **More actions** in the top bar | **Index images for AI search** | Include sub-folders on by default; Override existing off |
 | Item ⋮ **Find similar** | Similar images workspace | Images only; videos do not show the action |
 | Settings → **AI image search** | Thresholds, translation model, experimental re-ranking | Similarity thresholds and re-ranking sit behind **Hide advanced settings** (on by default) |
 

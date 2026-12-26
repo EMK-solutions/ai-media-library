@@ -67,7 +67,7 @@ Not for free-angle straighten — that is
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
 | F-08-03.1 | Review list | Paginated items (24 per page), sorted by confidence | shipped |
-| F-08-03.2 | Include subfolders | Toggle on the review header | shipped |
+| F-08-03.2 | Include subfolders | Checkbox in the row above the list | shipped |
 | F-08-03.3 | Save | Rewrites the file; remaps faces; records applied metadata | shipped |
 | F-08-03.4 | Discard | Permanent hide from review and counts | shipped |
 | F-08-03.5 | Insights entry | Hub if several roots; else the list for the only root | shipped |

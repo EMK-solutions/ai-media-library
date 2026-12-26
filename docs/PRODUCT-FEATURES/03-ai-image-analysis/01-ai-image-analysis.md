@@ -168,7 +168,7 @@ control in the folder menu.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Folder analysis menu section | Folder row ⋮ / right-click, or toolbar **More actions** | **Image AI analysis** row with a start/pause control, plus **Include sub-folders** and **Override existing** checkboxes | `apps/desktop-media/src/renderer/components/FolderAnalysisMenuSection.tsx` |
+| Folder analysis menu section | Folder row ⋮ / right-click, or **More actions** in the top bar | **Image AI analysis** row with a start/pause control, plus **Include sub-folders** and **Override existing** checkboxes | `apps/desktop-media/src/renderer/components/FolderAnalysisMenuSection.tsx` |
 | Local AI analysis card | Background operations dock, opened automatically when a run starts | Phase prefix, folder name, progress bar, counts, time left, cancel control | `apps/desktop-media/src/renderer/components/progress-dock/cards/AnalysisCard.tsx` |
 | AI sections of the info panel | Open an image in the viewer → Info tab | **AI image analysis** (category, title, description, people detected, has child or children) and **AI quality analysis and improvements** (aesthetic quality 1–10, AI star rating 1–5, low quality, quality issues, edit suggestions) | `apps/desktop-media/src/renderer/components/DesktopViewerInfoPanel.tsx` |
 

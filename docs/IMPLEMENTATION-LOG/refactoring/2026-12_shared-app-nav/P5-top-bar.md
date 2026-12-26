@@ -289,7 +289,7 @@ The menu of a photo and the group picker on the People page always open downward
 - Acceptance: the check passes. The implementer looks at every picture: no cut-off action, no doubled title, no overlap, icons of one size. The panel (left of x = 320) is unchanged. Every other difference is explained in the report or fixed.
 - Parallel: no
 
-### [ ] P5.4b Documentation
+### [x] P5.4b Documentation
 
 - Files in `docs/PRODUCT-FEATURES/` (change). Write "top bar" for the bar, and describe title, tooltip and the actions of Design 3:
   - `01-…/01-library-roots-and-folder-tree.md` (372, 388, 389: deleted files and tests), `02-folder-media-browsing.md` (9, 102, 133, 165, 172, 179, 204, 281), `06-quick-filters.md` (32, 98, 101, 151, 179, 181, 206, and Escape), `README.md` (50, 72, 73, 77).

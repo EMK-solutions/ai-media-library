@@ -98,18 +98,18 @@ model gives none), a short reason, and a confidence figure between 0 and 1.
 
 ### J-03-04-1 — Review what could be improved in a folder
 
-**Trigger:** the user selects a folder and chooses **Image edit suggestions** from the toolbar's
-**More actions** menu.
+**Trigger:** the user selects a folder and chooses **Image edit suggestions** from the
+**More actions** menu in the top bar.
 **Preconditions:** the folder has been analysed by [AI image analysis](01-ai-image-analysis.md).
 
-1. The media grid is replaced by the suggestions screen, headed **Image edit suggestions** with a
-   summary reading **Suggested photos** and **High priority photos** with their counts.
+1. The media grid is replaced by the suggestions screen. The top bar shows the title
+   **Image edit suggestions**, and a summary below it reads **Suggested photos** and **High priority photos** with their counts.
 2. Rows that have something to preview appear first, most serious first.
 3. For each row the user compares **Original image** on the left with **Suggested preview** on the
    right.
 4. Under the preview, **High priority suggestions** and **Other improvements** list the fixes that
    cannot be drawn, each with its reason and priority badge.
-5. The user clicks **Back to photos** to return to the grid.
+5. The user clicks the X in the top bar (**Back to photos**) to return to the grid.
 
 **Outcome:** a mental shortlist of which photos to edit and how.
 
@@ -143,8 +143,8 @@ model gives none), a short reason, and a confidence figure between 0 and 1.
 **Trigger:** the user opens **Wrongly rotated images** from the folder AI analysis summary or from
 Insights.
 
-1. The same layout appears, titled **Wrongly rotated images** with the folder path beside it,
-   and rows sorted by the detector's confidence, highest first.
+1. The same layout appears, titled **Wrongly rotated images: (folder name)** with the full path in
+   the tooltip, and rows sorted by the detector's confidence, highest first.
 2. Each preview shows **Save**, **Discard** and the model's confidence as a percentage.
 3. Saving applies the rotation; discarding marks the image as not needing one and it never
    returns to the list.
@@ -156,7 +156,7 @@ Insights.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Image edit suggestions | Toolbar **More actions** (⋮) → **Image edit suggestions** | Header with counts and **Back to photos**; one card per image with original, preview and suggestion lists | `packages/media-viewer/src/image-edit-suggestions-view.tsx` |
+| Image edit suggestions | **More actions** (⋮) in the top bar → **Image edit suggestions** | X (**Back to photos**) in the top bar; a row with the counts; one card per image with original, preview and suggestion lists | `packages/media-viewer/src/image-edit-suggestions-view.tsx` |
 | Suggested preview | Inside each card | Rotate and Crop tags, rotate-clockwise and flip-vertically controls, the rendered image | `packages/media-viewer/src/image-edit-suggestion-preview.tsx` |
 | Suggestion lists | Inside each card | **High priority suggestions** and **Other improvements**, each entry with a type, a priority badge, a reason and a **Shown in preview** marker | `packages/media-viewer/src/image-edit-suggestion-section.tsx` |
 | Wrongly rotated images | Folder AI analysis summary or Insights | The same layout with Save, Discard, confidence, paging and an include-sub-folders toggle | Same view, rotation review variant |
@@ -173,7 +173,7 @@ Insights.
 
 **UX notes**
 
-- The suggestions screen takes over the main pane and hides the normal toolbar, so it reads as a
+- The suggestions screen takes over the main pane and replaces the title and actions of the folder in the top bar, so it reads as a
   focused task rather than a filter over the grid.
 - The preview is drawn in the app itself from the original file; nothing is written to disk and
   nothing is uploaded.

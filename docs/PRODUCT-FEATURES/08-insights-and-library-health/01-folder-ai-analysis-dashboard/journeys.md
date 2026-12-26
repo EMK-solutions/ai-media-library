@@ -7,15 +7,14 @@ Journeys for [F-08-01](README.md).
 **Trigger:** the user chooses **AI analysis dashboard** on a library-root row.
 **Preconditions:** the folder is in the sidebar; a catalog may or may not exist yet.
 
-1. The media grid is replaced by the summary view. The folder content header (search, filters,
-   Analysis strip) is hidden.
+1. The media grid is replaced by the summary view. The folder actions in the top bar (search,
+   filters) and the Analysis strip are hidden.
 2. Image and video count cards appear as soon as the overview query returns; scan and AI cards
    keep spinning independently.
-3. The title reads **Folder tree analysis summary** if there are immediate sub-folders, otherwise
-   **Folder analysis summary**. The path is shown under the title.
-4. The user presses Refresh to recalculate from the catalog (this ignores the reuse period), or
+3. The title in the top bar reads **Folder analysis: (folder name)**. Its tooltip shows the full path.
+4. The user presses Refresh to recalculate from the catalog (this ignores the reuse period), or the X
    **Back to images** to return to the grid. When the numbers came from a stored summary, the
-   header shows **Updated … ago**.
+   top bar shows **Updated … ago**.
 
 **Outcome:** the user knows counts, scan freshness and pipeline coverage without running anything.
 
@@ -86,7 +85,7 @@ analysis** or **Wrongly rotated images**.
 **Trigger:** Insights → **Folder analysis status**.
 **Preconditions:** at least one library root.
 
-1. With one root, the dashboard opens for that root (the hub heading stays hidden).
+1. With one root, the dashboard opens for that root (the hub is not shown).
 2. **Back to images** returns to the **Folder analysis status** hub showing that root's card.
 3. With two roots, the hub is shown first; picking a card opens the dashboard.
 

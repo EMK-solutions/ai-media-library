@@ -153,7 +153,7 @@ people filters.
 2. Open the album, reorder the items, set a cover image. Album playback stays in the app
    viewer.
 3. To show photos on a television, select the folder in the tree and start a broadcast from
-   the toolbar. The app serves **that folder** (not the album) over the local network and
+   the top bar. The app serves **that folder** (not the album) over the local network and
    shows a URL and PIN.
 4. Open the URL on the TV browser, enter the PIN, and run the slideshow.
 

@@ -158,7 +158,7 @@ immediately improves that person's proposals elsewhere.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| **Untagged faces** tab | Sidebar People → Untagged faces | **Find groups** button, refresh, help, group list with pagination | `apps/desktop-media/src/renderer/components/DesktopFaceClusterGrid.tsx` |
+| **Untagged faces** tab | Sidebar People → Untagged faces | Help, **Find groups** and refresh in the top bar; group list with pagination | `apps/desktop-media/src/renderer/components/DesktopFaceClusterGrid.tsx` |
 | Group row (collapsed) | The list | Representative face, "N faces", suggested match with percentage, person dropdown, **Name this person** | same |
 | Group row (expanded) | Click a group | Member grid five across, per-row accept and hide, **Show:** bands, member pagination | same |
 | Face hover preview | Hover a face | The whole photo the face came from | `packages/media-viewer/` face preview layer |

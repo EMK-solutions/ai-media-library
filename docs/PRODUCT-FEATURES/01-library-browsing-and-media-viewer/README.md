@@ -47,7 +47,7 @@ face recognition and search actually becomes visible.
 | F-01-03 | Media viewer & slideshow | shipped | Full-screen viewer | [03-media-viewer-and-slideshow.md](03-media-viewer-and-slideshow.md) |
 | F-01-04 | Photo info panel | shipped | Viewer side panel | [04-photo-info-panel.md](04-photo-info-panel.md) |
 | F-01-05 | Star rating | shipped | Grid card, list row, info panel | [05-star-rating.md](05-star-rating.md) |
-| F-01-06 | Quick filters | shipped | Toolbar dropdown | [06-quick-filters.md](06-quick-filters.md) |
+| F-01-06 | Quick filters | shipped | Menu in the top bar | [06-quick-filters.md](06-quick-filters.md) |
 | F-01-07 | Media item actions | shipped | Item ⋮ menu | [07-media-item-actions.md](07-media-item-actions.md) |
 
 ## 4. Key journeys
@@ -69,13 +69,13 @@ Cross-module flows, including the recommended setup order, are in [`../JOURNEYS.
 | Sidebar **Folders** | Folder tree and media workspace | The app's default section |
 | Folder row click | That folder's media in the grid or list | Also clears any active search results |
 | Thumbnail or list row click | Full-screen viewer at that item | Videos start playing if the auto-play setting is on |
-| Toolbar grid/list toggle | Same items in the other layout | List adds a metadata-rich row per item |
-| Toolbar quick filters | Filter dropdown | Filter count is shown next to the folder label |
+| Grid and list buttons in the top bar | Same items in the other layout | List adds a metadata-rich row per item |
+| Quick filters in the top bar | Filter menu | The filtered count is shown in the row below |
 | Item ⋮ menu | Per-item actions | Available on grid cards and list rows |
 | Folder row ⋮ / right-click | Folder-level actions | Scanning and AI pipelines — owned by M-02, M-03, M-04, M-05 |
 
-The window has one workspace visible at a time. Selecting Folders shows the toolbar plus the
-media workspace; the viewer opens as a full-screen overlay above whatever is behind it.
+The window has one workspace visible at a time. The top bar above it has the title
+and the actions of that workspace; the viewer opens as a full-screen overlay above whatever is behind it.
 
 ## 6. Key concepts
 

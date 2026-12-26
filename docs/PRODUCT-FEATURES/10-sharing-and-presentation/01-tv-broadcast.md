@@ -24,7 +24,7 @@ related:
 ## 1. Summary
 
 TV broadcast turns the computer into a short-lived local web server for one folder. The user
-starts it from the Folders toolbar, confirms, and is shown a LAN address plus a four-digit PIN.
+starts it from the top bar of a folder, confirms, and is shown a LAN address plus a four-digit PIN.
 On the TV they type that address into the built-in browser, enter the PIN, and the page opens
 the same kind of slideshow the desktop viewer uses — play on by default, no swipe, no info
 panel. Stopping the broadcast shuts the server and invalidates sessions immediately.
@@ -49,7 +49,7 @@ folder**, not its subfolders and not an album.
 - Start / stop a single-folder LAN HTTP broadcast
 - PIN gate (default on), session cookie, playlist and media URLs
 - TV page: PIN form, Photo Viewer slideshow, D-Pad / arrow keys when paused
-- Settings: enable (hides the toolbar icon), PIN required, TCP port
+- Settings: enable (hides the icon in the top bar), PIN required, TCP port
 - In-dialog Help wizard
 
 **Out of scope**
@@ -70,7 +70,7 @@ folder**, not its subfolders and not an album.
 
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
-| F-10-01.1 | Toolbar start / stop | TV icon on the Folders toolbar; confirm dialogs | shipped |
+| F-10-01.1 | Start / stop | TV icon in the top bar; confirm dialogs | shipped |
 | F-10-01.2 | LAN URL and PIN | Address and 4-digit PIN after a successful start | shipped |
 | F-10-01.3 | PIN gate | TV must authenticate before playlist or media | shipped |
 | F-10-01.4 | TV slideshow page | Inline viewer, slideshow on, fullscreen on open | shipped |
@@ -80,7 +80,7 @@ folder**, not its subfolders and not an album.
 
 ### J-10-01-1 — Broadcast a folder to the TV
 
-**Trigger:** the user clicks the TV icon in the Folders toolbar.
+**Trigger:** the user clicks the TV icon in the top bar.
 **Preconditions:** a folder is selected; **Enable TV broadcast** is on; the folder contains at
 least one image or video.
 
@@ -97,7 +97,7 @@ least one image or video.
 
 - **Request 4-digit PIN code on TV** is off → the TV opens the album without a PIN; the desktop
   dialog says PIN is disabled.
-- Toolbar icon clicked while already active → **Stop TV broadcast?** instead of start.
+- TV icon clicked while already active → **Stop TV broadcast?** instead of start.
 
 **Failure paths**
 
@@ -120,7 +120,7 @@ least one image or video.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Toolbar TV control | Folders workspace, folder selected, feature enabled | Start vs stop (pressed) state | `apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx` |
+| TV button in the top bar | Folders workspace, folder selected, feature enabled | Start vs stop (pressed) state | `apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx` |
 | Start dialog | TV icon when idle | Copy, Start / Cancel, Help | `apps/desktop-media/src/renderer/components/tv-broadcast/TvBroadcastDialogs.tsx` |
 | Active dialog | After a successful start | URL, PIN or “PIN disabled”, Got it / Stop | same |
 | Stop dialog | TV icon while active | Destructive confirm | same |
@@ -157,13 +157,13 @@ least one image or video.
 | BR-7 | Invalid ports (outside 1024–65535) are stored as **8787**. | Prevents binding privileged or nonsense ports. | same (`sanitizeTvBroadcastPort`) |
 | BR-8 | The server listens on all interfaces (`0.0.0.0`) at the chosen port. | Other devices on the LAN must reach it. | same |
 | BR-9 | Stopping the broadcast (or quitting the app) closes the server and drops sessions. | Media must not keep serving after the user thinks it stopped. | `apps/desktop-media/electron/ipc/tv-broadcast-handlers.ts` |
-| BR-10 | The toolbar TV icon is shown only when **Enable TV broadcast** is on **and** a folder is selected. | Avoids a dead control. | `apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx` |
+| BR-10 | The TV icon is shown only when **Enable TV broadcast** is on **and** a folder is selected. | Avoids a dead control. | `apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx` |
 
 ## 8. Settings & defaults
 
 | Setting (UI label) | Default | Effect | Advanced? |
 |---|---|---|---|
-| Enable TV broadcast | On | Shows the toolbar TV icon | No |
+| Enable TV broadcast | On | Shows the TV icon in the top bar | No |
 | Request 4-digit PIN code on TV | On | TV must enter the PIN before media | No |
 | Broadcast port | `8787` | TCP port 1024–65535 | No |
 
