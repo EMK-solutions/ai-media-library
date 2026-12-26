@@ -76,7 +76,7 @@ Steps:
 
 ### P2: `@emk/app-nav` 0.1.1 (in `shared-packages`)
 
-- Status: blocked: merged, waits for the user to confirm the release tag before P4
+- Status: done
 - Phase file: `P2-app-nav-0-1-1.md` (kept in this plan folder, not in the public repo)
 - Delivery: branch `feat/app-nav-host-options`, worktree `C:/EMK-Dev/worktrees/shared-packages-app-nav`, PR into `main`, then tag `app-nav-v0.1.1`
 - Detail: needed · Review: opus · Implementer: opus
@@ -143,7 +143,7 @@ Watch the cost: the tree reads the status of many folders in one query, and spee
 
 ### P4: Left panel
 
-- Status: todo
+- Status: in progress
 - Phase file: `P4-left-panel.md`
 - Delivery: branch `feat/shared-app-nav-p4`, plan worktree, PR "Use the shared navigation panel" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -229,3 +229,4 @@ None.
 - 2026-12-26: PD done, PR 86 merged into `dev`. PF started
 - 2026-12-26: PF planned in `PF-folder-status.md`: five steps, tree marks with different shapes, amber only in the dashboard. In auto-approved mode the steps are committed first; the lead checks and sends the pictures before the pull request
 - 2026-12-26: PF done, PR 88 merged into `dev` (d5c4355). Two reviews: one blocking finding each, both fixed. P4 waits for the user to confirm the release tag `app-nav-v0.1.1`
+- 2026-12-26: The user confirmed the release. `app-nav-v0.1.1` published from `shared-packages` commit dc54bd7, release workflow green, asset `emk-app-nav-0.1.1.tgz`. P4 started
