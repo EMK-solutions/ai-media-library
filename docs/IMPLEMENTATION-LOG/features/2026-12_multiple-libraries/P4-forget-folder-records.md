@@ -315,7 +315,7 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 
 ## Steps
 
-### [ ] P4.1 Which paths belong to a folder
+### [x] P4.1 Which paths belong to a folder
 
 - Files: `electron/lib/folder-scope.ts` (create): `FolderScope`, `createFolderScope`.
 - Tests: `electron/lib/folder-scope.test.ts`, all with literal paths, so they are the same on Linux:
