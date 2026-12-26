@@ -345,7 +345,7 @@ Preview part 2 before the commit.
 - Acceptance: the check passes, `settings`, `folder-dashboard-layout`, `folder-browsing` and `folder-media-kind-filter` specs pass. `grep -rn "PhotoPending\|folderIconWhen"` in `src`, `electron` and `tests` finds only the migration and its tests. By hand: turn image analysis off, and a folder where only that is open turns green at once; turn it on again, and it is blue after a moment; restart, and the choice is kept; Tab reaches every checkbox with a visible focus mark; six jobs at 1024px wrap to a second line without covering "Dashboard".
 - Parallel: no
 
-### [ ] PF.5 E2E and docs
+### [x] PF.5 E2E and docs
 
 - Files:
   - `tests/e2e/folder-status-checklist.spec.ts` (create), without AI models:

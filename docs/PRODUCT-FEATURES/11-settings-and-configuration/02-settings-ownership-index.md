@@ -3,7 +3,7 @@ id: F-11-02
 module: 11-settings-and-configuration
 title: Settings ownership index
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx
   - apps/desktop-media/src/renderer/components/PipelineConcurrencySettings.tsx
@@ -130,6 +130,7 @@ n/a
 | Same card — **Detect Country / City from GPS…** | No | Location metadata | [F-02-04](../02-catalog-and-metadata/04-location-metadata.md) |
 | Same card — **Update file metadata on change of Rating, Title, Description** | No | Embedded metadata write-back | [F-02-06](../02-catalog-and-metadata/06-embedded-metadata-write-back.md) |
 | Same card — **On empty folder selection show AI analysis status summary…** | No | Folder insights (docs pending) | F-08-01 |
+| Same card — **Counts toward folder status** | No | Failed files & folder status | [F-08-04](../08-insights-and-library-health/04-failed-files-and-folder-status.md) |
 | **Graphic card usage (GPU)** | Yes | GPU & inference | [F-11-03](03-gpu-and-inference.md) |
 | **Wrong image rotation detection** | Yes | Wrong rotation detection | [F-03-03](../03-ai-image-analysis/03-wrong-rotation-detection.md) |
 | **AI image search** | Partial (thresholds / keyword rerank advanced) | AI image search (docs pending) | F-05-01 |

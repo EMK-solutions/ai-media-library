@@ -2,7 +2,7 @@
 id: M-08
 title: Insights & Library Health
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 ---
 
 # Module 08 — Insights & Library Health
@@ -16,7 +16,7 @@ Once the catalog exists, the user still needs a place that answers "how is this 
 rather than "what is in this folder?". This module is that place. The folder AI analysis dashboard
 shows coverage for scanning, search indexing, face detection, image analysis, rotation checks and
 place names. Duplicate files and wrongly rotated images are review lists the user can act on.
-Failed files and the coloured squares on folder rows make incomplete or broken work visible without
+Failed files and the status marks on folder rows make incomplete or broken work visible without
 opening every pipeline.
 
 Nothing here replaces browsing. The Insights sidebar is a dedicated section; the same dashboard
@@ -84,7 +84,7 @@ roots, it tells the user to add folders and run a full scan first.
 | Duplicate files | Catalog files that share a content hash, or a weaker name/size/date match |
 | Wrongly rotated image | An image the orientation check flagged; the user applies or discards the turn |
 | Failed file | An item whose latest pipeline attempt failed and has not been superseded by a later success |
-| Folder status square | Sidebar icon for subtree AI coverage (green check / blue / gray, a red crossed square when every file failed, or a tinted square when only image analysis is left) |
+| Folder status mark | Sidebar icon for the selected AI jobs of a subtree (done, in progress, not started, all failed, or no scanned files) |
 
 Full definitions: [`../GLOSSARY.md`](../GLOSSARY.md).
 
@@ -100,14 +100,14 @@ Full definitions: [`../GLOSSARY.md`](../GLOSSARY.md).
 | [M-04 People & Faces](../04-people-and-faces/README.md) | Face-detection coverage and the Face detection details tab |
 | [M-05 Search & Discovery](../05-search-and-discovery/README.md) | AI search index coverage |
 | [M-09 Background Processing](../09-background-processing/README.md) | Queueing scans, pipelines, duplicate checks and deletions |
-| [M-11 Settings & Configuration](../11-settings-and-configuration/README.md) | Empty-folder auto-open, scan-outdated days, pending-analysis icon tint, rotation confidence |
+| [M-11 Settings & Configuration](../11-settings-and-configuration/README.md) | Empty-folder auto-open, scan-outdated days, the jobs of the folder status, rotation confidence |
 
 **Depended on by**
 
 | Module | What it consumes |
 |---|---|
 | [M-12 Onboarding & Help](../12-onboarding-and-help/README.md) | Dashboard info slides and the recommended tidy-up step |
-| [M-01 Library Browsing & Media Viewer](../01-library-browsing-and-media-viewer/README.md) | Folder-row status squares and the Analysis strip |
+| [M-01 Library Browsing & Media Viewer](../01-library-browsing-and-media-viewer/README.md) | Folder-row status marks and the Analysis strip |
 
 [M-06 Albums](../06-albums/README.md), [M-07 Documents](../07-documents/README.md),
 [M-10 Sharing & Presentation](../10-sharing-and-presentation/README.md) and
@@ -120,7 +120,7 @@ module directly.
 |---|---|
 | **On empty folder selection show AI analysis status summary for subfolders** | F-08-01 |
 | **Automatically show this summary on empty folder selection** (checkbox on the dashboard) | F-08-01 — same setting |
-| **Image analysis pending — folder icon** (Red / Amber / Green; default Amber) | F-08-04 |
+| **Counts toward folder status** (six jobs; AI search index, Face detection and Image analysis by default) | F-08-04 |
 
 Scan-outdated days, GPS detection, rotation confidence and pipeline concurrency are owned by
 M-02, M-03, M-09 and M-11 but change what this module shows.
@@ -133,7 +133,8 @@ M-02, M-03, M-09 and M-11 but change what this module shows.
 | E2E | `apps/desktop-media/tests/e2e/folder-ai-summary.spec.ts` — dashboard scan card, pipeline play, rotation progress, review from the card |
 | E2E | `apps/desktop-media/tests/e2e/geo-location-folder-ai-summary.spec.ts` — Geo-location card after a scan |
 | E2E | `apps/desktop-media/tests/e2e/duplicate-files-pipeline-cancel.spec.ts` — cancel vs dismiss on the duplicate-scan dock card |
-| Unit | Folder-ai-summary cards/formatters, duplicate-files aggregators, rotation-review geometry/metadata, folder-icon tint |
+| E2E | `apps/desktop-media/tests/e2e/folder-status-checklist.spec.ts` — the jobs of the folder status change the tree and the status line |
+| Unit | Folder-ai-summary cards/formatters, duplicate-files aggregators, rotation-review geometry/metadata, folder status |
 
 **Gaps:** failed-files list has no E2E; deleting duplicates is covered mainly by unit tests of
 aggregates and pipeline definitions, not a full UI deletion journey.
@@ -141,7 +142,7 @@ aggregates and pipeline definitions, not a full UI deletion journey.
 ## 10. Known gaps & direction
 
 - Older UX notes describe an amber outline on folders whose catalog was just updated; the
-  current sidebar only uses the coverage squares (see F-08-04).
+  current sidebar only uses the status marks (see F-08-04).
 - The failed-files list is read-only; retry means re-running the pipeline from the dashboard or
   folder menu.
 - Applying a rotation rewrites the original file on disk — the one Insights action that is not

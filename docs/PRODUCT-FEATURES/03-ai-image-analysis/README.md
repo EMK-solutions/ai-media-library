@@ -2,7 +2,7 @@
 id: M-03
 title: AI Image Analysis
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 ---
 
 # Module 03 — AI Image Analysis
@@ -117,7 +117,7 @@ Full definitions: [`../GLOSSARY.md`](../GLOSSARY.md).
 
 | Settings group (UI label) | Features affected |
 |---|---|
-| **AI image analysis** — image-analysis-pending folder icon tint, Extract invoice data, AI model, Analysis timed out per image, downscale before the model and its longest side, read-only prompts | F-03-01, F-03-02, F-03-05 |
+| **AI image analysis** — Extract invoice data, AI model, Analysis timed out per image, downscale before the model and its longest side, read-only prompts | F-03-01, F-03-02, F-03-05 |
 | **Wrong image rotation detection** (advanced) — run the check before other AI pipelines, face-landmark fallback, minimum confidence for review | F-03-03 |
 
 Defaults for every one of these are listed in the feature documents; the settings screen itself

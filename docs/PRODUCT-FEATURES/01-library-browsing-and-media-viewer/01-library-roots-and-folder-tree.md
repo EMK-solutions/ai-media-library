@@ -3,7 +3,7 @@ id: F-01-01
 module: 01-library-browsing-and-media-viewer
 title: Library roots & folder tree
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts
   - apps/desktop-media/src/renderer/components/SidebarTree.tsx
@@ -29,8 +29,8 @@ copied into an app-managed location: the app reads files where they live, so the
 keep working in the file manager and in other tools.
 
 The tree is also where the user learns how far the app has got with a folder. Every row carries
-a small status indicator summarising whether the AI pipelines have finished for the images
-underneath it, and a per-folder menu is the entry point for scanning and for the AI pipelines
+a small status indicator summarising whether the AI jobs the user cares about have finished for the
+files underneath it, and a per-folder menu is the entry point for scanning and for the AI pipelines
 themselves — those actions belong to other modules and are only launched from here. Removing a
 library root is a display-only operation: it takes the folder out of the app and never touches
 the files.
@@ -87,7 +87,7 @@ This is not a file manager: the tree cannot create, rename, move or delete folde
 | F-01-01.1 | Add a library root | A native folder picker; the chosen folder becomes a new tree in the sidebar | shipped |
 | F-01-01.2 | Expand and collapse folders | Subfolders are read from disk when a folder is opened, and again when an already open folder is selected | shipped |
 | F-01-01.3 | Select a folder | The main pane switches to that folder's media; any active search results are cleared | shipped |
-| F-01-01.4 | Folder status indicator | A per-row square or spinner summarising AI progress for everything under that folder, with an explanatory tooltip | shipped |
+| F-01-01.4 | Folder status indicator | A per-row mark or spinner summarising AI progress for everything under that folder, with an explanatory tooltip | shipped |
 | F-01-01.5 | Folder row menu | Right-click or the row's menu button opens the folder's scan, AI, summary and duplicate actions | shipped |
 | F-01-01.6 | Remove a library root | The root and everything cached about it disappears from the app; files on disk are untouched | shipped |
 | F-01-01.7 | Reconcile vanished folders | Subfolders deleted outside the app are dropped from the tree and from stored folder status when the parent is expanded, or when an already expanded parent is selected | shipped |
@@ -157,9 +157,8 @@ archive, as described in step 1 of [`../JOURNEYS.md`](../JOURNEYS.md).
 **Trigger:** the user wants to know what still needs running before browsing or searching.
 
 1. Each row shows a small icon left of its name.
-2. Hovering it gives a sentence describing the state of the whole subtree, for example
-   "Subtree: faces, analysis and data extraction, and search index finished. The dashboard lists
-   files that failed" or "Subtree: face and search index complete; image analysis still pending".
+2. Hovering it shows the state of the whole subtree and the jobs with open or failed files, for
+   example "In progress" and below it "Image analysis: 40 of 148".
 3. The user opens the folder menu on a row that is not complete and starts the pipeline from
    **AI analysis**, or opens **Dashboard** for the detailed breakdown.
 
@@ -168,10 +167,9 @@ everything.
 
 **Alternate paths**
 
-- A job is currently running for that folder → the icon becomes a spinner and the tooltip reads
-  "AI job in progress for this folder".
-- The status has not been loaded yet → a neutral spinner is shown with "Loading folder AI
-  status…".
+- A job is currently running for that folder → the icon becomes a spinner and the tooltip starts with
+  "Running".
+- The status has not been loaded yet → a neutral spinner is shown with "Loading status".
 
 ### J-01-01-4 — Remove a library root
 
@@ -210,11 +208,12 @@ everything.
 | Loading children | The row stays in place; children appear when the folder has been read |
 | Status unknown | A neutral grey spinner as the row's status icon |
 | Job running for the folder | A blue spinner as the row's status icon |
-| AI steps not started | A gray square |
-| AI steps in progress | A blue square |
-| Every AI step done, also when some files failed | A green check mark. The dashboard lists the failed files |
-| Every AI step tried and no file succeeded | A red crossed square |
-| Only image analysis left | A square in the color chosen in Settings. Green looks the same as done |
+| No scanned files for the selected jobs | A thin gray square |
+| No selected job started | A gray square |
+| Work left in a selected job | A blue square with a line |
+| Every selected job done, also when some files failed | A green square with a check. The dashboard lists the failed files |
+| Every selected job tried and no file succeeded | A red crossed square |
+| No job selected in Settings | No mark. The folder name stays in its place |
 | Collapsed sidebar | Only the status icons are shown; labels and the row menu are hidden |
 
 **UX notes**
@@ -225,8 +224,9 @@ everything.
   pointer can travel to the menu without losing it.
 - The menu is positioned at the pointer (or under the button) and clamped into the window, so it
   is never cut off by the sidebar's scroll area.
-- Both the chevron and the status icon have text labels or titles for assistive technology; the
-  chevron reads "Expand folder" / "Collapse folder" combined with the status sentence.
+- The chevron reads "Expand folder" / "Collapse folder". The name of the row is only the folder name,
+  and the status text is its description for assistive technology.
+- Each status has its own shape, so that it can be read without color.
 
 ## 7. Business rules
 
@@ -240,26 +240,26 @@ everything.
 | BR-6 | Removing a library root removes only app state — the root entry, its expansion, its cached children and its folder status. No file or folder on disk is modified. | Trust: the app is read-only towards the user's originals unless write-back is explicitly enabled. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 | BR-7 | **Remove (does not delete)** appears only on library root rows. | Subfolders are part of a root and cannot be detached individually. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | BR-8 | Selecting a folder clears the current media list and any active AI search results before loading the new folder. | Prevents a mixture of search results and folder contents in one grid. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
-| BR-9 | The status icon is a spinner while a job runs for that folder, a neutral spinner while its status is unknown, and otherwise a mark from the subtree rollup: a green check when every file was tried and at least one succeeded, a red crossed square when every file failed in every step, or a square for image-analysis-pending (color from Settings), partly done (blue), not done (gray), or no indexed images (thin gray). | One glance per row has to answer "is this folder done?" without opening anything. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
-| BR-10 | When image analysis is the only pipeline still outstanding, the square uses the colour chosen by **Image analysis pending — folder icon** (default "Amber (moderate)"). | Users who deliberately skip the slowest pipeline should not see their whole library flagged as incomplete. | `apps/desktop-media/src/renderer/lib/photo-pending-folder-tint.ts` |
-| BR-11 | Expanding a folder refreshes the AI status rollups for the newly visible rows. | Otherwise newly revealed rows would sit on a loading spinner indefinitely. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
+| BR-9 | The status icon is a spinner while a job runs for that folder, a neutral spinner while its counts are unknown, and otherwise a mark for the selected jobs of the subtree: done, in progress, not started, all failed, or no scanned files. | One glance per row has to answer "is this folder done?" without opening anything. | `apps/desktop-media/src/renderer/components/FolderStatusMark.tsx`, `apps/desktop-media/src/shared/folder-status.ts` |
+| BR-10 | Only the jobs chosen in **Counts toward folder status** decide the mark. Rules: [Failed files & folder status](../08-insights-and-library-health/04-failed-files-and-folder-status.md). | Users who deliberately skip a slow job should not see their whole library flagged as incomplete. | `apps/desktop-media/src/shared/folder-status.ts` |
+| BR-11 | Expanding a folder refreshes the job counts for the newly visible rows. | Otherwise newly revealed rows would sit on a loading spinner indefinitely. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
 
 ## 8. Settings & defaults
 
 | Setting (UI label) | Default | Effect | Advanced? |
 |---|---|---|---|
 | After adding a media library root folder, start a full metadata scan | On | Starts a recursive full folder scan immediately after a root is added | No |
-| Image analysis pending — folder icon | Amber (moderate) | Colour of the folder square when image analysis is the only step left; the other choices are "Red (urgent)" and "Green (same as fully complete)" | No |
+| Counts toward folder status | AI search index, Face detection, Image analysis | The jobs that decide the status icon | No |
 
 Defined in `apps/desktop-media/src/shared/ipc.ts`
-(`DEFAULT_FOLDER_SCANNING_SETTINGS`, `DEFAULT_PHOTO_ANALYSIS_SETTINGS`).
+(`DEFAULT_FOLDER_SCANNING_SETTINGS`).
 
 ## 9. Data & persistence
 
 | Data | Where | User-visible meaning |
 |---|---|---|
 | Library roots | App settings file in the user data folder | The added folders come back after a restart |
-| Folder AI status and rollups | Local catalog database | Row indicators reflect real processing history, not just this session |
+| Folder AI status and job counts | Local catalog database | Row indicators reflect real processing history, not just this session |
 | Expanded folders, selected folder, cached child lists | Session state only | The tree opens collapsed after a restart, with no folder selected |
 
 Removing a library root discards the app's cached child lists and folder status for that
@@ -271,7 +271,7 @@ action.
 | Depends on | Needed for | What the user sees if unavailable |
 |---|---|---|
 | The folders being readable at their recorded paths | Listing children and streaming media | The row remains but shows no children; selecting it yields an empty pane |
-| Local catalog database | Folder status indicators | Rows stay on the neutral "not analyzed" square |
+| Local catalog database | Folder status indicators | Rows stay on the neutral spinner |
 | [M-02 Catalog & Metadata](../02-catalog-and-metadata/README.md) | The scan triggered on add, and the data behind status | Status never progresses past "not done" |
 
 ## 11. Automatable actions & API surface
@@ -284,7 +284,8 @@ action.
 | `addLibraryRoot` / `removeLibraryRoot` | `path` | Register or forget a library root |
 | `toggleFolderExpand` | `folderPath` | Open or close a row |
 | `handleSelectFolder` | `folderPath`, `{ suppressAutoMetadataScan }` | Select a folder and start streaming its media |
-| `getFolderAnalysisStatuses` (`media:get-folder-analysis-statuses`) | — | Read the per-folder processing status used by the indicators |
+| `getFolderAnalysisStatuses` (`media:get-folder-analysis-statuses`) | — | Read the per-folder processing status |
+| `getFolderStatusProgress` (`media:get-folder-status-progress`) | `folderPaths`, `jobs` | Read the counts per job used by the indicators |
 
 Channel names are defined in `apps/desktop-media/src/shared/ipc.ts`; handlers in
 `apps/desktop-media/electron/ipc/fs-handlers.ts`; renderer actions in
@@ -298,12 +299,14 @@ Channel names are defined in `apps/desktop-media/src/shared/ipc.ts`; handlers in
 | E2E | `apps/desktop-media/tests/e2e/app-launch.spec.ts` | The sidebar renders with all section labels and the folder-selection empty state on first launch |
 | E2E | `apps/desktop-media/tests/e2e/sidebar-navigation.spec.ts` | Switching away from and back to Folders, and collapsing the sidebar |
 | Unit | `apps/desktop-media/src/renderer/lib/is-path-within-parent.test.ts` | The path containment used to decide which subtrees are affected by a removal |
-| Unit | `apps/desktop-media/src/renderer/lib/photo-pending-folder-tint.test.ts` | Mapping the pending-image-analysis colour setting to the folder square |
+| Unit | `apps/desktop-media/src/shared/folder-status.test.ts`, `apps/desktop-media/src/renderer/lib/folder-status-text.test.ts` | Status and tooltip of a folder from the counts |
+| Component | `apps/desktop-media/src/renderer/components/SidebarTree.menu.test.tsx` | Status icon, name and description of a row, and the row menu |
+| E2E | `apps/desktop-media/tests/e2e/folder-status-checklist.spec.ts` | Status icon and its description for different jobs |
 | Unit | `apps/desktop-media/src/renderer/lib/main-app-sidebar-active-section-id.test.ts` | Which sidebar section is treated as active |
 | Component | `packages/media-viewer/src/main-app-sidebar.test.tsx` | Sidebar section shell: expansion, labels and header controls |
 
 **Coverage gaps:** there is no automated test for the vanished-subfolder reconciliation on
-expand, for the status-icon tooltips, or for the scan that is triggered when a root is added.
+expand, or for the scan that is triggered when a root is added.
 
 ## 13. Known limitations & open questions
 

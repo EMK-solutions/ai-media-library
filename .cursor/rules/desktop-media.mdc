@@ -45,6 +45,7 @@ See also: `apps/desktop-media/AGENTS.md` for full conventions.
 - `text-primary`, `border-primary` and `ring-primary` are the light blue. Use `bg-highlight` for fills, `bg-tint` for selections, and `bg-primary` only through `buttonClass({ variant: "primary" })`.
 - No fixed colors, palette classes, `text-[…px]`, `outline-hidden` or `focus:outline-none`. `lib/design-tokens-guard.test.ts` fails on them and lists the few exceptions.
 - Use the shared primitives in `src/renderer/components/ui/` and `lib/work-status.ts` for buttons, tabs, titles, notices, progress and status. List: `apps/desktop-media/AGENTS.md`.
+- Folder status: rules in `src/shared/folder-status.ts` for the jobs in `folderScanning.folderStatusJobs`, `FolderStatusMark` in the tree, `StatusDot` elsewhere. Amber only in the dashboard. Rotation reads the large `ai_metadata` text, so read it only when selected and once per file.
 - **No new large class blocks in `styles.css`** — keep that file to `@import`, `@source`, `@theme`, `:root` values, `@layer base`, and rare unpurgeable CSS.
 - `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
 - Inside `space-y-*`, children must not set their own `m-0`.
