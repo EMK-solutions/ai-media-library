@@ -14,13 +14,17 @@ const LONG_NAME = "Grandparents-scanned-photo-albums-1950-1980-restored-archive"
 const TEN_NAMES = ["Trips", "Work", "School", "Wedding", "Garden", "Pets", "Scans", "Videos"];
 
 let photos: string;
+/** For "Documents", because a folder can be in one library only. */
+let documentPhotos: string;
 
 test.beforeAll(() => {
   photos = createTestImageFolder(3);
+  documentPhotos = createTestImageFolder(3);
 });
 
 test.afterAll(() => {
   removeTestImageFolder(photos);
+  removeTestImageFolder(documentPhotos);
 });
 
 const switcher = (page: Page) => page.getByRole("complementary").getByRole("button", { name: /^Librar/ });
@@ -68,7 +72,7 @@ test("the switcher and its menu", async ({ libraryApp }) => {
   const documentsId = await createLibrary(page, "Documents");
   page = await libraryApp.switchTo(documentsId);
   await prepareWindow(page);
-  await saveRoots(page, [photos]);
+  await saveRoots(page, [documentPhotos]);
   await expect(switcher(page)).toHaveAccessibleName("Library: Documents");
   await captureBothSizes(page, "04-two-folders");
   await sidebarButton(page, "People").click();
