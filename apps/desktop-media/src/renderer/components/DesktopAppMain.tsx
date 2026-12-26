@@ -1,4 +1,4 @@
-import type { Dispatch, ReactElement, RefObject, SetStateAction } from "react";
+import type { Dispatch, ReactElement, SetStateAction } from "react";
 import type { ImageEditSuggestionsItem } from "@emk/media-viewer";
 import type { SemanticSearchResult } from "@emk/media-store";
 import type { SmartAlbumRootKind, SmartAlbumYearAreaSubView } from "@emk/shared-contracts";
@@ -72,7 +72,6 @@ interface DesktopAppMainProps {
   pathExtractionSettings: PathExtractionSettings;
   aiInferencePreferredGpuId: string | null;
   aiInferenceGpuOptions: DesktopStoreState["aiInferenceGpuOptions"];
-  selectedFolderLabel: string;
   quickFiltersActiveCount: number;
   mediaItemsLength: number;
   mediaImagesCount: number;
@@ -84,15 +83,9 @@ interface DesktopAppMainProps {
   selectedFolder: DesktopStoreState["selectedFolder"];
   aiPipelineStripRefreshKey: string;
   semanticPanelOpen: boolean;
-  quickFiltersMenuOpen: boolean;
-  setQuickFiltersMenuOpen: Dispatch<SetStateAction<boolean>>;
-  quickFiltersMenuWrapRef: RefObject<HTMLDivElement | null>;
   quickFilters: ThumbnailQuickFilterState;
   setQuickFilters: Dispatch<SetStateAction<ThumbnailQuickFilterState>>;
   viewMode: DesktopStoreState["viewMode"];
-  actionsMenuOpen: boolean;
-  setActionsMenuOpen: Dispatch<SetStateAction<boolean>>;
-  actionsMenuWrapRef: RefObject<HTMLDivElement | null>;
   setMainPaneViewMode: Dispatch<SetStateAction<MainPaneViewMode>>;
   rotationReviewScope: RotationReviewScope | null;
   setRotationReviewScope: Dispatch<SetStateAction<RotationReviewScope | null>>;
@@ -170,7 +163,6 @@ export function DesktopAppMain({
   pathExtractionSettings,
   aiInferencePreferredGpuId,
   aiInferenceGpuOptions,
-  selectedFolderLabel,
   quickFiltersActiveCount,
   mediaItemsLength,
   mediaImagesCount,
@@ -182,15 +174,9 @@ export function DesktopAppMain({
   selectedFolder,
   aiPipelineStripRefreshKey,
   semanticPanelOpen,
-  quickFiltersMenuOpen,
-  setQuickFiltersMenuOpen,
-  quickFiltersMenuWrapRef,
   quickFilters,
   setQuickFilters,
   viewMode,
-  actionsMenuOpen,
-  setActionsMenuOpen,
-  actionsMenuWrapRef,
   setMainPaneViewMode,
   rotationReviewScope,
   setRotationReviewScope,
@@ -236,15 +222,14 @@ export function DesktopAppMain({
   return (
     <div className="main-panel relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <LibraryNotices />
-      {/* Duplicate-files view takes precedence when both overlap (latest workflow wins). */}
+      {/*
+        Duplicate-files view takes precedence when both overlap (latest workflow wins).
+        `lib/page-title.ts` checks the views in exactly this order, so change both files together.
+      */}
       {duplicateFilesSession ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {duplicateFilesSession.kind === "scanning" ? (
-            <DesktopDuplicateFilesScanningShell
-              folderPath={duplicateFilesSession.folderPath}
-              recursive={duplicateFilesSession.recursive}
-              onClose={onCloseDuplicateFiles}
-            />
+            <DesktopDuplicateFilesScanningShell onClose={onCloseDuplicateFiles} />
           ) : (
             <DesktopDuplicateFilesWorkspace
               payload={duplicateFilesSession.payload}
@@ -269,7 +254,6 @@ export function DesktopAppMain({
       ) : isInsightsDuplicateFilesHubOpen ? (
         <div className="min-h-0 flex-1 overflow-auto">
           <DesktopInsightLibraryPickHub
-            title={UI_TEXT.insightsDuplicateFilesNav}
             emptyMessage={UI_TEXT.duplicateFilesInsightHubEmpty}
             libraryRoots={libraryRoots}
             onPickLibrary={onCheckDuplicateFilesFromInsightsHub}
@@ -278,7 +262,6 @@ export function DesktopAppMain({
       ) : isInsightsFolderAnalysisHubOpen ? (
         <div className="min-h-0 flex-1 overflow-auto">
           <DesktopInsightLibraryPickHub
-            title={UI_TEXT.insightsFolderAnalysisStatusNav}
             emptyMessage={UI_TEXT.duplicateFilesInsightHubEmpty}
             libraryRoots={libraryRoots}
             onPickLibrary={onOpenFolderAiSummaryFromInsightsHub}
@@ -287,7 +270,6 @@ export function DesktopAppMain({
       ) : isInsightsWronglyRotatedHubOpen ? (
         <div className="min-h-0 flex-1 overflow-auto">
           <DesktopInsightLibraryPickHub
-            title={UI_TEXT.insightsWronglyRotatedImagesNav}
             emptyMessage={UI_TEXT.duplicateFilesInsightHubEmpty}
             libraryRoots={libraryRoots}
             onPickLibrary={onOpenWronglyRotatedFromInsightsHub}
@@ -384,7 +366,6 @@ export function DesktopAppMain({
           {mainPaneViewMode !== "folderAiSummary" && mainPaneViewMode !== "imageEditSuggestions" ? (
             <DesktopMainToolbar
               store={store}
-              selectedFolderLabel={selectedFolderLabel}
               quickFiltersActiveCount={quickFiltersActiveCount}
               mediaItemsLength={mediaItemsLength}
               mediaImagesCount={mediaImagesCount}
@@ -397,15 +378,9 @@ export function DesktopAppMain({
               onOpenFolderAiSummary={handleOpenFolderAiSummary}
               aiPipelineStripRefreshKey={aiPipelineStripRefreshKey}
               semanticPanelOpen={semanticPanelOpen}
-              quickFiltersMenuOpen={quickFiltersMenuOpen}
-              setQuickFiltersMenuOpen={setQuickFiltersMenuOpen}
-              quickFiltersMenuWrapRef={quickFiltersMenuWrapRef}
               quickFilters={quickFilters}
               setQuickFilters={setQuickFilters}
               viewMode={viewMode}
-              actionsMenuOpen={actionsMenuOpen}
-              setActionsMenuOpen={setActionsMenuOpen}
-              actionsMenuWrapRef={actionsMenuWrapRef}
               setMainPaneViewMode={setMainPaneViewMode}
               onOpenImageEditSuggestions={onOpenImageEditSuggestions}
               pipeline={pipeline}

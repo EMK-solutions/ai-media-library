@@ -65,14 +65,7 @@ export function CompactFolderAiSummary({ model }: { model: FolderAiSummaryViewMo
     >
       <SummaryTitleBar
         barRef={barRef}
-        title={model.title}
-        folderPath={model.folderPath}
-        updatedText={model.updatedText}
-        updatedHint={UI_TEXT.folderAiSummaryCacheAgeHint}
-        refreshing={model.refreshing}
-        refreshDisabled={model.refreshing}
-        onRefresh={model.onRefresh}
-        onClose={model.onClose}
+        heading={model.heading}
         tabs={
           tabsVisible ? (
             <TabList

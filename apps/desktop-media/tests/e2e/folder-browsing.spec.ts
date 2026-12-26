@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { test, expect } from "../e2e/fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainDesktopSidebar, mainPanel } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainDesktopSidebar, mainPanel, pageTitle } from "./fixtures/desktop-sidebar";
 import { addFolderButton, folderRoot, tabTo, watchFolderScan } from "./fixtures/library-ui-helpers";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import { FOLDER_RECORDS_IPC_CHANNELS } from "../../src/shared/folder-records-ipc";
@@ -20,6 +20,11 @@ test.beforeAll(() => {
 test.afterAll(() => {
   removeTestImageFolder(tempFolder);
 });
+
+/** The bar shows the name of the folder, and the full path in the tooltip. */
+async function expectFolderTitle(page: Page, folder: string): Promise<void> {
+  await expect(pageTitle(page, path.basename(folder))).toHaveAttribute("title", path.normalize(folder));
+}
 
 test.describe("Folder browsing", () => {
   test("adding a library folder shows it in the sidebar tree", async ({ electronApp, mainWindow }) => {
@@ -39,8 +44,7 @@ test.describe("Folder browsing", () => {
 
     await clickSidebarLibraryRoot(mainWindow, tempFolder);
 
-    const header = mainWindow.locator("header.panel-header");
-    await expect(header).toContainText(tempFolder, { timeout: 10_000 });
+    await expectFolderTitle(mainWindow, tempFolder);
   });
 
   test("selecting a folder clears the empty state", async ({ electronApp, mainWindow }) => {
@@ -49,9 +53,8 @@ test.describe("Folder browsing", () => {
 
     await clickSidebarLibraryRoot(mainWindow, tempFolder);
 
-    // The header should update — the initial "Select a folder" placeholder is replaced
-    const header = mainWindow.locator("header.panel-header");
-    await expect(header).toContainText(tempFolder, { timeout: 10_000 });
+    // The title of the page without a folder is replaced.
+    await expectFolderTitle(mainWindow, tempFolder);
   });
 
   test("real photos folder loads thumbnails into the grid", async ({ electronApp, mainWindow }) => {
@@ -190,7 +193,7 @@ test.describe("Removing a folder", () => {
     await addScannedFolder(electronApp, mainWindow, photos);
     await expectRecords(mainWindow, photos, 3);
     await clickSidebarLibraryRoot(mainWindow, photos);
-    await expect(mainWindow.locator("header.panel-header")).toContainText(photos);
+    await expectFolderTitle(mainWindow, photos);
 
     const dialog = await openRemoveQuestion(mainWindow, photos);
     await expect(dialog.getByRole("checkbox")).not.toBeChecked();

@@ -25,7 +25,7 @@ related:
 
 A manual album is a titled, ordered set of catalog items. Adding a photo does not copy or move it;
 the same photo can sit in several albums. The user creates the album from the Albums sidebar or the
-workspace header, then adds members from the per-item **Albums** menu wherever that photo already
+top bar, then adds members from the per-item **Albums** menu wherever that photo already
 is. The album card shows a cover, a count, a place hint and up to three people. Opening the album
 uses the same grid, list and viewer as a folder. In grid view, with no extra filters on, thumbnails
 can be dragged to change the stored order.
@@ -71,7 +71,7 @@ This is not for automatically derived collections — those are [Smart albums](0
 
 | ID | Sub-feature | What the user gets | Status |
 |---|---|---|---|
-| F-06-01.1 | Create & list | Named albums as cards; empty library shows create in the header | shipped |
+| F-06-01.1 | Create & list | Named albums as cards; an empty library shows the create field at the top of the page | shipped |
 | F-06-01.2 | Album detail | Title, grid/list of members, paging (48 per page), empty hint | shipped |
 | F-06-01.3 | Recent | Up to 10 recently used albums in the sidebar | shipped |
 | F-06-01.4 | Cover | Chosen cover, or the highest-rated member when none is set | shipped |
@@ -84,7 +84,8 @@ This is not for automatically derived collections — those are [Smart albums](0
 **Trigger:** the user opens **Albums** with no albums yet.
 **Preconditions:** at least some photos are in the catalog (needed later to add members).
 
-1. The list shows “You have no albums yet…” and a **New album title** field in the header.
+1. The list shows “You have no albums yet…” and a **New album title** field at the top
+   of the page.
 2. The user types a title and chooses **Create** (or presses Enter).
 3. Detail opens on the empty album, with a hint to add items from a folder via the thumbnail ⋮
    **Albums** action.
@@ -117,16 +118,16 @@ This is not for automatically derived collections — those are [Smart albums](0
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Albums list | Sidebar **Albums** / **ALL ALBUMS** | Heading **Albums**, search and create, cards (cover, title, count, place, people) | `apps/desktop-media/src/renderer/components/DesktopAlbumsWorkspace.tsx`, `DesktopAlbumCard.tsx` |
-| Create | Header **Create album**, sidebar **+**, or empty-library header field | Placeholder **New album title**, **Create** | `DesktopAlbumsWorkspaceHeader.tsx` |
-| Album detail | Card, Recent, or sidebar search hit | Back, title, quick filters, grid/list, member grid | `DesktopAlbumContentGrid.tsx` |
+| Albums list | Sidebar **Albums** / **ALL ALBUMS** | Title **Albums**, search and create in the top bar; cards (cover, title, count, place, people) | `apps/desktop-media/src/renderer/components/DesktopAlbumsWorkspace.tsx`, `DesktopAlbumCard.tsx` |
+| Create | **Create album** in the top bar, sidebar **+**, or the field of an empty library | Placeholder **New album title**, **Create** | `DesktopAlbumsWorkspaceHeader.tsx` |
+| Album detail | Card, Recent, or sidebar search hit | Title, quick filters, grid, list and X (**Back to albums**) in the top bar; member grid | `DesktopAlbumContentGrid.tsx` |
 | Sidebar Albums | **Albums** section expanded | **Search albums**, **RECENT**, **ALL ALBUMS**, **SMART ALBUMS** | `DesktopSidebarAlbumsSection.tsx` |
 
 **States**
 
 | State | What the user sees |
 |---|---|
-| No albums in the library | Dashed empty panel; create field in the header; album search hidden |
+| No albums in the library | Dashed empty panel; create field at the top of the page; album search hidden |
 | Filters match nothing | “No albums match the current filters.” |
 | Album has no items | “This album is empty.” plus the ⋮ **Albums** hint |
 | Quick filters hide every member | “No album items match the current filters.” |

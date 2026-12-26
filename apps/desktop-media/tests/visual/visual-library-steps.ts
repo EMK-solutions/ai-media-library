@@ -4,7 +4,7 @@ import { IPC_CHANNELS, type AppSettings, type DesktopPersonTagWithFaceCount } fr
 import { expect } from "../e2e/fixtures/app-fixture";
 import { clickSidebarLibraryRoot, mainDesktopSidebar } from "../e2e/fixtures/desktop-sidebar";
 import { mockFolderDialog } from "../e2e/fixtures/mock-dialog";
-import { dismissScanCard, mainPanel, sidebarButton, waitForNoSpinner } from "./capture-helpers";
+import { dismissScanCard, mainPanel, pageTitle, sidebarButton, waitForNoSpinner } from "./capture-helpers";
 import { mockFolderStates } from "./mock-folder-states";
 import { createVisualLibrary, type VisualLibrary } from "./visual-library";
 
@@ -103,7 +103,7 @@ export async function openRootDashboard(page: Page, library: VisualLibrary): Pro
   await sidebarButton(page, library.root).click({ button: "right" });
   const menu = page.locator("[data-sidebar-tree-menu][role='menu']").first();
   await menu.getByRole("menuitem", { name: "Dashboard", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
+  await expect(pageTitle(page, `Folder analysis: ${path.basename(library.root)}`)).toBeVisible();
   await showTreeStart(page);
   await expect(mainPanel(page).getByText("Location extracted")).toBeVisible({ timeout: 60_000 });
   await waitForNoSpinner(mainPanel(page));

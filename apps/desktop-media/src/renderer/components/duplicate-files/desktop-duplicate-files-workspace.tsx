@@ -476,18 +476,6 @@ export function DesktopDuplicateFilesWorkspace({
     setViewMode("by-file");
   }, []);
 
-  const handlePrimaryBack = useCallback(() => {
-    if (viewMode === "by-file") {
-      setFilterFolder(null);
-      setFilterFolderRegion(null);
-      setViewMode("by-folder");
-      return;
-    }
-    onClose();
-  }, [viewMode, onClose]);
-
-  const primaryBackLabel = viewMode === "by-file" ? "Back to duplicate folders" : "Exit duplicates view";
-
   const handleRequestDeleteColumn = useCallback(
     (column: DuplicateDeleteColumn) => {
       if (deleteInProgress) {
@@ -552,11 +540,8 @@ export function DesktopDuplicateFilesWorkspace({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
       <DuplicateFilesHeader
-        folderPath={payload.folderPath}
-        recursive={payload.recursive}
         warnings={summaryParts}
-        backLabel={primaryBackLabel}
-        onBack={handlePrimaryBack}
+        onClose={onClose}
         viewMode={viewMode}
         onViewModeChange={(next) => {
           if (next === "by-folder") {

@@ -85,11 +85,11 @@ reordered by dragging.
 **Trigger:** sidebar **SMART ALBUMS** → **Countries** → **Country > Year > Area**.
 **Preconditions:** folder scan has run with GPS location detection so countries exist.
 
-1. The workspace title is **Country > Year > Area**. A sub-view bar offers
+1. The title in the top bar is **Country > Year > Area**. A sub-view bar offers
    **Country > YYYY-MM Area**, **Country > YYYY Area**, and **Country > Year > Area**.
 2. The user expands a country, then a year (or month), then opens an area leaf.
-3. The heading shows the place path (country > areas > city as applicable). Items are newest first.
-4. **Back to smart albums** returns to the tree.
+3. A heading in the page shows the place path (country > areas > city as applicable). Items are newest first.
+4. The arrow **Back to smart albums** beside it returns to the tree.
 
 **Outcome:** a place-scoped grid without a hand-built album.
 
@@ -139,7 +139,7 @@ reordered by dragging.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Smart root | Sidebar smart row | Title, subtitle, filter toggle; Randomize on best-of item views | `DesktopAlbumsWorkspaceHeader.tsx` |
+| Smart root | Sidebar smart row | Title in the top bar, with a short description in its tooltip; filter toggle; Randomize on best-of item views | `DesktopAlbumsWorkspaceHeader.tsx` |
 | Place tree | Country roots | Expandable countries/groups, sub-view or hierarchy bar | `apps/desktop-media/src/renderer/components/smart-albums/` |
 | Year cards | Best of Year with no year open | Cover, year, counts | `smart-album-best-of-year-cards.tsx` |
 | Item grid | A leaf, year, or people query | Same content grid as manual albums, no drag-reorder | `DesktopAlbumContentGrid.tsx` |
@@ -158,7 +158,7 @@ reordered by dragging.
   Defined in `apps/desktop-media/src/renderer/lib/smart-album-auto-open-filter-panel.ts`.
 - Default year/area sub-view when entering **Country > Year > Area** is **month-area**.
 - Place hierarchy defaults all of Area 1, Area 2 and City on.
-- Smart item views do not show grid/list toggles in the smart header; they follow the app view
+- Smart item views do not show grid and list buttons in the top bar; they follow the app view
   mode if it was already set.
 
 ## 7. Business rules

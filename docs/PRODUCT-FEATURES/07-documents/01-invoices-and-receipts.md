@@ -145,8 +145,8 @@ real data.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Invoices & Receipts workspace | Sidebar → Documents → Invoices & Receipts | Title, help control, filter control with a badge, the table, the pagination bar | `apps/desktop-media/src/renderer/components/documents/desktop-invoices-receipts-workspace.tsx` |
-| Filter panel | The filter control in the header | **Issued by**, **Date from**, **Date to**, **Total from**, **Total to**, **Currency**, and a close control | `apps/desktop-media/src/renderer/components/documents/invoice-receipt-filters-panel.tsx` |
+| Invoices & Receipts workspace | Sidebar → Documents → Invoices & Receipts | Title, help and filter control with a badge in the top bar; the table, the pagination bar | `apps/desktop-media/src/renderer/components/documents/desktop-invoices-receipts-workspace.tsx` |
+| Filter panel | The filter control in the top bar | **Issued by**, **Date from**, **Date to**, **Total from**, **Total to**, **Currency**, and a close control | `apps/desktop-media/src/renderer/components/documents/invoice-receipt-filters-panel.tsx` |
 | Documents table | Always visible in the workspace | A thumbnail column with a show/hide control in its header, then **Issuer**, **Date**, **Total** and **VAT** | `apps/desktop-media/src/renderer/components/documents/invoice-receipt-documents-table.tsx` |
 | Help wizard | The help control, or automatically on first visit | Three slides: what analysis detects and extracts, data checks and filters, and the Ollama model in use | `apps/desktop-media/src/renderer/components/documents/invoices-receipts-help-modal.tsx` |
 | Documents sidebar entry | Sidebar | A single **Invoices & Receipts** row under **Documents** | `apps/desktop-media/src/renderer/lib/app-panel-profile.ts` |
@@ -168,7 +168,7 @@ real data.
   button; changing a filter always returns to the first page.
 - Missing values render as an em dash rather than being left blank, so a sparse row is still
   readable.
-- The header, including the filters, stays pinned while the table scrolls.
+- The top bar and the filters stay pinned while the table scrolls.
 
 ## 7. Business rules
 

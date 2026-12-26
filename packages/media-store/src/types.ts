@@ -72,10 +72,6 @@ export interface SemanticSearchResult extends MediaStoreItem {
   ageMax?: number | null;
 }
 
-// ── Sidebar section identifiers ─────────────────────────────────
-
-export type SidebarSection = "folders" | "albums" | "faceTags" | "settings";
-
 // ── Content view mode ───────────────────────────────────────────
 
 export type ViewMode = "grid" | "list";

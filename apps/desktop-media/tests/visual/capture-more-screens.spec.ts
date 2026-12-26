@@ -2,7 +2,7 @@ import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import type { PipelineQueueSnapshot } from "../../src/shared/pipeline-types";
 import { expect, test } from "../e2e/fixtures/app-fixture";
-import { capture, mainPanel, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
+import { capture, mainPanel, pageTitle, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
 import { dockStatesSnapshot } from "./dock-snapshot";
 import { FACE_PHOTO, mockDocuments, mockSmartAlbumItems, mockTaggedFace } from "./mock-library-content";
 import type { VisualLibrary } from "./visual-library";
@@ -160,7 +160,7 @@ test("albums with content", async ({ electronApp, mainWindow }) => {
   const panel = mainPanel(mainWindow);
   await sidebarButton(mainWindow, "Albums").click();
   await panel.getByRole("button", { name: title }).click();
-  await expect(panel.getByRole("heading", { name: title })).toBeVisible();
+  await expect(pageTitle(mainWindow, title)).toBeVisible();
   await expect(panel.locator("img[alt]")).toHaveCount(3);
   await capture(mainWindow, "60-album-with-items");
 

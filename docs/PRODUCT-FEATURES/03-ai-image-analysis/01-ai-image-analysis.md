@@ -119,7 +119,7 @@ quick filters, to description-based search, and — for bills — to the Documen
 - The user unchecks **Include sub-folders** → only images directly in that folder are processed.
 - The same folder already has a job queued or running → the second request is ignored rather
   than queued twice.
-- The user starts analysis from the Folder AI analysis summary instead → the run always includes
+- The user starts analysis from the Folder AI analysis dashboard instead → the run always includes
   sub-folders.
 
 **Failure paths**
@@ -168,7 +168,7 @@ control in the folder menu.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Folder analysis menu section | Folder row ⋮ / right-click, or toolbar **More actions** | **Image AI analysis** row with a start/pause control, plus **Include sub-folders** and **Override existing** checkboxes | `apps/desktop-media/src/renderer/components/FolderAnalysisMenuSection.tsx` |
+| Folder analysis menu section | Folder row ⋮ / right-click, or **More actions** in the top bar | **Image AI analysis** row with a start/pause control, plus **Include sub-folders** and **Override existing** checkboxes | `apps/desktop-media/src/renderer/components/FolderAnalysisMenuSection.tsx` |
 | Local AI analysis card | Background operations dock, opened automatically when a run starts | Phase prefix, folder name, progress bar, counts, time left, cancel control | `apps/desktop-media/src/renderer/components/progress-dock/cards/AnalysisCard.tsx` |
 | AI sections of the info panel | Open an image in the viewer → Info tab | **AI image analysis** (category, title, description, people detected, has child or children) and **AI quality analysis and improvements** (aesthetic quality 1–10, AI star rating 1–5, low quality, quality issues, edit suggestions) | `apps/desktop-media/src/renderer/components/DesktopViewerInfoPanel.tsx` |
 
@@ -231,7 +231,7 @@ in Settings → **AI image analysis**. Run-scope choices — **Include sub-folde
 |---|---|---|
 | Title, description, category, quality score, quality issues, edit suggestions | `media_items.ai_metadata` | The AI sections of the info panel; category and AI rating quick filters |
 | Analysis completion timestamp | `media_items.photo_analysis_processed_at` | Counts towards the folder's AI photo analysis coverage |
-| Failure time and message | `media_items.photo_analysis_failed_at`, `media_items.photo_analysis_error` | The failed list in the folder analysis summary |
+| Failure time and message | `media_items.photo_analysis_failed_at`, `media_items.photo_analysis_error` | The failed list in the folder AI analysis dashboard |
 | People count and age range | `media_items.people_detected`, `age_min`, `age_max` | The people quick filter and info panel |
 | Guessed country and city | `media_items.city`, `country`, `location_name` | Place shown in the info panel, unless a stronger source already set it |
 | Searchable title and description | Keyword search index | Text matches in AI image search |

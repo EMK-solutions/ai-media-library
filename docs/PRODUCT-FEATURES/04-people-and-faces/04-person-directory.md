@@ -153,7 +153,7 @@ because the two count columns make it obvious which person has the most unconfir
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| **People** tab | Sidebar People, first tab | Header with add, refresh and help; description; table; pagination | `apps/desktop-media/src/renderer/components/DesktopPeopleTagsListTab.tsx` |
+| **People** tab | Sidebar People, first tab | Help, add and refresh in the top bar; description; table; pagination | `apps/desktop-media/src/renderer/components/DesktopPeopleTagsListTab.tsx` |
 | Table columns | The tab | **Name** (with inline filter), **BIRTH DATE** (hint `YYYY-MM-DD`, eye toggle), **Tagged faces**, **Similar faces**, **Groups** | same |
 | Person row | The table | Pin/unpin, edit name, delete, inline birth-date field, group chips | `apps/desktop-media/src/renderer/components/people-directory-row.tsx` |
 | Add row | The add control | Name and birth-date fields with save and cancel | `apps/desktop-media/src/renderer/components/PeopleTagsListAddRow.tsx` |
@@ -177,7 +177,7 @@ because the two count columns make it obvious which person has the most unconfir
   wall of buttons.
 - The birth-date field enforces its shape as the user types, inserting the hyphens for them.
 - Hiding birth dates is a view preference: it changes what is on screen, never what is stored.
-- The description under the title explains why tagging people is worth the effort — grouping photos
+- The description above the table explains why tagging people is worth the effort — grouping photos
   in albums and narrowing search results.
 
 ## 7. Business rules

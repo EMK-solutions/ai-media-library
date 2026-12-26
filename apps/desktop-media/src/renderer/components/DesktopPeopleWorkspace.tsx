@@ -27,6 +27,8 @@ import type { TaggedFaceInfo } from "../../shared/ipc";
 import { FaceSelectionFooter } from "./FaceSelectionFooter";
 import { buttonClass } from "./ui/button-class";
 import { HelpButton } from "./ui/help-button";
+import { PageActions } from "./ui/page-actions";
+import { RefreshButton } from "./ui/refresh-button";
 import { computeFaceBackgroundCropStyle, toFileUrl } from "./face-cluster-utils";
 import { PeoplePaginationBar } from "./people-pagination-bar";
 import { useDesktopStore } from "../stores/desktop-store";
@@ -36,7 +38,6 @@ const MATCH_FACE_ROWS_PER_PAGE = 5;
 const MATCH_PAGE_SIZE = MATCH_GRID_COLS * MATCH_FACE_ROWS_PER_PAGE;
 
 const UI_TEXT = {
-  title: "Tagged faces",
   description:
     "Faces assigned (tagged) to a person and unconfirmed similar faces.",
   refreshAriaLabel:
@@ -481,7 +482,7 @@ export function DesktopPeopleWorkspace({
 
   const headerActionsElement =
     selectedTagId || needsReprocessing ? (
-    <div className="flex flex-wrap items-center gap-2">
+    <>
       {selectedTagId ? (
         <button
           type="button"
@@ -521,7 +522,7 @@ export function DesktopPeopleWorkspace({
             : `Generate embeddings (${embeddingStats!.pending})`}
         </button>
       ) : null}
-    </div>
+    </>
   ) : null;
 
   const matchesContent = matches.length === 0 ? null : (
@@ -633,17 +634,21 @@ export function DesktopPeopleWorkspace({
 
   return (
     <>
+    <PageActions>
+      <HelpButton label={UI_TEXT.taggingHelpAria} size="icon" onClick={onOpenPeopleModuleHelp} />
+      {headerActionsElement}
+      <RefreshButton
+        label={UI_TEXT.refreshAriaLabel}
+        busy={isRefreshing}
+        onClick={() => {
+          void loadTags();
+          void loadMatches(selectedTagId);
+          void loadTaggedFaces(selectedTagId);
+        }}
+      />
+    </PageActions>
     <PeopleFaceWorkspace
-      title={UI_TEXT.title}
       description={UI_TEXT.description}
-      refreshAriaLabel={UI_TEXT.refreshAriaLabel}
-      isRefreshing={isRefreshing}
-      onRefresh={() => {
-        void loadTags();
-        void loadMatches(selectedTagId);
-        void loadTaggedFaces(selectedTagId);
-      }}
-      titleAccessory={<HelpButton label={UI_TEXT.taggingHelpAria} onClick={onOpenPeopleModuleHelp} />}
       tagsHeading={UI_TEXT.tagsHeading}
       tags={visibleTags}
       selectedTagId={selectedTagId}
@@ -687,7 +692,6 @@ export function DesktopPeopleWorkspace({
       matchesContent={matchesContent}
       emptyMatchesLabel={UI_TEXT.emptyMatches}
       errorMessage={errorMessage}
-      headerActions={headerActionsElement}
     />
     </>
   );

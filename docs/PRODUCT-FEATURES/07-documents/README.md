@@ -60,9 +60,9 @@ Cross-module flows, including where analysis sits in the recommended setup order
 | Entry point | Leads to | Notes |
 |---|---|---|
 | Sidebar → **Documents** → **Invoices & Receipts** | The invoices and receipts workspace | The only entry point today; Documents has one child row |
-| The help control in the workspace header | The Invoices & Receipts help wizard | Opens by itself on the first visit |
+| The help control in the top bar | The Invoices & Receipts help wizard | Opens by itself on the first visit |
 | A table row | The original image in the viewer | Sample rows are not clickable |
-| The filter control in the workspace header | The filter panel | Carries a badge with the number of active filters |
+| The filter control in the top bar | The filter panel | Carries a badge with the number of active filters |
 
 ## 6. Key concepts
 

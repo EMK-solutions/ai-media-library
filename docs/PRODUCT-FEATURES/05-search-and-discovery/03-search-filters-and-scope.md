@@ -30,7 +30,7 @@ that to the selected folder, or the selected folder and everything under it, and
 exist — to photos that include one or more named people. Those constraints apply **before**
 ranking, so the fused list is already in the right place and about the right people.
 
-Toolbar [quick filters](../01-library-browsing-and-media-viewer/06-quick-filters.md) then apply
+The [quick filters](../01-library-browsing-and-media-viewer/06-quick-filters.md) of the top bar then apply
 **after** weak matches have been hidden: people-count, rating, category, documents, years and
 location on the visible hits. Year and location from that menu are also sent into the search
 itself, so those two dimensions trim candidates rather than only the finished list.
@@ -54,7 +54,7 @@ Not for: filtering albums or the People workspace; those have their own filter b
 
 - Search scope radios: Global, Selected folder, Selected folder with sub-folders
 - Person-tag chips (multi-select, AND) and **Include unconfirmed similar faces**
-- How toolbar quick filters combine with search (after similarity floors; years/location also
+- How the quick filters combine with search (after similarity floors; years/location also
   at query time)
 
 **Out of scope**
@@ -80,7 +80,7 @@ Not for: filtering albums or the People workspace; those have their own filter b
 | F-05-03.1 | Search scope | Whole library, this folder, or this folder plus subfolders | shipped |
 | F-05-03.2 | Person tags | Multi-select chips; a photo must match every selected person | shipped |
 | F-05-03.3 | Unconfirmed faces | Optional inclusion of suggested (not yet tagged) person matches | shipped |
-| F-05-03.4 | Quick filters on results | Same toolbar filters as browsing, after similarity hiding | shipped |
+| F-05-03.4 | Quick filters on results | Same filters as browsing, after similarity hiding | shipped |
 | F-05-03.5 | Date and location at search time | Event-year and location text from quick filters restrict candidates | shipped |
 
 ## 5. User journeys
@@ -131,7 +131,7 @@ suggestions.
 | Scope row | Search panel | Radios **Global** / **Selected folder** / **Selected folder with sub-folders** | `SemanticSearchPanel.tsx` |
 | Person tags | Search panel, when any people exist | Heading **Person tags**, Name filter, chips | `semantic-search-person-tags-bar.tsx` |
 | Unconfirmed toggle | Search panel, always shown | **Include unconfirmed similar faces**; disabled with tooltip until a person is selected | `SemanticSearchPanel.tsx` |
-| Quick filters | Toolbar funnel | Same menu as folder browsing | `QuickFiltersMenu.tsx` |
+| Quick filters | Funnel in the top bar | Same menu as folder browsing | `QuickFiltersMenu.tsx` |
 
 **States**
 

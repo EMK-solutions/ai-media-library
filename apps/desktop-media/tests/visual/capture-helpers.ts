@@ -9,7 +9,7 @@ function requiredOutDir(): string {
   return value;
 }
 
-export { mainPanel, sidebarButton } from "../e2e/fixtures/desktop-sidebar";
+export { mainPanel, pageBar, pageTitle, sidebarButton } from "../e2e/fixtures/desktop-sidebar";
 
 const outDir = requiredOutDir();
 

@@ -11,6 +11,16 @@ export function mainPanel(page: Page): Locator {
   return page.locator(".main-panel");
 }
 
+/** The bar above every page. `mainPanel` is the page below it. */
+export function pageBar(page: Page): Locator {
+  return page.locator("main > header");
+}
+
+/** The one title of the open page. */
+export function pageTitle(page: Page, name: string | RegExp): Locator {
+  return pageBar(page).getByRole("heading", { level: 1, name, exact: typeof name === "string" });
+}
+
 /** The entries of the panel are links. Folders, albums and the toggles are buttons. */
 export function sidebarButton(page: Page, name: string): Locator {
   const panel = mainDesktopSidebar(page);

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FolderAiCoverageReport, FolderAiPipelineCounts } from "../../shared/ipc";
+import type { FolderAiCoverageReport, FolderAiPipelineCounts, FolderAiSummaryStreamEvent } from "../../shared/ipc";
 import { setFolderDashboardLayout } from "../actions/folder-dashboard-actions";
 import { clearFolderAiSummaryMemorySnapshots } from "../lib/folder-ai-summary-snapshot-cache";
 import { DesktopStoreProvider, useDesktopStoreApi, type DesktopStore } from "../stores/desktop-store";
@@ -40,8 +40,11 @@ const getOverview = vi.fn(async () => ({
 }));
 const startAiStream = vi.fn(async (_folderPath: string, jobId: string) => ({
   jobId,
-  rows: [{ rowId: "selected-recursive", folderPath: FOLDER, name: "Photos", recursive: true }],
+  rows: [{ rowId: "singleFolder", folderPath: FOLDER, name: "Photos", recursive: true }],
 }));
+
+let sendRow: (event: FolderAiSummaryStreamEvent) => void = () => undefined;
+const getFailedFiles = vi.fn(async () => []);
 
 const api = {
   getFolderAiSummaryOverview: getOverview,
@@ -55,7 +58,11 @@ const api = {
   })),
   startFolderAiSummaryStream: startAiStream,
   cancelFolderAiSummaryStream: vi.fn(async () => true),
-  onFolderAiSummaryStreamProgress: vi.fn(() => () => undefined),
+  onFolderAiSummaryStreamProgress: vi.fn((listener: (event: FolderAiSummaryStreamEvent) => void) => {
+    sendRow = listener;
+    return () => undefined;
+  }),
+  getFolderAiFailedFiles: getFailedFiles,
 };
 
 let store: DesktopStore;
@@ -65,12 +72,18 @@ function StoreProbe(): null {
   return null;
 }
 
-function Page({ open = true, runPhoto }: { open?: boolean; runPhoto?: () => Promise<void> }) {
+interface PageProps {
+  open?: boolean;
+  runPhoto?: () => Promise<void>;
+  onBack?: () => void;
+}
+
+function Page({ open = true, runPhoto, onBack = () => undefined }: PageProps) {
   return (
     <DesktopStoreProvider>
       <StoreProbe />
       {open ? (
-        <DesktopFolderAiSummaryView folderPath={FOLDER} onBackToPhotos={vi.fn()} onRunPhotoPipeline={runPhoto} />
+        <DesktopFolderAiSummaryView folderPath={FOLDER} onBackToPhotos={onBack} onRunPhotoPipeline={runPhoto} />
       ) : null}
     </DesktopStoreProvider>
   );
@@ -156,5 +169,56 @@ describe("DesktopFolderAiSummaryView layouts", () => {
     rerender(<Page />);
     expect(await screen.findByRole("tab", { name: "Subfolders" })).toHaveAttribute("aria-selected", "true");
     expect(layoutOnScreen()).toBe("classic");
+  });
+
+  it.each(["compact", "classic"] as const)("shows its actions once and no title in the page (%s)", async (layout) => {
+    const onBack = vi.fn();
+    render(<Page onBack={onBack} />);
+    switchTo(layout);
+    const refresh = screen.getByRole("button", { name: "Refresh" });
+    expect(refresh).toBeDisabled();
+    await screen.findByRole("tab", { name: "Summary" });
+    expect(refresh).toBeEnabled();
+    expect(screen.getByText("Updated just now")).toHaveAttribute("title", expect.stringContaining("Last calculated"));
+    expect(screen.queryByText(FOLDER)).toBeNull();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: /analysis/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to images" }));
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it.each(["compact", "classic"] as const)("keeps the bar for the tabs mounted while it is empty (%s)", async (layout) => {
+    render(<Page />);
+    switchTo(layout);
+    const bar = document.querySelector("[data-summary-title-bar]");
+    expect(bar).toBeEmptyDOMElement();
+    await screen.findByRole("tab", { name: "Summary" });
+    expect(document.querySelector("[data-summary-title-bar]")).toBe(bar);
+    expect(bar).toContainElement(screen.getByRole("tab", { name: "Summary" }));
+  });
+
+  it.each(["compact", "classic"] as const)("names the failed list, and Refresh reloads that list (%s)", async (layout) => {
+    render(<Page />);
+    switchTo(layout);
+    fireEvent.click(await screen.findByRole("tab", { name: "Subfolders" }));
+    await screen.findByRole("table");
+    const jobId = startAiStream.mock.calls[0]![1];
+    act(() => sendRow({ kind: "row", jobId, rowId: "singleFolder", coverage: coverage(true) }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Open failed files list: 2" })[0]!);
+    expect(screen.getByRole("heading", { level: 2, name: "Folder AI failed files" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).toBeNull();
+    const refresh = screen.getByRole("button", { name: "Refresh" });
+    await waitFor(() => expect(refresh).toBeEnabled());
+
+    fireEvent.click(refresh);
+    expect(refresh).toBeDisabled();
+    await waitFor(() => expect(refresh).toBeEnabled());
+    expect(getFailedFiles).toHaveBeenCalledTimes(2);
+    expect(getOverview).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to summary" }));
+    expect(screen.queryByRole("heading", { name: "Folder AI failed files" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Subfolders" })).toHaveAttribute("aria-selected", "true");
   });
 });

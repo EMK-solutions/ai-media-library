@@ -21,6 +21,10 @@ groups **Library**, **Documents** and **Insights**, with **Settings** and the li
 bottom. The **Library** group holds Folders, Albums and People of the open library. It is not the
 menu that changes the library.
 
+**Top bar**: the bar above every page. It shows the one title of the page, with the full folder path or
+the full title in its tooltip, and the actions of the page as buttons at the right. A view that lies on
+top of another page closes with the X at its end.
+
 **Folder tree** — the hierarchy of library roots and their subfolders below **Folders** in the
 navigation panel. It mirrors the real folder structure on disk.
 

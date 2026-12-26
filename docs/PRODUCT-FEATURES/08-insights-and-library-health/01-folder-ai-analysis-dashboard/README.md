@@ -112,10 +112,10 @@ pipeline from a card (J-08-01-2), run geo-location and download the place databa
 
 ## 6. Screens & UX
 
-Header, cards, tabs, loading rules and the geo download dialog are in
-[ux-screens.md](ux-screens.md). The important chrome: title is **Folder tree analysis summary**
-when the folder has immediate children, otherwise **Folder analysis summary**; Close is labelled
-**Back to images**.
+Title, cards, tabs, loading rules and the geo download dialog are in
+[ux-screens.md](ux-screens.md). The top bar shows the title
+**Folder analysis: (folder name)**, with the full path in its tooltip, then **Updated … ago**,
+**Refresh** and the X **Back to images**.
 
 ## 7. Business rules
 

@@ -1,81 +1,59 @@
 import type { ReactElement } from "react";
-import { ArrowLeft } from "lucide-react";
-import { ToolbarIconButton } from "../ToolbarIconButton";
 import { buttonClass } from "../ui/button-class";
-import { PageHeader } from "../ui/page-header";
+import { CloseViewButton } from "../ui/close-view-button";
+import { PageActions } from "../ui/page-actions";
 
 export type DuplicateViewMode = "by-folder" | "by-file";
 
-/** Title row of the duplicates view, also while the scan runs. Without `onViewModeChange` the switch is off. */
+/**
+ * Actions of the duplicates view in the top bar, also while the scan runs, and the warnings of the scan in the
+ * page. Without `onViewModeChange` the switch is off.
+ */
 export function DuplicateFilesHeader({
-  folderPath,
-  recursive,
   warnings = [],
-  backLabel,
-  onBack,
   viewMode,
   onViewModeChange,
+  onClose,
 }: {
-  folderPath: string;
-  recursive: boolean;
   warnings?: readonly string[];
-  backLabel: string;
-  onBack: () => void;
   viewMode: DuplicateViewMode;
   onViewModeChange?: (next: DuplicateViewMode) => void;
+  onClose: () => void;
 }): ReactElement {
   const switchOff = onViewModeChange === undefined;
   return (
-    <header className="flex shrink-0 items-start gap-2 border-b border-border px-4 py-2">
-      <ToolbarIconButton title={backLabel} onClick={onBack}>
-        <ArrowLeft size={16} aria-hidden="true" />
-      </ToolbarIconButton>
-      <PageHeader
-        className="min-w-0 flex-1"
-        title={
-          <>
-            <span>Duplicates in folder</span>
-            {recursive ? (
-              <span className="ml-1.5 text-sm font-normal text-muted-foreground">(with subfolders)</span>
-            ) : null}
-          </>
-        }
-        description={
-          <>
-            <p className="m-0 truncate" title={folderPath}>
-              {folderPath}
+    <>
+      <PageActions>
+        <button
+          type="button"
+          className={buttonClass({ size: "sm", selected: viewMode === "by-folder" })}
+          aria-pressed={viewMode === "by-folder"}
+          disabled={switchOff}
+          onClick={() => onViewModeChange?.("by-folder")}
+        >
+          By folder
+        </button>
+        <button
+          type="button"
+          className={buttonClass({ size: "sm", selected: viewMode === "by-file" })}
+          aria-pressed={viewMode === "by-file"}
+          disabled={switchOff}
+          title={switchOff ? "Available when the scan completes" : undefined}
+          onClick={() => onViewModeChange?.("by-file")}
+        >
+          By file
+        </button>
+        <CloseViewButton label="Exit duplicates view" onClick={onClose} />
+      </PageActions>
+      {warnings.length > 0 ? (
+        <div className="shrink-0 border-b border-border px-4 py-2 text-sm text-warning">
+          {warnings.map((line) => (
+            <p key={line} className="m-0">
+              {line}
             </p>
-            {warnings.map((line) => (
-              <p key={line} className="m-0 text-warning">
-                {line}
-              </p>
-            ))}
-          </>
-        }
-        actions={
-          <div className="flex gap-1">
-            <button
-              type="button"
-              className={buttonClass({ size: "sm", selected: viewMode === "by-folder" })}
-              aria-pressed={viewMode === "by-folder"}
-              disabled={switchOff}
-              onClick={() => onViewModeChange?.("by-folder")}
-            >
-              By folder
-            </button>
-            <button
-              type="button"
-              className={buttonClass({ size: "sm", selected: viewMode === "by-file" })}
-              aria-pressed={viewMode === "by-file"}
-              disabled={switchOff}
-              title={switchOff ? "Available when the scan completes" : undefined}
-              onClick={() => onViewModeChange?.("by-file")}
-            >
-              By file
-            </button>
-          </div>
-        }
-      />
-    </header>
+          ))}
+        </div>
+      ) : null}
+    </>
   );
 }

@@ -101,7 +101,7 @@ allowed, so the user can create the structure first and fill it as they add peop
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| People groups tab | Sidebar **People** → **People groups** | Title, help, refresh, create field, group rows with member chips, edit/delete | `apps/desktop-media/src/renderer/components/DesktopPeopleGroupsTab.tsx` |
+| People groups tab | Sidebar **People** → **People groups** | Help and refresh in the top bar; create field, group rows with member chips, edit/delete | `apps/desktop-media/src/renderer/components/DesktopPeopleGroupsTab.tsx` |
 | People directory Groups column | **People → People** | Membership chips per person; add/remove/create group | `apps/desktop-media/src/renderer/components/DesktopPeopleTagsListTab.tsx` |
 
 **States**

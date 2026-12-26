@@ -1,12 +1,13 @@
 import {
-  useEffect,
   useRef,
   useState,
   type Dispatch,
   type RefObject,
   type SetStateAction,
 } from "react";
+import { useDismissPopover } from "./use-dismiss-popover";
 
+/** Used by the toolbar itself, so that leaving the page also closes its menus. */
 export function useMainPaneMenus(): {
   actionsMenuOpen: boolean;
   setActionsMenuOpen: Dispatch<SetStateAction<boolean>>;
@@ -20,19 +21,16 @@ export function useMainPaneMenus(): {
   const actionsMenuWrapRef = useRef<HTMLDivElement | null>(null);
   const quickFiltersMenuWrapRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!actionsMenuOpen && !quickFiltersMenuOpen) return;
-    const handlePointerDown = (event: MouseEvent): void => {
-      const targetNode = event.target as Node | null;
-      if (!targetNode) return;
-      if (actionsMenuWrapRef.current?.contains(targetNode)) return;
-      if (quickFiltersMenuWrapRef.current?.contains(targetNode)) return;
-      setActionsMenuOpen(false);
-      setQuickFiltersMenuOpen(false);
-    };
-    window.addEventListener("mousedown", handlePointerDown);
-    return () => window.removeEventListener("mousedown", handlePointerDown);
-  }, [actionsMenuOpen, quickFiltersMenuOpen]);
+  useDismissPopover({
+    open: actionsMenuOpen,
+    wrapRef: actionsMenuWrapRef,
+    onClose: () => setActionsMenuOpen(false),
+  });
+  useDismissPopover({
+    open: quickFiltersMenuOpen,
+    wrapRef: quickFiltersMenuWrapRef,
+    onClose: () => setQuickFiltersMenuOpen(false),
+  });
 
   return {
     actionsMenuOpen,

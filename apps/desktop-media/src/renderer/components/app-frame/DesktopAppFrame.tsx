@@ -2,6 +2,8 @@ import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { AppShell } from "@emk/app-nav";
 import type { NavigationActions } from "../../actions/navigation-actions";
 import type { DesktopPipelineHandlers } from "../../hooks/use-desktop-pipeline-handlers";
+import { useHeaderTitleTooltip } from "../../hooks/use-header-title-tooltip";
+import { usePageTitle } from "../../hooks/use-page-title";
 import { buildAppPanelProfile } from "../../lib/app-panel-profile";
 import { currentDestination, navigationPath } from "../../lib/navigation-path";
 import { UI_TEXT } from "../../lib/ui-text";
@@ -51,6 +53,9 @@ function PanelWithPage({
   const destination = currentDestination(navigation);
   const smartAlbumKind = destination.id === "smart-album" ? destination.rootKind : null;
 
+  const { title, tooltip } = usePageTitle(navigation);
+  useHeaderTitleTooltip(tooltip);
+
   const profile = buildAppPanelProfile({
     hasLibraryFolders,
     foldersContent: (
@@ -76,6 +81,7 @@ function PanelWithPage({
         writePreferences={setNavigationPanel}
         panelWidth="20rem"
         fullWidthPage
+        pageTitle={title}
         brand={BRAND}
         profile={profile}
         activePath={navigationPath(destination)}

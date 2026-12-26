@@ -193,14 +193,12 @@ interface QuickFiltersMenuProps {
   isOpen: boolean;
   filters: ThumbnailQuickFilterState;
   onFiltersChange: Dispatch<SetStateAction<ThumbnailQuickFilterState>>;
-  placementClassName?: string;
 }
 
 export const QuickFiltersMenu = memo(function QuickFiltersMenu({
   isOpen,
   filters,
   onFiltersChange,
-  placementClassName = "absolute -right-9 top-9",
 }: QuickFiltersMenuProps) {
   const activeCount = useMemo(() => countActiveQuickFilters(filters), [filters]);
 
@@ -345,8 +343,9 @@ export const QuickFiltersMenu = memo(function QuickFiltersMenu({
     <div
       data-testid="desktop-quick-filters-menu"
       className={cn(
-        placementClassName,
-        "z-40 grid min-w-[320px] gap-1 rounded-lg border border-border bg-popover p-3 shadow-md",
+        "absolute -right-9 top-9 z-40 grid min-w-[320px] gap-1 rounded-lg border border-border bg-popover p-3 shadow-md",
+        // Only in a low window, because scrolling cuts off the open drop-down lists.
+        "[@media(max-height:640px)]:max-h-[calc(100svh-4rem)] [@media(max-height:640px)]:overflow-y-auto",
       )}
     >
       <div className="pb-1 text-sm font-semibold">{FILTER_TEXT.title}</div>

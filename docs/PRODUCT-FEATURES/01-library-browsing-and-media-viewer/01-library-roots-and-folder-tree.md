@@ -369,7 +369,7 @@ Channel names are defined in `apps/desktop-media/src/shared/ipc.ts` and
 
 | Type | Test | Covers |
 |---|---|---|
-| E2E | `apps/desktop-media/tests/e2e/folder-browsing.spec.ts` | Adding a folder shows it in the tree; clicking it updates the header; removing it keeps records and files; removing it with the checkbox, by keyboard, deletes only its records, and adding it again scans it as new; Cancel changes nothing; selecting an already expanded folder replaces a child renamed on disk |
+| E2E | `apps/desktop-media/tests/e2e/folder-browsing.spec.ts` | Adding a folder shows it in the tree; clicking it shows its name in the top bar; removing it keeps records and files; removing it with the checkbox, by keyboard, deletes only its records, and adding it again scans it as new; Cancel changes nothing; selecting an already expanded folder replaces a child renamed on disk |
 | E2E | `apps/desktop-media/tests/e2e/app-launch.spec.ts` | The panel shows all its entries, and the page the folder-selection empty state, on first launch |
 | E2E | `apps/desktop-media/tests/e2e/sidebar-navigation.spec.ts` | Switching away from and back to Folders, and changing the layout of the panel |
 | E2E | `apps/desktop-media/tests/e2e/navigation-panel.spec.ts` | Icons only, a hidden and a floating panel are kept after a new start; the tree in icons only; the folder menu in a floating panel |
@@ -385,8 +385,6 @@ Channel names are defined in `apps/desktop-media/src/shared/ipc.ts` and
 | Unit | `apps/desktop-media/src/shared/folder-status.test.ts`, `apps/desktop-media/src/renderer/lib/folder-status-text.test.ts` | Status and tooltip of a folder from the counts |
 | Component | `apps/desktop-media/src/renderer/components/SidebarTree.menu.test.tsx` | Status icon, name and description of a row, and the row menu |
 | E2E | `apps/desktop-media/tests/e2e/folder-status-checklist.spec.ts` | Status icon and its description for different jobs |
-| Unit | `apps/desktop-media/src/renderer/lib/main-app-sidebar-active-section-id.test.ts` | Which sidebar section is treated as active |
-| Component | `packages/media-viewer/src/main-app-sidebar.test.tsx` | Sidebar section shell: expansion, labels and header controls |
 
 **Coverage gaps:** there is no automated test for the vanished-subfolder reconciliation on
 expand, or for the scan that is triggered when a root is added.

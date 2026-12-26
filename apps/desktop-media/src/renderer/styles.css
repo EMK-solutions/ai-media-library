@@ -132,16 +132,4 @@
   [data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"] {
     @apply bg-tint;
   }
-
-  /*
-   * Until P5 fills the header of the frame: every page still has its own title and toolbar. So the header is
-   * hidden beside a docked panel, and otherwise holds only the button that shows the panel. P5 removes both rules.
-   */
-  div:has([data-panel-visible="true"]:not([data-peek="true"])) > main > header {
-    display: none;
-  }
-
-  main > header > :not([data-panel-opener]) {
-    display: none;
-  }
 }

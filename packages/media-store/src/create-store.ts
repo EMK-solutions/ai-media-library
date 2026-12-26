@@ -2,7 +2,6 @@ import { createStore } from "zustand/vanilla";
 import { immer } from "zustand/middleware/immer";
 import { enableMapSet } from "immer";
 
-import { createSidebarSlice, type SidebarSlice } from "./slices/sidebar";
 import { createContentPaneSlice, type ContentPaneSlice } from "./slices/content-pane";
 import { createBottomPanelSlice, type BottomPanelSlice } from "./slices/bottom-panel";
 import { createViewerSlice, type ViewerSlice } from "./slices/viewer";
@@ -18,8 +17,7 @@ import { createSemanticSearchSlice, type SemanticSearchSlice } from "./slices/se
 // Needed because several slices use Set (e.g. selectedItemIds).
 enableMapSet();
 
-export type MediaStoreState = SidebarSlice &
-  ContentPaneSlice &
+export type MediaStoreState = ContentPaneSlice &
   BottomPanelSlice &
   ViewerSlice &
   MediaItemsSlice &
@@ -36,7 +34,6 @@ export type MediaStore = ReturnType<typeof createMediaStore>;
 export function createMediaStore(initialState?: Partial<MediaStoreState>) {
   return createStore<MediaStoreState>()(
     immer((...a) => ({
-      ...createSidebarSlice(...(a as Parameters<typeof createSidebarSlice>)),
       ...createContentPaneSlice(...(a as Parameters<typeof createContentPaneSlice>)),
       ...createBottomPanelSlice(...(a as Parameters<typeof createBottomPanelSlice>)),
       ...createViewerSlice(...(a as Parameters<typeof createViewerSlice>)),

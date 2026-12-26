@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { SmartAlbumRootKind } from "@emk/shared-contracts";
 import { createDesktopAlbumActions } from "../actions/album-actions";
+import { SMART_ALBUM_TITLES } from "../lib/smart-album-titles";
 import { DEFAULT_SIDEBAR_ALBUMS_EXPAND_RECENT } from "../lib/sidebar-albums-ui-defaults";
 import { useDesktopStore, useDesktopStoreApi } from "../stores/desktop-store";
 import { Input } from "./ui/input";
@@ -12,14 +13,9 @@ const UI_TEXT = {
   allAlbums: "ALL ALBUMS",
   bestOf: "Best of",
   countries: "Countries",
-  countryYearArea: "Country > Year > Area",
-  countryAreaCity: "Country > Area > City",
-  bestOfYear: "Best of Year",
-  bestOfPersonPeople: "Best of Person / People",
-  bestOfPeopleGroup: "Best of People group",
 } as const;
 
-/** Matches active section style in `MainAppSidebar` (`bg-tint`). */
+/** The selected row has the background of the selected entry in the left panel (`bg-tint`). */
 function sidebarSelectableRowClassName(selected: boolean, paddingClass: string): string {
   return `block w-full truncate rounded-md text-left text-sm shadow-none hover:bg-muted focus-visible:-outline-offset-2 ${paddingClass} ${
     selected
@@ -214,21 +210,21 @@ export function DesktopSidebarAlbumsSection({
                 onClick={() => selectSmartAlbum("best-of-year")}
                 className={smartAlbumRowClassName(markedSmartAlbumKind === "best-of-year")}
               >
-                {UI_TEXT.bestOfYear}
+                {SMART_ALBUM_TITLES["best-of-year"]}
               </button>
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("best-of-person-people")}
                 className={smartAlbumRowClassName(markedSmartAlbumKind === "best-of-person-people")}
               >
-                {UI_TEXT.bestOfPersonPeople}
+                {SMART_ALBUM_TITLES["best-of-person-people"]}
               </button>
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("best-of-people-group")}
                 className={smartAlbumRowClassName(markedSmartAlbumKind === "best-of-people-group")}
               >
-                {UI_TEXT.bestOfPeopleGroup}
+                {SMART_ALBUM_TITLES["best-of-people-group"]}
               </button>
             </>
           ) : null}
@@ -245,14 +241,14 @@ export function DesktopSidebarAlbumsSection({
                 onClick={() => selectSmartAlbum("country-year-area")}
                 className={smartAlbumRowClassName(markedSmartAlbumKind === "country-year-area")}
               >
-                {UI_TEXT.countryYearArea}
+                {SMART_ALBUM_TITLES["country-year-area"]}
               </button>
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("country-area-city")}
                 className={smartAlbumRowClassName(markedSmartAlbumKind === "country-area-city")}
               >
-                {UI_TEXT.countryAreaCity}
+                {SMART_ALBUM_TITLES["country-area-city"]}
               </button>
             </div>
           ) : null}

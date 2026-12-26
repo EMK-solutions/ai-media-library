@@ -111,7 +111,7 @@ startup. The folder list of an added library is the exception: it is kept with t
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Settings page | Sidebar **Settings** | Title, hide-advanced, Features overview, AI models & licenses, section cards | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
+| Settings page | Sidebar **Settings** | Features overview and AI models & licenses in the top bar; **Hide advanced settings** as the first line; section cards | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 | Pipeline concurrency card | Advanced visible | GPU / Ollama / CPU / I/O limits | `apps/desktop-media/src/renderer/components/PipelineConcurrencySettings.tsx` |
 
 **States**

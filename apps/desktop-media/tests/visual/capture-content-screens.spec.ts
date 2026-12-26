@@ -4,7 +4,7 @@ import type { SmartAlbumPlacesResult, SmartAlbumYearsResult } from "@emk/shared-
 import { IPC_CHANNELS } from "../../src/shared/ipc";
 import { expect, test } from "../e2e/fixtures/app-fixture";
 import { SMALL_VIEWPORT } from "../e2e/fixtures/visual-capture";
-import { capture, captureBothSizes, mainPanel, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
+import { capture, captureBothSizes, mainPanel, pageBar, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
 import { mockFaces } from "./mock-faces";
 import { mockDocuments, mockSmartAlbumItems } from "./mock-library-content";
 import { mockPeople, openRootDashboard, openVisualLibrary } from "./visual-library-steps";
@@ -115,7 +115,7 @@ test("documents, duplicates and rotation in detail", async ({ electronApp, mainW
   await expect(panel.locator("tbody").getByText("2023 Winter").first()).toBeVisible({ timeout: 60_000 });
   await waitForNoSpinner(panel);
   await capture(mainWindow, "75-duplicate-folders-small", { size: SMALL_VIEWPORT });
-  await panel.getByRole("button", { name: "By file", exact: true }).click();
+  await pageBar(mainWindow).getByRole("button", { name: "By file", exact: true }).click();
   await panel.getByRole("checkbox").first().click();
   await captureBothSizes(mainWindow, "76-duplicates-by-file");
 

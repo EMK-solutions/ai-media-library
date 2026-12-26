@@ -178,7 +178,7 @@ faces or a missing one.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Folder **Face detection** menu row | Folder ⋮ or right-click in the sidebar, or the toolbar folder menu | Expandable row with **Include sub-folders**, **Override existing**, and a play/cancel control | `apps/desktop-media/src/renderer/components/FolderAnalysisMenuSection.tsx` |
+| Folder **Face detection** menu row | Folder ⋮ or right-click in the sidebar, or **More actions** in the top bar | Expandable row with **Include sub-folders**, **Override existing**, and a play/cancel control | `apps/desktop-media/src/renderer/components/FolderAnalysisMenuSection.tsx` |
 | **Local face detection** progress card | Appears in the progress dock while a run is active | Per-image progress, faces found, time left, cancel | `apps/desktop-media/src/renderer/components/progress-dock/` |
 | Settings → **Face detection** | Settings, with advanced settings shown | Model picker with size and description, tag-preservation options, age/gender toggle, numeric filters, reset to defaults | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 | Viewer → **Face tags** tab | Open a photo, open the info panel, choose Face tags | One card per face with its crop, plus **Detect faces - local** | `apps/desktop-media/src/renderer/components/DesktopFaceTagsTabContent.tsx` |

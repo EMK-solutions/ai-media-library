@@ -6,7 +6,6 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { ArrowLeft } from "lucide-react";
 import type { FindSimilarImagesResultRow } from "../../../shared/ipc";
 import type { ViewerItemListEntry } from "@emk/media-store";
 import { PeoplePaginationBar } from "../people-pagination-bar";
@@ -15,8 +14,9 @@ import { ALBUM_ITEMS_PAGE_SIZE } from "../DesktopAlbumDetailPanel";
 import type { DesktopStore } from "../../stores/desktop-store";
 import { useDesktopStore } from "../../stores/desktop-store";
 import { buttonClass } from "../ui/button-class";
+import { CloseViewButton } from "../ui/close-view-button";
 import { Notice } from "../ui/notice";
-import { PageHeader } from "../ui/page-header";
+import { PageActions } from "../ui/page-actions";
 import { inferMediaTypeFromPath, SimilarImagesResults } from "./similar-images-results";
 import { SimilarImagesViewModeToggle } from "./similar-images-view-mode-toggle";
 
@@ -169,28 +169,13 @@ export function DesktopSimilarImagesWorkspace({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-2">
-        <button
-          type="button"
-          className={buttonClass({ variant: "ghost", size: "icon" })}
-          onClick={onClose}
-          aria-label="Back"
-          title="Back"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-        </button>
-        <PageHeader
-          level={2}
-          title="Similar images"
-          className="min-w-0 flex-1"
-          actions={
-            <SimilarImagesViewModeToggle
-              viewMode={viewMode}
-              onViewModeChange={(mode) => store.getState().setViewMode(mode)}
-            />
-          }
+      <PageActions>
+        <SimilarImagesViewModeToggle
+          viewMode={viewMode}
+          onViewModeChange={(mode) => store.getState().setViewMode(mode)}
         />
-      </div>
+        <CloseViewButton label="Back" onClick={onClose} />
+      </PageActions>
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2">
         <div className="text-sm text-muted-foreground">Similarity level</div>
         <div className="flex flex-wrap gap-2">{SIMILAR_IMAGES_THRESHOLD_PERCENTS.map(thresholdChip)}</div>
