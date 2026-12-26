@@ -266,7 +266,7 @@ Works in the old sidebar and stays usable there.
 - Acceptance: the check passes. The E2E tests that find a library folder by its full path pass unchanged. By hand: the "More" button shows only in the row below the pointer, also with a long name; right-click, submenus and "Find duplicates" work.
 - Parallel: no
 
-### [ ] P4.4b Actions of the tree and the albums section
+### [x] P4.4b Actions of the tree and the albums section
 
 - Files:
   - `R/actions/folder-navigation-actions.ts` (change): two new actions. `openDashboardFromTree(folderPath: string): void` applies `showPrimarySection(state, "folders")`, then does the same as `openFolderDashboard`. `findDuplicatesFromTree(folderPath: string, recursive: boolean): Promise<void>` applies `showPrimarySection(state, "folders")`, then `checkDuplicateFiles({ folderPath, recursive, fromInsights: false })`. `deps` gets `checkDuplicateFiles: MainPaneActions["checkDuplicateFiles"]`. `openFolderDashboard` stays.

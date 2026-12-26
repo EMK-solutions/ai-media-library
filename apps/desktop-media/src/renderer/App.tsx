@@ -244,8 +244,13 @@ export function App(): ReactElement {
     setMainPaneViewMode: navigationSetters.setMainPaneViewMode,
   });
   const folderNavigation = useMemo(
-    () => createFolderNavigationActions({ update: updateNavigation, folderTree }),
-    [updateNavigation, folderTree],
+    () =>
+      createFolderNavigationActions({
+        update: updateNavigation,
+        folderTree,
+        checkDuplicateFiles: mainPane.checkDuplicateFiles,
+      }),
+    [updateNavigation, folderTree, mainPane],
   );
 
   const pipeline = useDesktopPipelineHandlers({
@@ -386,9 +391,9 @@ export function App(): ReactElement {
         folderTree={{
           ...folderTree,
           handleSelectFolder: folderNavigation.openFolder,
-          handleOpenFolderAiSummary: folderNavigation.openFolderDashboard,
+          handleOpenFolderAiSummary: folderNavigation.openDashboardFromTree,
           handleCheckDuplicateFiles: (folderPath, recursive) =>
-            void mainPane.checkDuplicateFiles({ folderPath, recursive, fromInsights: false }),
+            void folderNavigation.findDuplicatesFromTree(folderPath, recursive),
         }}
       />
 

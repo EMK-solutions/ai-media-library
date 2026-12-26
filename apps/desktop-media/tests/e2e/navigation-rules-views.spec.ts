@@ -125,15 +125,13 @@ test.describe("Navigation rules with one library", () => {
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible();
   });
 
-  test("duplicates cover the dashboard until they are closed, and People closes them (R2, R17, R26)", async ({
+  test("the dashboard and People close duplicates that were started in the tree (R2, R17, R26)", async ({
     mainWindow,
   }) => {
     await findDuplicatesFromTree(mainWindow, firstLibrary);
     await chooseInFolderMenu(mainWindow, firstLibrary, ["Dashboard"]);
-    await expect(duplicatesTitle(mainWindow)).toBeVisible();
-    await expect(dashboardTitle(mainWindow, "without subfolders")).toBeHidden();
-    await closeDuplicates(mainWindow);
     await expect(dashboardTitle(mainWindow, "without subfolders")).toBeVisible();
+    await expect(duplicatesTitle(mainWindow)).toBeHidden();
 
     await findDuplicatesFromTree(mainWindow, firstLibrary);
     await sidebarButton(mainWindow, "People").click();

@@ -69,6 +69,7 @@ export function DesktopSidebarAlbumsSection({
   onSmartAlbumSelected,
   onShowAlbumList,
   highlightedSmartAlbumKind = null,
+  showSelection = true,
 }: {
   collapsed: boolean;
   /** When omitted, uses `DEFAULT_SIDEBAR_ALBUMS_EXPAND_RECENT` (for future app settings). */
@@ -78,10 +79,13 @@ export function DesktopSidebarAlbumsSection({
   onShowAlbumList?: () => void;
   /** Active smart album root when the albums workspace is in smart mode (row highlight). */
   highlightedSmartAlbumKind?: SmartAlbumRootKind | null;
+  /** With `false` no row is marked, because another page is open. */
+  showSelection?: boolean;
 }): ReactElement {
   const store = useDesktopStoreApi();
   const albums = useDesktopStore((s) => s.albums);
-  const selectedAlbumId = useDesktopStore((s) => s.selectedAlbumId);
+  const selectedAlbumId = useDesktopStore((s) => (showSelection ? s.selectedAlbumId : null));
+  const markedSmartAlbumKind = showSelection ? highlightedSmartAlbumKind : null;
   const recentAlbumIds = useDesktopStore((s) => s.recentAlbumIds);
   const [expandedSection, setExpandedSection] = useState<ExpandedAlbumSubsection>(() =>
     (expandRecentAlbumsByDefault ?? DEFAULT_SIDEBAR_ALBUMS_EXPAND_RECENT) ? "recent" : null,
@@ -120,18 +124,13 @@ export function DesktopSidebarAlbumsSection({
     .sort((a, b) => a.title.localeCompare(b.title));
 
   const toggleSection = (section: Exclude<ExpandedAlbumSubsection, null>): void => {
-    setExpandedSection((current) => {
-      if (current === section) {
-        return null;
-      }
-      if (section === "recent") {
-        setVisibleRecentAlbumIds(recentAlbumIds);
-      }
-      if (section === "all") {
-        onShowAlbumList?.();
-      }
-      return section;
-    });
+    if (expandedSection === section) {
+      setExpandedSection(null);
+      return;
+    }
+    if (section === "recent") setVisibleRecentAlbumIds(recentAlbumIds);
+    setExpandedSection(section);
+    if (section === "all") onShowAlbumList?.();
   };
 
   const selectAlbum = (albumId: string): void => {
@@ -217,21 +216,21 @@ export function DesktopSidebarAlbumsSection({
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("best-of-year")}
-                className={smartAlbumRowClassName(highlightedSmartAlbumKind === "best-of-year")}
+                className={smartAlbumRowClassName(markedSmartAlbumKind === "best-of-year")}
               >
                 {UI_TEXT.bestOfYear}
               </button>
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("best-of-person-people")}
-                className={smartAlbumRowClassName(highlightedSmartAlbumKind === "best-of-person-people")}
+                className={smartAlbumRowClassName(markedSmartAlbumKind === "best-of-person-people")}
               >
                 {UI_TEXT.bestOfPersonPeople}
               </button>
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("best-of-people-group")}
-                className={smartAlbumRowClassName(highlightedSmartAlbumKind === "best-of-people-group")}
+                className={smartAlbumRowClassName(markedSmartAlbumKind === "best-of-people-group")}
               >
                 {UI_TEXT.bestOfPeopleGroup}
               </button>
@@ -248,14 +247,14 @@ export function DesktopSidebarAlbumsSection({
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("country-year-area")}
-                className={smartAlbumRowClassName(highlightedSmartAlbumKind === "country-year-area")}
+                className={smartAlbumRowClassName(markedSmartAlbumKind === "country-year-area")}
               >
                 {UI_TEXT.countryYearArea}
               </button>
               <button
                 type="button"
                 onClick={() => selectSmartAlbum("country-area-city")}
-                className={smartAlbumRowClassName(highlightedSmartAlbumKind === "country-area-city")}
+                className={smartAlbumRowClassName(markedSmartAlbumKind === "country-area-city")}
               >
                 {UI_TEXT.countryAreaCity}
               </button>
