@@ -1,7 +1,7 @@
 # Shared app navigation in the desktop client: master plan
 
 Plan folder: `docs/IMPLEMENTATION-LOG/refactoring/2026-12_shared-app-nav/` (this file is `master-plan.md`)
-Status: in progress
+Status: done
 Auto-merge: all automatically, when the merge check passes (user, 2026-12-25). The `app-nav-v0.1.1` tag still waits for the user
 
 ## Context and goal
@@ -166,7 +166,7 @@ Steps:
 
 ### P5: Top bar and cleanup
 
-- Status: in progress
+- Status: done
 - Phase file: `P5-top-bar.md`
 - Delivery: branch `feat/shared-app-nav-p5`, plan worktree, PR "Use the shared top bar" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: sonnet
@@ -236,3 +236,5 @@ None.
 - 2026-12-26: P4 planned in `P4-left-panel.md`. Settings and the library switcher are in the footer of the panel, the bar at the top stays hidden until P5. Behaviour changes that come with the shared panel are listed there for the user
 - 2026-12-26: P4 done, PR 91 merged into `dev` (78d0ae8). Two review rounds: three blocking findings (menus in the sheet of a zoomed window, a press beside the menu there, GPU of the start) and the nits, all fixed. P5 started
 - 2026-12-26: P5 planned in `P5-top-bar.md`. One title per page, in the bar. Pages hand their actions to the bar through the portal of the package
+- 2026-12-26: P5 done (2176bea to 8b73d4d), pull request "Use the shared top bar" into `dev`. One review round without blocking findings, 3 nits and 1 remark fixed. Full E2E 177 passed, the packaged app checked. All phases are done
+- Open for the user: the wording about the shared theme and packages in `CLAUDE.md` and `.cursor/rules/`. Known and older than this plan: the open Background operations dock covers the lower part of the last photo row

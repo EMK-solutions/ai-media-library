@@ -1,6 +1,6 @@
 # P5: Top bar and cleanup
 
-Master plan: [master-plan.md](./master-plan.md) · Status: in progress
+Master plan: [master-plan.md](./master-plan.md) · Status: done
 
 ## Context
 
