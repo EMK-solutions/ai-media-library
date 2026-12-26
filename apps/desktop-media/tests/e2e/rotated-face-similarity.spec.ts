@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect } from "./fixtures/app-fixture";
+import { mainPanel } from "./fixtures/desktop-sidebar";
 import { waitForArcFaceModelReady } from "./fixtures/e2e-ai-ready";
 import { openE2ePhotoLibrary } from "./fixtures/e2e-photos-library";
 
@@ -182,8 +183,8 @@ test.describe("Rotated face similarity suggestion", () => {
     expect(result.rotatedFaceCount).toBeGreaterThan(0);
     expect(result.extraFaceCount).toBeGreaterThan(0);
 
-    await mainWindow
-      .locator(`main.main-panel img[alt*="${ROTATED_FACE_FILE}"]`)
+    await mainPanel(mainWindow)
+      .locator(`img[alt*="${ROTATED_FACE_FILE}"]`)
       .first()
       .click({ force: true });
     await expect(mainWindow.locator(".media-swiper-theme")).toBeVisible({ timeout: 10_000 });

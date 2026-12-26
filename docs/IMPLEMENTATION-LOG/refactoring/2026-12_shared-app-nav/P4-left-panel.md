@@ -342,7 +342,7 @@ New files only. Nothing uses them in the app yet.
 - Acceptance: with a docked, expanded panel the pictures differ **only left of x = 320**. Every other difference is explained in the report or fixed. In `117-frame-2560` the grid uses the full width. The implementer looks at each new picture for overlaps, cut-off text, two titles and unreadable colors.
 - Parallel: no
 
-### [ ] P4.6b The other E2E specs and the full run
+### [x] P4.6b The other E2E specs and the full run
 
 - Files:
   - `D/tests/e2e/navigation-panel.spec.ts` (create), with the fixture of `library-profiles.spec.ts`, which starts the app again with the same data: icons only, a hidden panel, floating and "Close on item click" are each kept after a new start; a settings file with only `sidebarCollapsed: true` starts in icons only; Folders in icons only widens the panel, and choosing a folder narrows it again; a floating panel hides after choosing a folder and stays while the folder menu is open; `Ctrl+B` hides and shows an expanded panel, and that is kept too.

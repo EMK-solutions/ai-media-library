@@ -31,12 +31,13 @@ export function dashboardTitle(page: Page, folder: "with subfolders" | "without 
   return mainPanel(page).getByRole("heading", { name, exact: true });
 }
 
-export async function expectUnfolded(page: Page, name: string): Promise<void> {
-  await expect(sidebarButton(page, name)).toHaveAttribute("aria-expanded", "true");
+/** Only the arrow folds the content of an entry, and its name says what it does next. */
+export async function expectUnfolded(page: Page, name: "Folders" | "Albums"): Promise<void> {
+  await expect(sidebarButton(page, `Collapse ${name}`)).toHaveAttribute("aria-expanded", "true");
 }
 
-export async function expectFolded(page: Page, name: string): Promise<void> {
-  await expect(sidebarButton(page, name)).toHaveAttribute("aria-expanded", "false");
+export async function expectFolded(page: Page, name: "Folders" | "Albums"): Promise<void> {
+  await expect(sidebarButton(page, `Expand ${name}`)).toHaveAttribute("aria-expanded", "false");
 }
 
 export function emptyFoldersPage(page: Page): Locator {

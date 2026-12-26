@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainDesktopSidebar } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainDesktopSidebar, sidebarButton } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import { removeLibraryFolderInUse } from "./fixtures/test-images";
 
@@ -482,7 +482,7 @@ test.describe("Video speech to text pipeline", () => {
           }
         });
       });
-      const folderButton = mainWindow.getByRole("complementary").getByRole("button", { name: path.normalize(folder), exact: true });
+      const folderButton = sidebarButton(mainWindow, path.normalize(folder));
       await folderButton.click({ button: "right" });
       const folderMenu = mainWindow.locator("[data-sidebar-tree-menu]");
       await folderMenu.getByRole("menuitem", { name: "AI analysis", exact: true }).click();

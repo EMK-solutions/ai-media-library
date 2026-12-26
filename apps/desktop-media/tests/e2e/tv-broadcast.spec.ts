@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures/app-fixture";
+import { mainPanel } from "./fixtures/desktop-sidebar";
 import { openE2ePhotoLibrary } from "./fixtures/e2e-photos-library";
 
 const TV_SETTINGS_TITLE = "Broadcast album to TV";
@@ -6,7 +7,7 @@ const TV_SETTINGS_TITLE = "Broadcast album to TV";
 test.describe("TV broadcast", () => {
   test("settings section exposes enable toggle and port field", async ({ mainWindow }) => {
     await mainWindow.getByRole("navigation").getByText("Settings", { exact: true }).click();
-    const settingsArea = mainWindow.locator("main.main-panel");
+    const settingsArea = mainPanel(mainWindow);
     await expect(settingsArea).toBeVisible();
     await settingsArea.getByText(TV_SETTINGS_TITLE, { exact: true }).click();
     await expect(settingsArea.getByText("Enable TV broadcast")).toBeVisible();
@@ -79,7 +80,7 @@ test.describe("TV broadcast", () => {
     });
 
     await mainWindow.getByRole("navigation").getByText("Settings", { exact: true }).click();
-    const settingsArea = mainWindow.locator("main.main-panel");
+    const settingsArea = mainPanel(mainWindow);
     await settingsArea.getByText(TV_SETTINGS_TITLE, { exact: true }).click();
     await settingsArea.getByRole("checkbox", { name: /Enable TV broadcast/i }).click();
 

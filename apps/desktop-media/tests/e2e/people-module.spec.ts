@@ -1,8 +1,9 @@
 import { test, expect } from "../e2e/fixtures/app-fixture";
+import { sidebarButton } from "./fixtures/desktop-sidebar";
 
 test.describe("People module", () => {
   test("opens People list from sidebar; add row shows Birth date column", async ({ mainWindow }) => {
-    await mainWindow.getByRole("complementary").getByRole("button", { name: "People" }).click();
+    await sidebarButton(mainWindow, "People").click();
     await expect(mainWindow.getByTestId("people-tags-list-tab")).toBeVisible();
     await expect(mainWindow.getByRole("heading", { level: 1, name: "People" })).toBeVisible();
     await mainWindow.getByRole("button", { name: "Add person" }).click();
@@ -13,7 +14,7 @@ test.describe("People module", () => {
   test("People help opens from Tagged faces header and shows visual overview slide", async ({
     mainWindow,
   }) => {
-    await mainWindow.getByRole("complementary").getByRole("button", { name: "People" }).click();
+    await sidebarButton(mainWindow, "People").click();
     // "Untagged faces" contains the substring "Tagged faces"; require an exact tab label match.
     await mainWindow.getByRole("tab", { name: "Tagged faces", exact: true }).click();
     await mainWindow.getByRole("button", { name: "People & faces overview" }).click();
@@ -24,14 +25,14 @@ test.describe("People module", () => {
   });
 
   test("Add person reveals inline row with name field", async ({ mainWindow }) => {
-    await mainWindow.getByRole("complementary").getByRole("button", { name: "People" }).click();
+    await sidebarButton(mainWindow, "People").click();
     await mainWindow.getByRole("button", { name: "Add person" }).click();
     await expect(mainWindow.getByPlaceholder("Name")).toBeVisible();
     await expect(mainWindow.getByPlaceholder("YYYY-MM-DD")).toBeVisible();
   });
 
   test("People groups tab shows groups workspace", async ({ mainWindow }) => {
-    await mainWindow.getByRole("complementary").getByRole("button", { name: "People" }).click();
+    await sidebarButton(mainWindow, "People").click();
     await mainWindow.getByRole("tab", { name: "People groups" }).click();
     await expect(mainWindow.getByRole("heading", { level: 1, name: "People groups" })).toBeVisible();
     await expect(
