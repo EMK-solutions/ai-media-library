@@ -253,7 +253,7 @@ Two parts, each shown **before** its commit: (1) the tree with its tooltip (PF.3
 
 ## Steps
 
-### [ ] PF.1 Status rules and the stored setting
+### [x] PF.1 Status rules and the stored setting
 
 No visible change.
 

@@ -46,6 +46,7 @@ import {
 import { sanitizeGuidedExperienceSettings } from "../src/shared/guided-experience-sanitize";
 import { sanitizeFolderAiSummaryCacheTtlHours } from "../src/shared/folder-ai-summary-cache";
 import { sanitizeFolderDashboardLayout } from "../src/shared/folder-dashboard-layout";
+import { sanitizeFolderStatusJobs } from "../src/shared/folder-status";
 import {
   DEFAULT_PIPELINE_CONCURRENCY,
   type PipelineConcurrencyConfig,
@@ -108,7 +109,7 @@ async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
     faceDetection: sanitizeFaceDetectionSettings(parsed.faceDetection),
     photoAnalysis: sanitizePhotoAnalysisSettings(parsed.photoAnalysis),
     speechAnalysis: sanitizeSpeechAnalysisSettings(parsed.speechAnalysis),
-    folderScanning: sanitizeFolderScanningSettings(parsed.folderScanning),
+    folderScanning: sanitizeFolderScanningSettings(parsed.folderScanning, parsed.photoAnalysis),
     smartAlbums: sanitizeSmartAlbumSettings(parsed.smartAlbums),
     aiImageSearch: sanitizeAiImageSearchSettings(parsed.aiImageSearch),
     mediaViewer: sanitizeMediaViewerSettings(parsed.mediaViewer),
@@ -481,8 +482,12 @@ function sanitizeSpeechAnalysisSettings(candidate: unknown): SpeechAnalysisSetti
   };
 }
 
-function sanitizeFolderScanningSettings(candidate: unknown): FolderScanningSettings {
+function sanitizeFolderScanningSettings(
+  candidate: unknown,
+  legacyPhotoAnalysis: unknown,
+): FolderScanningSettings {
   const value = isRecord(candidate) ? candidate : {};
+  const legacyPhoto = isRecord(legacyPhotoAnalysis) ? legacyPhotoAnalysis : {};
   return {
     showFolderAiSummaryWhenSelectingEmptyFolder:
       typeof value.showFolderAiSummaryWhenSelectingEmptyFolder === "boolean"
@@ -516,6 +521,10 @@ function sanitizeFolderScanningSettings(candidate: unknown): FolderScanningSetti
     ),
     folderAiSummaryCacheTtlHours: sanitizeFolderAiSummaryCacheTtlHours(value.folderAiSummaryCacheTtlHours),
     folderDashboardLayout: sanitizeFolderDashboardLayout(value.folderDashboardLayout),
+    folderStatusJobs: sanitizeFolderStatusJobs(
+      value.folderStatusJobs,
+      legacyPhoto.folderIconWhenPhotoAnalysisPending,
+    ),
     quickScanMovedFileMatchMode:
       value.quickScanMovedFileMatchMode === "content-hash"
         ? "content-hash"

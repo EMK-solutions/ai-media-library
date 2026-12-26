@@ -330,6 +330,8 @@ export function useDesktopSettingsPersistence(): void {
             prev.folderScanningSettings.folderAiSummaryCacheTtlHours ||
           state.folderScanningSettings.folderDashboardLayout !==
             prev.folderScanningSettings.folderDashboardLayout ||
+          state.folderScanningSettings.folderStatusJobs.join("|") !==
+            prev.folderScanningSettings.folderStatusJobs.join("|") ||
           state.folderScanningSettings.faceSummaryCardToneMode !==
             prev.folderScanningSettings.faceSummaryCardToneMode ||
           JSON.stringify(state.folderScanningSettings.summaryCardDetailLevelByCard) !==

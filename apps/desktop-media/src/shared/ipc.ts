@@ -30,6 +30,7 @@ import {
   type FolderAiSummaryCacheTtlHours,
 } from "./folder-ai-summary-cache";
 import { DEFAULT_FOLDER_DASHBOARD_LAYOUT, type FolderDashboardLayout } from "./folder-dashboard-layout";
+import { DEFAULT_FOLDER_STATUS_JOBS, type FolderStatusJobId } from "./folder-status";
 
 export type {
   GuidedExperienceSettings,
@@ -767,6 +768,8 @@ export interface FolderScanningSettings {
   folderAiSummaryCacheTtlHours: FolderAiSummaryCacheTtlHours;
   /** Look of the folder dashboard: the compact cards, or the classic large cards and tables. */
   folderDashboardLayout: FolderDashboardLayout;
+  /** AI jobs that count for the status mark in the folder tree and the status strip. Empty: no marks. */
+  folderStatusJobs: FolderStatusJobId[];
   /**
    * When pairing "deleted + new" paths as moves in the normal quick scan: match by filename + size (fast),
    * or verify with SHA-256 of the new file vs catalog `content_hash` (slower, fewer false positives).
@@ -915,6 +918,7 @@ export const DEFAULT_FOLDER_SCANNING_SETTINGS: FolderScanningSettings = {
   markFolderScanOutdatedAfterDays: 30,
   folderAiSummaryCacheTtlHours: DEFAULT_FOLDER_AI_SUMMARY_CACHE_TTL_HOURS,
   folderDashboardLayout: DEFAULT_FOLDER_DASHBOARD_LAYOUT,
+  folderStatusJobs: [...DEFAULT_FOLDER_STATUS_JOBS],
   quickScanMovedFileMatchMode: "name-size",
   faceSummaryCardToneMode: "balanced",
   summaryCardDetailLevelByCard: {},

@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readSettings, writeSettings } from "./storage";
+import type { FolderStatusJobId } from "../src/shared/folder-status";
 import { DEFAULT_APP_SETTINGS, DEFAULT_FACE_DETECTION_SETTINGS } from "../src/shared/ipc";
 
 let userDataPath: string;
@@ -100,6 +101,37 @@ describe("readSettings (no auto-writeback)", () => {
     raw.folderScanning.folderDashboardLayout = "nope";
     await fs.writeFile(settingsPath, JSON.stringify(raw));
     expect((await readSettings(userDataPath)).folderScanning.folderDashboardLayout).toBe("compact");
+  });
+
+  it.each([
+    ["green", ["semantic", "face"]],
+    ["red", ["semantic", "face", "photo"]],
+  ])("takes the folder status jobs from the old color %s without writing the file", async (color, expected) => {
+    const settingsPath = path.join(userDataPath, "media-settings.json");
+    const stored = JSON.stringify({ photoAnalysis: { folderIconWhenPhotoAnalysisPending: color } });
+    await fs.writeFile(settingsPath, stored);
+
+    expect((await readSettings(userDataPath)).folderScanning.folderStatusJobs).toEqual(expected);
+    expect((await readSettings(userDataPath)).folderScanning.folderStatusJobs).toEqual(expected);
+    expect(await fs.readFile(settingsPath, "utf8")).toBe(stored);
+  });
+
+  it.each<[string, FolderStatusJobId[]]>([
+    ["an own choice", ["photo", "speech"]],
+    ["no job", []],
+  ])("keeps %s of folder status jobs, also beside an old color", async (_name, folderStatusJobs) => {
+    await writeSettings(userDataPath, {
+      ...DEFAULT_APP_SETTINGS,
+      clientId: "test-client-id",
+      folderScanning: { ...DEFAULT_APP_SETTINGS.folderScanning, folderStatusJobs },
+    });
+    expect((await readSettings(userDataPath)).folderScanning.folderStatusJobs).toEqual(folderStatusJobs);
+
+    const settingsPath = path.join(userDataPath, "media-settings.json");
+    const raw = JSON.parse(await fs.readFile(settingsPath, "utf8")) as { photoAnalysis: Record<string, unknown> };
+    raw.photoAnalysis.folderIconWhenPhotoAnalysisPending = "green";
+    await fs.writeFile(settingsPath, JSON.stringify(raw));
+    expect((await readSettings(userDataPath)).folderScanning.folderStatusJobs).toEqual(folderStatusJobs);
   });
 
   it("sanitizes guidedExperience helpTopics (drops unknown ids) and round-trips valid topics", async () => {
