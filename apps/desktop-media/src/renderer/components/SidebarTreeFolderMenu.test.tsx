@@ -71,13 +71,13 @@ describe("SidebarTreeFolderMenu", () => {
       "Scan for changes",
       "AI analysis",
       "Find duplicates",
-      "Remove (does not delete)",
+      "Remove from library",
     ]);
   });
 
   it("hides remove on a nested folder and hides duplicates when that action is absent", () => {
     renderMenu({ isLibraryRoot: false, onCheckDuplicateFiles: undefined });
-    expect(screen.queryByRole("menuitem", { name: "Remove (does not delete)" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Remove from library" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Find duplicates" })).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Dashboard" })).toBeInTheDocument();
   });

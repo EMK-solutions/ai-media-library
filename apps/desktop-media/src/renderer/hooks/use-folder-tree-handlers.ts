@@ -1,8 +1,8 @@
 import { useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { addLibraryFolder } from "../actions/library-folder-actions";
+import { createRemoveFolderActions } from "../actions/remove-folder-actions";
 import { refreshFolderStatusProgress } from "./ipc-binding-helpers";
 import { applyDirectFolderChildren } from "../lib/apply-direct-folder-children";
-import { removeLibraryRootFromStore } from "../lib/remove-library-root";
 import type { DesktopStore } from "../stores/desktop-store";
 import type { MainPaneViewMode } from "../types/app-types";
 
@@ -39,7 +39,8 @@ export function useFolderTreeHandlers(opts: {
   return useMemo(() => {
     const handleAddLibrary = (): Promise<void> => addLibraryFolder({ store, api: window.desktopApi });
 
-    const handleRemoveLibrary = (rootPath: string): void => removeLibraryRootFromStore(store, rootPath);
+    const handleRemoveLibrary = (rootPath: string): void =>
+      void createRemoveFolderActions({ store, api: window.desktopApi }).requestRemoveFolder(rootPath);
 
     const handleToggleExpand = async (folderPath: string): Promise<void> => {
       if (expandedFolders.has(folderPath)) {

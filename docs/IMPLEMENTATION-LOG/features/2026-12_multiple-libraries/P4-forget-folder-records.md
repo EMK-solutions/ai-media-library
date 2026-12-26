@@ -408,7 +408,7 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 - Acceptance: Check command green; removing a folder in the app works as before.
 - Parallel: no
 
-### [ ] P4.6 The dialog. **Look at the pictures before the commit**
+### [x] P4.6 The dialog. **Look at the pictures before the commit**
 
 - Files:
   - `R/components/RemoveFolderDialog.tsx` (create): `RemoveFolderDialog(): ReactElement`. If the running work list can be shared, move it from `LibraryDialogBody.tsx` to `R/components/RunningWorkList.tsx` and use it in both.

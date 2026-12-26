@@ -89,18 +89,30 @@ test.describe("Folder browsing", () => {
     await clickSidebarLibraryRoot(mainWindow, tempFolder);
     await expect(mainWindow.locator("header.panel-header")).toContainText(tempFolder, { timeout: 10_000 });
 
+    // The app asks only when it has records of the folder.
+    const countRecords = () =>
+      mainWindow.evaluate(async (folderPath) => {
+        const result = await window.desktopApi.folderRecords.count({ folderPath, keptFolders: [] });
+        return result.ok ? result.itemCount : -1;
+      }, tempFolder);
+    await expect.poll(countRecords, { timeout: 20_000 }).toBe(5);
+
     await sidebar
       .getByRole("button", { name: normalizedTemp, exact: true })
       .click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")
-      .getByRole("menuitem", { name: "Remove (does not delete)" })
+      .getByRole("menuitem", { name: "Remove from library" })
       .click();
+    const dialog = mainWindow.getByRole("dialog", { name: /^Remove “/ });
+    await expect(dialog.getByRole("checkbox")).not.toBeChecked();
+    await dialog.getByRole("button", { name: "Remove", exact: true }).click();
 
     await expect(sidebar.getByRole("button", { name: normalizedTemp, exact: true })).toBeHidden({
       timeout: 5_000,
     });
     await expect(mainWindow.locator(".empty-state")).toContainText("Select a folder to view media");
+    expect(fs.readdirSync(tempFolder)).toHaveLength(5);
   });
 
   test("selecting an expanded folder replaces a child renamed on disk", async ({ electronApp, mainWindow }) => {
