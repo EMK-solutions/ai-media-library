@@ -7,6 +7,9 @@ last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts
   - apps/desktop-media/src/renderer/components/SidebarTree.tsx
+  - apps/desktop-media/src/renderer/components/app-frame/FoldersPanelContent.tsx
+  - apps/desktop-media/src/renderer/lib/app-panel-profile.ts
+  - apps/desktop-media/src/renderer/lib/library-root-labels.ts
   - apps/desktop-media/src/renderer/components/RemoveFolderDialog.tsx
   - apps/desktop-media/electron/ipc/fs-handlers.ts
   - apps/desktop-media/src/renderer/stores/desktop-slice.ts
@@ -23,7 +26,7 @@ related:
 ## 1. Summary
 
 The user adds one or more folders from their disk as **library roots**. Each root becomes the
-top of a tree in the **Folders** sidebar that mirrors the real directory structure, and any
+top of a tree below **Folders** in the navigation panel that mirrors the real directory structure, and any
 folder in that tree can be selected to show its photos and videos in the main pane. Nothing is
 copied into an app-managed location: the app reads files where they live, so the same folders
 keep working in the file manager and in other tools.
@@ -101,10 +104,10 @@ This is not a file manager: the tree cannot create, rename, move or delete folde
 
 ### J-01-01-1 — Add the first library folder
 
-**Trigger:** the user opens the app for the first time and the Folders sidebar is empty.
+**Trigger:** the user opens the app for the first time and has no folders yet.
 **Preconditions:** the user has photos in a folder on a local disk.
 
-1. The sidebar shows a single highlighted **Add library folder** button in place of a tree.
+1. Below **Folders**, the panel shows a single **Add library folder** button in place of a tree.
 2. The user clicks it and picks a folder in the operating system's directory picker
    ("Select media library folder").
 3. The folder appears as a new root row, labelled with its name. The tooltip shows the full path.
@@ -119,8 +122,8 @@ catalogued.
 **Alternate paths**
 
 - The picker is cancelled → nothing is added and no scan starts.
-- At least one root already exists → the add control is a **+** button in the **Folders**
-  section header instead of the full-width button.
+- At least one root already exists → the add control is a **+** button in the **Folders** row instead of
+  the full-width button. It shows when the mouse or the keyboard focus is on that row.
 - The same folder is picked twice → it is not added a second time.
 - The setting for scanning on add has been turned off → the root is added only, and the user
   runs **Scan for file changes** from the folder menu when ready.
@@ -225,18 +228,19 @@ app keeps its records, so albums, people and AI search can still show these file
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Folders sidebar section | Default section on launch, or clicking **Folders** | Section header with **+** when roots exist, scrollable tree | `apps/desktop-media/src/renderer/components/app-frame/FoldersPanelContent.tsx` |
-| Folder tree | Inside the Folders section | One row per folder: chevron, status icon, label, menu button on hover or keyboard focus | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
+| Navigation panel | Always at the left, unless it is hidden | The groups **Library** (Folders, Albums, People), **Documents** and **Insights**. **Settings** and the [library button](../11-settings-and-configuration/05-libraries.md) stay at the bottom | `apps/desktop-media/src/renderer/components/app-frame/DesktopAppFrame.tsx` |
+| Folders | First entry of the **Library** group. Its page is open on launch | The tree below the entry, an arrow that folds only the tree, and **+** (**Add library folder**) on hover or keyboard focus when roots exist | `apps/desktop-media/src/renderer/components/app-frame/FoldersPanelContent.tsx` |
+| Folder tree | Below the **Folders** entry | One row per folder: chevron, status icon, label, menu button on hover or keyboard focus | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | Folder row menu | Right-click a row, or click its menu button | **Dashboard**, **Scan for changes**, **AI analysis**, and **Find duplicates**. Scan and duplicates open a second page with **Back**. **AI analysis** opens a job list, and each job opens a third page. **Remove from library** is on roots only. | `apps/desktop-media/src/renderer/components/SidebarTreeFolderMenu.tsx` |
 | Remove dialog | **Remove from library**, when the app has records of files in the folder | The folder path, one checkbox, **Cancel** and **Remove** | `apps/desktop-media/src/renderer/components/RemoveFolderDialog.tsx` |
-| Empty sidebar | No library roots added yet | Single outlined **Add library folder** button | `apps/desktop-media/src/renderer/components/DesktopFoldersSidebarPanel.tsx` |
+| Empty panel | No library roots added yet | Single outlined **Add library folder** button | `apps/desktop-media/src/renderer/components/DesktopFoldersSidebarPanel.tsx` |
 
 **States**
 
 | State | What the user sees |
 |---|---|
 | No roots | The **Add library folder** button and no tree |
-| Root added, not expanded | One row labelled with the full folder path |
+| Root added, not expanded | One row with the name of the folder. The tooltip shows the full path |
 | Loading children | The row stays in place; children appear when the folder has been read |
 | Status unknown | A neutral grey spinner as the row's status icon |
 | Status could not be read | No mark; the tooltip says "Status not available" |
@@ -251,7 +255,8 @@ app keeps its records, so albums, people and AI search can still show these file
 | Remove dialog, work is running | **This work is running and will be stopped:** with up to five kinds of work and a count of the rest. The button is **Stop work and delete** |
 | Remove dialog, deleting | **Stopping running work…**, then **Deleting {done} of {total}** with a progress bar. Both buttons are disabled |
 | Remove dialog, deletion failed | The reason in red, and the number of files that are left. The folder stays |
-| Collapsed sidebar | Only the status icons are shown; labels and the row menu are hidden |
+| Panel in **Icons only** | The tree is hidden. **Folders** widens the panel, and choosing a folder narrows it again |
+| Narrow window, for example at high zoom | The panel opens over the page with a button at the top, and closes after choosing a folder |
 
 **UX notes**
 
@@ -365,8 +370,11 @@ Channel names are defined in `apps/desktop-media/src/shared/ipc.ts` and
 | Type | Test | Covers |
 |---|---|---|
 | E2E | `apps/desktop-media/tests/e2e/folder-browsing.spec.ts` | Adding a folder shows it in the tree; clicking it updates the header; removing it keeps records and files; removing it with the checkbox, by keyboard, deletes only its records, and adding it again scans it as new; Cancel changes nothing; selecting an already expanded folder replaces a child renamed on disk |
-| E2E | `apps/desktop-media/tests/e2e/app-launch.spec.ts` | The sidebar renders with all section labels and the folder-selection empty state on first launch |
-| E2E | `apps/desktop-media/tests/e2e/sidebar-navigation.spec.ts` | Switching away from and back to Folders, and collapsing the sidebar |
+| E2E | `apps/desktop-media/tests/e2e/app-launch.spec.ts` | The panel shows all its entries, and the page the folder-selection empty state, on first launch |
+| E2E | `apps/desktop-media/tests/e2e/sidebar-navigation.spec.ts` | Switching away from and back to Folders, and changing the layout of the panel |
+| E2E | `apps/desktop-media/tests/e2e/navigation-panel.spec.ts` | Icons only, a hidden and a floating panel are kept after a new start; the tree in icons only; the folder menu in a floating panel |
+| Component | `apps/desktop-media/src/renderer/components/app-frame/FoldersPanelContent.test.tsx`, `apps/desktop-media/src/renderer/components/app-frame/DesktopAppFrame.test.tsx` | **Add library folder** with and without roots, and the panel around the tree |
+| Unit | `apps/desktop-media/src/renderer/lib/library-root-labels.test.ts` | Short names of the roots, also when two are equal |
 | Unit | `apps/desktop-media/src/renderer/lib/is-path-within-parent.test.ts` | The path containment used to decide which subtrees are affected by a removal |
 | Unit | `apps/desktop-media/electron/lib/folder-scope.test.ts` | Which paths belong to a removed folder: similar names, letter case, server paths, folders that stay |
 | Unit, integration | `apps/desktop-media/electron/folder-records/read-folder-scope.test.ts`, `apps/desktop-media/electron/folder-records/forget-folder-links.integration.test.ts` | Folders that lead to the same files through a link or two network names, with a real scan; a drive that is off |

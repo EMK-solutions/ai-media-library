@@ -20,8 +20,8 @@ EMK Desktop Media helps you organize and explore your local photo/video library 
 You can keep separate collections, for example family photos and documents. Each one is a
 **library**, with its own folders, albums and people. You start with one, called **My library**.
 
-- **Create one:** click the library button at the top of the sidebar, then **New library**. Type a
-  name and click **Create and open**.
+- **Create one:** click the library button at the bottom of the sidebar, next to **Settings**, then
+  **New library**. Type a name and click **Create and open**.
 - **Open another one:** pick it from the same button. The app restarts. If something is still
   running, the app asks before it stops it.
 - **Rename or remove:** choose **Manage libraries** in that menu.

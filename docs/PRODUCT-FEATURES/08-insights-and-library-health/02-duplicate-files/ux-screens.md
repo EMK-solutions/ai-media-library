@@ -4,7 +4,7 @@ Screens for [F-08-02](README.md).
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Insights sub-nav | Sidebar **Insights** | Folder analysis status, Wrongly rotated images, Duplicate files | `apps/desktop-media/src/renderer/components/insights/desktop-sidebar-insights-section.tsx` |
+| Insights entries | **Insights** group of the sidebar | Folder analysis status, Wrongly rotated images, Duplicate files | `apps/desktop-media/src/renderer/lib/app-panel-profile.ts` |
 | Library pick hub | Duplicate files / rotation / folder analysis when >1 root | Title, empty message, root cards | `apps/desktop-media/src/renderer/components/insights/desktop-insight-library-pick-hub.tsx` |
 | Scanning shell | After enqueue, until results | Back, **Duplicates in folder**, By folder / By file (loading) | `apps/desktop-media/src/renderer/components/duplicate-files/desktop-duplicate-files-scanning-shell.tsx` |
 | By folder | Default after results | Inside vs outside sections; click a folder to filter By file | `apps/desktop-media/src/renderer/components/duplicate-files/duplicate-files-by-folder-panel.tsx` |

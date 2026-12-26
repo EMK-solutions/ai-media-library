@@ -393,7 +393,7 @@ New files only. Nothing uses them in the app yet.
 - Acceptance: the check passes. `git grep -nE "sidebarCollapsed|expandedSidebarSection|ExpandedSidebarSectionId|DesktopAppSidebar"` finds only the migration, its tests and `docs/IMPLEMENTATION-LOG/`. Groups 1 to 4 of the E2E table pass. The pictures `03`, `09` and `110` to `112` equal those of P4.6a.
 - Parallel: no
 
-### [ ] P4.8 Product docs and the packaged app
+### [x] P4.8 Product docs and the packaged app
 
 - Files (docs only, change):
   - `docs/PRODUCT-FEATURES/01-library-browsing-and-media-viewer/01-library-roots-and-folder-tree.md`: the panel and its groups, "Add library folder" on hover, short names, the row "Collapsed sidebar" of the state table, the list of source files and tests.

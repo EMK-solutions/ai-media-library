@@ -30,7 +30,7 @@ needs; Ollama must be installed separately for image analysis and query understa
 
 ### Step 1 — Add a folder with media files
 
-Add a library root from the Folders sidebar and select a folder in the tree. The grid streams
+Add a library root below **Folders** in the navigation panel and select a folder in the tree. The grid streams
 thumbnails straight from disk, so the user sees their photos immediately, before any AI runs.
 
 - Module: [Library Browsing & Media Viewer](01-library-browsing-and-media-viewer/README.md)

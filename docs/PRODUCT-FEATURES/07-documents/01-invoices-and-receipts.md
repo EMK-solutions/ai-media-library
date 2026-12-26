@@ -149,7 +149,7 @@ real data.
 | Filter panel | The filter control in the header | **Issued by**, **Date from**, **Date to**, **Total from**, **Total to**, **Currency**, and a close control | `apps/desktop-media/src/renderer/components/documents/invoice-receipt-filters-panel.tsx` |
 | Documents table | Always visible in the workspace | A thumbnail column with a show/hide control in its header, then **Issuer**, **Date**, **Total** and **VAT** | `apps/desktop-media/src/renderer/components/documents/invoice-receipt-documents-table.tsx` |
 | Help wizard | The help control, or automatically on first visit | Three slides: what analysis detects and extracts, data checks and filters, and the Ollama model in use | `apps/desktop-media/src/renderer/components/documents/invoices-receipts-help-modal.tsx` |
-| Documents sidebar entry | Sidebar | A single **Invoices & Receipts** row under **Documents** | `apps/desktop-media/src/renderer/components/documents/desktop-sidebar-documents-section.tsx` |
+| Documents sidebar entry | Sidebar | A single **Invoices & Receipts** row under **Documents** | `apps/desktop-media/src/renderer/lib/app-panel-profile.ts` |
 
 **States**
 
