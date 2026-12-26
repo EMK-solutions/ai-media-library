@@ -230,7 +230,7 @@ Page-wide locators (`getByRole("button", { name: "More actions" })`, the `deskto
 - Acceptance: the check passes, and E2E group 6. By hand: the filters of an album open below their button with a docked and a hidden panel.
 - Parallel: no
 
-### [ ] P5.2d People, Documents, Settings, Insights hubs
+### [x] P5.2d People, Documents, Settings, Insights hubs
 
 - Files:
   - `RC/ui/help-button.tsx` (change): prop `size`.

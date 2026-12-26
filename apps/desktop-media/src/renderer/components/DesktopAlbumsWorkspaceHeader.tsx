@@ -81,7 +81,7 @@ export function DesktopAlbumsWorkspaceHeader(props: DesktopAlbumsWorkspaceHeader
             <ToolbarIconButton title="Back to smart albums" onClick={props.onBackToSmartRoot}>
               <ArrowLeft size={16} aria-hidden="true" />
             </ToolbarIconButton>
-            <PageHeader level={2} className="min-w-0 flex-1" title={props.openSmartAlbumTitle} />
+            <PageHeader className="min-w-0 flex-1" title={props.openSmartAlbumTitle} />
           </div>
         ) : null}
       </>

@@ -266,7 +266,6 @@ export function DesktopAppMain({
       ) : isInsightsDuplicateFilesHubOpen ? (
         <div className="min-h-0 flex-1 overflow-auto">
           <DesktopInsightLibraryPickHub
-            title={UI_TEXT.insightsDuplicateFilesNav}
             emptyMessage={UI_TEXT.duplicateFilesInsightHubEmpty}
             libraryRoots={libraryRoots}
             onPickLibrary={onCheckDuplicateFilesFromInsightsHub}
@@ -275,7 +274,6 @@ export function DesktopAppMain({
       ) : isInsightsFolderAnalysisHubOpen ? (
         <div className="min-h-0 flex-1 overflow-auto">
           <DesktopInsightLibraryPickHub
-            title={UI_TEXT.insightsFolderAnalysisStatusNav}
             emptyMessage={UI_TEXT.duplicateFilesInsightHubEmpty}
             libraryRoots={libraryRoots}
             onPickLibrary={onOpenFolderAiSummaryFromInsightsHub}
@@ -284,7 +282,6 @@ export function DesktopAppMain({
       ) : isInsightsWronglyRotatedHubOpen ? (
         <div className="min-h-0 flex-1 overflow-auto">
           <DesktopInsightLibraryPickHub
-            title={UI_TEXT.insightsWronglyRotatedImagesNav}
             emptyMessage={UI_TEXT.duplicateFilesInsightHubEmpty}
             libraryRoots={libraryRoots}
             onPickLibrary={onOpenWronglyRotatedFromInsightsHub}

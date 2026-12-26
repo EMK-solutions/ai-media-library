@@ -8,9 +8,9 @@ import { PageHeader } from "./page-header";
 describe("PageHeader", () => {
   afterEach(cleanup);
 
-  it("is a level 1 heading by default, with description and actions", () => {
+  it("is a level 2 heading, with description and actions", () => {
     render(<PageHeader title="People" description="Everyone you tagged" actions={<button type="button">Add</button>} />);
-    expect(screen.getByRole("heading", { level: 1, name: "People" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "People" })).toBeInTheDocument();
     expect(screen.getByText("Everyone you tagged")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
   });
@@ -20,10 +20,5 @@ describe("PageHeader", () => {
     expect(screen.getByRole("heading", { name: "People" })).not.toContainElement(
       screen.getByRole("button", { name: "Help" }),
     );
-  });
-
-  it("can be a level 2 heading", () => {
-    render(<PageHeader title="Similar images" level={2} />);
-    expect(screen.getByRole("heading", { level: 2, name: "Similar images" })).toBeInTheDocument();
   });
 });

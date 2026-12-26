@@ -30,7 +30,7 @@ export function SummaryTitleBar({
     >
       {hasContent ? (
         <div className={cn("sticky left-5", dashboardPaneWidthClass)}>
-          {heading ? <PageHeader level={2} className="py-2" title={heading} /> : null}
+          {heading ? <PageHeader className="py-2" title={heading} /> : null}
           {tabs}
           {/* Belongs to the bar, so rows never show between the tabs and the table head. */}
           {tabs ? <div className="h-3" aria-hidden="true" /> : null}
