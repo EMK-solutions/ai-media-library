@@ -51,7 +51,7 @@ import {
   sanitizeAlbumYearMonthDigitsInput,
 } from "../lib/album-year-month-input";
 import { smartAlbumAutoOpenFilterPanel } from "../lib/smart-album-auto-open-filter-panel";
-import { SMART_ALBUM_TITLES } from "../lib/smart-album-titles";
+import { useDismissPopover } from "../hooks/use-dismiss-popover";
 import { albumFilterActiveInputClasses } from "../lib/album-filter-active-styles";
 import { cn } from "../lib/cn";
 import { EMPTY_SMART_ALBUM_FILTERS, smartAlbumSettingsToFilters, useSmartAlbums } from "./useSmartAlbums";
@@ -620,20 +620,11 @@ export function DesktopAlbumsWorkspace({
     setSmartItemsPage(0);
   }, [smartAlbumBestOfPersonTagIds]);
 
-  useEffect(() => {
-    if (!albumQuickFiltersOpen) {
-      return;
-    }
-    const handlePointerDown = (event: MouseEvent): void => {
-      const targetNode = event.target as Node | null;
-      if (!targetNode || quickFiltersMenuWrapRef.current?.contains(targetNode)) {
-        return;
-      }
-      setAlbumQuickFiltersOpen(false);
-    };
-    window.addEventListener("mousedown", handlePointerDown);
-    return () => window.removeEventListener("mousedown", handlePointerDown);
-  }, [albumQuickFiltersOpen]);
+  useDismissPopover({
+    open: albumQuickFiltersOpen,
+    wrapRef: quickFiltersMenuWrapRef,
+    onClose: () => setAlbumQuickFiltersOpen(false),
+  });
 
   const togglePersonTag = (tagId: string): void => {
     setPersonTagIds((current) =>
@@ -694,12 +685,12 @@ export function DesktopAlbumsWorkspace({
     onModeChange("list");
   };
 
-  const activeSmartTitle =
+  const openSmartAlbumTitle =
     activeSmartAlbum?.kind === "place"
       ? formatActiveSmartPlacePath(activeSmartAlbum.entry)
       : activeSmartAlbum?.kind === "best-of-year"
         ? `Best of ${activeSmartAlbum.year}`
-        : SMART_ALBUM_TITLES[smartAlbumRootKind];
+        : null;
 
   const handleBackToSmartRoot = (): void => {
     if (smartAlbumRootKind === "best-of-people-group" || smartAlbumRootKind === "best-of-person-people") {
@@ -735,7 +726,7 @@ export function DesktopAlbumsWorkspace({
           showingSmart={showingSmart}
           showingDetail={showingDetail}
           showingCreate={showingCreate}
-          activeSmartTitle={activeSmartTitle}
+          openSmartAlbumTitle={openSmartAlbumTitle}
           selectedAlbumTitle={selectedAlbum?.title ?? null}
           activeSmartAlbumKind={activeSmartAlbum?.kind ?? null}
           smartAlbumRootKind={smartAlbumRootKind}

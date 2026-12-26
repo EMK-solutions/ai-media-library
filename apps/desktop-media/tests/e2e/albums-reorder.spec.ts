@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainPanel as pagePanel, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainPanel as pagePanel, pageBar, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import { createTestImageFolder, removeTestImageFolder } from "./fixtures/test-images";
 
@@ -86,7 +86,7 @@ test.describe("Album grid reorder", () => {
       await mainPanel.getByRole("button", { name: albumTitle }).click();
       await expect(pageTitle(mainWindow, albumTitle)).toBeVisible();
 
-      await mainPanel.getByRole("button", { name: "Grid view" }).click();
+      await pageBar(mainWindow).getByRole("button", { name: "Grid view" }).click();
 
       const cards = mainPanel.locator('[draggable="true"]');
       await expect(cards).toHaveCount(2);

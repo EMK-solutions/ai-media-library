@@ -192,7 +192,7 @@ test("albums and documents", async ({ electronApp, mainWindow }) => {
 
   const newTitle = mainWindow.getByPlaceholder("New album title");
   if (!(await newTitle.isVisible())) {
-    await mainPanel(mainWindow).getByRole("button", { name: "Create album" }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Create album" }).click();
   }
   await newTitle.fill("Sample album");
   await mainWindow.getByRole("button", { name: "Create", exact: true }).click();

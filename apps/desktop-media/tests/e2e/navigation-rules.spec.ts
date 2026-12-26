@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/app-fixture";
-import { mainPanel, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
+import { mainPanel, pageBar, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 import {
   emptyFoldersPage,
   expectFolded,
@@ -96,8 +96,8 @@ test.describe("Navigation rules without a library", () => {
     // The search is only offered when there is an album.
     await main.getByPlaceholder("New album title").fill("Navigation rules");
     await main.getByRole("button", { name: "Create", exact: true }).click();
-    await main.getByRole("button", { name: "Back to albums" }).click();
-    await main.getByRole("button", { name: "Show album search" }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Back to albums" }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Show album search" }).click();
     await expect(main.getByPlaceholder("Album title", { exact: true })).toBeVisible();
 
     await sidebarButton(mainWindow, "Albums").click();
@@ -107,7 +107,7 @@ test.describe("Navigation rules without a library", () => {
     await sidebarButton(mainWindow, "Folders").click();
     await expect(emptyFoldersPage(mainWindow)).toBeVisible();
     await sidebarButton(mainWindow, "Albums").click();
-    await expect(main.getByRole("button", { name: "Show album search" })).toBeVisible();
+    await expect(pageBar(mainWindow).getByRole("button", { name: "Show album search" })).toBeVisible();
     await expect(main.getByPlaceholder("Album title", { exact: true })).toBeHidden();
   });
 });

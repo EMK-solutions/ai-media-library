@@ -217,7 +217,7 @@ Page-wide locators (`getByRole("button", { name: "More actions" })`, the `deskto
 - Acceptance: the check passes, and E2E group 2 and `image-edit-suggestions-view`. By hand: from Insights and from the tree, X leads back to the same page as before.
 - Parallel: no
 
-### [ ] P5.2c Albums
+### [x] P5.2c Albums
 
 - Files:
   - `RC/DesktopAlbumsWorkspaceHeader.tsx` (change): `PageActions` for list, detail and smart album as in Design 3. In the page stay only the create row, the row of the empty library, and the row of an open place or year (arrow plus `PageHeader`). Otherwise it renders no row. Title and description lines go away. Split it in `RC/albums/AlbumsHeaderActions.tsx` (bar) and the page rows when it stays above 300 lines.
