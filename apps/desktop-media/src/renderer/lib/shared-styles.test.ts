@@ -42,6 +42,10 @@ describe("shared styles", () => {
     expect(depthAt(root)).toBe(0);
   });
 
+  it("does not hide the top bar of the frame", () => {
+    expect(css).not.toContain("main > header");
+  });
+
   it("leaves the controls of the shared panel out of the three button rules", () => {
     const selectors = [...css.matchAll(/^\s*(button\b[^{]*?)\s*\{/gm)].map((match) => match[1]);
     expect(selectors).toEqual([NOT_SHARED, `${NOT_SHARED}:hover:not(:disabled)`, `${NOT_SHARED}:disabled`]);

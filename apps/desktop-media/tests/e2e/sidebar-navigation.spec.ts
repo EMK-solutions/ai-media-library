@@ -4,6 +4,7 @@ import {
   hideSidebar,
   mainDesktopSidebar,
   mainPanel,
+  pageTitle,
   setSidebarLayout,
   showSidebar,
   sidebarButton,
@@ -44,12 +45,12 @@ test.describe("Sidebar navigation", () => {
       await expect(page.locator(".empty-state")).toHaveCount(0);
     };
     await open("Albums");
-    await expect(page.getByRole("heading", { name: "Albums", exact: true })).toBeVisible();
+    await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
     await open("People");
     await expect(page.getByText("No person tags yet.")).toBeVisible();
     for (const name of ["Folder analysis status", "Wrongly rotated images", "Duplicate files"]) {
       await open(name);
-      await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+      await expect(pageTitle(mainWindow, name)).toBeVisible();
     }
     await open("Settings");
     await expect(page.locator("details summary").first()).toBeVisible();

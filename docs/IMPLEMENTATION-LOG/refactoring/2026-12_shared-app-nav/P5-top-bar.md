@@ -144,7 +144,7 @@ Page-wide locators (`getByRole("button", { name: "More actions" })`, the `deskto
 
 ## Steps
 
-### [ ] P5.1a Show the bar with one title
+### [x] P5.1a Show the bar with one title
 
 - **Before any change**: run the capture suite on the unchanged branch (build first) into `p5-before`, and `VIS/capture-libraries.spec.ts` into `p5-before-libraries`. All capture specs one after another.
 - Files:

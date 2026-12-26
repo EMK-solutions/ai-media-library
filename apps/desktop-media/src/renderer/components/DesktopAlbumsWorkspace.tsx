@@ -51,6 +51,7 @@ import {
   sanitizeAlbumYearMonthDigitsInput,
 } from "../lib/album-year-month-input";
 import { smartAlbumAutoOpenFilterPanel } from "../lib/smart-album-auto-open-filter-panel";
+import { SMART_ALBUM_TITLES } from "../lib/smart-album-titles";
 import { albumFilterActiveInputClasses } from "../lib/album-filter-active-styles";
 import { cn } from "../lib/cn";
 import { EMPTY_SMART_ALBUM_FILTERS, smartAlbumSettingsToFilters, useSmartAlbums } from "./useSmartAlbums";
@@ -245,12 +246,6 @@ export function DesktopAlbumsWorkspace({
           },
     [smartAlbumRootKind, yearAreaSubView],
   );
-  const smartPlaceRootTitle =
-    smartAlbumRootKind === "country-area-city"
-      ? "Country > Area > City"
-      : smartAlbumRootKind === "ai-countries"
-        ? "AI countries"
-        : "Country > Year > Area";
   const smartPlaceGroupLabel =
     smartPlaceRequest?.grouping === "area-city"
       ? "areas"
@@ -699,24 +694,12 @@ export function DesktopAlbumsWorkspace({
     onModeChange("list");
   };
 
-  const smartRootTitle =
-    smartAlbumRootKind === "best-of-year"
-      ? "Best of Year"
-      : smartAlbumRootKind === "best-of-person-people"
-        ? "Best of Person / People"
-        : smartAlbumRootKind === "best-of-people-group"
-          ? "Best of People group"
-          : smartPlaceRootTitle;
   const activeSmartTitle =
     activeSmartAlbum?.kind === "place"
       ? formatActiveSmartPlacePath(activeSmartAlbum.entry)
       : activeSmartAlbum?.kind === "best-of-year"
         ? `Best of ${activeSmartAlbum.year}`
-        : activeSmartAlbum?.kind === "best-of-people-group"
-          ? "Best of People group"
-          : activeSmartAlbum?.kind === "best-of-person-people"
-            ? "Best of Person / People"
-            : smartRootTitle;
+        : SMART_ALBUM_TITLES[smartAlbumRootKind];
 
   const handleBackToSmartRoot = (): void => {
     if (smartAlbumRootKind === "best-of-people-group" || smartAlbumRootKind === "best-of-person-people") {

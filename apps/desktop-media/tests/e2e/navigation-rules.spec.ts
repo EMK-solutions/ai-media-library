@@ -1,10 +1,9 @@
 import { expect, test } from "./fixtures/app-fixture";
-import { mainPanel, sidebarButton } from "./fixtures/desktop-sidebar";
+import { mainPanel, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 import {
   emptyFoldersPage,
   expectFolded,
   expectUnfolded,
-  pageTitle,
   waitForStoredSettings,
 } from "./fixtures/navigation-rules-helpers";
 
@@ -72,7 +71,7 @@ test.describe("Navigation rules without a library", () => {
       await expect(pageTitle(mainWindow, name)).toBeVisible();
     }
     await sidebarButton(mainWindow, "Invoices & Receipts").click();
-    await expect(mainPanel(mainWindow).getByRole("heading", { name: "Invoices & Receipts" })).toBeVisible();
+    await expect(pageTitle(mainWindow, "Invoices & Receipts")).toBeVisible();
     await expect(pageTitle(mainWindow, "Duplicate files")).toBeHidden();
   });
 

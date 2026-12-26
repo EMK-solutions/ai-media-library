@@ -236,7 +236,10 @@ export function DesktopAppMain({
   return (
     <div className="main-panel relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <LibraryNotices />
-      {/* Duplicate-files view takes precedence when both overlap (latest workflow wins). */}
+      {/*
+        Duplicate-files view takes precedence when both overlap (latest workflow wins).
+        `lib/page-title.ts` checks the views in exactly this order, so change both files together.
+      */}
       {duplicateFilesSession ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {duplicateFilesSession.kind === "scanning" ? (

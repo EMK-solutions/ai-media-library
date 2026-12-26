@@ -160,6 +160,38 @@ describe("DesktopAppFrame", () => {
     expect(allAlbums).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("shows one title with the path in its tooltip, and follows the selected folder", () => {
+    const { store } = setup({ initialState: { ...READ, selectedFolder: "C:\\Media\\Photos" } });
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title).toHaveTextContent(/^Photos$/);
+    expect(title).toHaveAttribute("title", "C:\\Media\\Photos");
+    act(() => store().setState({ selectedFolder: "/media/scans" }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^scans$/);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute("title", "/media/scans");
+  });
+
+  it("shows the title of the open album", () => {
+    const album = { id: "album-1", title: "Summer" } as DesktopStoreState["albums"][number];
+    setup({
+      initialState: { ...READ, albums: [album], selectedAlbumId: "album-1" },
+      navigation: { primarySection: "albums", albumWorkspaceMode: "detail" },
+    });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Summer$/);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute("title", "Summer");
+  });
+
+  it("does not touch the bar when a job makes progress", async () => {
+    const { store } = setup({ initialState: { ...READ, selectedFolder: "/media/photos" } });
+    const header = document.querySelector("main > header")!;
+    const changes = vi.fn();
+    const observer = new MutationObserver(changes);
+    observer.observe(header, { attributes: true, childList: true, characterData: true, subtree: true });
+    await act(async () => store().setState({ aiStatus: "running" }));
+    observer.disconnect();
+    expect(document.querySelector("main > header")).toBe(header);
+    expect(changes).not.toHaveBeenCalled();
+  });
+
   it("keeps the same links when the page changes, so the focus stays", () => {
     const { navigate } = setup();
     const before = screen.getAllByRole("link");

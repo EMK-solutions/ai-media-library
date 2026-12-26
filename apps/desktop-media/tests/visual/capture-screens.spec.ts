@@ -11,6 +11,7 @@ import {
   dismissScanCard,
   mainPanel,
   openAllDetails,
+  pageTitle,
   prepareWindow,
   sidebarButton,
   waitForPipelineStrip,
@@ -115,7 +116,7 @@ test("folder dashboard", async ({ electronApp, mainWindow }) => {
   await openScannedPhotoLibrary(electronApp, mainWindow);
   const menu = await openRootFolderMenu(mainWindow);
   await menu.getByRole("menuitem", { name: "Dashboard", exact: true }).click();
-  await expect(mainWindow.getByRole("heading", { name: /^Folder (tree )?analysis summary$/ })).toBeVisible();
+  await expect(pageTitle(mainWindow, `Folder analysis: ${path.basename(E2E_PHOTOS_DIR)}`)).toBeVisible();
   // The cards render with placeholders first and fill in when the coverage queries return.
   await expect(mainPanel(mainWindow).getByText("Location extracted")).toBeVisible({ timeout: 60_000 });
   await expect(mainPanel(mainWindow).getByText("No images", { exact: true })).toHaveCount(0, { timeout: 60_000 });
@@ -185,7 +186,7 @@ test("people", async ({ electronApp, mainWindow }) => {
 test("albums and documents", async ({ electronApp, mainWindow }) => {
   await openScannedPhotoLibrary(electronApp, mainWindow);
   await sidebarButton(mainWindow, "Albums").click();
-  await expect(mainPanel(mainWindow).getByRole("heading", { name: "Albums" })).toBeVisible();
+  await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
   await capture(mainWindow, "25-albums");
 
   const newTitle = mainWindow.getByPlaceholder("New album title");
@@ -203,7 +204,7 @@ test("albums and documents", async ({ electronApp, mainWindow }) => {
   await capture(mainWindow, "27-smart-album-year");
 
   await sidebarButton(mainWindow, "Invoices & Receipts").click();
-  await expect(mainPanel(mainWindow).getByRole("heading", { name: "Invoices & Receipts" })).toBeVisible();
+  await expect(pageTitle(mainWindow, "Invoices & Receipts")).toBeVisible();
   // The help wizard opens on the first visit and covers the page.
   const closeGuide = mainWindow.getByRole("button", { name: "Close guide" });
   await closeGuide.click();
@@ -221,7 +222,7 @@ test("insights", async ({ electronApp, mainWindow }) => {
 test("duplicate files", async ({ electronApp, mainWindow }) => {
   await openScannedPhotoLibrary(electronApp, mainWindow);
   await sidebarButton(mainWindow, "Duplicate files").click();
-  await expect(mainWindow.getByRole("heading", { name: /Duplicates in folder/ })).toBeVisible();
+  await expect(pageTitle(mainWindow, /^Duplicate files: /)).toBeVisible();
   await expect(mainPanel(mainWindow).locator(".animate-spin")).toHaveCount(0, { timeout: 60_000 });
   await capture(mainWindow, "30-duplicates");
 });
@@ -278,7 +279,7 @@ test("navigation panel", async ({ electronApp, mainWindow }) => {
   });
   const openAlbum = async (title: string): Promise<void> => {
     await mainPanel(mainWindow).getByRole("button", { name: title }).click();
-    await expect(mainPanel(mainWindow).getByRole("heading", { name: title })).toBeVisible();
+    await expect(pageTitle(mainWindow, title)).toBeVisible();
   };
   await sidebarButton(mainWindow, "Albums").click();
   await openAlbum("Grandma turns 80");
@@ -288,9 +289,7 @@ test("navigation panel", async ({ electronApp, mainWindow }) => {
   await captureBothSizes(mainWindow, "111-panel-albums");
 
   await sidebarButton(mainWindow, "Folder analysis status").click();
-  await expect(
-    mainPanel(mainWindow).getByRole("heading", { level: 1, name: "Folder analysis status", exact: true }),
-  ).toBeVisible();
+  await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible();
   await captureBothSizes(mainWindow, "116-panel-insights");
 });
 

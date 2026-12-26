@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/app-fixture";
 import { clickSidebarLibraryRoot, mainDesktopSidebar, sidebarButton } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
+import { dashboardTitle } from "./fixtures/navigation-rules-helpers";
 import { removeLibraryFolderInUse } from "./fixtures/test-images";
 
 test.use({ e2eSpeechModelStub: true, e2eTextEmbedStub: true, e2eTextEmbedCached: true });
@@ -44,7 +45,7 @@ async function openFolderSummary(mainWindow: Page, folder: string): Promise<void
       .getByRole("menuitem", { name: "Dashboard", exact: true })
       .click();
   }
-  await expect(mainWindow.getByRole("heading", { name: /analysis summary/i })).toBeVisible({ timeout: 20_000 });
+  await expect(dashboardTitle(mainWindow, path.basename(folder))).toBeVisible({ timeout: 20_000 });
 }
 
 async function playSpeechFromFolderMenu(mainWindow: Page, folder: string): Promise<void> {
@@ -399,7 +400,7 @@ test.describe("Video speech to text pipeline", () => {
       await mainWindow.getByText("clip.mp4", { exact: true }).click();
       await expect(mainWindow.locator(".media-swiper-theme")).toBeVisible({ timeout: 20_000 });
       await mainWindow.getByRole("button", { name: "Show info" }).click();
-      await expect(mainWindow.getByRole("heading", { name: "Speech" })).toBeVisible();
+      await expect(mainWindow.getByRole("heading", { name: "Speech", exact: true })).toBeVisible();
       await expect(mainWindow.getByText("hello um there")).toBeVisible();
       await mainWindow.getByRole("tab", { name: "Metadata" }).click();
       await mainWindow.getByRole("button", { name: "Expand speech_analysis" }).click();

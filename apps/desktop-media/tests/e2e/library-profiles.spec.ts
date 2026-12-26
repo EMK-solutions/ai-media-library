@@ -13,7 +13,7 @@ import {
   saveRoots,
   test,
 } from "./fixtures/library-profiles-fixture";
-import { mainPanel, sidebarButton } from "./fixtures/desktop-sidebar";
+import { mainPanel, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 
 const DEFAULT_ID = "default";
 const DATABASE_FILE = "desktop-media.db";
@@ -87,7 +87,7 @@ test.describe("Libraries", () => {
     await page.evaluate(() => window.desktopApi.createPersonTag("Anna"));
     await sidebarButton(page, "Albums").click();
     await mainPanel(page).getByRole("button", { name: "Family album" }).click();
-    await expect(mainPanel(page).getByRole("heading", { name: "Family album" })).toBeVisible();
+    await expect(pageTitle(page, "Family album")).toBeVisible();
     await expect.poll(() => readStoredRecentAlbums(page, DEFAULT_ID)).toEqual([albumId]);
 
     const documents = await createLibrary(page, "Documents");

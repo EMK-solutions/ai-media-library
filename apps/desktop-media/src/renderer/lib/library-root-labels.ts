@@ -19,6 +19,12 @@ function readRootName(root: string): RootName {
   return { fullPath, name: parts[parts.length - 1], parent: parts[parts.length - 2] ?? "/" };
 }
 
+/** The last folder of a path, or the path itself for a drive, a share or `/`. */
+export function folderDisplayName(path: string): string {
+  const { name, fullPath } = readRootName(path);
+  return name ?? fullPath;
+}
+
 function countByKey(keys: readonly string[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);

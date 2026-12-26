@@ -1,10 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { libraryRootLabels } from "./library-root-labels";
+import { folderDisplayName, libraryRootLabels } from "./library-root-labels";
 
 const labels = (...roots: string[]): string[] => {
   const result = libraryRootLabels(roots);
   return roots.map((root) => result.get(root) ?? "missing");
 };
+
+describe("folderDisplayName", () => {
+  it.each([
+    ["C:\\Media\\Photos", "Photos"],
+    ["C:/Media/Photos/", "Photos"],
+    ["/home/media/photos", "photos"],
+    ["/home/media/photos/", "photos"],
+    ["\\\\server\\share\\Photos", "Photos"],
+    ["D:\\", "D:"],
+    ["/", "/"],
+    ["\\\\server\\share", "\\\\server\\share"],
+  ])("names %s", (path, name) => {
+    expect(folderDisplayName(path)).toBe(name);
+  });
+});
 
 describe("libraryRootLabels", () => {
   it.each([

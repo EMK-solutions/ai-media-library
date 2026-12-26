@@ -3,8 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import type { Locator } from "@playwright/test";
 import { test, expect } from "./fixtures/app-fixture";
-import { mainDesktopSidebar, mainPanel, sidebarButton } from "./fixtures/desktop-sidebar";
+import { mainDesktopSidebar, mainPanel, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
+import { dashboardTitle } from "./fixtures/navigation-rules-helpers";
 import {
   E2E_JPEG_VARIANTS_BASE64,
   createMoveChurnFixture,
@@ -128,7 +129,7 @@ test.describe("Folder AI summary", () => {
       .getByRole("menuitem", { name: "Dashboard", exact: true })
       .click();
 
-    await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
+    await expect(dashboardTitle(mainWindow, path.basename(fixture.root))).toBeVisible();
     const folderTreeScanCard = mainWindow
       .getByRole("heading", { name: "Folder tree scan" })
       .locator("xpath=ancestor::section[@data-status]");
@@ -164,7 +165,7 @@ test.describe("Folder AI summary", () => {
       .locator("[data-sidebar-tree-menu]")
       .getByRole("menuitem", { name: "Dashboard", exact: true })
       .click();
-    await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
+    await expect(dashboardTitle(mainWindow, path.basename(fixture.root))).toBeVisible();
     await expect(mainWindow.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
     await expect(mainWindow.getByRole("heading", { name: "Wrongly rotated images" })).toBeVisible();
 
@@ -248,7 +249,7 @@ test.describe("Folder AI summary", () => {
       .locator("[data-sidebar-tree-menu]")
       .getByRole("menuitem", { name: "Dashboard", exact: true })
       .click();
-    await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
+    await expect(dashboardTitle(mainWindow, path.basename(fixture.root))).toBeVisible();
 
     const closeMetaDock = mainWindow.getByRole("button", { name: "Close metadata scan status" });
     if (await closeMetaDock.isVisible()) {
@@ -313,7 +314,7 @@ test.describe("Folder AI summary", () => {
       .locator("[data-sidebar-tree-menu]")
       .getByRole("menuitem", { name: "Dashboard", exact: true })
       .click();
-    await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
+    await expect(dashboardTitle(mainWindow, path.basename(fixture.root))).toBeVisible();
     const runRotationBtn1 = mainWindow.getByRole("button", { name: "Run Wrongly rotated images" }).first();
     await runRotationBtn1.scrollIntoViewIfNeeded();
     await runRotationBtn1.click({ force: true });
@@ -362,7 +363,7 @@ test.describe("Folder AI summary", () => {
       .locator("[data-sidebar-tree-menu]")
       .getByRole("menuitem", { name: "Dashboard", exact: true })
       .click();
-    await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
+    await expect(dashboardTitle(mainWindow, path.basename(fixture.root))).toBeVisible();
     const runRotationBtn2 = mainWindow.getByRole("button", { name: "Run Wrongly rotated images" }).first();
     await runRotationBtn2.scrollIntoViewIfNeeded();
     await runRotationBtn2.click({ force: true });
@@ -441,7 +442,7 @@ test.describe("Folder AI summary", () => {
       .locator("[data-sidebar-tree-menu]")
       .getByRole("menuitem", { name: "Dashboard", exact: true })
       .click();
-    await expect(mainWindow.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
+    await expect(dashboardTitle(mainWindow, path.basename(fixture.root))).toBeVisible();
 
     const rotationCard = mainWindow.locator("section").filter({
       has: mainWindow.getByRole("heading", { name: "Wrongly rotated images" }),
@@ -512,7 +513,7 @@ test.describe("Folder AI summary", () => {
     ).toBeVisible({ timeout: 10_000 });
 
     await sidebarButton(mainWindow, "Albums").click();
-    await expect(mainPanel(mainWindow).getByRole("heading", { name: "Albums" })).toBeVisible();
+    await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
 
     await sidebarButton(mainWindow, "Folder analysis status").click();
 
@@ -528,7 +529,7 @@ test.describe("Folder AI summary", () => {
 
     await expect(main.getByText("Include subfolders")).toBeVisible({ timeout: 15_000 });
     await expect(main.getByRole("article").filter({ hasText: "stays.jpg" })).toBeVisible();
-    await expect(main.getByRole("heading", { name: "Albums", exact: true })).toBeHidden();
+    await expect(pageTitle(mainWindow, `Wrongly rotated images: ${path.basename(fixture.root)}`)).toBeVisible();
   });
 
   test("title bar covers a wide table that is scrolled sideways and down", async ({ electronApp, mainWindow }) => {

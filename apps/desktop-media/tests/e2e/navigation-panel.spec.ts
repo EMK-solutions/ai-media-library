@@ -287,7 +287,7 @@ test.describe("Navigation panel", () => {
       await expectInside(menu);
       await menu.getByRole("menuitem", { name: "Dashboard", exact: true }).click();
       await expect(sheet(page)).toHaveCount(0);
-      await expect(dashboardTitle(page, "without subfolders")).toBeVisible();
+      await expect(dashboardTitle(page, path.basename(folder))).toBeVisible();
     });
 
     test("a press beside the folder menu in the sheet closes it", async ({ libraryApp }) => {

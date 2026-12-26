@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { ElectronApplication } from "@playwright/test";
 import { expect, test } from "./fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainPanel, sidebarButton } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainPanel, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 import {
   addLibrary,
   chooseInFolderMenu,
@@ -11,7 +11,6 @@ import {
   emptyFoldersPage,
   expectDuplicatesResult,
   findDuplicatesFromTree,
-  pageTitle,
   waitForStoredSettings,
 } from "./fixtures/navigation-rules-helpers";
 import {
@@ -80,7 +79,7 @@ test.describe("Navigation rules with one library", () => {
     mainWindow,
   }) => {
     await sidebarButton(mainWindow, "Folder analysis status").click();
-    await expect(dashboardTitle(mainWindow, "without subfolders")).toBeVisible();
+    await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeVisible();
     await mainPanel(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible();
 
@@ -108,11 +107,11 @@ test.describe("Navigation rules with one library", () => {
     await sidebarButton(mainWindow, "Folder analysis status").click();
     await main.getByRole("button", { name: "View wrongly rotated images" }).first().click();
     await expect(main.getByText("Include subfolders")).toBeVisible();
-    await expect(dashboardTitle(mainWindow, "without subfolders")).toBeHidden();
+    await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeHidden();
 
     // No folder is selected, so the dashboard only shows again when its folder was kept.
     await main.getByRole("button", { name: "Close wrongly rotated images" }).click();
-    await expect(dashboardTitle(mainWindow, "without subfolders")).toBeVisible();
+    await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeVisible();
     await main.getByRole("button", { name: "Back to images", exact: true }).click();
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible();
   });
@@ -122,7 +121,7 @@ test.describe("Navigation rules with one library", () => {
   }) => {
     await findDuplicatesFromTree(mainWindow, firstLibrary);
     await chooseInFolderMenu(mainWindow, firstLibrary, ["Dashboard"]);
-    await expect(dashboardTitle(mainWindow, "without subfolders")).toBeVisible();
+    await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeVisible();
     await expect(duplicatesTitle(mainWindow)).toBeHidden();
 
     await findDuplicatesFromTree(mainWindow, firstLibrary);
@@ -177,10 +176,10 @@ test("the dashboard of a subfolder link keeps the Insights page and no longer cl
   await addLibrary(electronApp, mainWindow, nestedLibrary.root);
   const main = mainPanel(mainWindow);
   await sidebarButton(mainWindow, "Folder analysis status").click();
-  await expect(dashboardTitle(mainWindow, "with subfolders")).toBeVisible();
+  await expect(dashboardTitle(mainWindow, path.basename(nestedLibrary.root))).toBeVisible();
   await main.getByRole("tab", { name: "Subfolders", exact: true }).click();
   await main.getByRole("button", { name: "AI analysis dashboard: sub-a", exact: true }).click();
-  await expect(dashboardTitle(mainWindow, "without subfolders")).toBeVisible();
+  await expect(dashboardTitle(mainWindow, "sub-a")).toBeVisible();
   await expect(sidebarButton(mainWindow, "Folder analysis status")).toHaveAttribute("aria-current", "page");
 
   await main.getByRole("button", { name: "Back to images", exact: true }).click();
