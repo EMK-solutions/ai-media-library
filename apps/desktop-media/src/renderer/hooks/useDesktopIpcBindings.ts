@@ -16,6 +16,7 @@ import {
 } from "./ipc-progress-binders";
 import {
   clearPendingRefreshTimers,
+  queueFolderStatusRefresh,
   refreshFolderAnalysisStatuses,
 } from "./ipc-binding-helpers";
 import { loadSemanticCapability } from "../startup/load-semantic-capability";
@@ -31,6 +32,14 @@ export function useDesktopIpcBindings(): void {
       const pipeline = state.lastAiPipelineCompletion;
       if (pipeline && pipeline !== previous.lastAiPipelineCompletion) {
         void invalidateFolderAiSummarySnapshots([pipeline.folderPath]);
+        // The end of every other job already refreshes the folder tree.
+        const { kind } = pipeline;
+        if (
+          (kind === "rotation" || kind === "speech" || kind === "geo") &&
+          state.folderScanningSettings.folderStatusJobs.includes(kind)
+        ) {
+          queueFolderStatusRefresh(store);
+        }
       }
       const scan = state.lastMetadataScanCompletion;
       if (scan?.changed && scan !== previous.lastMetadataScanCompletion) {

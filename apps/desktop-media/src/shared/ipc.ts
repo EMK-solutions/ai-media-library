@@ -222,7 +222,6 @@ export const IPC_CHANNELS = {
   getFolderAiSummaryCache: "media:get-folder-ai-summary-cache",
   saveFolderAiSummaryCache: "media:save-folder-ai-summary-cache",
   invalidateFolderAiSummaryCache: "media:invalidate-folder-ai-summary-cache",
-  getFolderAiRollupsBatch: "media:get-folder-ai-rollups-batch",
   getFolderStatusProgress: "media:get-folder-status-progress",
   detectFolderImageRotation: "media:detect-folder-image-rotation",
   cancelImageRotationDetection: "media:cancel-image-rotation-detection",
@@ -1166,17 +1165,6 @@ export interface FolderAnalysisStatus {
 }
 
 export type FolderAiPipelineLabel = "empty" | "done" | "not_done" | "partial";
-
-/** Subtree rollup for sidebar folder health (from DB aggregates, recursive). */
-export type FolderAiSidebarRollup =
-  | "empty"
-  | "all_done"
-  | "partial"
-  | "not_done"
-  /** Face + search index complete; image analysis still pending (icon color from settings). */
-  | "photo_analysis_waiting"
-  /** Every file of all three jobs was tried and none succeeded. */
-  | "failed";
 
 export interface FolderAiPipelineCounts {
   doneCount: number;
@@ -2578,7 +2566,6 @@ export interface DesktopApi {
     request: FolderAiSummaryCacheSaveRequest,
   ) => Promise<FolderAiSummaryCacheSaveResult | null>;
   invalidateFolderAiSummaryCache: (folderPaths: string[]) => Promise<void>;
-  getFolderAiRollupsBatch: (folderPaths: string[]) => Promise<Record<string, FolderAiSidebarRollup>>;
   /** Counts of the asked jobs for each folder with its subfolders. */
   getFolderStatusProgress: (
     folderPaths: string[],

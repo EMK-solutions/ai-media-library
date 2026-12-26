@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
+import { FOLDER_STATUS_JOBS } from "../../src/shared/folder-status";
 import { expect, test } from "../e2e/fixtures/app-fixture";
 import { chooseDashboardLayout } from "../e2e/fixtures/dashboard-layout";
+import { mainDesktopSidebar } from "../e2e/fixtures/desktop-sidebar";
 import { SMALL_VIEWPORT } from "../e2e/fixtures/visual-capture";
 import {
   capture,
@@ -12,7 +14,7 @@ import {
   waitForPipelineStrip,
 } from "./capture-helpers";
 import { FOLDER_STATES_WITH_ALL_FAILED } from "./folder-state-reports";
-import { mockPeople, openRootDashboard, openVisualLibrary, selectFolder } from "./visual-library-steps";
+import { changeSettings, mockPeople, openRootDashboard, openVisualLibrary, selectFolder } from "./visual-library-steps";
 
 async function expandFaceCard(page: Page): Promise<void> {
   const faceCard = mainPanel(page).locator("section", {
@@ -68,6 +70,15 @@ test("tree and strip states", async ({ electronApp, mainWindow }) => {
   await expect(strip.locator('[data-status="done"]')).toHaveCount(3);
   await expect(strip.locator("[data-failed-count]")).toHaveText("3 failed");
   await capture(mainWindow, "35-strip-failed");
+});
+
+test("tree with all six jobs", async ({ electronApp, mainWindow }) => {
+  const library = await openVisualLibrary(electronApp, mainWindow);
+  await changeSettings(mainWindow, { folderScanning: { folderStatusJobs: [...FOLDER_STATUS_JOBS] } });
+  await waitForNoSpinner(mainDesktopSidebar(mainWindow));
+  await selectFolder(mainWindow, library.inProgress);
+  await waitForPipelineStrip(mainWindow);
+  await capture(mainWindow, "104-tree-extra-jobs");
 });
 
 test("a folder where every file failed", async ({ electronApp, mainWindow }) => {

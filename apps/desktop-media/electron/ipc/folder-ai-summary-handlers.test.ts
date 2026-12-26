@@ -106,7 +106,6 @@ vi.mock("../db/folder-summary-overview", () => ({
 
 vi.mock("../db/folder-ai-coverage", () => ({
   getFolderAiCoverage: vi.fn(),
-  getFolderAiRollupsForPaths: vi.fn(() => ({})),
 }));
 
 vi.mock("../db/folder-status-progress", () => ({

@@ -21,7 +21,7 @@ import { computeFolderTreeQuickScanDiff, folderTreeQuickScanResultFromDiff } fro
 import { buildFolderTreeQuickScanBreakdown } from "../lib/folder-tree-quick-scan-subfolder-rows";
 import { readSettings } from "../storage";
 import { getDesktopDatabase } from "../db/client";
-import { getFolderAiCoverage, getFolderAiRollupsForPaths } from "../db/folder-ai-coverage";
+import { getFolderAiCoverage } from "../db/folder-ai-coverage";
 import { getFolderStatusProgress } from "../db/folder-status-progress";
 import { readFaceCoverageQueryOptions } from "../lib/face-coverage-settings";
 import { getWronglyRotatedImagesPage } from "../db/folder-ai-wrongly-rotated-images";
@@ -281,17 +281,6 @@ export function registerFolderAiSummaryHandlers(): void {
       return coverage;
     },
   );
-
-  ipcMain.handle(IPC_CHANNELS.getFolderAiRollupsBatch, async (_event, folderPaths: unknown) => {
-    if (!Array.isArray(folderPaths)) {
-      return {};
-    }
-    const paths = folderPaths.filter((p): p is string => typeof p === "string");
-    const coverageOptions = await readFaceCoverageQueryOptions();
-    return getFolderAiRollupsForPaths(paths, undefined, {
-      includeVideosInFaceCoverage: coverageOptions.includeVideosInFaceCoverage,
-    });
-  });
 
   ipcMain.handle(IPC_CHANNELS.getFolderStatusProgress, async (_event, folderPaths: unknown, jobs: unknown) => {
     if (!Array.isArray(folderPaths) || !Array.isArray(jobs)) return {};

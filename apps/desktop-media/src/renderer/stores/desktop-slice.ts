@@ -1,4 +1,5 @@
 import type { StateCreator } from "zustand";
+import type { FolderStatusProgress } from "../../shared/folder-status";
 import {
   type AiInferenceGpuOption,
   DEFAULT_AI_IMAGE_SEARCH_SETTINGS,
@@ -13,7 +14,6 @@ import {
   DEFAULT_WRONG_IMAGE_ROTATION_DETECTION_SETTINGS,
   type AiImageSearchSettings,
   type FaceDetectionSettings,
-  type FolderAiSidebarRollup,
   type FolderAnalysisStatus,
   type FolderNode,
   type FolderScanningSettings,
@@ -66,8 +66,8 @@ export interface DesktopSlice {
   selectedFolder: string | null;
   childrenByPath: Record<string, FolderNode[]>;
   folderAnalysisByPath: Record<string, FolderAnalysisStatus>;
-  /** Subtree AI rollup per folder path (sidebar icons). */
-  folderRollupByPath: Record<string, FolderAiSidebarRollup>;
+  /** Counts of the selected folder status jobs per folder with its subfolders (marks in the folder tree). */
+  folderStatusProgressByPath: Record<string, FolderStatusProgress>;
 
   lastMetadataScanCompletion: MetadataScanCompletionSignal | null;
   lastAiPipelineCompletion: AiPipelineCompletionSignal | null;
@@ -256,7 +256,7 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   selectedFolder: null,
   childrenByPath: {},
   folderAnalysisByPath: {},
-  folderRollupByPath: {},
+  folderStatusProgressByPath: {},
   lastMetadataScanCompletion: null,
   lastAiPipelineCompletion: null,
   isFolderLoading: false,

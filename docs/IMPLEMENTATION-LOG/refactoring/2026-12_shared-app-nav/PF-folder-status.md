@@ -298,7 +298,7 @@ No visible change. The old query stays until PF.3.
 - Acceptance: the check passes. By hand: start the app with a library that has photos and run `await window.desktopApi.getFolderStatusProgress([<root>], ["rotation","speech","geo"])` in the developer tools. The numbers equal those of the dashboard.
 - Parallel: no
 
-### [ ] PF.3 Folder tree: marks and tooltip
+### [x] PF.3 Folder tree: marks and tooltip
 
 Preview part 1 before the commit.
 
@@ -383,6 +383,7 @@ Preview part 2 before the commit.
 3. **Shapes added**: in progress gets its own icon. This closes the open point of the PD review.
 4. **The strip also shows jobs for a folder with only videos**, and updates after rotation, speech and geo-location jobs. Without this it would disagree with the tree.
 5. **The setting moves** from the image analysis section to the folder section.
+6. **`FolderStatusMark` has two more props**, `hasJobs` and `title`, and draws its own box of 16px. No selected job and no scanned files both give `empty`, but only the second one draws the thin square (F10). The box stays, so that the folder name does not move.
 
 ## Review
 <!-- per round: findings (blocking, nit, plan), what was fixed, fix commit -->

@@ -1,6 +1,6 @@
 import type { AppSettings } from "../../shared/ipc";
 import { DEFAULT_PHOTO_ANALYSIS_SETTINGS, DEFAULT_SPEECH_ANALYSIS_SETTINGS } from "../../shared/ipc";
-import { refreshFolderAiRollups } from "../hooks/ipc-binding-helpers";
+import { refreshFolderStatusProgress } from "../hooks/ipc-binding-helpers";
 import type { DesktopStore } from "../stores/desktop-store";
 
 function cloneGuidedExperience(settings: AppSettings["guidedExperience"]): AppSettings["guidedExperience"] {
@@ -45,5 +45,5 @@ export function applyPersistedAppSettingsToStore(store: DesktopStore, settings: 
     s.guidedExperienceSettings = cloneGuidedExperience(settings.guidedExperience);
     s.persistedSettingsHydrated = true;
   });
-  void refreshFolderAiRollups(store);
+  void refreshFolderStatusProgress(store);
 }

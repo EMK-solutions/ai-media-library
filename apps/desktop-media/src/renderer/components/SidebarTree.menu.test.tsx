@@ -2,25 +2,54 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { FolderAiSidebarRollup } from "../../shared/ipc";
-import { DesktopStoreProvider } from "../stores/desktop-store";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { FolderStatusJobId, FolderStatusProgress } from "../../shared/folder-status";
+import { DEFAULT_FOLDER_SCANNING_SETTINGS, type FolderAnalysisStatus } from "../../shared/ipc";
+import { setFolderStatusJob } from "../actions/folder-dashboard-actions";
+import { DesktopStoreProvider, useDesktopStoreApi, type DesktopStore } from "../stores/desktop-store";
 import { ConfirmActionDialog } from "./ConfirmActionDialog";
 import { SidebarTree } from "./SidebarTree";
 
 const FOLDER = "Library";
 
-function renderTree(rollup?: FolderAiSidebarRollup, onSelectFolder = vi.fn()): void {
+let store: DesktopStore;
+
+function StoreProbe(): null {
+  store = useDesktopStoreApi();
+  return null;
+}
+
+interface TreeOptions {
+  progress?: FolderStatusProgress;
+  jobs?: FolderStatusJobId[];
+  running?: boolean;
+  onSelectFolder?: (folderPath: string) => void;
+}
+
+const RUNNING: FolderAnalysisStatus = {
+  state: "in_progress",
+  photoAnalyzedAt: null,
+  faceAnalyzedAt: null,
+  semanticIndexedAt: null,
+  metadataScannedAt: null,
+  lastUpdatedAt: null,
+};
+
+function renderTree({ progress, jobs, running = false, onSelectFolder = vi.fn() }: TreeOptions = {}): void {
+  const folderScanningSettings = jobs
+    ? { ...DEFAULT_FOLDER_SCANNING_SETTINGS, folderStatusJobs: jobs }
+    : DEFAULT_FOLDER_SCANNING_SETTINGS;
   render(
-    <DesktopStoreProvider>
+    <DesktopStoreProvider initialState={{ folderScanningSettings }}>
+      <StoreProbe />
       <div>
         <SidebarTree
           roots={[FOLDER]}
           selectedFolder={null}
           expanded={new Set()}
           childrenByPath={{}}
-          folderAnalysisByPath={{}}
-          folderRollupByPath={rollup ? { [FOLDER]: rollup } : {}}
+          folderAnalysisByPath={running ? { [FOLDER]: RUNNING } : {}}
+          folderStatusProgressByPath={progress ? { [FOLDER]: progress } : {}}
           collapsed={false}
           onToggleExpand={vi.fn()}
           onSelectFolder={onSelectFolder}
@@ -49,26 +78,49 @@ function openMenu(): void {
   fireEvent.contextMenu(screen.getByRole("button", { name: FOLDER }));
 }
 
-describe("SidebarTree folder status icon", () => {
+describe("SidebarTree folder status", () => {
   afterEach(cleanup);
 
-  it.each<[FolderAiSidebarRollup, string, string]>([
-    ["all_done", "lucide-square-check", "text-success"],
-    ["partial", "lucide-square", "text-primary"],
-    ["not_done", "lucide-square", "text-muted-foreground"],
-    ["empty", "lucide-square", "text-muted-foreground"],
-    ["photo_analysis_waiting", "lucide-square", "text-warning"],
-    ["failed", "lucide-square-x", "text-destructive"],
-  ])("shows %s with %s in %s", (rollup, icon, color) => {
-    renderTree(rollup);
-    const svg = screen.getByRole("button", { name: FOLDER }).querySelector("svg");
-    expect(svg).toHaveClass(icon);
-    expect(svg).toHaveClass(color);
+  const DONE = { done: 148, failed: 0, total: 148 };
+  const ANALYSIS_OPEN: FolderStatusProgress = {
+    semantic: DONE,
+    face: DONE,
+    photo: { done: 40, failed: 0, total: 148 },
+  };
+
+  const folderButton = (): HTMLElement => screen.getByRole("button", { name: FOLDER });
+  const mark = (): Element => folderButton().firstElementChild!;
+
+  it("describes the open jobs and keeps the folder name as the name of the button", () => {
+    renderTree({ progress: ANALYSIS_OPEN });
+    expect(folderButton()).toHaveAccessibleName(FOLDER);
+    expect(folderButton()).toHaveAccessibleDescription("In progress. Image analysis: 40 of 148");
+    expect(mark()).toHaveAttribute("title", "In progress\nImage analysis: 40 of 148");
+    expect(mark()).toHaveAttribute("data-folder-status", "inProgress");
+    expect(screen.getByRole("button", { name: "Expand folder" })).toHaveAttribute("title", "Expand folder");
   });
 
-  it("names failed files in the tooltip of a folder where everything failed", () => {
-    renderTree("failed");
-    expect(screen.getByTitle(/^Subtree: all files failed/)).toBeInTheDocument();
+  it("follows the selected jobs without new counts", () => {
+    renderTree({ progress: ANALYSIS_OPEN });
+    act(() => setFolderStatusJob(store, "photo", false));
+    expect(mark()).toHaveAttribute("data-folder-status", "done");
+    expect(folderButton()).toHaveAccessibleDescription("Done");
+
+    act(() => setFolderStatusJob(store, "geo", true));
+    expect(mark()).toHaveAttribute("data-folder-status", "loading");
+  });
+
+  it("shows no mark and says nothing without selected jobs", () => {
+    renderTree({ progress: ANALYSIS_OPEN, jobs: [] });
+    expect(mark().querySelector("svg")).toBeNull();
+    expect(mark()).not.toHaveAttribute("title");
+    expect(folderButton()).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("shows a running job, also without selected jobs", () => {
+    renderTree({ jobs: [], running: true });
+    expect(mark()).toHaveAttribute("data-folder-status", "running");
+    expect(folderButton()).toHaveAccessibleDescription("Running");
   });
 });
 
@@ -102,7 +154,7 @@ describe("SidebarTree folder menu dismissal", () => {
 
   it("ignores clicks in a confirm dialog: the menu stays open and no folder is selected", () => {
     const onSelectFolder = vi.fn();
-    renderTree(undefined, onSelectFolder);
+    renderTree({ onSelectFolder });
     openMenu();
     onSelectFolder.mockClear();
 

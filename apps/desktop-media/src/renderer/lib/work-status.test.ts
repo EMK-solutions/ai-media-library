@@ -3,7 +3,6 @@ import type { FolderAiPipelineCounts } from "../../shared/ipc";
 import {
   failedCountLabel,
   pipelineWorkStatus,
-  rollupWorkStatus,
   workStatusFillClass,
   workStatusLabel,
   workStatusTextClass,
@@ -37,17 +36,6 @@ describe("pipelineWorkStatus", () => {
     ["more processed than files", counts(9, 3, 10), "done"],
   ])("%s", (_name, pipeline, expected) => {
     expect(pipelineWorkStatus(pipeline)).toBe(expected);
-  });
-});
-
-describe("rollupWorkStatus", () => {
-  it("maps every rollup", () => {
-    expect(rollupWorkStatus("empty")).toBe("empty");
-    expect(rollupWorkStatus("not_done")).toBe("notStarted");
-    expect(rollupWorkStatus("partial")).toBe("inProgress");
-    expect(rollupWorkStatus("all_done")).toBe("done");
-    expect(rollupWorkStatus("photo_analysis_waiting")).toBe("photoWaiting");
-    expect(rollupWorkStatus("failed")).toBe("failed");
   });
 });
 

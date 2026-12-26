@@ -1,5 +1,5 @@
 import { jobWorkStatus, type JobWorkStatus } from "../../shared/folder-status";
-import type { FolderAiPipelineCounts, FolderAiSidebarRollup } from "../../shared/ipc";
+import type { FolderAiPipelineCounts } from "../../shared/ipc";
 import { formatGroupedInt } from "./folder-ai-summary-formatters";
 import { UI_TEXT } from "./ui-text";
 
@@ -15,20 +15,6 @@ export function pipelineWorkStatus(pipeline: FolderAiPipelineCounts): WorkStatus
   });
   const hasIssues = (pipeline.issueCount ?? 0) > 0 || (pipeline.speechMissingSearchCount ?? 0) > 0;
   return status === "done" && hasIssues ? "attention" : status;
-}
-
-const ROLLUP_STATUS: Record<FolderAiSidebarRollup, WorkStatus | "photoWaiting"> = {
-  empty: "empty",
-  not_done: "notStarted",
-  partial: "inProgress",
-  all_done: "done",
-  photo_analysis_waiting: "photoWaiting",
-  failed: "failed",
-};
-
-/** `photoWaiting`: only image analysis is left. The user chooses its color in Settings. */
-export function rollupWorkStatus(rollup: FolderAiSidebarRollup): WorkStatus | "photoWaiting" {
-  return ROLLUP_STATUS[rollup];
 }
 
 const TEXT_CLASS: Record<WorkStatus, string> = {

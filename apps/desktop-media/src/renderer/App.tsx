@@ -76,7 +76,7 @@ export function App(): ReactElement {
   const selectedFolder = useDesktopStore((s) => s.selectedFolder);
   const childrenByPath = useDesktopStore((s) => s.childrenByPath);
   const folderAnalysisByPath = useDesktopStore((s) => s.folderAnalysisByPath);
-  const folderRollupByPath = useDesktopStore((s) => s.folderRollupByPath);
+  const folderStatusProgressByPath = useDesktopStore((s) => s.folderStatusProgressByPath);
   const isFolderLoading = useDesktopStore((s) => s.isFolderLoading);
   const mediaItems = useDesktopStore((s) => s.mediaItems);
   const mediaMetadataByItemId = useDesktopStore((s) => s.mediaMetadataByItemId);
@@ -374,7 +374,7 @@ export function App(): ReactElement {
         expandedFolders={expandedFolders}
         childrenByPath={childrenByPath}
         folderAnalysisByPath={folderAnalysisByPath}
-        folderRollupByPath={folderRollupByPath}
+        folderStatusProgressByPath={folderStatusProgressByPath}
         pipeline={pipeline}
         onCreateAlbum={navigationActions.openAlbumCreation}
         onAlbumSelected={navigationActions.openAlbum}

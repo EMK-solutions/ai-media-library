@@ -1,15 +1,10 @@
-import type {
-  FolderAiCoverageReport,
-  FolderAiPipelineCounts,
-  FolderAiSidebarRollup,
-} from "../../src/shared/ipc";
+import type { FolderAiCoverageReport, FolderAiPipelineCounts } from "../../src/shared/ipc";
 import type { VisualLibrary } from "./visual-library";
 
 export const IMAGES = 148;
 export const VIDEOS = 2;
 
 export interface FolderState {
-  rollup: FolderAiSidebarRollup;
   search: number;
   searchFailed?: number;
   /** Every photo and video failed face detection. Leave the done counts at 0. */
@@ -27,7 +22,6 @@ export interface FolderState {
 }
 
 const HALF_DONE: FolderState = {
-  rollup: "partial",
   search: IMAGES,
   imageFaces: 92,
   videoFaces: 1,
@@ -38,7 +32,6 @@ const HALF_DONE: FolderState = {
   located: 0,
 };
 
-/** `rollup` is what `folderCoverageToSidebarRollup` gives for the same counts. */
 export const FOLDER_STATES: Record<keyof VisualLibrary, FolderState> = {
   root: {
     ...HALF_DONE,
@@ -49,7 +42,6 @@ export const FOLDER_STATES: Record<keyof VisualLibrary, FolderState> = {
     located: 60,
   },
   done: {
-    rollup: "all_done",
     search: IMAGES,
     imageFaces: IMAGES,
     videoFaces: VIDEOS,
@@ -61,7 +53,6 @@ export const FOLDER_STATES: Record<keyof VisualLibrary, FolderState> = {
   },
   inProgress: HALF_DONE,
   failed: {
-    rollup: "all_done",
     search: IMAGES - 3,
     searchFailed: 3,
     imageFaces: IMAGES,
@@ -74,7 +65,6 @@ export const FOLDER_STATES: Record<keyof VisualLibrary, FolderState> = {
     located: 110,
   },
   notStarted: {
-    rollup: "not_done",
     search: 0,
     imageFaces: 0,
     videoFaces: 0,
@@ -85,7 +75,6 @@ export const FOLDER_STATES: Record<keyof VisualLibrary, FolderState> = {
     located: 0,
   },
   photoWaiting: {
-    rollup: "photo_analysis_waiting",
     search: IMAGES,
     imageFaces: IMAGES,
     videoFaces: VIDEOS,
@@ -103,7 +92,6 @@ export const FOLDER_STATES_WITH_ALL_FAILED: typeof FOLDER_STATES = {
   ...FOLDER_STATES,
   notStarted: {
     ...FOLDER_STATES.notStarted,
-    rollup: "failed",
     searchFailed: IMAGES,
     facesFailed: true,
     analysisFailed: IMAGES,

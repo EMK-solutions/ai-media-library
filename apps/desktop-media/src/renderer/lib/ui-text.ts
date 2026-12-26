@@ -1,3 +1,5 @@
+import type { FolderStatusJobId } from "../../shared/folder-status";
+
 export const UI_TEXT = {
   addLibrary: "Add library folder",
   collapse: "Collapse",
@@ -342,6 +344,16 @@ First-time setup downloads ~2 GB of GeoNames geographic data (cached locally for
   workStatusAttention: "Needs attention",
   workStatusFailed: "All failed",
   workStatusDone: "Done",
+  folderStatusJobNames: {
+    semantic: "AI search index",
+    face: "Face detection",
+    photo: "Image analysis",
+    rotation: "Rotation",
+    speech: "Speech to text",
+    geo: "Geo-location",
+  } satisfies Record<FolderStatusJobId, string>,
+  folderStatusLoading: "Loading status",
+  folderStatusNoFiles: "No scanned files for the selected jobs",
   folderDashboardLayoutTitle: "Dashboard layout",
   folderDashboardLayoutDescription:
     "How the AI analysis dashboard of a folder looks. Both layouts show the same numbers and start the same jobs. The change applies at once.",
