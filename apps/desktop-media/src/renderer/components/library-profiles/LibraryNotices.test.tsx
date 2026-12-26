@@ -90,6 +90,19 @@ describe("LibraryNotices", () => {
     await waitFor(() => expect(screen.getByRole("status")).toBeInTheDocument());
   });
 
+  it("tells that the settings could not be read, until they are", async () => {
+    const { settle, store, container } = setup([]);
+    await settle();
+
+    act(() => store().setState({ settingsReadFailed: true }));
+    expect(screen.getByRole("status")).toHaveTextContent(LIBRARY_TEXT.settingsNotRead);
+    expect(closeButton()).not.toBeInTheDocument();
+
+    act(() => store().setState({ persistedSettingsHydrated: true }));
+    await settle();
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("keeps what it shows when a call is rejected", async () => {
     const { api, save } = setup(["folders-not-saved"]);
     await waitFor(() => expect(screen.getByRole("status")).toBeInTheDocument());

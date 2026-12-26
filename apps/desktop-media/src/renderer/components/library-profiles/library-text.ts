@@ -44,6 +44,10 @@ export const LIBRARY_TEXT = {
   closeMessage: "Close message",
   listFromBackup:
     "The list of libraries was damaged and was loaded from its backup. The last change to it may be missing.",
+  settingsDamaged:
+    "The settings file was damaged, so all settings are back at their defaults. The app keeps a copy of the file.",
+  settingsNotRead:
+    "The settings could not be read. Your saved settings and folders are safe, but changes are not saved now. Restart the app.",
   foldersDamaged:
     "The folder list of this library was damaged. Add its folders again. What the app knows about the files is kept.",
   foldersNotSaved:

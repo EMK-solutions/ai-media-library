@@ -139,6 +139,7 @@ startup. The folder list of an added library is the exception: it is kept with t
 | BR-5 | Renderer changes are saved through `media:save-settings`; a successful save is pushed to every window so the store cannot drift from disk. | Two windows (or a race with hydration) must not overwrite each other with stale state. | `apps/desktop-media/electron/ipc/fs-handlers.ts`, `apply-persisted-app-settings.ts` |
 | BR-6 | Help wizards wait until persisted settings have been applied (`persistedSettingsHydrated`). | Auto-open must not run against empty dismissal flags. | `apps/desktop-media/src/renderer/lib/apply-persisted-app-settings.ts` |
 | BR-7 | Previewing the welcome deck from **Features overview** does not mark first-run complete. | Support and curiosity should not skip onboarding. | `DesktopSettingsSection.tsx` (button title / `productWelcomePreviewOpen`) |
+| BR-8 | Only a missing `media-settings.json` counts as a first launch. A file that cannot be read is never replaced by the defaults, and a damaged one is renamed to a copy before the first save. | A short lock by a virus scanner must not cost the user their folders and settings. | `apps/desktop-media/electron/library-profiles/shared-settings.ts` |
 
 ## 8. Settings & defaults
 
@@ -164,7 +165,7 @@ Other groups: [F-11-02](02-settings-ownership-index.md).
 | Depends on | Needed for | What the user sees if unavailable |
 |---|---|---|
 | Writable userData | Saving | Settings revert after restart (logged in main) |
-| `media:get-settings` / `media:save-settings` | Load/save | Page shows store defaults until IPC succeeds |
+| `media:get-settings` / `media:save-settings` | Load/save | The app shows defaults and the message that settings could not be read. Nothing is saved ([F-11-05](05-libraries.md)) |
 
 ## 11. Automatable actions & API surface
 

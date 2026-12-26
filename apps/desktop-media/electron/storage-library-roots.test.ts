@@ -15,6 +15,7 @@ import {
   createInitialRegistry,
   serializeLibraryRegistry,
 } from "./library-profiles/registry-format";
+import { __resetSharedSettingsForTesting } from "./library-profiles/shared-settings";
 import { readSettings, writeSettings } from "./storage";
 
 const NOW = "2026-12-25T10:00:00.000Z";
@@ -36,6 +37,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   __resetActiveLibraryForTesting();
+  __resetSharedSettingsForTesting();
   vi.restoreAllMocks();
   fs.rmSync(userDataPath, { recursive: true, force: true });
 });
@@ -62,6 +64,7 @@ function activateLibrary(id: "default" | "second", openState: LibraryOpenState):
   });
   fs.writeFileSync(path.join(userDataPath, "libraries.json"), text);
   __resetActiveLibraryForTesting();
+  __resetSharedSettingsForTesting();
   resolveActiveLibrary(userDataPath);
   setActiveLibraryOpenState(openState);
 }
@@ -163,8 +166,7 @@ describe("settings with a second library", () => {
   it("does not replace the shared file when its roots cannot be read", async () => {
     activateLibrary("second", "open");
     const before = fs.readFileSync(settingsPath);
-    // The first read compares the new folder with the default library, the second one is part of the save.
-    failReads(settingsPath, 2);
+    failReads(settingsPath, 5);
 
     await expect(
       writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B })),
@@ -414,15 +416,15 @@ describe("folders of another library", () => {
     expect(readSharedFile().libraryRoots).toEqual([...ROOTS_A, FOREIGN]);
   });
 
-  it("drops nothing and saves when the shared file cannot be read", async () => {
+  it("leaves out a foreign folder also after a short lock of the shared file", async () => {
     saveOwnRoots([FOREIGN]);
     activateLibrary("default", "open");
     failReads(settingsPath, 1);
 
     const saved = await writeSettings(userDataPath, makeSettings({ libraryRoots: [...ROOTS_A, FOREIGN] }));
 
-    expect(saved.libraryRoots).toEqual([...ROOTS_A, FOREIGN]);
-    expect(readSharedFile().libraryRoots).toEqual([...ROOTS_A, FOREIGN]);
+    expect(saved.libraryRoots).toEqual(ROOTS_A);
+    expect(readSharedFile().libraryRoots).toEqual(ROOTS_A);
   });
 
   it("drops nothing when its own folder list is damaged", async () => {
@@ -466,11 +468,11 @@ describe("a damaged folder list", () => {
   }
 
   it.each([
-    ["default", DAMAGED],
-    ["default", "null"],
-    ["default", '{ "libraryRoots": "x", "hideAdvancedSettings": false }'],
-    ["second", DAMAGED],
-  ] as const)("in %s is told, also after a save replaced it: %s", async (id, text) => {
+    ["default", DAMAGED, ["settings-damaged", "folders-damaged"]],
+    ["default", "null", ["settings-damaged", "folders-damaged"]],
+    ["default", '{ "libraryRoots": "x", "hideAdvancedSettings": false }', ["folders-damaged"]],
+    ["second", DAMAGED, ["folders-damaged"]],
+  ] as const)("in %s is told, also after a save replaced it: %s", async (id, text, notices) => {
     activateLibrary(id, "open");
     expect(await readSettings(userDataPath)).toMatchObject({ libraryRoots: id === "default" ? ROOTS_A : ROOTS_B });
     expect(getLibraryNotices()).toEqual([]);
@@ -478,19 +480,19 @@ describe("a damaged folder list", () => {
 
     const settings = await readSettings(userDataPath);
     expect(settings.libraryRoots).toEqual([]);
-    expect(getLibraryNotices()).toEqual(["folders-damaged"]);
+    expect(getLibraryNotices()).toEqual(notices);
 
     await writeSettings(userDataPath, { ...settings, libraryRoots: ["/photos/new"] });
     expect((await readSettings(userDataPath)).libraryRoots).toEqual(["/photos/new"]);
-    expect(getLibraryNotices()).toEqual(["folders-damaged"]);
+    expect(getLibraryNotices()).toEqual(notices);
   });
 
-  it("is not told when it belongs to another library", async () => {
+  it("of another library only tells about the shared settings", async () => {
     fs.writeFileSync(settingsPath, DAMAGED);
     activateLibrary("second", "open");
 
     expect((await readSettings(userDataPath)).libraryRoots).toEqual(ROOTS_B);
-    expect(getLibraryNotices()).toEqual([]);
+    expect(getLibraryNotices()).toEqual(["settings-damaged"]);
   });
 
   it("is not told for a missing or unreadable file", async () => {
@@ -519,16 +521,16 @@ describe("a damaged folder list", () => {
     expect(readSharedFile().hideAdvancedSettings).toBe(false);
   });
 
-  it("makes no copy of a file that is good, missing or cannot be read", async () => {
+  it("makes no copy of a file that is good, missing or locked", async () => {
     activateLibrary("default", "open");
-    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
+    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_A }));
     fs.rmSync(settingsPath);
-    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
-    failReads(settingsPath, 1);
-    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B }));
+    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_A }));
+    failReads(settingsPath, 5);
+    await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_A }));
 
     expect(readCopies()).toEqual([]);
-    expect(readSharedFile().libraryRoots).toEqual(ROOTS_B);
+    expect(readSharedFile().libraryRoots).toEqual(ROOTS_A);
   });
 
   it.each(["default", "second"] as const)("of the default library stays when no copy can be made in %s", async (id) => {
