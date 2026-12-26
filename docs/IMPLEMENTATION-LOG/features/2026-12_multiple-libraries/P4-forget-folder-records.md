@@ -333,7 +333,7 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 - Acceptance: the tests pass in plain Node. `pnpm typecheck` is green.
 - Parallel: yes (with P4.2)
 
-### [ ] P4.2 One complete deletion for media items
+### [x] P4.2 One complete deletion for media items
 
 - Files:
   - `electron/db/media-item-cascade.ts` and `electron/db/media-item-cascade-faces.ts` (create), as in the design. Keep each below 200 lines.
