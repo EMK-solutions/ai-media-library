@@ -17,3 +17,4 @@ export * from "./face-hover-photo-preview";
 export * from "./settings-controls";
 export * from "./image-edit-suggestions-view";
 export * from "./tab-keyboard";
+export * from "./menu-placement";

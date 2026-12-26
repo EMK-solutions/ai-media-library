@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
+import { placeMenuAtTrigger, type MenuPlacement } from "@emk/media-viewer";
 import { Loader2, Plus } from "lucide-react";
 import type { DesktopPersonGroup } from "../../shared/ipc";
 import { PeopleMembershipChip } from "./people-membership-chip";
@@ -13,6 +14,9 @@ const UI_TEXT = {
   newNamePlaceholder: "New group name",
   confirmNewAria: "Create and assign group",
 } as const;
+
+/** Same as the class `w-64`. */
+const POPUP_WIDTH = 256;
 
 export function PeopleDirectoryGroupCell({
   assignedGroups,
@@ -40,7 +44,7 @@ export function PeopleDirectoryGroupCell({
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
-  const [popupPosition, setPopupPosition] = useState<{ left: number; top: number } | null>(null);
+  const [popupPosition, setPopupPosition] = useState<MenuPlacement | null>(null);
 
   const assignedIds = useMemo(() => new Set(assignedGroups.map((g) => g.id)), [assignedGroups]);
 
@@ -55,12 +59,13 @@ export function PeopleDirectoryGroupCell({
   const updatePopupPosition = useCallback(() => {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = 256;
-    const margin = 8;
-    setPopupPosition({
-      left: Math.min(Math.max(margin, rect.left), window.innerWidth - width - margin),
-      top: rect.bottom + 4,
-    });
+    setPopupPosition(
+      placeMenuAtTrigger({
+        trigger: rect,
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        menuWidth: POPUP_WIDTH,
+      }),
+    );
   }, []);
 
   useEffect(() => {
@@ -149,8 +154,8 @@ export function PeopleDirectoryGroupCell({
           ? createPortal(
           <div
             ref={popupRef}
-            className="fixed z-50 w-64 rounded-lg border border-border bg-popover p-2 shadow-lg"
-            style={{ left: popupPosition.left, top: popupPosition.top }}
+            className="fixed z-50 w-64 overflow-y-auto rounded-lg border border-border bg-popover p-2 shadow-lg"
+            style={popupPosition}
           >
             {creatingNew ? (
               <div className="flex items-center gap-1">

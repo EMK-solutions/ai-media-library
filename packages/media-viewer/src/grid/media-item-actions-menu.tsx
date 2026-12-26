@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { placeMenuAtTrigger } from "../menu-placement";
 
 interface ActionItem {
   id: string;
@@ -27,6 +28,8 @@ interface MediaItemActionsMenuProps {
   onOpenChange?: (open: boolean) => void;
   renderContent?: (context: { closeMenu: () => void }) => ReactNode;
 }
+
+const MENU_MIN_WIDTH = 220;
 
 const styles: Record<string, CSSProperties> = {
   wrap: {
@@ -47,10 +50,10 @@ const styles: Record<string, CSSProperties> = {
     justifyContent: "center",
   },
   menu: {
-    position: "absolute",
-    top: 36,
-    right: 0,
-    minWidth: 220,
+    position: "fixed",
+    minWidth: MENU_MIN_WIDTH,
+    boxSizing: "border-box",
+    overflowY: "auto",
     padding: 6,
     borderRadius: 8,
     border: "1px solid hsl(var(--border, 215.3 25% 26.7%))",
@@ -131,11 +134,12 @@ export function MediaItemActionsMenu({
       return;
     }
     const rect = root.getBoundingClientRect();
-    setMenuPosition({
-      position: "fixed",
-      top: rect.bottom + 4,
-      right: Math.max(8, window.innerWidth - rect.right),
+    const { top, bottom, maxHeight } = placeMenuAtTrigger({
+      trigger: rect,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      menuWidth: MENU_MIN_WIDTH,
     });
+    setMenuPosition({ top, bottom, maxHeight, right: Math.max(8, window.innerWidth - rect.right) });
   };
 
   useLayoutEffect(() => {

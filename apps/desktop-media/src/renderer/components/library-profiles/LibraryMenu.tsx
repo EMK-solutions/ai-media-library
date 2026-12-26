@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { placeMenuAtTrigger, type MenuPlacement } from "@emk/media-viewer";
 import { Plus, RotateCw, Settings } from "lucide-react";
 import type { LibraryProfileSummary } from "../../../shared/library-profile-ipc";
 import { useLibraryUiActions } from "../../hooks/use-library-ui-actions";
 import { useMenuKeys } from "../../hooks/use-menu-keys";
 import { menuContainer } from "../../lib/menu-container";
-import { placeMenuAtTrigger, type MenuPlacement } from "../../lib/menu-placement";
 import { useDesktopStore } from "../../stores/desktop-store";
 import {
   POPOVER_MENU_ICON_SIZE,

@@ -258,7 +258,7 @@ Page-wide locators (`getByRole("button", { name: "More actions" })`, the `deskto
 - Acceptance: the check passes. `git grep -nE "MainAppSidebar|main-app-sidebar|SidebarSlice|sidebarActiveSection|SidebarSection|pageTitleClass|placementClassName|selectedFolderLabel"` finds only `docs/IMPLEMENTATION-LOG/` and the pages that P5.4b changes.
 - Parallel: no
 
-### [ ] P5.3b Menus that open upwards
+### [x] P5.3b Menus that open upwards
 
 The menu of a photo and the group picker on the People page always open downwards and leave the window near its bottom (verified in the code). The placement function exists already.
 
