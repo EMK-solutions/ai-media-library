@@ -151,7 +151,8 @@ describe("settings with a second library", () => {
   it("does not replace the shared file when its roots cannot be read", async () => {
     activateLibrary("second", "open");
     const before = fs.readFileSync(settingsPath);
-    failReads(settingsPath, 1);
+    // The first read compares the new folder with the default library, the second one is part of the save.
+    failReads(settingsPath, 2);
 
     await expect(
       writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_B })),
@@ -191,9 +192,9 @@ describe("settings with a second library", () => {
       failReads(ownFile, 4);
 
       expect((await readSettings(userDataPath)).libraryRoots).toEqual(ROOTS_B);
-      await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_A }));
+      await writeSettings(userDataPath, makeSettings({ libraryRoots: ["/photos/c"] }));
 
-      expect((await readSettings(userDataPath)).libraryRoots).toEqual(ROOTS_A);
+      expect((await readSettings(userDataPath)).libraryRoots).toEqual(["/photos/c"]);
     });
 
     it("saves the other settings when the read before the save fails", async () => {
@@ -292,6 +293,155 @@ describe("settings with the default library", () => {
     await writeSettings(userDataPath, makeSettings({ libraryRoots: [], sidebarCollapsed: true }));
 
     expect(readSharedFile()).toMatchObject({ libraryRoots: ROOTS_A, sidebarCollapsed: true });
+  });
+});
+
+describe("folders of another library", () => {
+  const FOREIGN = "/photos/foreign";
+  let ownFile: string;
+
+  beforeEach(() => {
+    ownFile = path.join(secondDir, "library-settings.json");
+    fs.mkdirSync(secondDir, { recursive: true });
+  });
+
+  function saveOwnRoots(roots: string[]): void {
+    fs.writeFileSync(ownFile, JSON.stringify({ version: 1, libraryRoots: roots }));
+  }
+
+  function readOwnRoots(): string[] {
+    return (JSON.parse(fs.readFileSync(ownFile, "utf-8")) as { libraryRoots: string[] }).libraryRoots;
+  }
+
+  it("target shared: leaves out only the new foreign folder", async () => {
+    saveOwnRoots([FOREIGN]);
+    activateLibrary("default", "open");
+    const settings = makeSettings({
+      libraryRoots: [...ROOTS_A, `${FOREIGN}/2026`, "/photos/new"],
+      sidebarCollapsed: true,
+    });
+    const before = structuredClone(settings);
+
+    const saved = await writeSettings(userDataPath, settings);
+
+    const kept = [...ROOTS_A, "/photos/new"];
+    expect(saved).toEqual({ ...settings, libraryRoots: kept });
+    expect(readSharedFile()).toEqual(saved);
+    expect(settings).toEqual(before);
+    expect(readOwnRoots()).toEqual([FOREIGN]);
+  });
+
+  it("target library-file: leaves out only the new foreign folder", async () => {
+    saveOwnRoots(ROOTS_B);
+    activateLibrary("second", "open");
+    const settings = makeSettings({
+      libraryRoots: [...ROOTS_B, ...ROOTS_A, "/photos/new"],
+      sidebarCollapsed: true,
+    });
+
+    const saved = await writeSettings(userDataPath, settings);
+
+    const kept = [...ROOTS_B, "/photos/new"];
+    expect(saved).toEqual({ ...settings, libraryRoots: kept });
+    expect(readOwnRoots()).toEqual(kept);
+    expect(readSharedFile()).toMatchObject({ libraryRoots: ROOTS_A, sidebarCollapsed: true });
+  });
+
+  it("checks the first folder of a library without a folder list", async () => {
+    activateLibrary("second", "open");
+
+    const saved = await writeSettings(userDataPath, makeSettings({ libraryRoots: ROOTS_A }));
+
+    expect(saved.libraryRoots).toEqual([]);
+    expect(readOwnRoots()).toEqual([]);
+  });
+
+  it("target keep: checks nothing and returns the settings as given", async () => {
+    saveOwnRoots(ROOTS_B);
+    activateLibrary("second", "failed");
+    const settings = makeSettings({ libraryRoots: ROOTS_A });
+
+    expect(await writeSettings(userDataPath, settings)).toEqual(settings);
+
+    expect(readOwnRoots()).toEqual(ROOTS_B);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it.each(["default", "second"] as const)("keeps an overlap that is already stored in %s", async (id) => {
+    const shared = ["/photos/both", "/photos/a"];
+    await writeSettings(userDataPath, makeSettings({ libraryRoots: shared }));
+    saveOwnRoots(["/photos/both", "/photos/b"]);
+    activateLibrary(id, "open");
+    const libraryRoots = id === "default" ? [...shared, "/photos/new"] : ["/photos/both", "/photos/b", "/photos/new"];
+
+    const saved = await writeSettings(userDataPath, makeSettings({ libraryRoots }));
+
+    expect(saved.libraryRoots).toEqual(libraryRoots);
+    expect((await readSettings(userDataPath)).libraryRoots).toEqual(libraryRoots);
+  });
+
+  it.each(["default", "second"] as const)(
+    "reads no list of libraries and resolves no path without a new folder in %s",
+    async (id) => {
+      saveOwnRoots(["/photos/b", "/photos/b2"]);
+      await writeSettings(userDataPath, makeSettings({ libraryRoots: ["/photos/a", "/photos/a2"] }));
+      activateLibrary(id, "open");
+      const readFileSync = vi.spyOn(fs, "readFileSync");
+      const realpath = vi.spyOn(fsPromises, "realpath");
+      const remaining = id === "default" ? ["/photos/a2"] : ["/photos/b2"];
+
+      await writeSettings(userDataPath, makeSettings({ libraryRoots: remaining, sidebarCollapsed: true }));
+
+      expect(readFileSync).not.toHaveBeenCalled();
+      expect(realpath).not.toHaveBeenCalled();
+      expect((await readSettings(userDataPath)).libraryRoots).toEqual(remaining);
+    },
+  );
+
+  it.each(["damaged", "without a list"])("drops nothing when the shared file is %s", async (problem) => {
+    saveOwnRoots([FOREIGN]);
+    activateLibrary("default", "open");
+    fs.writeFileSync(settingsPath, problem === "damaged" ? "{ damaged" : '{ "libraryRoots": "x" }');
+
+    const saved = await writeSettings(userDataPath, makeSettings({ libraryRoots: [...ROOTS_A, FOREIGN] }));
+
+    expect(saved.libraryRoots).toEqual([...ROOTS_A, FOREIGN]);
+    expect(readSharedFile().libraryRoots).toEqual([...ROOTS_A, FOREIGN]);
+  });
+
+  it("drops nothing and saves when the shared file cannot be read", async () => {
+    saveOwnRoots([FOREIGN]);
+    activateLibrary("default", "open");
+    failReads(settingsPath, 1);
+
+    const saved = await writeSettings(userDataPath, makeSettings({ libraryRoots: [...ROOTS_A, FOREIGN] }));
+
+    expect(saved.libraryRoots).toEqual([...ROOTS_A, FOREIGN]);
+    expect(readSharedFile().libraryRoots).toEqual([...ROOTS_A, FOREIGN]);
+  });
+
+  it("drops nothing when its own folder list is damaged", async () => {
+    fs.writeFileSync(ownFile, "{ damaged");
+    activateLibrary("second", "open");
+    const libraryRoots = [...ROOTS_B, ...ROOTS_A];
+
+    const saved = await writeSettings(userDataPath, makeSettings({ libraryRoots }));
+
+    expect(saved.libraryRoots).toEqual(libraryRoots);
+    expect(readOwnRoots()).toEqual(libraryRoots);
+  });
+
+  it("drops nothing and leaves the file alone when its own folder list cannot be read", async () => {
+    saveOwnRoots(ROOTS_B);
+    activateLibrary("second", "open");
+    failReads(ownFile, 5);
+    const libraryRoots = [...ROOTS_B, ...ROOTS_A];
+
+    const saved = await writeSettings(userDataPath, makeSettings({ libraryRoots, sidebarCollapsed: true }));
+
+    expect(saved.libraryRoots).toEqual(libraryRoots);
+    expect(readOwnRoots()).toEqual(ROOTS_B);
+    expect(readSharedFile().sidebarCollapsed).toBe(true);
   });
 });
 

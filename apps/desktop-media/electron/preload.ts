@@ -573,6 +573,7 @@ const api: DesktopApi = {
       ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.switchTo, libraryId, options),
     reopen: () => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.reopen),
     getNotices: () => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.getNotices),
+    checkFolder: (folderPath) => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.checkFolder, folderPath),
   },
   getFolderDuplicateScanResult: (jobId: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.getFolderDuplicateScanResult, jobId),

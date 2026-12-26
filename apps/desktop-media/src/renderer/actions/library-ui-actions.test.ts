@@ -46,6 +46,7 @@ function setup() {
     switchTo: vi.fn<LibraryProfilesDesktopApi["switchTo"]>(async () => ({ ok: true })),
     reopen: vi.fn<LibraryProfilesDesktopApi["reopen"]>(async () => ({ ok: true })),
     getNotices: vi.fn<LibraryProfilesDesktopApi["getNotices"]>(async () => []),
+    checkFolder: vi.fn<LibraryProfilesDesktopApi["checkFolder"]>(async () => ({ ok: true })),
   };
   const store = createDesktopStore();
   const actions = createLibraryUiActions({ store, api: { libraryProfiles: api } });

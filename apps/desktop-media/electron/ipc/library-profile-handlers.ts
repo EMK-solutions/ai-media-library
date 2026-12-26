@@ -1,5 +1,5 @@
 import { app, ipcMain } from "electron";
-import { LIBRARY_PROFILE_IPC_CHANNELS } from "../../src/shared/library-profile-ipc";
+import { LIBRARY_PROFILE_IPC_CHANNELS, type LibraryFolderCheckResult } from "../../src/shared/library-profile-ipc";
 import { getLibraryNotices } from "../library-profiles/library-notices";
 import {
   createLibrary,
@@ -10,6 +10,7 @@ import {
   restoreLibrary,
 } from "../library-profiles/library-operations";
 import { restartApp } from "../library-profiles/restart-app";
+import { describeRootOverlap, findRootOverlap } from "../library-profiles/root-overlap";
 import { listRunningWork, stopRunningWork } from "../library-profiles/running-work";
 import { reopenLibrary, switchLibrary } from "../library-profiles/switch-library";
 
@@ -26,6 +27,11 @@ function wantsToStopWork(options: unknown): boolean {
     "stopRunningWork" in options &&
     options.stopRunningWork === true
   );
+}
+
+async function checkFolder(userDataPath: string, folderPath: unknown): Promise<LibraryFolderCheckResult> {
+  const overlap = typeof folderPath === "string" ? await findRootOverlap(userDataPath, folderPath) : null;
+  return overlap === null ? { ok: true } : { ok: false, message: describeRootOverlap(overlap) };
 }
 
 /** Registered before the database opens. The handlers also work when it fails to open. */
@@ -56,4 +62,7 @@ export function registerLibraryProfileHandlers(): void {
   );
   ipcMain.handle(LIBRARY_PROFILE_IPC_CHANNELS.reopen, () => reopenLibrary({ restartApp }));
   ipcMain.handle(LIBRARY_PROFILE_IPC_CHANNELS.getNotices, () => getLibraryNotices());
+  ipcMain.handle(LIBRARY_PROFILE_IPC_CHANNELS.checkFolder, (_event, folderPath: unknown) =>
+    checkFolder(userDataPath(), folderPath),
+  );
 }

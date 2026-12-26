@@ -136,7 +136,7 @@ describe("reading the file of another library", () => {
 
     expect(await readActiveLibraryRoots(SHARED_ROOTS)).toEqual([]);
     expect(getLibraryRootsWriteTarget()).toEqual({ kind: "keep" });
-    await writeLibraryRootsFile(ownFile, []);
+    await writeLibraryRootsFile(userDataPath, ownFile, []);
     expect(fs.readFileSync(ownFile, "utf-8")).toBe(text);
   });
 
@@ -149,8 +149,8 @@ describe("reading the file of another library", () => {
 
 describe("writeLibraryRootsFile", () => {
   it("creates the file and replaces changed roots", async () => {
-    await writeLibraryRootsFile(ownFile, ["/a"]);
-    await writeLibraryRootsFile(ownFile, ["/b", "/a"]);
+    await writeLibraryRootsFile(userDataPath, ownFile, ["/a"]);
+    await writeLibraryRootsFile(userDataPath, ownFile, ["/b", "/a"]);
 
     const stored: unknown = JSON.parse(fs.readFileSync(ownFile, "utf-8"));
     expect(stored).toEqual({ version: 1, libraryRoots: ["/b", "/a"] });
@@ -162,17 +162,17 @@ describe("writeLibraryRootsFile", () => {
     const text = '{"version":1,"libraryRoots":["/a","/b"]}';
     writeOwnFile(text);
 
-    await writeLibraryRootsFile(ownFile, ["/a", "/b"]);
+    await writeLibraryRootsFile(userDataPath, ownFile, ["/a", "/b"]);
     expect(fs.readFileSync(ownFile, "utf-8")).toBe(text);
 
-    await writeLibraryRootsFile(ownFile, ["/b", "/a"]);
+    await writeLibraryRootsFile(userDataPath, ownFile, ["/b", "/a"]);
     expect(fs.readFileSync(ownFile, "utf-8")).not.toBe(text);
   });
 
   it("keeps a copy of a damaged file before it writes", async () => {
     writeOwnFile("{ damaged");
 
-    await writeLibraryRootsFile(ownFile, []);
+    await writeLibraryRootsFile(userDataPath, ownFile, []);
 
     const stored: unknown = JSON.parse(fs.readFileSync(ownFile, "utf-8"));
     expect(stored).toEqual({ version: 1, libraryRoots: [] });

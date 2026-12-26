@@ -294,7 +294,7 @@ It is enforced in two places:
 - Acceptance: check command green. **In the real app before the commit**, pictures in both sizes, in Folders and in People: `libraries.json` damaged with a good backup; `library-settings.json` of the open library with `"version": 2`; both together.
 - Parallel: no
 
-### [ ] P3.4a Folder check in the main process
+### [x] P3.4a Folder check in the main process
 
 - Files:
   - `electron/library-profiles/shared-roots-file.ts` (create): move `readStoredSharedRoots` out of `storage.ts` as `readSharedRoots(userDataPath: string): Promise<string[] | null>`. `null` for a damaged file, `[]` for a missing file or field, throws when it cannot be read. `storage.ts` uses `?? []` where it keeps the shared folders, so nothing changes there.

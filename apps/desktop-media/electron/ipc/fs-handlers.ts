@@ -278,11 +278,11 @@ export function registerFsHandlers(): void {
     resetOrientationClassifier("deep-image-orientation-v1");
     resetLandmarkRefiner("pfld-ghostone");
     resetAgeGenderEstimator("onnx-age-gender-v1");
-    await writeSettings(app.getPath("userData"), settings);
+    const savedSettings = await writeSettings(app.getPath("userData"), settings);
     // Keep every renderer window aligned with disk — otherwise Zustand can still hold stale
     // folderScanning (etc.) and the next subscriber-driven saveSettings would overwrite IPC writes.
     for (const win of BrowserWindow.getAllWindows()) {
-      win.webContents.send(IPC_CHANNELS.settingsSaved, settings);
+      win.webContents.send(IPC_CHANNELS.settingsSaved, savedSettings);
     }
     // Push the latest pipeline-concurrency limits into the scheduler so the
     // next scheduling pass picks them up without an app restart.

@@ -122,6 +122,26 @@ describe("library profile handlers", () => {
     expect(await invoke(CHANNELS.getNotices)).toEqual(["folders-not-saved"]);
   });
 
+  it("checks a folder against the other libraries", async () => {
+    const id = await createDocuments();
+    const folder = path.join(electron.userData, "photos");
+    const libraryDir = path.join(electron.userData, "libraries", id);
+    fs.mkdirSync(libraryDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(libraryDir, "library-settings.json"),
+      JSON.stringify({ version: 1, libraryRoots: [folder] }),
+    );
+
+    expect(await invoke(CHANNELS.checkFolder, folder)).toEqual({
+      ok: false,
+      message: 'This folder is already in the library "Documents".',
+    });
+    expect(await invoke(CHANNELS.checkFolder, `${folder}2`)).toEqual({ ok: true });
+    for (const value of [undefined, null, 5, {}, [folder]]) {
+      expect(await invoke(CHANNELS.checkFolder, value)).toEqual({ ok: true });
+    }
+  });
+
   it("reopens only a library that failed to open", async () => {
     expect(await invoke(CHANNELS.reopen)).toMatchObject({ ok: false, reason: "already-open" });
     setActiveLibraryOpenState("failed");

@@ -89,6 +89,7 @@ src/
 - Use `getDesktopDatabase()` from `electron/db/client.ts` to get the database instance.
 - Vector search via `SQLiteVectorStoreAdapter` in `electron/db/vector-store.ts` (implements `VectorStoreAdapter` from `@emk/shared-contracts`).
 - Files that belong to one library (database, face crops, folder list) go under `getActiveLibraryDataDir()` from `electron/library-profiles/active-library.ts`, never directly under `userData`.
+- Save the folders of a library only through `writeSettings` in `electron/storage.ts`. It leaves out new folders that belong to another library and returns the settings as saved, so use the returned value.
 
 ### Provider Adapters
 

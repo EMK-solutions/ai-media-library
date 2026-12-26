@@ -8,6 +8,8 @@ import {
   readActiveLibraryRoots,
   writeLibraryRootsFile,
 } from "./library-profiles/library-roots";
+import { dropForeignRoots } from "./library-profiles/root-overlap";
+import { getSharedSettingsPath, readSharedRoots } from "./library-profiles/shared-roots-file";
 import {
   AUX_MODEL_OPTIONS,
   DEFAULT_AI_IMAGE_SEARCH_SETTINGS,
@@ -78,7 +80,7 @@ export async function readSettings(userDataPath: string): Promise<AppSettings> {
 }
 
 async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
-  const settingsPath = getSettingsPath(userDataPath);
+  const settingsPath = getSharedSettingsPath(userDataPath);
 
   let parsed: Partial<AppSettings> = {};
   try {
@@ -268,11 +270,14 @@ function sanitizeSmartAlbumSettings(candidate: unknown): SmartAlbumSettings {
  *
  * `libraryRoots` go to the active library, all other settings to the shared `media-settings.json`.
  * That file also holds the roots of the default library, which a save for another library keeps.
+ *
+ * New roots that belong to another library are left out. Returns the settings as saved, with the roots
+ * of the active library. Roots that could not be saved stay in the result, as the window shows them.
  */
 export async function writeSettings(
   userDataPath: string,
   settings: AppSettings,
-): Promise<void> {
+): Promise<AppSettings> {
   const callerStack = new Error("writeSettings caller").stack ?? "(no stack)";
   return withSettingsLock(() => writeSettingsLocked(userDataPath, settings, callerStack));
 }
@@ -281,50 +286,36 @@ async function writeSettingsLocked(
   userDataPath: string,
   settings: AppSettings,
   callerStack: string,
-): Promise<void> {
-  const settingsPath = getSettingsPath(userDataPath);
+): Promise<AppSettings> {
+  const settingsPath = getSharedSettingsPath(userDataPath);
   const target = getLibraryRootsWriteTarget();
+  let libraryRoots = settings.libraryRoots;
   if (target.kind === "library-file") {
-    await writeLibraryRootsFile(target.filePath, settings.libraryRoots);
+    libraryRoots = await writeLibraryRootsFile(userDataPath, target.filePath, libraryRoots);
+  } else if (target.kind === "shared") {
+    // Without the stored roots, nobody knows which ones are new, so none is dropped.
+    const storedRoots = await readSharedRoots(userDataPath).catch(() => null);
+    if (storedRoots !== null) {
+      libraryRoots = await dropForeignRoots(userDataPath, storedRoots, libraryRoots);
+    }
   }
-  // A copy, because the caller still uses `settings` after the save.
+  // Copies, because the caller still uses `settings` after the save.
+  const savedSettings: AppSettings = { ...settings, libraryRoots };
   const sharedSettings: AppSettings =
     target.kind === "shared"
-      ? settings
-      : { ...settings, libraryRoots: await readStoredSharedRoots(settingsPath) };
+      ? savedSettings
+      : { ...settings, libraryRoots: (await readSharedRoots(userDataPath)) ?? [] };
   await writeFileAtomic(settingsPath, JSON.stringify(sharedSettings, null, 2));
   if (process.env.EMK_E2E_RUN_PIPELINES_UI === "1") {
     const logPath = path.join(userDataPath, "settings-writes.log");
     await fs.appendFile(
       logPath,
       `${new Date().toISOString()} writeEmbedded=${settings.folderScanning.writeEmbeddedMetadataOnUserEdit} ` +
-        `roots=${settings.libraryRoots.length}\n${callerStack}\n---\n`,
+        `roots=${libraryRoots.length}\n${callerStack}\n---\n`,
       "utf-8",
     );
   }
-}
-
-/** Throws when the file exists but cannot be read, so that a save never drops roots it could not see. */
-async function readStoredSharedRoots(settingsPath: string): Promise<string[]> {
-  let raw: string;
-  try {
-    raw = await fs.readFile(settingsPath, "utf-8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return [];
-    }
-    throw error;
-  }
-  try {
-    const parsed = JSON.parse(raw) as Partial<AppSettings> | null;
-    return Array.isArray(parsed?.libraryRoots) ? parsed.libraryRoots : [];
-  } catch {
-    return [];
-  }
-}
-
-function getSettingsPath(userDataPath: string): string {
-  return path.join(userDataPath, "media-settings.json");
+  return savedSettings;
 }
 
 const VALID_DETECTOR_IDS = new Set<FaceDetectorModelId>(
