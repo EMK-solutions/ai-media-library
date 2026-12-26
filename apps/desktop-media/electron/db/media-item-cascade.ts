@@ -126,7 +126,11 @@ export function deleteMediaItemsCascade(
 }
 
 /** Deletes the file identities and dissolves duplicate groups that have fewer than two files left. */
-function deleteFsObjects(db: SQLiteDatabase, libraryId: string, sourcePaths: readonly string[]): number {
+export function deleteFsObjects(
+  db: SQLiteDatabase,
+  libraryId: string,
+  sourcePaths: readonly string[],
+): number {
   const paths = sourcePaths.map(() => "?").join(", ");
   const grouped = db
     .prepare(

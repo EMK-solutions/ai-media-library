@@ -354,7 +354,7 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 - Acceptance: the tests pass in Electron-as-Node. `EXPLAIN QUERY PLAN` of the final delete on `media_items` with 50 IDs uses the ID index (part of the test).
 - Parallel: yes (with P4.1)
 
-### [ ] P4.3 Count and delete the records of a folder
+### [x] P4.3 Count and delete the records of a folder
 
 - Files:
   - `electron/db/forget-folder-records.ts` (create): `countFolderRecords`, `forgetFolderRecords`. If it grows past 200 lines, move the end part to `electron/db/forget-folder-leftovers.ts`.
@@ -448,7 +448,9 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 - **Two app windows on one library.** Another process can write to the database. `BEGIN IMMEDIATE` waits for its lock like all other writes; a timeout gives `failed`, and the folder stays. Its jobs are not stopped.
 - **A disconnected drive.** The deletion needs no access to the folder, so it also works then. The dialog is the same.
 - **A library switch during the deletion** waits up to 90 s for the token, then says that a file is still being written. The dialog blocks the switcher, so only automation can reach this.
-- **Older leftovers.** Search index rows and face tracks that the old purge left without an item have no path, so they cannot be assigned to a folder. They stay. No search shows them.
+- **Older leftovers.** Search index rows and face tracks that the old purge left without an item have no path, so they cannot be assigned to a folder. They stay. No search shows them. In the measured database these were about 26,400 search index rows and 27,300 log rows, so old titles and paths stay readable in the file. The docs of P4.7 say so.
+- **Persons outside the folder.** A person whose stored number of faces was already wrong is computed again too. That corrects the person, and it is how a second run finds the persons a crash left behind.
+- **Rows written late, then a crash.** Rows that other code writes for a deleted item are lost track of when the app crashes before the end part. Nothing shows them. Running work is stopped first, so this needs two rare events.
 - **Remaining suggestions** of a person whose centroid changed were made with the old one. The next face run renews them.
 
 ## Deviations from the master plan
@@ -461,3 +463,5 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 6. **Seven steps instead of three.** P4.1 to P4.4 are the plan's P4.1, P4.5 and P4.6 its P4.2, P4.7 its P4.3.
 
 ## Review
+
+**P4.3 on a copy of the real database, 2026-12-26.** 7,005 items in 13.4 s, then the largest root with 33,998 items in 47.2 s. Blocked per batch: median 71 to 81 ms, longest 165 ms. Longest block of a run: 257 ms, and 674 ms once for the first batch on a cold disk. `integrity_check` and the search index check were `ok`, and the rows of all other files were unchanged. The crash test throws after every single commit; a second run always gave the same content as an uninterrupted one.

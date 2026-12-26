@@ -7,7 +7,7 @@ import { FACE_BBOX_REF_HEIGHT_SQL, FACE_BBOX_REF_WIDTH_SQL } from "./face-instan
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 
 /** Legacy rows may have embedding_json filled before embedding_status was backfilled. */
-const SQL_FI_EMBEDDING_USABLE = `fi.embedding_json IS NOT NULL AND (fi.embedding_status = 'ready' OR fi.embedding_status IS NULL)`;
+export const SQL_FI_EMBEDDING_USABLE = `fi.embedding_json IS NOT NULL AND (fi.embedding_status = 'ready' OR fi.embedding_status IS NULL)`;
 
 export interface FaceForEmbeddingJob {
   faceInstanceId: string;
