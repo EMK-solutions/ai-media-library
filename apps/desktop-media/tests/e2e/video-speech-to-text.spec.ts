@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainDesktopSidebar, sidebarButton } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainDesktopSidebar, pageBar, sidebarButton } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import { dashboardTitle } from "./fixtures/navigation-rules-helpers";
 import { removeLibraryFolderInUse } from "./fixtures/test-images";
@@ -396,7 +396,7 @@ test.describe("Video speech to text pipeline", () => {
       }, imagePath);
       expect(JSON.stringify(image ?? {})).not.toContain("speech_analysis");
 
-      await mainWindow.getByRole("button", { name: "Back to images" }).click();
+      await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
       await mainWindow.getByText("clip.mp4", { exact: true }).click();
       await expect(mainWindow.locator(".media-swiper-theme")).toBeVisible({ timeout: 20_000 });
       await mainWindow.getByRole("button", { name: "Show info" }).click();
@@ -555,7 +555,7 @@ test.describe("Video speech to text pipeline", () => {
         }, folder);
       }).toEqual({ done: 0, failed: 2, label: "not_done" });
 
-      await mainWindow.getByRole("button", { name: "Back to images" }).click();
+      await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
       await openFolderSummary(mainWindow, folder);
       const speechCard = mainWindow
         .getByRole("heading", { name: "Video speech to text" })

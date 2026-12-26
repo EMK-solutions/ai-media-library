@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { Locator } from "@playwright/test";
 import { test, expect } from "./fixtures/app-fixture";
-import { mainDesktopSidebar, mainPanel, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
+import { mainDesktopSidebar, mainPanel, pageBar, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import { dashboardTitle } from "./fixtures/navigation-rules-helpers";
 import {
@@ -49,14 +49,8 @@ async function expandBackgroundOperationsPanelIfNeeded(
 
 /** Scrolls the page of the dashboard fully right and 200px down, then compares the title bar with the page. */
 async function expectTitleBarCoversTable(main: Locator): Promise<{ scrollLeft: number }> {
-  const heading = main.getByRole("heading", { name: "Folder tree analysis summary" });
-  const boxes = await heading.evaluate((title) => {
-    const find = (matches: (candidate: Element) => boolean): Element => {
-      let current = title.parentElement!;
-      while (!matches(current)) current = current.parentElement!;
-      return current;
-    };
-    const pane = find((element) => /auto|scroll/.test(getComputedStyle(element).overflowY));
+  const boxes = await main.locator("[data-summary-title-bar]").evaluate((bar) => {
+    const pane = bar.closest("[data-scroll-pane]")!;
     pane.scrollTop = 200;
     pane.scrollLeft = pane.scrollWidth;
     const edges = (element: Element): { left: number; right: number; top: number; bottom: number } => {
@@ -68,8 +62,8 @@ async function expectTitleBarCoversTable(main: Locator): Promise<{ scrollLeft: n
       scrollTop: pane.scrollTop,
       scrollLeft: pane.scrollLeft,
       pane: { left: paneLeft, right: paneLeft + pane.clientWidth },
-      bar: edges(find((element) => getComputedStyle(element).position === "sticky" && element.matches(".z-20"))),
-      refresh: edges(pane.querySelector("button[aria-label='Refresh']")!),
+      bar: edges(bar),
+      tabs: edges(bar.querySelector("[role='tablist']")!),
       head: edges(pane.querySelector("th")!),
     };
   });
@@ -77,8 +71,8 @@ async function expectTitleBarCoversTable(main: Locator): Promise<{ scrollLeft: n
   // Half a pixel for rounding: the scroll position is a whole number of screen pixels.
   expect(boxes.bar.left).toBeLessThanOrEqual(boxes.pane.left + 0.5);
   expect(boxes.bar.right).toBeGreaterThanOrEqual(boxes.pane.right - 0.5);
-  expect(boxes.refresh.left).toBeGreaterThanOrEqual(boxes.pane.left);
-  expect(boxes.refresh.right).toBeLessThanOrEqual(boxes.pane.right);
+  expect(boxes.tabs.left).toBeGreaterThanOrEqual(boxes.pane.left);
+  expect(boxes.tabs.right).toBeLessThanOrEqual(boxes.pane.right);
   expect(Math.abs(boxes.head.top - boxes.bar.bottom)).toBeLessThanOrEqual(1);
   return { scrollLeft: boxes.scrollLeft };
 }
@@ -518,7 +512,7 @@ test.describe("Folder AI summary", () => {
     await sidebarButton(mainWindow, "Folder analysis status").click();
 
     const main = mainPanel(mainWindow);
-    await expect(main.getByRole("button", { name: "Back to images", exact: true })).toBeVisible({
+    await expect(pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true })).toBeVisible({
       timeout: 60_000,
     });
 

@@ -38,7 +38,8 @@ export interface FolderAiSummaryViewOptions {
 /** Everything a layout of the dashboard shows and can start. A layout only decides how it looks. */
 export interface FolderAiSummaryViewModel {
   folderPath: string;
-  title: string;
+  /** Only a detail inside the dashboard has one. The title of the page is in the top bar. */
+  heading: string | null;
   /** Age of the numbers. Null while they load or failed to load. */
   updatedText: string | null;
   error: string | null;
@@ -159,11 +160,10 @@ export function useFolderAiSummaryViewModel(options: FolderAiSummaryViewOptions)
         onRunFolderScan: (scope) => void runFolderScan(scope),
       };
 
-  const summaryTitle = hasSubfolders ? UI_TEXT.folderAiSummaryTreeTitle : UI_TEXT.folderAiSummaryFolderTitle;
   return {
     model: {
       folderPath,
-      title: isFailedListView ? UI_TEXT.folderAiSummaryFailedListTitle : summaryTitle,
+      heading: isFailedListView ? UI_TEXT.folderAiSummaryFailedListTitle : null,
       updatedText:
         summaryComputedAtMs != null && !loading && !error
           ? formatFolderAiSummaryUpdatedAgo(summaryComputedAtMs, nowMs)

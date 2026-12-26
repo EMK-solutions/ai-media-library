@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { ElectronApplication } from "@playwright/test";
 import { expect, test } from "./fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainPanel, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainPanel, pageBar, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 import {
   addLibrary,
   chooseInFolderMenu,
@@ -80,7 +80,7 @@ test.describe("Navigation rules with one library", () => {
   }) => {
     await sidebarButton(mainWindow, "Folder analysis status").click();
     await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeVisible();
-    await mainPanel(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible();
 
     await sidebarButton(mainWindow, "Folders").click();
@@ -112,7 +112,7 @@ test.describe("Navigation rules with one library", () => {
     // No folder is selected, so the dashboard only shows again when its folder was kept.
     await main.getByRole("button", { name: "Close wrongly rotated images" }).click();
     await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeVisible();
-    await main.getByRole("button", { name: "Back to images", exact: true }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible();
   });
 
@@ -182,7 +182,7 @@ test("the dashboard of a subfolder link keeps the Insights page and no longer cl
   await expect(dashboardTitle(mainWindow, "sub-a")).toBeVisible();
   await expect(sidebarButton(mainWindow, "Folder analysis status")).toHaveAttribute("aria-current", "page");
 
-  await main.getByRole("button", { name: "Back to images", exact: true }).click();
+  await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
   await expect(main.getByRole("img", { name: "stays.jpg" })).toBeVisible();
   await expect(pageTitle(mainWindow, "Folder analysis status")).toBeHidden();
 });

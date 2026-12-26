@@ -185,7 +185,7 @@ Page-wide locators (`getByRole("button", { name: "More actions" })`, the `deskto
 - Acceptance: the check passes, and E2E group 6 and `semantic-search`. By hand: both menus above the strip, the grid and the dock; Escape closes them and the floating panel stays; at 150% zoom in 1024 x 720 every action is visible and More scrolls to its last entry.
 - Parallel: no
 
-### [ ] P5.2a Dashboard, both layouts
+### [x] P5.2a Dashboard, both layouts
 
 - Files:
   - `RC/ui/close-view-button.tsx` (create): Design 3.

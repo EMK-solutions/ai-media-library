@@ -11,6 +11,7 @@ import {
   dismissScanCard,
   mainPanel,
   openAllDetails,
+  pageBar,
   pageTitle,
   prepareWindow,
   sidebarButton,
@@ -215,7 +216,7 @@ test("albums and documents", async ({ electronApp, mainWindow }) => {
 test("insights", async ({ electronApp, mainWindow }) => {
   await openScannedPhotoLibrary(electronApp, mainWindow);
   await sidebarButton(mainWindow, "Folder analysis status").click();
-  await mainPanel(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
+  await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
   await capture(mainWindow, "29-insights-hub");
 });
 

@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../e2e/fixtures/app-fixture";
-import { mainDesktopSidebar, mainPanel, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
+import { mainDesktopSidebar, mainPanel, pageBar, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import { duplicatesTitle } from "./fixtures/navigation-rules-helpers";
 import { createTestImageFolder, removeTestImageFolder } from "./fixtures/test-images";
@@ -113,10 +113,10 @@ test.describe("Insights section", () => {
     await sidebarButton(mainWindow, "Folder analysis status").click();
 
     const main = mainPanel(mainWindow);
-    await expect(main.getByRole("button", { name: "Back to images", exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeHidden();
 
-    await main.getByRole("button", { name: "Back to images", exact: true }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
 
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible({
       timeout: 15_000,
