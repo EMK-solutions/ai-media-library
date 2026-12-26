@@ -20,7 +20,6 @@ src/
   components/
     bottom-panel.tsx      # Bottom panel UI component
   slices/
-    sidebar.ts            # Active section of the sidebar
     content-pane.ts       # Content pane view mode, selection
     bottom-panel.ts       # Bottom panel visibility
     viewer.ts             # Photo viewer state (open, index, fullscreen)
@@ -30,6 +29,7 @@ src/
     metadata-scan.ts      # Metadata scan progress
     ai-analysis.ts        # AI analysis job progress
     face-detection.ts     # Face detection job progress
+    face-clustering.ts    # Face grouping job progress
     semantic-search.ts    # Semantic search state
 ```
 

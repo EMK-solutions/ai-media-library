@@ -12,7 +12,6 @@ export * from "./photo-info-tab-content";
 export * from "./face-tags-entry-card";
 export * from "./face-tags-list-utils";
 export * from "./face-tags-suggestion-row";
-export * from "./main-app-sidebar";
 export * from "./people-face-workspace";
 export * from "./face-hover-photo-preview";
 export * from "./settings-controls";

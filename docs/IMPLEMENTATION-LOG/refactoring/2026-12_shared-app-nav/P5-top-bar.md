@@ -246,7 +246,7 @@ Page-wide locators (`getByRole("button", { name: "More actions" })`, the `deskto
 - Acceptance: the check passes, and E2E groups 1 and 6. `git grep -nE "<h1|level=\{1\}" -- apps/desktop-media/src packages/media-viewer/src` finds only `DatabaseStartupOverlay`, `LibraryOpenFailure` and `tv-client/TvBroadcastApp`.
 - Parallel: no
 
-### [ ] P5.3a Remove what the old sidebar left
+### [x] P5.3a Remove what the old sidebar left
 
 - Files:
   - Delete `MV/main-app-sidebar.tsx`, `MV/main-app-sidebar.test.tsx` and its line in `MV/index.ts`; `R/lib/main-app-sidebar-active-section-id.ts` and its test.

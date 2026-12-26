@@ -15,7 +15,7 @@ const UI_TEXT = {
   countries: "Countries",
 } as const;
 
-/** Matches active section style in `MainAppSidebar` (`bg-tint`). */
+/** The selected row has the background of the selected entry in the left panel (`bg-tint`). */
 function sidebarSelectableRowClassName(selected: boolean, paddingClass: string): string {
   return `block w-full truncate rounded-md text-left text-sm shadow-none hover:bg-muted focus-visible:-outline-offset-2 ${paddingClass} ${
     selected

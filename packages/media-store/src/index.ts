@@ -8,7 +8,6 @@ export { createMediaStore, type MediaStoreState, type MediaStore } from "./creat
 export { MediaStoreProvider, useMediaStore, useMediaStoreApi } from "./react";
 
 // Slice types (for platform-specific store composition)
-export type { SidebarSlice } from "./slices/sidebar";
 export type { ContentPaneSlice } from "./slices/content-pane";
 export type { BottomPanelSlice } from "./slices/bottom-panel";
 export type {
@@ -35,7 +34,6 @@ export type {
 export { BottomPanel, type BottomPanelProps } from "./components/bottom-panel";
 
 // Slice creators (for platform-specific store composition)
-export { createSidebarSlice } from "./slices/sidebar";
 export { createContentPaneSlice } from "./slices/content-pane";
 export { createBottomPanelSlice } from "./slices/bottom-panel";
 export { createViewerSlice } from "./slices/viewer";
