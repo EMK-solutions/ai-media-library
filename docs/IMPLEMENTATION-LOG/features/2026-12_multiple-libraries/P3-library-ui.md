@@ -333,7 +333,7 @@ It is enforced in two places:
 - Acceptance: check command green. Both library specs pass twice in a row. Report how many seconds they add to the smoke run; its CI job stops after 45 minutes.
 - Parallel: no
 
-### [ ] P3.6 Docs
+### [x] P3.6 Docs
 
 - Files:
   - `docs/PRODUCT-FEATURES/11-settings-and-configuration/05-libraries.md` (create, from `_templates/FEATURE-TEMPLATE.md`, ID F-11-05, `shipped`). It must state: what is per library and what is shared (settings, AI models, place data); people are not shared; a file moved to a folder of another library is analysed again; switching restarts the app and stops running work; at most 10; removing keeps the files; what happens to a library that cannot be opened; the folder rule and its limits from "Risks" below; both notices.

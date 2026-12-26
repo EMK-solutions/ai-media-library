@@ -51,7 +51,7 @@ A restart is the safe choice: about 200 calls in 60 files read one shared connec
 - Running the app: never use the root `pnpm dev` or `pnpm dev:desktop` here. They stop every process on ports 5173-5196, including the other session's dev server. Use `pnpm dev` inside `apps/desktop-media` with `EMK_DESKTOP_RENDERER_PORT=5300`. Always set `EMK_DESKTOP_USER_DATA_PATH` to a test copy, because the default is the user's real data
 - Release: `dev` to `main` is a separate request
 
-**Overlap with the active `feat/shared-app-nav` plan.** It replaces the sidebar and moves code out of `App.tsx`. The switcher therefore goes inside `DesktopFoldersSidebarPanel`, which that plan reuses. Before P2 and P3, update from `dev`. Expect small conflicts in `App.tsx`, `src/shared/ipc.ts` and `electron/storage.ts`.
+**Overlap with the active `feat/shared-app-nav` plan.** It replaces the sidebar and moves code out of `App.tsx`. The switcher is in the top row of `DesktopAppSidebar` (deviation 1 in P3), so that plan must keep `LibrarySwitcher` when it replaces the sidebar. Before P2 and P3, update from `dev`. Expect small conflicts in `App.tsx`, `src/shared/ipc.ts` and `electron/storage.ts`.
 
 ## Phases
 

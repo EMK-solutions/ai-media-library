@@ -3,7 +3,7 @@ id: F-01-01
 module: 01-library-browsing-and-media-viewer
 title: Library roots & folder tree
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts
   - apps/desktop-media/src/renderer/components/SidebarTree.tsx
@@ -119,6 +119,8 @@ catalogued.
 - The same folder is picked twice → it is not added a second time.
 - The setting for scanning on add has been turned off → the root is added only, and the user
   runs **Scan for file changes** from the folder menu when ready.
+- The folder belongs to another [library](../11-settings-and-configuration/05-libraries.md) → it is
+  not added and not scanned; see BR-12.
 
 **Recommendation reflected in the product:** start with one modest folder rather than an entire
 archive, as described in step 1 of [`../JOURNEYS.md`](../JOURNEYS.md).
@@ -232,7 +234,7 @@ everything.
 
 | ID | Rule | Why it exists | Defined in |
 |---|---|---|---|
-| BR-1 | Adding a library root starts a recursive full folder scan of that root when **After adding a media library root folder, start a full metadata scan** is on (the default). | The rest of the product needs the catalog; doing it on add removes a step the user would otherwise forget. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
+| BR-1 | Adding a library root starts a recursive full folder scan of that root when **After adding a media library root folder, start a full metadata scan** is on (the default). | The rest of the product needs the catalog; doing it on add removes a step the user would otherwise forget. | `apps/desktop-media/src/renderer/actions/library-folder-actions.ts` |
 | BR-2 | The same folder cannot be added twice as a root. | Duplicate trees would double every count and status. | `apps/desktop-media/src/renderer/stores/desktop-slice.ts` |
 | BR-3 | Clicking a folder's label expands it when it is collapsed and expandable, and always selects it; clicking the chevron only expands or collapses. | One click should both drill in and show photos, while still allowing pure navigation. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | BR-4 | A folder's direct subfolders are read from disk when it is first expanded, and again when its row is selected while it is already expanded. A renamed or removed direct child replaces the cached name. | The open tree has to match the disk after a rename, without re-reading every folder on every click. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts`, `apps/desktop-media/src/renderer/lib/apply-direct-folder-children.ts` |
@@ -243,6 +245,7 @@ everything.
 | BR-9 | The status icon is a spinner while a job runs for that folder, a neutral spinner while its status is unknown, and otherwise a mark from the subtree rollup: a green check when every file was tried and at least one succeeded, a red crossed square when every file failed in every step, or a square for image-analysis-pending (color from Settings), partly done (blue), not done (gray), or no indexed images (thin gray). | One glance per row has to answer "is this folder done?" without opening anything. | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | BR-10 | When image analysis is the only pipeline still outstanding, the square uses the colour chosen by **Image analysis pending — folder icon** (default "Amber (moderate)"). | Users who deliberately skip the slowest pipeline should not see their whole library flagged as incomplete. | `apps/desktop-media/src/renderer/lib/photo-pending-folder-tint.ts` |
 | BR-11 | Expanding a folder refreshes the AI status rollups for the newly visible rows. | Otherwise newly revealed rows would sit on a loading spinner indefinitely. | `apps/desktop-media/src/renderer/hooks/use-folder-tree-handlers.ts` |
+| BR-12 | A folder that is the same as, inside of or above a folder of another library is not added. The dialog **This folder cannot be added** names that library and offers **Choose another folder**. Removed libraries are ignored. | A folder belongs to one library. | `apps/desktop-media/src/renderer/actions/library-folder-actions.ts`, `apps/desktop-media/electron/library-profiles/root-overlap.ts` |
 
 ## 8. Settings & defaults
 
@@ -258,7 +261,7 @@ Defined in `apps/desktop-media/src/shared/ipc.ts`
 
 | Data | Where | User-visible meaning |
 |---|---|---|
-| Library roots | App settings file in the user data folder | The added folders come back after a restart |
+| Library roots | Settings file of the open library ([F-11-05](../11-settings-and-configuration/05-libraries.md)) | The added folders come back after a restart; each library has its own |
 | Folder AI status and rollups | Local catalog database | Row indicators reflect real processing history, not just this session |
 | Expanded folders, selected folder, cached child lists | Session state only | The tree opens collapsed after a restart, with no folder selected |
 
@@ -323,6 +326,7 @@ expand, for the status-icon tooltips, or for the scan that is triggered when a r
 ## 14. References
 
 - Module: [Library Browsing & Media Viewer](README.md)
+- [Libraries](../11-settings-and-configuration/05-libraries.md) — separate collections of folders
 - [Folder media browsing](02-folder-media-browsing.md) — what selecting a folder produces
 - [Media item actions](07-media-item-actions.md) — per-item counterpart of the folder row menu
 - Recommended setup order: [`../JOURNEYS.md`](../JOURNEYS.md) (J-X1, step 1)

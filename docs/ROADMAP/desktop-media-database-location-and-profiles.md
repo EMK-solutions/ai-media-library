@@ -13,17 +13,21 @@ This roadmap tracks data-location UX for the desktop-media Electron app.
 - SQLite DB remains `desktop-media.db` inside that selected folder.
 - Settings page shows database location in a read-only section for visibility.
 
-## Future extension: in-app DB selection and profiles
+## Named libraries (implemented)
 
-Potential feature (not implemented yet):
+- Named database profiles, called "libraries" in the app (for example: Family, Work, Documents).
+- Switching the open library in one app installation, with a safe restart.
+- Product behaviour: [Libraries](../PRODUCT-FEATURES/11-settings-and-configuration/05-libraries.md).
 
-- Allow selecting a different database file/folder from app settings.
-- Introduce named DB profiles (for example: Family, Work, Archive).
-- Support switching active profile in one app installation.
-- Require safe restart or controlled DB handle reopen when switching.
+## Future extension: custom data folder
+
+Still open (not implemented):
+
+- Allow selecting a different database file/folder from app settings. New libraries are always
+  created inside the app data folder.
 
 ## Open design questions
 
-- Should profile switch require full app restart in v1?
-- Should models/cache paths stay global or be profile-specific?
-- Should import/export/backup be profile-aware from day one?
+- Should profile switch require full app restart in v1? **Answered:** yes. The app restarts.
+- Should models/cache paths stay global or be profile-specific? **Answered:** they stay global.
+- Should import/export/backup be profile-aware from day one? Open.

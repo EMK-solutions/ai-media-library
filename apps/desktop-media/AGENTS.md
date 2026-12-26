@@ -75,6 +75,11 @@ src/
 - Add a new page in these files (type, path, transition, action), not in `App.tsx`.
 - Keep a state change and the sidebar expansion in one synchronous call, without an `await` between them.
 
+### Libraries
+
+- UI in `src/renderer/components/library-profiles/` (texts in `library-text.ts`) and `src/renderer/startup/LibraryOpenFailure.tsx`. State is `libraryProfiles` in `src/renderer/stores/library-profiles-slice.ts`. Actions are in `src/renderer/actions/library-ui-actions.ts`, `library-folder-actions.ts` (adding a folder) and `library-profile-actions.ts` (IPC calls). The main process side is `electron/library-profiles/`.
+- The shared navigation plan must keep `LibrarySwitcher` when it replaces `DesktopAppSidebar`.
+
 ### Writes into the User's Files
 
 - Code that writes into, moves or deletes the user's media files takes `beginUserFileWrite()` from `electron/lib/user-file-writes.ts` before its first database change, and calls the result on every path when the write and its database update are done. For `null` the app is about to restart: change nothing.

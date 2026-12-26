@@ -2,7 +2,7 @@
 id: M-11
 title: Settings & Configuration
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 ---
 
 # Module 11 — Settings & Configuration
@@ -19,7 +19,7 @@ that changes persist across restarts.
 
 It also owns two concerns that are not “someone else’s pipeline”: which GPU the on-device
 models should use, and the read-only map of where the database, models, location data and
-cache actually sit on disk. The rest of the cards are *hosted* here and *owned* by their
+cache actually sit on disk, and [libraries](05-libraries.md): separate collections, one open at a time. The rest of the cards are *hosted* here and *owned* by their
 feature — that map is [F-11-02](02-settings-ownership-index.md).
 
 ## 2. User stories
@@ -41,6 +41,7 @@ feature — that map is [F-11-02](02-settings-ownership-index.md).
 | F-11-02 | Settings ownership index | shipped | This catalog (not a user screen) | [02-settings-ownership-index.md](02-settings-ownership-index.md) |
 | F-11-03 | GPU & inference | shipped | Settings → **Graphic card usage (GPU)** | [03-gpu-and-inference.md](03-gpu-and-inference.md) |
 | F-11-04 | App data locations | shipped | Settings → **Application data files** | [04-app-data-locations.md](04-app-data-locations.md) |
+| F-11-05 | Libraries | shipped | Sidebar top row; Settings → **Libraries** | [05-libraries.md](05-libraries.md) |
 
 ## 4. Key journeys
 
@@ -50,6 +51,7 @@ feature — that map is [F-11-02](02-settings-ownership-index.md).
 | J-11-2 | Reveal advanced cards | Uncheck **Hide advanced settings** (star-marked checkbox at the top) |
 | J-11-3 | Reset one area | Expand a card → **Reset to defaults** (that card only) |
 | J-11-4 | Confirm data paths | Unhide advanced → **Application data files** |
+| J-11-5 | Keep a separate collection | Library button in the sidebar → **New library** → name → **Create and open** → add folders |
 
 Cross-module setup that *uses* Settings (GPS before first scan, analysis model) is in
 [`../JOURNEYS.md`](../JOURNEYS.md).
@@ -62,6 +64,7 @@ Cross-module setup that *uses* Settings (GPS before first scan, analysis model) 
 | **Hide advanced settings** | Hides starred cards and fields | Default **on** |
 | **Features overview** | Welcome slides (preview) | Does not mark first-run as finished — [F-12-01](../12-onboarding-and-help/01-first-run-welcome.md) |
 | **AI models & licenses** | Model/license sheet | [F-12-03](../12-onboarding-and-help/03-ai-models-and-licenses.md) |
+| Library button in the sidebar's top row | Menu of libraries | [F-11-05](05-libraries.md); **Manage libraries** opens the Settings card |
 
 ## 6. Key concepts
 
@@ -93,6 +96,7 @@ Cross-module setup that *uses* Settings (GPS before first scan, analysis model) 
 | **Hide advanced settings** (page chrome) | F-11-01 |
 | **Graphic card usage (GPU)** | F-11-03 |
 | **Application data files** (read-only) | F-11-04 |
+| **Libraries** | F-11-05 |
 
 All other cards are listed in [F-11-02](02-settings-ownership-index.md).
 

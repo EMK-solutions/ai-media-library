@@ -3,7 +3,7 @@ id: F-11-02
 module: 11-settings-and-configuration
 title: Settings ownership index
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-26
 source_of_truth:
   - apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx
   - apps/desktop-media/src/renderer/components/PipelineConcurrencySettings.tsx
@@ -65,7 +65,8 @@ n/a — this is an index.
 ## 6. Screens & UX
 
 n/a — no dedicated screen. Cards appear on the Settings page in the order below
-(`DesktopSettingsSection.tsx`, then `PipelineConcurrencySettings.tsx`).
+(`DesktopSettingsSection.tsx`, with `LibraryManagementSection.tsx`, then
+`PipelineConcurrencySettings.tsx`).
 
 ## 7. Business rules
 
@@ -123,6 +124,7 @@ n/a
 | Features overview (button) | No | First-run welcome | [F-12-01](../12-onboarding-and-help/01-first-run-welcome.md) |
 | AI models & licenses (button) | No | AI models & licenses | [F-12-03](../12-onboarding-and-help/03-ai-models-and-licenses.md) |
 | **Image / Video viewer** | No | Media viewer & slideshow | [F-01-03](../01-library-browsing-and-media-viewer/03-media-viewer-and-slideshow.md) |
+| **Libraries** | No | Libraries | [F-11-05](05-libraries.md) |
 | **Broadcast album to TV** | No | TV broadcast | [F-10-01](../10-sharing-and-presentation/01-tv-broadcast.md) |
 | **Albums** (default filters, excluded categories) | No | Smart albums (docs pending) | F-06-02 |
 | **Folder scanning, file metadata and Geo-location** — add-root full scan, outdated-after days, auto-scan-on-select | Partial | Folder scan & catalog | [F-02-01](../02-catalog-and-metadata/01-folder-scan-and-catalog/README.md) |
