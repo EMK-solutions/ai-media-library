@@ -22,9 +22,8 @@ export function beginUserFileWrite(): (() => void) | null {
   };
 }
 
-/** Refuses new writes. True when all running ones ended in time. */
-export function closeUserFileWrites(timeoutMs: number): Promise<boolean> {
-  isClosed = true;
+/** Does not refuse new writes. True when all running ones ended in time. */
+export function waitForUserFileWrites(timeoutMs: number): Promise<boolean> {
   if (runningWrites === 0) return Promise.resolve(true);
   return new Promise((resolve) => {
     const finish = (endedInTime: boolean): void => {
@@ -36,6 +35,12 @@ export function closeUserFileWrites(timeoutMs: number): Promise<boolean> {
     const timer = setTimeout(() => finish(false), timeoutMs);
     idleListeners.add(onIdle);
   });
+}
+
+/** Refuses new writes. True when all running ones ended in time. */
+export function closeUserFileWrites(timeoutMs: number): Promise<boolean> {
+  isClosed = true;
+  return waitForUserFileWrites(timeoutMs);
 }
 
 export function reopenUserFileWrites(): void {

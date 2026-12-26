@@ -61,3 +61,31 @@ export async function deleteFaceCropById(faceInstanceId: string): Promise<void> 
   const cropPath = getCropFilePath(faceInstanceId);
   await deleteFaceCropFile(cropPath);
 }
+
+/**
+ * Deletes only `<id>.jpg` files that are in the crops folder. The names come from the folder, so an ID
+ * never becomes a path. Throws after the last file when one could not be deleted.
+ */
+export async function deleteFaceCropFiles(faceIds: ReadonlySet<string>): Promise<void> {
+  if (faceIds.size === 0) return;
+  const dir = getFaceCropsDir();
+  let names: string[];
+  try {
+    names = await fs.readdir(dir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw error;
+  }
+  const errors: unknown[] = [];
+  for (const name of names) {
+    if (!name.endsWith(".jpg") || !faceIds.has(name.slice(0, -".jpg".length))) continue;
+    try {
+      await fs.unlink(path.join(dir, name));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") errors.push(error);
+    }
+  }
+  if (errors.length > 0) {
+    throw new AggregateError(errors, `${errors.length} files in ${dir} could not be deleted`);
+  }
+}

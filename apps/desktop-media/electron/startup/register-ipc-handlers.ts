@@ -8,6 +8,7 @@ import { registerFaceEmbeddingHandlers } from "../ipc/face-embedding-handlers";
 import { registerFaceTagsHandlers } from "../ipc/face-tags-handlers";
 import { registerFolderAiSummaryHandlers } from "../ipc/folder-ai-summary-handlers";
 import { registerFolderDuplicateScanHandlers } from "../ipc/folder-duplicate-scan-handlers";
+import { registerFolderRecordsHandlers } from "../ipc/folder-records-handlers";
 import { registerFsHandlers } from "../ipc/fs-handlers";
 import { registerGeocoderHandlers } from "../ipc/geocoder-handlers";
 import { registerLibraryProfileHandlers } from "../ipc/library-profile-handlers";
@@ -29,6 +30,7 @@ export function registerAllIpcHandlers(): void {
   registerAppUpdaterIpc();
   registerDatabaseStartupHandlers();
   registerLibraryProfileHandlers();
+  registerFolderRecordsHandlers();
   registerFsHandlers();
   registerPhotoAnalysisHandlers();
   registerFaceDetectionHandlers();

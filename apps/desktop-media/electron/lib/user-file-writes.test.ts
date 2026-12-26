@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { beginUserFileWrite, closeUserFileWrites, reopenUserFileWrites } from "./user-file-writes";
+import {
+  beginUserFileWrite,
+  closeUserFileWrites,
+  reopenUserFileWrites,
+  waitForUserFileWrites,
+} from "./user-file-writes";
 
 const openTokens: Array<() => void> = [];
 
@@ -78,5 +83,34 @@ describe("user file writes", () => {
 
     await vi.advanceTimersByTimeAsync(1000);
     expect(closing.result).toBe(false);
+  });
+});
+
+describe("waiting for user file writes", () => {
+  it("is done at once when nothing is written", async () => {
+    await expect(waitForUserFileWrites(1000)).resolves.toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("does not refuse new writes, and waits for them too", async () => {
+    const endFirst = begin();
+    const waiting = track(waitForUserFileWrites(1000));
+    const endSecond = begin();
+
+    endFirst();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(waiting.result).toBe("waiting");
+
+    endSecond();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(waiting.result).toBe(true);
+    begin();
+  });
+
+  it("gives false when a write does not end in time", async () => {
+    begin();
+    const waiting = track(waitForUserFileWrites(1000));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(waiting.result).toBe(false);
   });
 });

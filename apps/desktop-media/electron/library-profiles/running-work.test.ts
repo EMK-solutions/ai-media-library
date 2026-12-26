@@ -34,7 +34,7 @@ vi.mock("../pipelines/pipeline-scheduler", () => ({
 }));
 
 import * as state from "../ipc/state";
-import { listRunningWork, stopRunningWork } from "./running-work";
+import { listRunningWork, stopRunningJobs, stopRunningWork } from "./running-work";
 
 const jobMaps = {
   runningJobs: state.runningJobs,
@@ -222,5 +222,27 @@ describe("stopRunningWork", () => {
     const job = addJob("runningFaceClusteringJobs", "job");
     await expect(stopWithin(1000)).resolves.toBe(false);
     expect(job.cancelled).toBe(true);
+  });
+});
+
+describe("stopRunningJobs", () => {
+  it("stops jobs and leaves the TV broadcast on", async () => {
+    mocks.tv.active = true;
+    mocks.snapshot.running = [bundle("a", "running", ["1"])];
+    const job = addJob("runningMetadataScanJobs", "scan", { triggerSource: "auto" });
+    const stopping = stopRunningJobs(1000);
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(stopping).resolves.toBe(true);
+    expect(job.cancelled).toBe(true);
+    expect(mocks.clearQueue).toHaveBeenCalled();
+    expect(mocks.stopTv).not.toHaveBeenCalled();
+    expect(mocks.tv.active).toBe(true);
+  });
+
+  it("gives false for a job that does not end in time", async () => {
+    jobMaps.runningFaceClusteringJobs!.set("job", { cancelled: false });
+    const stopping = stopRunningJobs(1000);
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(stopping).resolves.toBe(false);
   });
 });

@@ -377,7 +377,7 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 - Acceptance: the tests pass in Electron-as-Node. Then once on a copy of the real database in a new temp folder, with a script that is not committed: the counts per table before and after fit the design, `integrity_check` is `ok`, the times are near the table above, and the copy is deleted. Do not write names or paths from it into the commit, the plan or the report.
 - Parallel: no
 
-### [ ] P4.4 Stop work, delete, report progress
+### [x] P4.4 Stop work, delete, report progress
 
 - Files:
   - `src/shared/folder-records-ipc.ts` (create): the contract. `src/shared/ipc.ts` (change): `folderRecords` in `DesktopApi`.

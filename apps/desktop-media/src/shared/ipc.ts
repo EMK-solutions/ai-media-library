@@ -18,6 +18,7 @@ import type {
 import { DEFAULT_SMART_ALBUM_EXCLUDED_IMAGE_CATEGORIES } from "@emk/shared-contracts";
 import type { SemanticSearchSignalMode } from "@emk/media-store";
 import type { DatabaseStartupProgressEvent } from "./database-startup";
+import type { FolderRecordsDesktopApi } from "./folder-records-ipc";
 import type { LibraryProfilesDesktopApi } from "./library-profile-ipc";
 import type { PipelineDesktopApi } from "./pipeline-ipc";
 import type { PipelineConcurrencyConfig } from "./pipeline-types";
@@ -2893,6 +2894,7 @@ export interface DesktopApi {
    */
   pipelines: PipelineDesktopApi;
   libraryProfiles: LibraryProfilesDesktopApi;
+  folderRecords: FolderRecordsDesktopApi;
   /** Reads cached result from the last successful `folder-duplicate-scan` job for `jobId`. */
   getFolderDuplicateScanResult: (jobId: string) => Promise<GetFolderDuplicateScanResultResponse>;
   /** Counts non-deleted catalog rows whose parent directory equals each requested path (exact match after normalization). */
