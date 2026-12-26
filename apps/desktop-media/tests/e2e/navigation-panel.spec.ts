@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import type { NavigationPanelSettings } from "../../src/shared/navigation-panel-settings";
-import { hideSidebar, mainPanel, setSidebarLayout, showSidebar, sidebarButton } from "./fixtures/desktop-sidebar";
+import { hideSidebar, mainDesktopSidebar, mainPanel, setSidebarLayout, showSidebar, sidebarButton } from "./fixtures/desktop-sidebar";
 import {
   createPhotoFolder,
   expect,
@@ -143,6 +143,76 @@ test.describe("Navigation panel", () => {
     await showSidebar(page);
     await chooseInFolderMenu(page, folder, ["Dashboard"]);
     await expect(panelState(page)).toHaveAttribute("data-panel-visible", "false");
+  });
+
+  test("the folder menu of the lowest visible row lies inside a small window", async ({ libraryApp }) => {
+    const folder = createPhotoFolder();
+    for (let year = 1991; year <= 2030; year += 1) fs.mkdirSync(path.join(folder, `Year ${year}`));
+    const page = await libraryApp.start();
+    await waitForStoredSettings(page);
+    let viewport = { width: 1024, height: 720 };
+    await page.setViewportSize(viewport);
+    await addLibrary(libraryApp.app(), page, folder);
+    await folderRoot(page, folder).click();
+    await expect(sidebarButton(page, "Year 1991")).toBeVisible();
+
+    const footerTop = (await sidebarButton(page, "Settings").boundingBox())!.y;
+    const lowest = await mainDesktopSidebar(page)
+      .getByRole("button", { name: /^Year / })
+      .evaluateAll(
+        (rows, limit) =>
+          rows.filter((row) => row.getBoundingClientRect().bottom < limit).at(-1)?.getAttribute("title") ?? "",
+        // The scroll bar of the panel lies between the last row and the footer.
+        footerTop - 20,
+      );
+    const row = sidebarButton(page, lowest);
+    const rowBox = (await row.boundingBox())!;
+    expect(viewport.height - rowBox.y).toBeLessThan(130);
+
+    const menu = page.getByRole("menu", { name: "Folder menu" });
+    const expectInsideWindow = async (): Promise<void> => {
+      await expect(menu).toBeVisible();
+      await expect
+        .poll(async () => {
+          const box = (await menu.boundingBox())!;
+          return (
+            box.x >= 0 &&
+            box.y >= 0 &&
+            box.x + box.width <= viewport.width &&
+            box.y + box.height <= viewport.height
+          );
+        })
+        .toBe(true);
+    };
+
+    await row.click({ button: "right" });
+    await expectInsideWindow();
+    for (const name of ["Scan for changes", "AI analysis", "Find duplicates"]) {
+      await menu.getByRole("menuitem", { name, exact: true }).click();
+      await expect(menu.getByRole("menuitem", { name: "Dashboard", exact: true })).toHaveCount(0);
+      await expectInsideWindow();
+      await menu.getByRole("menuitem").first().click();
+      await expect(menu.getByRole("menuitem", { name: "Dashboard", exact: true })).toBeVisible();
+    }
+    await mainPanel(page).click({ position: { x: 300, y: 5 } });
+    await expect(menu).toHaveCount(0);
+
+    await row.hover();
+    const more = mainDesktopSidebar(page).getByRole("button", { name: "More", exact: true });
+    const moreBoxes = await more.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().y));
+    const rowCenter = rowBox.y + rowBox.height / 2;
+    const index = moreBoxes.findIndex((y) => y <= rowCenter && rowCenter <= y + 40);
+    await more.nth(index).click();
+    await expectInsideWindow();
+
+    // Lower than the menu, so the menu scrolls.
+    viewport = { width: 1024, height: 120 };
+    await page.setViewportSize(viewport);
+    await expectInsideWindow();
+    expect(await menu.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    await menu.getByRole("menuitem", { name: "Find duplicates", exact: true }).click();
+    await expect(menu.getByRole("menuitem", { name: "Start", exact: true })).toBeVisible();
+    await expectInsideWindow();
   });
 
   test("Ctrl+B hides and shows an expanded panel, and that is kept", async ({ libraryApp }) => {

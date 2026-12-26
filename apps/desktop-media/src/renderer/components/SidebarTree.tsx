@@ -242,7 +242,8 @@ function TreeNode({
   const [scanIncludeSubfolders, setScanIncludeSubfolders] = useState(true);
   const [duplicateIncludeSubfolders, setDuplicateIncludeSubfolders] = useState(true);
   const menuOpen = useIsMenuOpen(folderPath);
-  const menuRef = useRef<HTMLDivElement | null>(null);
+  // State and not a ref: the menu is mounted after its first position, and has to be measured then.
+  const [menuElement, setMenuElement] = useState<HTMLDivElement | null>(null);
   const globalAnchor = useMenuAnchor();
   const [menuPosition, setMenuPosition] = useState<{ left: number; top: number } | null>(null);
 
@@ -250,31 +251,18 @@ function TreeNode({
 
   const computeMenuPosition = useCallback((): { left: number; top: number } | null => {
     if (!menuOpen || !globalAnchor) return null;
-    const menuEl = menuRef.current;
-    const menuWidth = menuEl?.offsetWidth ?? 0;
-    const menuHeight = menuEl?.offsetHeight ?? 0;
+    const menuWidth = menuElement?.offsetWidth ?? 0;
+    const menuHeight = menuElement?.offsetHeight ?? 0;
     const viewportW = window.innerWidth;
     const viewportH = window.innerHeight;
     const margin = 8;
 
-    // Default: show menu with its top-left at the cursor.
-    let left = globalAnchor.x;
-    let top = globalAnchor.y;
-
-    // If menu is measured, clamp it into the viewport.
-    if (menuWidth > 0) {
-      left = Math.min(Math.max(left, margin), viewportW - menuWidth - margin);
-    } else {
-      left = Math.min(Math.max(left, margin), viewportW - margin);
-    }
-    if (menuHeight > 0) {
-      top = Math.min(Math.max(top, margin), viewportH - menuHeight - margin);
-    } else {
-      top = Math.min(Math.max(top, margin), viewportH - margin);
-    }
-
-    return { left, top };
-  }, [globalAnchor, menuOpen]);
+    // The top-left corner is at the cursor, or as near as the window allows.
+    return {
+      left: Math.max(margin, Math.min(globalAnchor.x, viewportW - menuWidth - margin)),
+      top: Math.max(margin, Math.min(globalAnchor.y, viewportH - menuHeight - margin)),
+    };
+  }, [globalAnchor, menuElement, menuOpen]);
 
   // Track the menu position in viewport coords so it can overflow scroll containers.
   useLayoutEffect(() => {
@@ -298,9 +286,9 @@ function TreeNode({
     window.addEventListener("scroll", handle, true);
 
     let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== "undefined" && menuRef.current) {
+    if (typeof ResizeObserver !== "undefined" && menuElement) {
       ro = new ResizeObserver(() => handle());
-      ro.observe(menuRef.current);
+      ro.observe(menuElement);
     }
 
     return () => {
@@ -308,7 +296,7 @@ function TreeNode({
       window.removeEventListener("scroll", handle, true);
       ro?.disconnect();
     };
-  }, [computeMenuPosition, menuOpen]);
+  }, [computeMenuPosition, menuElement, menuOpen]);
   const isExpanded = expanded.has(folderPath);
   const children = childrenByPath[folderPath] ?? [];
   const hasKnownChildren = children.length > 0;
@@ -427,7 +415,7 @@ function TreeNode({
           {menuOpen && menuPosition
             ? createPortal(
                 <SidebarTreeFolderMenu
-                  menuRef={menuRef}
+                  menuRef={setMenuElement}
                   style={{
                     position: "fixed",
                     left: menuPosition.left,

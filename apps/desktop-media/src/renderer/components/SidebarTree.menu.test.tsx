@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { FolderStatusJobId, FolderStatusProgress } from "../../shared/folder-status";
@@ -189,5 +189,74 @@ describe("SidebarTree folder menu dismissal", () => {
 
     expect(screen.getByRole("menu", { name: "Folder menu" })).toBeVisible();
     expect(onSelectFolder).not.toHaveBeenCalled();
+  });
+});
+
+describe("SidebarTree folder menu position", () => {
+  const EDGE = 8;
+  let menuHeight = 0;
+  let resizeCallbacks: (() => void)[] = [];
+
+  beforeEach(() => {
+    menuHeight = 137;
+    resizeCallbacks = [];
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(260);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => menuHeight);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resizeCallbacks.push(callback);
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+  });
+
+  afterEach(() => {
+    fireEvent.pointerDown(document.body);
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const openMenuAt = (clientX: number, clientY: number): void => {
+    fireEvent.contextMenu(screen.getByRole("button", { name: FOLDER }), { clientX, clientY });
+  };
+  const menuCorner = (): { left: number; top: number } => {
+    const { left, top } = screen.getByRole("menu", { name: "Folder menu" }).style;
+    return { left: Number.parseFloat(left), top: Number.parseFloat(top) };
+  };
+
+  it("opens at the pointer when there is room", () => {
+    renderTree();
+    openMenuAt(94, 100);
+    expect(menuCorner()).toEqual({ left: 94, top: 100 });
+  });
+
+  it("is moved into the window as soon as it opens near the bottom right corner", () => {
+    renderTree();
+    openMenuAt(window.innerWidth - 10, window.innerHeight - 10);
+    expect(menuCorner()).toEqual({
+      left: window.innerWidth - 260 - EDGE,
+      top: window.innerHeight - 137 - EDGE,
+    });
+  });
+
+  it("stays in the window when another page makes it higher", () => {
+    renderTree();
+    openMenuAt(94, window.innerHeight - 10);
+    menuHeight = 300;
+    act(() => resizeCallbacks.forEach((callback) => callback()));
+    expect(menuCorner().top).toBe(window.innerHeight - 300 - EDGE);
+  });
+
+  it("starts at the top edge when the window is lower than the menu", () => {
+    renderTree();
+    menuHeight = window.innerHeight + 100;
+    openMenuAt(94, 300);
+    expect(menuCorner().top).toBe(EDGE);
   });
 });
