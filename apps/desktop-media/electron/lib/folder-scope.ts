@@ -32,9 +32,13 @@ function getExactKey(target: string): PathKey | null {
  * Decides what is kept, so it treats more spellings as equal: letter case on every system and both
  * Unicode forms of accented letters. Upper case in between joins letters such as the two small sigmas.
  */
-function getProtectionKey(target: string): PathKey | null {
-  const key = normalizePath(target);
-  return key && { ...key, value: key.value.toLowerCase().toUpperCase().toLowerCase().normalize("NFC") };
+function toProtectionKey(key: PathKey): PathKey {
+  return { ...key, value: key.value.toLowerCase().toUpperCase().toLowerCase().normalize("NFC") };
+}
+
+/** With a separator at the end, `D:` is the whole drive and not its current folder. */
+function normalizeFolder(folder: string): PathKey | null {
+  return normalizePath(folder.trim() === "" || folder.startsWith("/") ? folder : `${folder}\\`);
 }
 
 function isSameOrInside(folder: PathKey, target: PathKey): boolean {
@@ -47,26 +51,39 @@ function isSameOrInside(folder: PathKey, target: PathKey): boolean {
 /**
  * The paths whose records go when `folderPath` leaves the library. Records are deleted by this
  * answer, so every doubt must give false.
+ *
+ * One file can have two paths, through links and mapped drives. So `keptFolders` also holds the real
+ * paths of the kept folders, and `realFolderPath` is the one of the removed folder, when it is known.
+ * A path is then also kept when its real path is in a kept folder.
  */
-export function createFolderScope(folderPath: string, keptFolders: readonly string[]): FolderScope {
+export function createFolderScope(
+  folderPath: string,
+  keptFolders: readonly string[],
+  realFolderPath: string | null = null,
+): FolderScope {
   const folderKey = getExactKey(folderPath);
   // `\` and `//` name no folder, but as a prefix they would match every server path.
   if (folderKey === null || (folderKey.separator === "\\" && folderKey.value === "")) {
     return { contains: () => false };
   }
   const keptKeys = keptFolders
-    // With a separator at the end, `D:` is the whole drive and not its current folder.
-    .map((folder) => getProtectionKey(folder.trim() === "" || folder.startsWith("/") ? folder : `${folder}\\`))
-    .filter((key) => key !== null);
+    .map(normalizeFolder)
+    .filter((key) => key !== null)
+    .map(toProtectionKey);
+  const isKept = (target: PathKey): boolean => {
+    const key = toProtectionKey(target);
+    return keptKeys.some((keptKey) => isSameOrInside(keptKey, key));
+  };
+  const realFolder = realFolderPath === null ? null : normalizeFolder(realFolderPath);
 
   return {
     contains(targetPath) {
       const targetKey = getExactKey(targetPath);
-      if (targetKey === null || !isSameOrInside(folderKey, targetKey)) {
+      if (targetKey === null || !isSameOrInside(folderKey, targetKey) || isKept(targetKey)) {
         return false;
       }
-      const protectionKey = getProtectionKey(targetPath);
-      return protectionKey !== null && !keptKeys.some((keptKey) => isSameOrInside(keptKey, protectionKey));
+      const rest = targetKey.value.slice(folderKey.value.length);
+      return realFolder === null || !isKept({ ...realFolder, value: realFolder.value + rest });
     },
   };
 }

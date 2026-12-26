@@ -54,7 +54,9 @@ export interface FolderScope {
   /** True for the folder itself and everything in it, unless a kept folder covers the path. */
   contains(targetPath: string): boolean;
 }
-export function createFolderScope(folderPath: string, keptFolders: readonly string[]): FolderScope;
+export function createFolderScope(
+  folderPath: string, keptFolders: readonly string[], realFolderPath?: string | null,
+): FolderScope;
 ```
 
 Paths are compared in JavaScript. There is no `LIKE`, so `%` and `_` in names mean nothing special.
@@ -65,7 +67,15 @@ Paths are compared in JavaScript. There is no `LIKE`, so `%` and `_` in names me
 - **Kept folders protect more:** for them, POSIX keys are compared in lower case too, because a disk on macOS usually ignores case. Kept folders and the paths compared with them are also brought to one Unicode form (`normalize("NFC")`), because an accented letter can be stored in two ways. A mistake then keeps records and never deletes them.
 - `contains` is true when the path is inside the removed folder and in no kept folder. If the removed folder is itself inside a kept folder, nothing matches.
 
-**Kept folders** are the stored folders (`readSettings(userDataPath).libraryRoots`) plus the folders the window sends, without the string that equals the removed folder exactly. A second spelling of the same folder (`d:\photos`) that stays in the list therefore protects everything. When `isActiveLibraryRootsProtected()` is true after the read, the stored list is not known, so the count is 0 and `forget` refuses.
+**Kept folders** are the stored folders (`readStoredLibraryRoots(userDataPath)` in `electron/storage.ts`, which rejects when the list cannot be read) plus the folders the window sends, without the string that equals the removed folder exactly. A second spelling of the same folder (`d:\photos`) that stays in the list therefore protects everything. The stored list is not known when the read rejects, or when `isActiveLibraryRootsProtected()` or `wereActiveLibraryRootsDamaged()` is true after it. After a damaged list, the stored one holds only folders that were added again. Then the count is 0 and `forget` refuses.
+
+**Two paths to the same files.** The scan knows a file by its volume and file ID, so a file has one item, under the path scanned last. A link, a mapped drive or a `subst` drive can therefore put the items of a kept folder under the path of the removed one. `electron/folder-records/read-folder-scope.ts` looks up the real paths of the removed folder and of all kept ones with `findRealPath`, and `count` and `forget` both use it:
+
+- The real paths of the kept folders are kept folders too.
+- A path in the removed folder is also translated: the real path of the folder plus the rest of the path. It is out of scope when the path as stored **or** the translated one is in a kept folder.
+- All lookups start together, and each gives up 2 seconds after the request, so together they take at most 2 seconds. There is no lookup when no other folder stays, or when the text already protects everything.
+- **Without a real path, only the text counts**, so that a drive that is off does not block the removal of another folder. The last real path found since the app started is used first. Otherwise a slow drive could let `forget` delete more than `count` said.
+- The scan does not follow links inside a folder (`readdir` reports them as links and not as folders), so the translated path is right for everything a scan of the folder finds.
 
 ### What happens to each table
 
@@ -134,10 +144,12 @@ Use the database type that `client.ts` already uses. The faces file exports the 
 ### The deletion: `electron/db/forget-folder-records.ts`
 
 ```ts
-export type ForgetFolderOutcome =
-  | { status: "done"; itemCount: number; deletedFaceIds: Set<string> }
-  | { status: "work-not-stopped" | "incomplete" };
-/** Items that the deletion would remove. */
+/** What was deleted is given for every end, because finished transactions stay. */
+export type ForgetFolderOutcome = { itemCount: number; deletedFaceIds: Set<string> } & (
+  | { status: "done" | "work-not-stopped" | "incomplete" }
+  | { status: "failed"; error: unknown }
+);
+/** Items that the deletion would remove. After a crash or an error, 0 means that nothing is left to do. */
 export function countFolderRecords(scope: FolderScope): number;
 export async function forgetFolderRecords(
   folderPath: string,
@@ -150,25 +162,29 @@ export async function forgetFolderRecords(
 ): Promise<ForgetFolderOutcome>;
 ```
 
+The batches are in `electron/db/forget-folder-items.ts`, the parts without items in `forget-folder-leftovers.ts`. It never rejects.
+
 It works in **small transactions of 50 items**. Each deletes some items together with everything that depends on them, then gives way with `setImmediate`. One transaction would be twice as fast but would block the app for 6 to 23 seconds.
 
 One round:
 
 1. `await beforeRound()`. From here to step 3 there is no `await`, so nothing can start in between.
 2. In one transaction: delete the folder rows in scope and the summary cache. They go **first**, so a crash never leaves a folder marked as scanned without its items.
-3. Read the items in scope. None left: go to the end.
-4. Load the row index, then run the batches (`BEGIN IMMEDIATE`). Each batch first reads its items again by ID and leaves out those that are gone, no longer in scope, or have another source outside. Report the progress after each batch.
+3. Read the items in scope. None left: see below.
+4. Load the row index, then run the batches (`BEGIN IMMEDIATE`). Each batch first reads its items again by ID and leaves out those that are gone, no longer in scope, or have another source outside. It also deletes the `fs_objects` of further paths of its items in scope. Report the progress after each batch.
+5. The **last batch is one item**. Before it come the lost paths and the persons (below). Its own transaction also computes the persons of that item again.
 
-After the third round, `beforeRound` and the reading run once more. If there are still items, the result is `incomplete`.
+**A count of 0 means finished.** Without items the app removes a folder at once and offers no deletion, so nothing may be left to do after the commit that deletes the last item. That is why step 5 has this order. The last item is the one with the fewest named persons, so its transaction stays short.
 
-At the end:
+When a round finds no items, the parts without items run once more, for what other code wrote meanwhile. Then the next round starts, with `beforeRound` and the reading. Only when that finds no item either is the result `done`, without an `await` in between. An item that came back is deleted in another round. When items are found after the third deletion, the result is `incomplete`.
 
-1. Delete leftover `fs_objects` and `media_item_sources` with a path in scope, 400 per transaction, and give way in between. Skip the paths of items that were kept because of another source.
-2. Load the row index again for the deleted IDs, and delete what was written meanwhile.
+The parts without items:
+
+1. Only after the items: load the row index again for the deleted IDs, and delete what was written meanwhile.
+2. Lost paths: delete leftover `fs_objects` and `media_item_sources` with a path in scope, 400 per transaction, and give way in between. Skip the paths of items that are still there.
 3. Persons: take the affected tags, plus every tag whose `sample_count` differs from its usable faces (`SQL_FI_EMBEDDING_USABLE` in `face-embeddings.ts`; export it). The second part finds what a crash left behind. For each, call `recomputeAndStoreCentroid` with the model and dimension from `getPersonCentroid`, and skip a tag without a centroid. If the centroid is gone afterwards, delete that person's suggestions. Give way after each person.
-4. Count the items in scope once more. Any left: `incomplete`.
 
-**No journal is needed after a crash.** The folder leaves the list only after a successful deletion. After a crash it is still there with fewer records, and removing it again finishes the work.
+**No journal is needed after a crash.** The folder leaves the list only after a successful deletion. After a crash it is still there. With items left, removing it again finishes the work. With none left, everything was already done.
 
 **File size:** the file does not shrink. SQLite uses the freed pages for new data. There is no `VACUUM`: it blocks for about 15 s and needs free space for a second copy of the database. Freed pages can still hold old data until they are used again. The docs say so.
 
@@ -178,6 +194,7 @@ At the end:
 export interface ForgetFolderDeps {
   readStoredRoots: () => Promise<string[]>;
   isRootsListProtected: () => boolean;
+  findRealPath: (folder: string) => Promise<string | null>;
   listRunningWork: () => RunningWorkItem[];
   stopRunningJobs: (timeoutMs: number) => Promise<boolean>;
 }
@@ -198,10 +215,14 @@ Both never reject. `forgetFolder`, in order:
 6. `beginUserFileWrite()`, held until the end, so that a library switch waits for the deletion. `null`: `restarting`. Nothing was changed until here.
 7. `forgetFolderRecords`, with `stopRunningJobs(30_000)` as `beforeRound`. This also stops a scan that starts by itself meanwhile.
 8. Clear memory: `clearVectorCache`, `clearDescriptionVectorCache`, `clearSpeechVectorCache`, and the entries of `analyzedPhotosByFolder` and `detectedFacesByFolder` (`electron/ipc/state.ts`) whose folder is in scope. Also after a failure.
-9. Delete the crop files. A problem there is only logged.
+9. Delete the crop files of all deleted faces, also after a failure. A problem there is only logged.
 10. Return the token in `finally`.
 
-An unexpected error is logged and gives `failed`. New helpers:
+An unexpected error is logged and gives `failed`. When some records are already gone, the failure has `deletedCount` and another message.
+
+**The face detection of one photo** (`detectFacesForMediaItem`) has no progress and was in no list, so it could save a face result, and with it the item, after the deletion. `runAsListedJob` in `electron/ipc/listed-job.ts` now puts it into `runningJobs`. So it is listed as **Detect faces**, stopping aborts it, and `stopRunningJobs` waits for its end. A library switch uses the same lists. A write token would fit less: it cannot be stopped, it would hold a switch for up to 90 s, and the message would speak of a file that is being written.
+
+New helpers:
 
 - `electron/library-profiles/running-work.ts`: `export async function stopRunningJobs(timeoutMs: number): Promise<boolean>`, which is `stopAllJobs` with a deadline.
 - `electron/lib/user-file-writes.ts`: `export function waitForUserFileWrites(timeoutMs: number): Promise<boolean>`. It waits like `closeUserFileWrites` but does not refuse new writes. `closeUserFileWrites` sets its flag and uses it.
@@ -219,6 +240,9 @@ Messages:
 | `restarting` | The app is restarting. |
 | `incomplete` | Not everything was deleted. Try again. |
 | `failed` | The records could not be deleted. Try again. |
+| `work-not-stopped`, some deleted | The running work did not stop. Some records are already deleted. Remove again to finish. |
+| `incomplete`, some deleted | Not everything was deleted. Remove again to finish. |
+| `failed`, some deleted | An error stopped the deletion. Some records are already deleted. Remove again to finish. |
 
 ### IPC: `src/shared/folder-records-ipc.ts`
 
@@ -239,7 +263,8 @@ export type ForgetFolderRecordsFailureReason =
 export type ForgetFolderRecordsResult =
   | { ok: true; itemCount: number }
   | { ok: false; reason: "running-work"; message: string; runningWork: RunningWorkItem[] }
-  | { ok: false; reason: ForgetFolderRecordsFailureReason; message: string };
+  /** `deletedCount` only when some records are already gone. */
+  | { ok: false; reason: ForgetFolderRecordsFailureReason; message: string; deletedCount?: number };
 export interface ForgetFolderRecordsProgress { deletedCount: number; totalCount: number }
 export interface FolderRecordsDesktopApi {
   count: (request: FolderRecordsRequest) => Promise<CountFolderRecordsResult>;
@@ -286,7 +311,8 @@ export function createRemoveFolderActions(deps: {
 - `requestRemoveFolder` asks for the count. More than 0: it opens the dialog. **0, or no count: it removes the folder at once, as today**; a failure is logged. It does nothing while a dialog is open or a count for this store runs (a `WeakSet`, as in `library-folder-actions.ts`).
 - `setDeleteRecords` also clears `error` and `runningWork`. It and `closeRemoveFolderDialog` do nothing while `busy`.
 - `confirmRemoveFolder` without the choice: removes the folder and closes. No call to the main process.
-- With the choice: sets `busy`, listens to the progress and calls `forget`, with `stopRunningWork: true` only when `runningWork` is already on screen. Success: remove the folder, clear stale results, close. `running-work`: fill the list, end `busy`. Any other refusal, or no answer (`LIBRARY_TEXT.noAnswer`): show `error`, end `busy`, **and the folder stays**. It always stops listening.
+- With the choice: sets `busy`, listens to the progress and calls `forget`, with `stopRunningWork: true` only when `runningWork` is already on screen. Success: remove the folder, clear stale results, close. `running-work`: fill the list, end `busy`. Any other refusal, or no answer (`LIBRARY_TEXT.noAnswer`): show `error`, end `busy`, **and the folder stays**. With `deletedCount` it counts again before `busy` ends and shows the new number. It always stops listening.
+- `addLibraryFolder` (`library-folder-actions.ts`) adds nothing while `busy`, because the deletion does not know the new folder. It does not ask for a folder then. When the deletion started while the user was choosing, the dialog **This folder cannot be added** says: "The records of another folder are being deleted. Add this folder afterwards."
 - `keptFolders` is `libraryRoots` without the removed string, read at the time of each call.
 
 `R/lib/remove-library-root.ts` exports `removeLibraryRootFromStore(store: DesktopStore, rootPath: string): void`: the body of today's `handleRemoveLibrary`, moved unchanged, and `clearForgottenFolderState(store: DesktopStore, folderPath: string): void`: deletes `folderStatusProgressByPath` entries inside the folder and resets the AI search results (`semanticResults`, `semanticStatus`, `semanticSearching`), because they can show deleted items.
@@ -302,6 +328,7 @@ It uses `ConfirmActionDialog` and is mounted once in `App.tsx`, next to `Library
 | Body | The files stay on your disk. |
 | Checkbox, off | Also delete what the app knows about its {12,345} files ("its 1 file" for one) |
 | Only when checked | AI results, face names, ratings and album entries are lost. This cannot be undone. |
+| Checkbox when a stopped deletion left no file | Also delete what the app knows about its files |
 | Running work | "This work is running and will be stopped:" and the list, as in `LibraryDialogBody.tsx` |
 | Confirm | **Remove**; checked: **Remove and delete**; with running work: **Stop work and delete** |
 | Busy | "Deleting {1,200} of {12,345}" and a `ProgressBar`; before the first progress "Stopping running work…". They replace the body |
@@ -442,15 +469,17 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 ## Risks and edge cases
 
 - **Wrong scope is the worst error.** It is decided in one pure function, checked again in each batch, and every doubt keeps records.
-- **Work that starts during the deletion.** The dialog blocks the window, each round stops jobs again, and the items are counted once more at the very end.
+- **Work that starts during the deletion.** The dialog blocks the window, each round stops jobs again, and so does the last look for items at the very end.
+- **A folder behind a link or a mapped drive whose real path cannot be found**, because the drive is off or slow. Only the text is compared. When such a kept folder and the removed one lead to the same files, their records are deleted. This needs both folders in one library and a drive that has not answered since the app started. `findRealPath` has two slots, so two drives that hang also leave the real paths of other folders unknown.
+- **Links inside a removed folder.** No scan follows them. Items under such a link exist only when the link was a folder of the library itself and was removed without the choice. They are deleted with the folder around it, also when their real path is in a kept folder. A lookup for every subfolder would be needed to protect them.
 - **Slow disks.** Batches can take longer than measured. The main process still answers between them. 41,000 items take about a minute, more on a hard disk. The bar shows it.
-- **Quitting or a crash during the deletion.** Finished batches stay deleted, and the folder is still in the list. Crop files of finished batches can remain; nothing uses them.
+- **Quitting or a crash during the deletion.** Finished batches stay deleted, and the folder is still in the list. Once no item is left, the work is finished. Crop files of finished batches can remain; nothing uses them.
 - **Two app windows on one library.** Another process can write to the database. `BEGIN IMMEDIATE` waits for its lock like all other writes; a timeout gives `failed`, and the folder stays. Its jobs are not stopped.
 - **A disconnected drive.** The deletion needs no access to the folder, so it also works then. The dialog is the same.
 - **A library switch during the deletion** waits up to 90 s for the token, then says that a file is still being written. The dialog blocks the switcher, so only automation can reach this.
 - **Older leftovers.** Search index rows and face tracks that the old purge left without an item have no path, so they cannot be assigned to a folder. They stay. No search shows them. In the measured database these were about 26,400 search index rows and 27,300 log rows, so old titles and paths stay readable in the file. The docs of P4.7 say so.
 - **Persons outside the folder.** A person whose stored number of faces was already wrong is computed again too. That corrects the person, and it is how a second run finds the persons a crash left behind.
-- **Rows written late, then a crash.** Rows that other code writes for a deleted item are lost track of when the app crashes before the end part. Nothing shows them. Running work is stopped first, so this needs two rare events.
+- **Rows written late, then a crash.** Rows that other code writes for a deleted item, or for a path in the folder, are lost track of when the app crashes before the last part. Nothing shows them. Running work is stopped first, so this needs two rare events.
 - **Remaining suggestions** of a person whose centroid changed were made with the old one. The next face run renews them.
 
 ## Deviations from the master plan
@@ -460,8 +489,20 @@ Nothing is left that marks the folder as known. A later scan, in this or another
 3. **The menu text changes** from "Remove (does not delete)" to "Remove from library", because the old one contradicts the new choice.
 4. **The purge changes too.** It now uses the same complete deletion. Otherwise two lists of tables would drift apart, and the old one already misses five tables.
 5. **Running work must stop first**, after asking. The plan does not mention it. Without it, a job would put records back.
-6. **Seven steps instead of three.** P4.1 to P4.4 are the plan's P4.1, P4.5 and P4.6 its P4.2, P4.7 its P4.3.
+6. **Real paths decide too.** The plan speaks only of the folder and of folders that still cover a file. Two folders of one library can lead to the same files through a link or a mapped drive, so these are recognized, except when the drive is off.
+7. **The face detection of one photo is now running work**, so a library switch lists it and asks as well.
+8. **Seven steps instead of three.** P4.1 to P4.4 are the plan's P4.1, P4.5 and P4.6 its P4.2, P4.7 its P4.3.
 
 ## Review
 
 **P4.3 on a copy of the real database, 2026-12-26.** 7,005 items in 13.4 s, then the largest root with 33,998 items in 47.2 s. Blocked per batch: median 71 to 81 ms, longest 165 ms. Longest block of a run: 257 ms, and 674 ms once for the first batch on a cold disk. `integrity_check` and the search index check were `ok`, and the rows of all other files were unchanged. The crash test throws after every single commit; a second run always gave the same content as an uninterrupted one.
+
+**Round 1, 2026-12-26, range 8c28bfc..373f17f.** Two blocking findings, five nits. All go to `P4.fix`.
+
+- Blocking B1: kept folders are compared as text only. A second folder that is a link or a mapped drive to the same files takes over their items at a scan, and removing it with the choice deleted the records of files that the other folder still covers. Confirmed with a junction.
+- Blocking B2: a crash or error in the end part leaves no item, so the next removal counts 0 and never finishes the persons and lost paths.
+- N1: work that starts during the end part survives `done`.
+- N2: the face detection of a single photo is not known as running work and can put an item back.
+- N3: a folder can be added while a deletion runs, and is then not protected.
+- N4: after a partial deletion the texts say that nothing was deleted, and face pictures of finished batches stay.
+- N5: the design names `readSettings`, the code uses `readStoredLibraryRoots`. `source_of_truth` of the folder tree doc has six paths instead of at most five.

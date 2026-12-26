@@ -187,6 +187,31 @@ describe("confirmRemoveFolder", () => {
     expect(roots()).toEqual([OTHER]);
   });
 
+  it.each<[string, CountFolderRecordsResult, number]>([
+    ["the new number", { ok: true, itemCount: 7 }, 7],
+    ["the old number when the new one is not known", { ok: false, message: "No." }, 12],
+  ])("shows %s after a part was deleted, and stays busy until then", async (_name, answer, expected) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { actions, count, forget, dialog, roots, openWithChoice } = setup();
+    forget.mockResolvedValueOnce({ ok: false, reason: "failed", message: "Some are gone.", deletedCount: 5 });
+    await openWithChoice();
+    count.mockImplementationOnce(async () => {
+      expect(dialog()).toMatchObject({ busy: true });
+      return answer;
+    });
+    await actions.confirmRemoveFolder();
+    expect(dialog()).toMatchObject({ itemCount: expected, error: "Some are gone.", busy: false, deleteRecords: true });
+    expect(roots()).toContain(PHOTOS);
+  });
+
+  it("does not count again when nothing was deleted", async () => {
+    const { actions, count, forget, openWithChoice } = setup();
+    forget.mockResolvedValueOnce(BUSY_FILES);
+    await openWithChoice();
+    await actions.confirmRemoveFolder();
+    expect(count).toHaveBeenCalledOnce();
+  });
+
   it("forgets the running work and the error when the choice changes", async () => {
     const { actions, forget, dialog, openWithChoice } = setup();
     forget.mockResolvedValueOnce(refusedForWork(1)).mockResolvedValueOnce(BUSY_FILES);

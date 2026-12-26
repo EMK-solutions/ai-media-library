@@ -38,6 +38,7 @@ const DONE: ForgetFolderOutcome = { status: "done", itemCount: 3, deletedFaceIds
 const deps = {
   readStoredRoots: vi.fn<ForgetFolderDeps["readStoredRoots"]>(),
   isRootsListProtected: vi.fn<ForgetFolderDeps["isRootsListProtected"]>(),
+  findRealPath: vi.fn<ForgetFolderDeps["findRealPath"]>(),
   listRunningWork: vi.fn<ForgetFolderDeps["listRunningWork"]>(),
   stopRunningJobs: vi.fn<ForgetFolderDeps["stopRunningJobs"]>(),
 };
@@ -80,6 +81,7 @@ beforeEach(() => {
   mocks.deleteCrops.mockResolvedValue(undefined);
   deps.readStoredRoots.mockResolvedValue([FOLDER]);
   deps.isRootsListProtected.mockReturnValue(false);
+  deps.findRealPath.mockResolvedValue(null);
   deps.listRunningWork.mockReturnValue([]);
   deps.stopRunningJobs.mockResolvedValue(true);
   analyzedPhotosByFolder.clear();
@@ -143,6 +145,17 @@ describe("kept folders", () => {
     const contains = await readContains(stored, sent);
     expect(contains("D:\\Photos\\a.jpg")).toBe(false);
   });
+});
+
+it("counts and deletes with the real paths of the folders", async () => {
+  deps.findRealPath.mockImplementation(async (folder) => (folder === FOLDER ? "E:\\Real" : folder));
+  const request = { folderPath: FOLDER, keptFolders: ["E:\\Real\\Keep"] };
+  await countFolder(request, deps);
+  await forget(undefined, request);
+  for (const scope of [mocks.count.mock.lastCall![0], mocks.forget.mock.lastCall![1]]) {
+    expect(scope.contains("D:\\Photos\\a.jpg")).toBe(true);
+    expect(scope.contains("D:\\Photos\\Keep\\a.jpg")).toBe(false);
+  }
 });
 
 describe("a refusal", () => {
@@ -312,21 +325,25 @@ describe("the deletion", () => {
   it.each([
     ["incomplete", "Not everything was deleted. Try again."],
     ["work-not-stopped", "The running work did not stop. Try again in a moment."],
-  ] as const)("answers %s", async (status, message) => {
-    mocks.forget.mockResolvedValue({ status });
+    ["failed", "The records could not be deleted. Try again."],
+  ] as const)("answers %s when nothing was deleted", async (status, message) => {
+    const nothing = { itemCount: 0, deletedFaceIds: new Set<string>() };
+    mocks.forget.mockResolvedValue({ status, error: new Error("database is locked"), ...nothing });
     expect(await forget()).toEqual({ ok: false, reason: status, message });
     expect(mocks.clearImages).toHaveBeenCalledOnce();
-    expect(mocks.deleteCrops).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledTimes(status === "failed" ? 1 : 0);
     await expectNothingHeld();
   });
 
-  it("answers an unexpected error", async () => {
-    mocks.forget.mockRejectedValue(new Error("database is locked"));
-    expect(await forget()).toEqual({
-      ok: false,
-      reason: "failed",
-      message: "The records could not be deleted. Try again.",
-    });
+  it.each([
+    ["incomplete", "Not everything was deleted. Remove again to finish."],
+    ["work-not-stopped", "The running work did not stop. Some records are already deleted. Remove again to finish."],
+    ["failed", "An error stopped the deletion. Some records are already deleted. Remove again to finish."],
+  ] as const)("says after %s that some records are gone, and deletes their face pictures", async (status, message) => {
+    const deletedFaceIds = new Set(["face-1"]);
+    mocks.forget.mockResolvedValue({ status, error: new Error("disk full"), itemCount: 50, deletedFaceIds });
+    expect(await forget()).toEqual({ ok: false, reason: status, message, deletedCount: 50 });
+    expect(mocks.deleteCrops).toHaveBeenCalledWith(deletedFaceIds);
     expect(mocks.clearImages).toHaveBeenCalledOnce();
     await expectNothingHeld();
   });

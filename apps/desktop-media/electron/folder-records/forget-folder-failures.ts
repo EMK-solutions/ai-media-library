@@ -16,10 +16,24 @@ export const FORGET_FOLDER_MESSAGES: Record<ForgetFolderRecordsFailureReason | "
   failed: "The records could not be deleted. Try again.",
 };
 
+/** The reasons that can come after some records are gone. */
+const PARTIAL_MESSAGES = {
+  "work-not-stopped": "The running work did not stop. Some records are already deleted. Remove again to finish.",
+  incomplete: "Not everything was deleted. Remove again to finish.",
+  failed: "An error stopped the deletion. Some records are already deleted. Remove again to finish.",
+};
+
 export function countFailure(): CountFolderRecordsResult {
   return { ok: false, message: "The records could not be counted." };
 }
 
 export function forgetFailure(reason: ForgetFolderRecordsFailureReason): ForgetFolderRecordsResult {
   return { ok: false, reason, message: FORGET_FOLDER_MESSAGES[reason] };
+}
+
+export function partialFailure(
+  reason: keyof typeof PARTIAL_MESSAGES,
+  deletedCount: number,
+): ForgetFolderRecordsResult {
+  return { ok: false, reason, message: PARTIAL_MESSAGES[reason], deletedCount };
 }

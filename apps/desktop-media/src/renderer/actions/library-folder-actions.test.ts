@@ -84,6 +84,54 @@ describe("addLibraryFolder", () => {
     expect(api.scanFolderMetadata).not.toHaveBeenCalled();
   });
 
+  describe("while the records of a folder are deleted", () => {
+    const setDeleting = (store: DesktopStore, busy: boolean): void =>
+      store.setState((s) => {
+        s.removeFolderDialog = {
+          folderPath: "/old",
+          itemCount: 1,
+          deleteRecords: true,
+          runningWork: [],
+          busy,
+          progress: null,
+          error: null,
+        };
+      });
+
+    it("does not ask for a folder", async () => {
+      const { api } = folderApi();
+      const store = createDesktopStore();
+      setDeleting(store, true);
+      await addLibraryFolder({ store, api });
+      expect(api.selectLibraryFolder).not.toHaveBeenCalled();
+      expect(roots(store)).toEqual([]);
+      setDeleting(store, false);
+      await addLibraryFolder({ store, api });
+      expect(roots(store)).toEqual(["/photos"]);
+    });
+
+    it.each(["choosing", "checking"])("says so when the deletion started during the %s", async (step) => {
+      const { api, libraries } = folderApi();
+      const store = createDesktopStore();
+      setScanOnAdd(store, true);
+      if (step === "choosing") {
+        api.selectLibraryFolder.mockImplementation(async () => {
+          setDeleting(store, true);
+          return "/photos";
+        });
+      } else {
+        libraries.checkFolder.mockImplementation(async () => {
+          setDeleting(store, true);
+          return { ok: true };
+        });
+      }
+      await addLibraryFolder({ store, api });
+      expect(dialog(store)).toEqual({ kind: "folder-blocked", message: LIBRARY_TEXT.blockedByDeletion, isForNow: true });
+      expect(roots(store)).toEqual([]);
+      expect(api.scanFolderMetadata).not.toHaveBeenCalled();
+    });
+  });
+
   it("ignores a second call while one runs, until it was added, cancelled or failed", async () => {
     const { api } = folderApi();
     const store = createDesktopStore();

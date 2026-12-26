@@ -3,17 +3,18 @@ import type { FolderScope } from "../lib/folder-scope";
 import { getDesktopDatabase } from "./client";
 import { invalidateFolderAiSummaryCache } from "./folder-ai-summary-cache";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
-import { deleteLeftovers, giveWay, type DeletedRecords } from "./forget-folder-leftovers";
-import { deleteMediaItemsCascade, loadDependentRowIndex, type MediaItemTarget } from "./media-item-cascade";
+import { deleteItems, readItemsInScope } from "./forget-folder-items";
+import { deleteLateRows, deleteLostRows, type DeletedRecords } from "./forget-folder-leftovers";
 
 type SQLiteDatabase = Database.Database;
 
-const BATCH_SIZE = 50;
 const MAX_ROUNDS = 3;
 
-export type ForgetFolderOutcome =
-  | { status: "done"; itemCount: number; deletedFaceIds: Set<string> }
-  | { status: "work-not-stopped" | "incomplete" };
+/** What was deleted is given for every end, because finished transactions stay. */
+export type ForgetFolderOutcome = { itemCount: number; deletedFaceIds: Set<string> } & (
+  | { status: "done" | "work-not-stopped" | "incomplete" }
+  | { status: "failed"; error: unknown }
+);
 
 export interface ForgetFolderOptions {
   /** Stops running work. False ends the deletion. */
@@ -21,12 +22,7 @@ export interface ForgetFolderOptions {
   onProgress: (progress: { deletedCount: number; totalCount: number }) => void;
 }
 
-interface PathRow {
-  id: string;
-  source_path: string;
-}
-
-/** Items that the deletion would remove. */
+/** Items that the deletion would remove. After a crash or an error, 0 means that nothing is left to do. */
 export function countFolderRecords(scope: FolderScope): number {
   return readItemsInScope(getDesktopDatabase(), scope).length;
 }
@@ -34,7 +30,7 @@ export function countFolderRecords(scope: FolderScope): number {
 /**
  * Deletes everything the library knows about the files in `scope`, in small transactions with a pause
  * after each. Every transaction is complete in itself, so after a crash a second call finishes the work.
- * It never touches a file. Database errors are thrown.
+ * It never touches a file and never rejects.
  */
 export async function forgetFolderRecords(
   folderPath: string,
@@ -42,87 +38,49 @@ export async function forgetFolderRecords(
   options: ForgetFolderOptions,
 ): Promise<ForgetFolderOutcome> {
   const deleted: DeletedRecords = { itemIds: [], faceIds: new Set(), tagIds: new Set() };
-  // A kept folder covers all of it.
-  if (!scope.contains(folderPath)) {
-    return { status: "done", itemCount: 0, deletedFaceIds: deleted.faceIds };
+  const counts = (): { itemCount: number; deletedFaceIds: Set<string> } => ({
+    itemCount: deleted.itemIds.length,
+    deletedFaceIds: deleted.faceIds,
+  });
+  try {
+    // Otherwise a kept folder covers all of it.
+    const status = scope.contains(folderPath) ? await runRounds(folderPath, scope, options, deleted) : "done";
+    return { status, ...counts() };
+  } catch (error) {
+    return { status: "failed", error, ...counts() };
   }
+}
+
+async function runRounds(
+  folderPath: string,
+  scope: FolderScope,
+  options: ForgetFolderOptions,
+  deleted: DeletedRecords,
+): Promise<"done" | "work-not-stopped" | "incomplete"> {
   const db = getDesktopDatabase();
-  for (let round = 1; ; round += 1) {
+  let rounds = 0;
+  let areLeftoversDone = false;
+  for (;;) {
     if (!(await options.beforeRound())) {
-      return { status: "work-not-stopped" };
+      return "work-not-stopped";
     }
     // No `await` until the items are read, so that no work can start in between.
     // The folder rows go first: a folder must never look scanned while its items are missing.
     deleteFolderRows(db, folderPath, scope);
     const items = readItemsInScope(db, scope);
-    if (items.length === 0) break;
-    if (round > MAX_ROUNDS) {
-      return { status: "incomplete" };
-    }
-    await deleteItems(db, scope, items, deleted, options.onProgress);
-  }
-  await deleteLeftovers(db, scope, deleted);
-  return countFolderRecords(scope) > 0
-    ? { status: "incomplete" }
-    : { status: "done", itemCount: deleted.itemIds.length, deletedFaceIds: deleted.faceIds };
-}
-
-async function deleteItems(
-  db: SQLiteDatabase,
-  scope: FolderScope,
-  items: readonly MediaItemTarget[],
-  deleted: DeletedRecords,
-  onProgress: ForgetFolderOptions["onProgress"],
-): Promise<void> {
-  const totalCount = deleted.itemIds.length + items.length;
-  await giveWay();
-  const index = loadDependentRowIndex(db, DEFAULT_LIBRARY_ID, new Set(items.map((item) => item.id)), {
-    includePendingLog: true,
-  });
-  for (let offset = 0; offset < items.length; offset += BATCH_SIZE) {
-    await giveWay();
-    const ids = items.slice(offset, offset + BATCH_SIZE).map((item) => item.id);
-    const batch = db
-      .transaction(() => {
-        // Read again: since the first look an item can be gone, moved, or have a second file elsewhere.
-        const targets = readItemsInScope(db, scope, ids);
-        return { targets, result: deleteMediaItemsCascade(db, DEFAULT_LIBRARY_ID, targets, index) };
-      })
-      .immediate();
-    for (const target of batch.targets) deleted.itemIds.push(target.id);
-    for (const faceId of batch.result.deletedFaceIds) deleted.faceIds.add(faceId);
-    for (const tagId of batch.result.affectedTagIds) deleted.tagIds.add(tagId);
-    onProgress({ deletedCount: deleted.itemIds.length, totalCount });
-  }
-}
-
-/**
- * The items to delete, of the whole library or of `ids`. An item with another active file outside the
- * scope is left out, because it still describes that file.
- */
-function readItemsInScope(db: SQLiteDatabase, scope: FolderScope, ids?: readonly string[]): MediaItemTarget[] {
-  // The plus keeps SQLite on the ID instead of reading the whole library.
-  const filter = (column: string): string =>
-    ids ? `+library_id = ? AND ${column} IN (${ids.map(() => "?").join(", ")})` : "library_id = ?";
-  const read = (sql: string): PathRow[] => db.prepare(sql).all(DEFAULT_LIBRARY_ID, ...(ids ?? [])) as PathRow[];
-
-  const targets = new Map<string, MediaItemTarget>();
-  for (const row of read(`SELECT id, source_path FROM media_items WHERE ${filter("id")}`)) {
-    if (scope.contains(row.source_path)) {
-      targets.set(row.id, { id: row.id, sourcePath: row.source_path });
+    if (items.length > 0) {
+      if (rounds === MAX_ROUNDS) return "incomplete";
+      rounds += 1;
+      areLeftoversDone = false;
+      await deleteItems(db, scope, items, deleted, options.onProgress);
+    } else if (!areLeftoversDone) {
+      await deleteLateRows(db, deleted);
+      await deleteLostRows(db, scope, deleted);
+      areLeftoversDone = true;
+    } else {
+      return "done";
     }
   }
-  if (targets.size === 0) return [];
-  const sources = read(
-    `SELECT media_item_id AS id, source_path FROM media_item_sources
-     WHERE ${filter("media_item_id")} AND status = 'active'`,
-  );
-  for (const row of sources) {
-    if (targets.has(row.id) && !scope.contains(row.source_path)) {
-      targets.delete(row.id);
-    }
-  }
-  return [...targets.values()];
 }
 
 /** This is the one list of tables with rows of a folder. A new table of that kind belongs here. */

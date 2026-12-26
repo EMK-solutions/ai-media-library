@@ -41,7 +41,9 @@ Good to know:
 - If you want the app to forget the files, turn on **Also delete what the app knows about its …
   files** when it asks. It is off each time. AI results, face names, ratings and album entries of
   these files are then lost, and **this cannot be undone**. People and albums themselves stay, and so
-  does everything about files that another folder of the library also contains.
+  does everything about files that another folder of the library also contains. If you added the same
+  files twice, for example through a network drive, make sure that the drive is connected first.
+- If deleting stops halfway, the folder stays in the list. Remove it again to finish.
 - Deleting takes about 15 seconds for 10,000 files and a minute for 40,000. The database file does
   not get smaller, but the app uses the free space again.
 - To move a folder, for example with documents, to another library: remove it here first, with

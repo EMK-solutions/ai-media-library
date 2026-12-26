@@ -12,7 +12,7 @@ const BATCH_SIZE = 400;
 export interface DeletedRecords {
   itemIds: string[];
   faceIds: Set<string>;
-  /** Persons of the deleted faces. */
+  /** Persons of the deleted faces that were not computed again yet. */
   tagIds: Set<string>;
 }
 
@@ -23,19 +23,20 @@ export function giveWay(): Promise<void> {
   });
 }
 
-/** The last part of `forgetFolderRecords`, when no item is left in scope. Adds to `deleted`. */
-export async function deleteLeftovers(
+/**
+ * Everything that is left to delete or to correct and needs no item: lost paths, and the persons of the
+ * faces deleted so far. Each part starts with a read of whole tables, so the pauses keep them from adding up.
+ */
+export async function deleteLostRows(
   db: SQLiteDatabase,
   scope: FolderScope,
   deleted: DeletedRecords,
 ): Promise<void> {
-  // Each part starts with a read of whole tables, so the pauses keep the parts from adding up.
   await giveWay();
   await deletePathsWithoutItem(db, scope);
   await giveWay();
-  await deleteLateRows(db, deleted);
-  await giveWay();
   await refreshPersons(db, deleted.tagIds);
+  deleted.tagIds.clear();
   await giveWay();
 }
 
@@ -73,7 +74,8 @@ async function deletePathsWithoutItem(db: SQLiteDatabase, scope: FolderScope): P
 }
 
 /** Rows that other code wrote for the deleted items after their batch or after the row index was read. */
-async function deleteLateRows(db: SQLiteDatabase, deleted: DeletedRecords): Promise<void> {
+export async function deleteLateRows(db: SQLiteDatabase, deleted: DeletedRecords): Promise<void> {
+  await giveWay();
   const index = loadDependentRowIndex(db, DEFAULT_LIBRARY_ID, new Set(deleted.itemIds), {
     includePendingLog: true,
   });
@@ -85,8 +87,10 @@ async function deleteLateRows(db: SQLiteDatabase, deleted: DeletedRecords): Prom
     // No path: the file identities are done above, and the path can belong to a new item by now.
     const targets = ids.filter((id) => !existingIds.has(id)).map((id) => ({ id, sourcePath: "" }));
     const result = deleteMediaItemsCascade(db, DEFAULT_LIBRARY_ID, targets, index);
-    for (const faceId of result.deletedFaceIds) deleted.faceIds.add(faceId);
-    for (const tagId of result.affectedTagIds) deleted.tagIds.add(tagId);
+    return () => {
+      for (const faceId of result.deletedFaceIds) deleted.faceIds.add(faceId);
+      for (const tagId of result.affectedTagIds) deleted.tagIds.add(tagId);
+    };
   });
 }
 
@@ -108,29 +112,33 @@ async function refreshPersons(db: SQLiteDatabase, affectedTagIds: ReadonlySet<st
 
   for (const tagId of tagIds) {
     await giveWay();
-    // One transaction: without a centroid, a second run would not find the suggestions of this person.
-    db.transaction(() => {
-      const centroid = getPersonCentroid(tagId);
-      if (!centroid) return;
-      recomputeAndStoreCentroid(tagId, centroid.model, centroid.dimension, DEFAULT_LIBRARY_ID);
-      if (getPersonCentroid(tagId) === null) {
-        db.prepare(`DELETE FROM media_item_person_suggestions WHERE library_id = ? AND tag_id = ?`).run(
-          DEFAULT_LIBRARY_ID,
-          tagId,
-        );
-      }
-    }).immediate();
+    db.transaction(() => refreshPerson(db, tagId)).immediate();
   }
 }
 
+/** Call it inside a transaction: without a centroid, a second run would not find the suggestions of this person. */
+export function refreshPerson(db: SQLiteDatabase, tagId: string): void {
+  const centroid = getPersonCentroid(tagId);
+  if (!centroid) return;
+  recomputeAndStoreCentroid(tagId, centroid.model, centroid.dimension, DEFAULT_LIBRARY_ID);
+  if (getPersonCentroid(tagId) === null) {
+    db.prepare(`DELETE FROM media_item_person_suggestions WHERE library_id = ? AND tag_id = ?`).run(
+      DEFAULT_LIBRARY_ID,
+      tagId,
+    );
+  }
+}
+
+/** `runBatch` can give a function that runs after its transaction is saved. */
 async function runInBatches<T>(
   db: SQLiteDatabase,
   values: readonly T[],
-  runBatch: (batch: readonly T[]) => void,
+  runBatch: (batch: readonly T[]) => (() => void) | void,
 ): Promise<void> {
   for (let offset = 0; offset < values.length; offset += BATCH_SIZE) {
     await giveWay();
     const batch = values.slice(offset, offset + BATCH_SIZE);
-    db.transaction(() => runBatch(batch)).immediate();
+    const onSaved = db.transaction(() => runBatch(batch)).immediate();
+    onSaved?.();
   }
 }

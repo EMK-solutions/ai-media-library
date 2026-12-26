@@ -143,7 +143,8 @@ function insertTemplate(db: SQLiteDatabase): void {
         id: `in-${index}.`,
         sourcePath: `${FOLDER}\\set ${index % 7}\\${index}.jpg`,
         // Persons, groups, albums and duplicates that go over several batches and out of the folder.
-        personId: `person-${index % 3}`,
+        // The last item has the last face of `person-0`.
+        personId: `person-${(index + 1) % 3}`,
         clusterId: `cluster-${index % 4}`,
         albumId: `album-${index % 2}`,
         strongHash: `hash-${index % 60}`,
@@ -165,6 +166,23 @@ function insertTemplate(db: SQLiteDatabase): void {
       media_item_id: "out-0.",
       tag_id: "person-0",
       best_similarity: 0.7,
+      updated_at: NOW,
+    });
+    // A second file of the last item, which only its own transaction can find.
+    insertTestRow(db, "media_item_sources", {
+      id: "second-source",
+      library_id: LIBRARY_ID,
+      media_item_id: `in-${ITEMS_INSIDE - 1}.`,
+      source_path: `${FOLDER}\\copy.jpg`,
+      created_at: NOW,
+      updated_at: NOW,
+    });
+    insertTestRow(db, "fs_objects", {
+      id: "second-file",
+      library_id: LIBRARY_ID,
+      current_path: `${FOLDER}\\copy.jpg`,
+      last_seen_at: NOW,
+      created_at: NOW,
       updated_at: NOW,
     });
     db.prepare(`UPDATE person_centroids SET similar_untagged_face_count = similar_untagged_face_count + 1 WHERE tag_id = 'person-0'`).run();
@@ -209,32 +227,42 @@ describe.skipIf(!canOpenSqlite())("forgetFolderRecords after a crash", () => {
     const seen = crashAfterCommit(db, 0);
     expect(await forget()).toMatchObject({ status: "done", itemCount: ITEMS_INSIDE });
     expect(seen.looseWrites).toEqual([]);
-    // Every kind of transaction is there: folders, three batches, lost paths, the persons with a face inside.
+    // Every kind of transaction is there: folders, four batches, lost paths, the persons with a face inside.
     const kinds = [/^folder_ai_summary_cache folder_analysis_status/, /media_items\b/, /^media_item_sources$/, /person_centroids$/];
     const count = (kind: RegExp): number => seen.commits.filter((tables) => kind.test(tables)).length;
-    expect(kinds.map(count)).toEqual([1, 3, 2, 3]);
+    expect(kinds.map(count)).toEqual([1, 4, 2, 3]);
     const whole = reopen("whole");
     expectConsistent(whole, "whole");
     // Their duplicates were all inside.
     expect(readOutside(whole)).toEqual(outside.map((row) => ({ ...row, duplicate_group_id: null })));
     const expected = content(whole);
+    let finished = 0;
 
     for (let crashAt = 1; crashAt <= seen.commits.length; crashAt += 1) {
       const name = `crash-${crashAt}`;
       crashAfterCommit(openCopy(name), crashAt);
-      await expect(forget(), name).rejects.toThrow(Crash);
-      expectConsistent(reopen(name), name);
+      expect(await forget(), name).toMatchObject({ status: "failed", error: expect.any(Crash) });
+      const crashed = reopen(name);
+      expectConsistent(crashed, name);
+      // With no item left, the app does not offer the deletion again. So everything must be done.
+      if (records.countFolderRecords(createFolderScope(FOLDER, [])) === 0) {
+        finished += 1;
+        expect(content(crashed), `${name}, no item left`).toEqual(expected);
+      }
       expect(await forget(), name).toMatchObject({ status: "done" });
       expect(content(client.getDesktopDatabase()), name).toEqual(expected);
     }
+    expect(finished).toBeGreaterThan(0);
   }, 60_000);
 
   it("keeps finished batches when the progress report throws", async () => {
     const db = openCopy("progress");
-    const failing = forget(() => {
+    const outcome = await forget(() => {
       throw new Crash();
     });
-    await expect(failing).rejects.toThrow(Crash);
+    expect(outcome).toMatchObject({ status: "failed", itemCount: 50 });
+    // The face pictures of the finished batch can be deleted.
+    expect(outcome.deletedFaceIds.size).toBe(100);
     expect(records.countFolderRecords(createFolderScope(FOLDER, []))).toBe(ITEMS_INSIDE - 50);
     expectConsistent(db, "progress");
     expect(await forget()).toMatchObject({ status: "done", itemCount: ITEMS_INSIDE - 50 });

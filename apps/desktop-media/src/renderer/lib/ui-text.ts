@@ -111,7 +111,8 @@ export const UI_TEXT = {
   removeFolderTitle: (folderPath: string): string => `Remove “${folderPath}”?`,
   removeFolderBody: "The files stay on your disk.",
   removeFolderDeleteRecords: (count: number): string =>
-    `Also delete what the app knows about its ${count.toLocaleString()} ${count === 1 ? "file" : "files"}`,
+    // 0 only when a deletion was stopped at its very end.
+    `Also delete what the app knows about its ${count === 0 ? "" : `${count.toLocaleString()} `}${count === 1 ? "file" : "files"}`,
   removeFolderWarning: "AI results, face names, ratings and album entries are lost. This cannot be undone.",
   removeFolderConfirm: "Remove",
   removeFolderAndDelete: "Remove and delete",

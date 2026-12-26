@@ -28,7 +28,13 @@ export type ForgetFolderRecordsFailureReason =
 export type ForgetFolderRecordsResult =
   | { ok: true; itemCount: number }
   | { ok: false; reason: "running-work"; message: string; runningWork: RunningWorkItem[] }
-  | { ok: false; reason: ForgetFolderRecordsFailureReason; message: string };
+  | {
+      ok: false;
+      reason: ForgetFolderRecordsFailureReason;
+      message: string;
+      /** Only when some records are already gone. A second call deletes the rest. */
+      deletedCount?: number;
+    };
 
 export interface ForgetFolderRecordsProgress {
   deletedCount: number;

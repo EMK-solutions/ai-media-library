@@ -288,7 +288,12 @@ describe.skipIf(!canOpenSqlite())("forgetFolderRecords", () => {
     });
     running = false;
     expect(outcome).toMatchObject({ status: "done", itemCount: 120 });
-    expect(seen.map(({ deletedCount, totalCount }) => [deletedCount, totalCount])).toEqual([[50, 120], [100, 120], [120, 120]]);
+    expect(seen.map(({ deletedCount, totalCount }) => [deletedCount, totalCount])).toEqual([
+      [50, 120],
+      [100, 120],
+      [119, 120],
+      [120, 120],
+    ]);
     expect(seen[1].ticks).toBeGreaterThan(seen[0].ticks);
     expect(seen[2].ticks).toBeGreaterThan(seen[1].ticks);
   });
@@ -296,7 +301,11 @@ describe.skipIf(!canOpenSqlite())("forgetFolderRecords", () => {
   it("changes nothing when the running work does not stop", async () => {
     add("item-a", "D:\\Photos\\a.jpg");
     const before = read();
-    expect(await forget("D:\\Photos", [], { beforeRound: async () => false })).toEqual({ status: "work-not-stopped" });
+    expect(await forget("D:\\Photos", [], { beforeRound: async () => false })).toEqual({
+      status: "work-not-stopped",
+      itemCount: 0,
+      deletedFaceIds: new Set(),
+    });
     expect(read()).toEqual(before);
   });
 
@@ -377,7 +386,7 @@ describe.skipIf(!canOpenSqlite())("forgetFolderRecords", () => {
         });
       });
       expect(outcome).toMatchObject({ status: "done", itemCount: 61 });
-      expect(outcome.status === "done" && outcome.deletedFaceIds.has("late-face")).toBe(true);
+      expect(outcome.deletedFaceIds.has("late-face")).toBe(true);
       expect(all(`SELECT media_item_id FROM media_items_fts`)).toEqual([]);
       expect(all(`SELECT id FROM media_face_instances`)).toEqual([]);
       expect(all(`SELECT operation_id FROM sync_operation_log WHERE sync_status = 'pending'`)).toEqual([]);
@@ -394,9 +403,46 @@ describe.skipIf(!canOpenSqlite())("forgetFolderRecords", () => {
       },
       onProgress: () => add(`new-${rounds}.`, `D:\\Photos\\new-${rounds}.jpg`),
     });
-    expect(outcome).toEqual({ status: "incomplete" });
+    expect(outcome).toMatchObject({ status: "incomplete", itemCount: 3 });
+    // The caller deletes the pictures of these faces, although the deletion did not finish.
+    expect(outcome.deletedFaceIds).toContain("item-start-face-named");
+    expect(outcome.deletedFaceIds.size).toBe(6);
     expect(rounds).toBe(4);
     expect(count("D:\\Photos")).toBe(1);
+  });
+
+  it("deletes an item that comes back while the last parts run", async () => {
+    add("item-start", "D:\\Photos\\start.jpg");
+    let calls = 0;
+    const outcome = await forget("D:\\Photos", [], {
+      beforeRound: async () => {
+        calls += 1;
+        // Call 2 follows the items, call 3 the last parts. The stopped work saved one more item before it ended.
+        if (calls === 3) add("item-back", "D:\\Photos\\start.jpg");
+        return true;
+      },
+    });
+    expect(outcome).toMatchObject({ status: "done", itemCount: 2 });
+    expect(calls).toBe(5);
+    expect(count("D:\\Photos")).toBe(0);
+    expect(all(`SELECT folder_path FROM folder_analysis_status`)).toEqual([]);
+  });
+
+  it("is not done when the work does not stop at the very end", async () => {
+    add("item-start", "D:\\Photos\\start.jpg");
+    let calls = 0;
+    const outcome = await forget("D:\\Photos", [], { beforeRound: async () => (calls += 1) < 3 });
+    expect(outcome).toMatchObject({ status: "work-not-stopped", itemCount: 1 });
+    expect(outcome.deletedFaceIds.size).toBe(2);
+  });
+
+  it("deletes the file identity of a second path in the folder with the item", async () => {
+    add("item-a", "D:\\Photos\\a.jpg");
+    addSource("item-a", "D:\\Photos\\copy.jpg");
+    addFsObject("second", "D:\\Photos\\copy.jpg");
+    let left: unknown[] = [{}];
+    await forget("D:\\Photos", [], { onProgress: () => (left = all(`SELECT id FROM fs_objects`)) });
+    expect(left).toEqual([]);
   });
 
   it("touches no file, and a new scan finds the photo as a new one", async () => {

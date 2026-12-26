@@ -53,7 +53,7 @@ export function LibraryDialogBody({
       return (
         <>
           <p className="[overflow-wrap:anywhere]">{dialog.message}</p>
-          <p className="mt-2">{LIBRARY_TEXT.blockedBody}</p>
+          {dialog.isForNow ? null : <p className="mt-2">{LIBRARY_TEXT.blockedBody}</p>}
         </>
       );
   }

@@ -7,41 +7,21 @@ import type {
 import type { RunningWorkItem } from "../../src/shared/library-profile-ipc";
 import { countFolderRecords, forgetFolderRecords } from "../db/forget-folder-records";
 import { deleteFaceCropFiles } from "../face-crop";
-import { createFolderScope, type FolderScope } from "../lib/folder-scope";
+import type { FolderScope } from "../lib/folder-scope";
 import { beginUserFileWrite, waitForUserFileWrites } from "../lib/user-file-writes";
-import { countFailure, forgetFailure, FORGET_FOLDER_MESSAGES } from "./forget-folder-failures";
+import { countFailure, forgetFailure, FORGET_FOLDER_MESSAGES, partialFailure } from "./forget-folder-failures";
 import { clearFolderMemory } from "./forget-folder-memory";
+import { readFolderScope, type FolderScopeDeps } from "./read-folder-scope";
 
 const STOP_JOBS_TIMEOUT_MS = 30_000;
 const FILE_WRITES_TIMEOUT_MS = 30_000;
 
-export interface ForgetFolderDeps {
-  /** Rejects when the list cannot be read. */
-  readStoredRoots: () => Promise<string[]>;
-  /** True when the stored list is not known. Asked after the read, because the read finds it out. */
-  isRootsListProtected: () => boolean;
+export interface ForgetFolderDeps extends FolderScopeDeps {
   listRunningWork: () => RunningWorkItem[];
   stopRunningJobs: (timeoutMs: number) => Promise<boolean>;
 }
 
 let isForgetting = false;
-
-/** null when the other folders of the library are not known: then nobody can say which files they cover. */
-async function readScope(request: FolderRecordsRequest, deps: ForgetFolderDeps): Promise<FolderScope | null> {
-  let storedRoots: string[];
-  try {
-    storedRoots = await deps.readStoredRoots();
-  } catch (error) {
-    console.error("[folder-records] The folder list could not be read:", error);
-    return null;
-  }
-  if (deps.isRootsListProtected()) {
-    return null;
-  }
-  // Another spelling of the removed folder stays in, and then protects all of it.
-  const keptFolders = [...storedRoots, ...request.keptFolders].filter((folder) => folder !== request.folderPath);
-  return createFolderScope(request.folderPath, keptFolders);
-}
 
 /** Never rejects. */
 export async function countFolder(
@@ -49,7 +29,7 @@ export async function countFolder(
   deps: ForgetFolderDeps,
 ): Promise<CountFolderRecordsResult> {
   try {
-    const scope = await readScope(request, deps);
+    const scope = await readFolderScope(request, deps);
     return { ok: true, itemCount: scope === null ? 0 : countFolderRecords(scope) };
   } catch (error) {
     console.error("[folder-records] The records could not be counted:", error);
@@ -63,26 +43,27 @@ async function deleteRecords(
   deps: ForgetFolderDeps,
   onProgress: (progress: ForgetFolderRecordsProgress) => void,
 ): Promise<ForgetFolderRecordsResult> {
-  let outcome: Awaited<ReturnType<typeof forgetFolderRecords>>;
-  try {
-    outcome = await forgetFolderRecords(folderPath, scope, {
-      beforeRound: () => deps.stopRunningJobs(STOP_JOBS_TIMEOUT_MS),
-      onProgress,
-    });
-  } finally {
-    // Also after a failure, because some records can be gone.
-    clearFolderMemory(scope);
-  }
-  if (outcome.status !== "done") {
-    return forgetFailure(outcome.status);
-  }
+  const outcome = await forgetFolderRecords(folderPath, scope, {
+    beforeRound: () => deps.stopRunningJobs(STOP_JOBS_TIMEOUT_MS),
+    onProgress,
+  });
+  // Memory and face pictures also after a failure, because some records can be gone.
+  clearFolderMemory(scope);
   try {
     await deleteFaceCropFiles(outcome.deletedFaceIds);
   } catch (error) {
     // Nothing uses the files any more.
     console.error("[folder-records] Some face pictures could not be deleted:", error);
   }
-  return { ok: true, itemCount: outcome.itemCount };
+  if (outcome.status === "done") {
+    return { ok: true, itemCount: outcome.itemCount };
+  }
+  if (outcome.status === "failed") {
+    console.error("[folder-records] The records could not be deleted:", outcome.error);
+  }
+  return outcome.itemCount > 0
+    ? partialFailure(outcome.status, outcome.itemCount)
+    : forgetFailure(outcome.status);
 }
 
 async function stopWorkAndDelete(
@@ -91,7 +72,7 @@ async function stopWorkAndDelete(
   deps: ForgetFolderDeps,
   onProgress: (progress: ForgetFolderRecordsProgress) => void,
 ): Promise<ForgetFolderRecordsResult> {
-  const scope = await readScope(request, deps);
+  const scope = await readFolderScope(request, deps);
   if (scope === null) {
     return forgetFailure("roots-not-saved");
   }

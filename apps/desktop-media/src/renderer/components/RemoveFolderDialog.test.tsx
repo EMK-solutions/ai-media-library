@@ -55,6 +55,16 @@ describe("RemoveFolderDialog", () => {
     expect(checkbox()).toHaveAccessibleName("Also delete what the app knows about its 1 file");
   });
 
+  it("shows no number when a stopped deletion left no file", async () => {
+    const { store } = await openDialog();
+    act(() =>
+      store.setState((state) => {
+        state.removeFolderDialog!.itemCount = 0;
+      }),
+    );
+    expect(checkbox()).toHaveAccessibleName("Also delete what the app knows about its files");
+  });
+
   it("warns only while the choice is on", async () => {
     await openDialog();
     // A click on the text, because the label belongs to the checkbox.

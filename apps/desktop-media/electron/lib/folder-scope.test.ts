@@ -198,6 +198,39 @@ function spell({ root, names }: ModelPath, random: (limit: number) => number): s
   return names.length === 0 || random(5) === 0 ? spelled + separator() : spelled;
 }
 
+describe("createFolderScope with real paths", () => {
+  type RealCase = [name: string, folder: string, real: string, kept: string[], target: string, expected: boolean];
+  /** `kept` holds the real paths of the kept folders too, as the caller gives them. */
+  it.each<RealCase>([
+    ["a link to a kept folder", "D:\\Link", "D:\\Photos", ["D:\\Photos"], "D:\\Link\\a.jpg", false],
+    ["a link to a folder in a kept one", "D:\\Link", "D:\\Photos\\2020", ["D:\\Photos"], "D:\\Link\\a.jpg", false],
+    ["a link to a parent, file in the kept one", "D:\\Link", "D:\\Photos", ["D:\\Photos\\Keep"], "D:\\Link\\KEEP\\a.jpg", false],
+    ["a link to a parent, file beside the kept one", "D:\\Link", "D:\\Photos", ["D:\\Photos\\Keep"], "D:\\Link\\Keep 2\\a.jpg", true],
+    ["a link to another folder", "D:\\Link", "D:\\Photos", ["D:\\Photos 2"], "D:\\Link\\a.jpg", true],
+    ["a kept link into the folder", "D:\\Photos", "D:\\Photos", ["E:\\Link", "D:\\Photos\\Keep"], "D:\\Photos\\Keep\\a.jpg", false],
+    ["a kept link into the folder, other file", "D:\\Photos", "D:\\Photos", ["E:\\Link", "D:\\Photos\\Keep"], "D:\\Photos\\a.jpg", true],
+    ["two links to one folder", "D:\\Link", "E:\\Real", ["D:\\Other link", "E:\\Real"], "D:\\Link\\a.jpg", false],
+    ["a whole subst drive", "P:\\", "D:\\Photos", ["D:\\Photos\\Keep"], "P:\\Keep\\a.jpg", false],
+    ["a whole subst drive, other file", "P:\\", "D:\\Photos", ["D:\\Photos\\Keep"], "P:\\a.jpg", true],
+    ["a mapped drive", "P:\\", "\\\\nas\\share\\", ["\\\\NAS\\share\\Keep"], "P:\\Keep\\a.jpg", false],
+    ["a link to a drive root", "D:\\Link", "E:\\", ["E:\\Keep"], "D:\\Link\\Keep\\a.jpg", false],
+    ["a kept drive root", "D:\\Link", "E:\\Photos", ["E:\\"], "D:\\Link\\a.jpg", false],
+    ["a kept subst drive", "D:\\Photos", "D:\\Photos", ["P:\\", "D:\\Photos"], "D:\\Photos\\a.jpg", false],
+    ["the folder itself", "D:\\Link", "D:\\Photos", ["D:\\Photos"], "D:\\Link", false],
+    ["a path outside the folder", "D:\\Link", "D:\\Photos", [], "D:\\Photos\\a.jpg", false],
+    ["a POSIX link", "/link", "/home/photos", ["/home/photos/keep"], "/link/Keep/a.jpg", false],
+    ["a POSIX link, other file", "/link", "/home/photos", ["/home/photos/keep"], "/link/a.jpg", true],
+    ["a POSIX link to the root", "/link", "/", ["/keep"], "/link/keep/a.jpg", false],
+    ["the POSIX root", "/", "/", ["/link", "/keep"], "/keep/a.jpg", false],
+  ])("%s", (_name, folder, real, kept, target, expected) => {
+    expect(createFolderScope(folder, kept, real).contains(target)).toBe(expected);
+  });
+
+  it("compares only the text when the real path is not known", () => {
+    expect(createFolderScope("D:\\Link", ["D:\\Photos"], null).contains("D:\\Link\\a.jpg")).toBe(true);
+  });
+});
+
 describe("createFolderScope compared with a simple reference", () => {
   it("gives the same answer for 40,000 random cases", () => {
     const random = createRandom(20261226);

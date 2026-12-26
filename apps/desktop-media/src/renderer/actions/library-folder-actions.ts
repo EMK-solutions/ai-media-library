@@ -20,9 +20,17 @@ async function checkFolder({ api }: LibraryFolderDeps, folderPath: string): Prom
   }
 }
 
-/** Asks for a folder and adds it to the open library, unless another library has it. Ignored while it already runs. */
+/** The deletion was started with the folders it must keep, so a folder added now would not be protected. */
+function isDeletingRecords(store: DesktopStore): boolean {
+  return store.getState().removeFolderDialog?.busy ?? false;
+}
+
+/**
+ * Asks for a folder and adds it to the open library, unless another library has it. Ignored while it
+ * already runs, and while the records of a folder are deleted.
+ */
 export async function addLibraryFolder(deps: LibraryFolderDeps): Promise<void> {
-  if (addingFolder.has(deps.store)) return;
+  if (addingFolder.has(deps.store) || isDeletingRecords(deps.store)) return;
   addingFolder.add(deps.store);
   try {
     await chooseAndAddFolder(deps);
@@ -38,6 +46,15 @@ async function chooseAndAddFolder(deps: LibraryFolderDeps): Promise<void> {
   const check = await checkFolder(deps, picked);
   if (!check.ok) {
     createLibraryUiActions({ store, api }).openDialog({ kind: "folder-blocked", message: check.message });
+    return;
+  }
+  // Again, because a deletion can start while the user chooses.
+  if (isDeletingRecords(store)) {
+    createLibraryUiActions({ store, api }).openDialog({
+      kind: "folder-blocked",
+      message: LIBRARY_TEXT.blockedByDeletion,
+      isForNow: true,
+    });
     return;
   }
   store.getState().addLibraryRoot(picked);

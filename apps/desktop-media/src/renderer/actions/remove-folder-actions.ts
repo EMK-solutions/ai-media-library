@@ -39,19 +39,19 @@ export function createRemoveFolderActions(deps: {
     keptFolders: store.getState().libraryRoots.filter((root) => root !== folderPath),
   });
 
-  /** 0 when the count is not known. */
-  async function countRecords(folderPath: string): Promise<number> {
+  /** `null` when the count is not known. */
+  async function countRecords(folderPath: string): Promise<number | null> {
     const result = await answerOf(() => api.folderRecords.count(requestFor(folderPath)));
     if (result?.ok) return result.itemCount;
     if (result) console.error("[folder-records] The records could not be counted:", result.message);
-    return 0;
+    return null;
   }
 
   async function requestRemoveFolder(folderPath: string): Promise<void> {
     if (store.getState().removeFolderDialog !== null || countingRecords.has(store)) return;
     countingRecords.add(store);
     try {
-      const itemCount = await countRecords(folderPath);
+      const itemCount = (await countRecords(folderPath)) ?? 0;
       if (itemCount === 0) {
         removeLibraryRootFromStore(store, folderPath);
         return;
@@ -107,8 +107,11 @@ export function createRemoveFolderActions(deps: {
       closeDialog();
       return;
     }
+    const isPartlyDeleted = result !== null && "deletedCount" in result && result.deletedCount !== undefined;
+    const itemsLeft = isPartlyDeleted ? await countRecords(dialog.folderPath) : null;
     updateDialog((state) => {
       state.busy = false;
+      if (itemsLeft !== null) state.itemCount = itemsLeft;
       if (result?.reason === "running-work") state.runningWork = result.runningWork;
       else state.error = result?.message ?? LIBRARY_TEXT.noAnswer;
     });
