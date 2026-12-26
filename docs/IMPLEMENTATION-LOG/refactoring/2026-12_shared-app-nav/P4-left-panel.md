@@ -221,7 +221,7 @@ The content components read the folder and album data from the store themselves,
 - Acceptance: the check passes. `dist-renderer/tv.html` still links one stylesheet without Tailwind output. The built CSS contains `.bg-sidebar`, `.w-\(--sidebar-width\)` and `.animate-in`. By hand: hover, disabled and focus look of the buttons in the toolbar, Settings and a dialog are as before.
 - Parallel: no
 
-### [ ] P4.3 Panel layout in the app settings
+### [x] P4.3 Panel layout in the app settings
 
 No visible change. The old sidebar still uses `sidebarCollapsed`.
 

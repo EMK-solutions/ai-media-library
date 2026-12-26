@@ -34,6 +34,11 @@ import {
   type GuidedHelpTopicId,
   type ProductWelcomeDeckVariant,
 } from "../../shared/guided-experience-types";
+import {
+  DEFAULT_NAVIGATION_PANEL_SETTINGS,
+  sameNavigationPanelSettings,
+  type NavigationPanelSettings,
+} from "../../shared/navigation-panel-settings";
 import type { ClosedFolderDashboard } from "../types/folder-ai-summary-types";
 import {
   DEFAULT_PIPELINE_CONCURRENCY,
@@ -62,6 +67,7 @@ export interface DesktopSlice {
   clientId: string;
   libraryRoots: string[];
   hideAdvancedSettings: boolean;
+  navigationPanel: NavigationPanelSettings;
   expandedFolders: Set<string>;
   selectedFolder: string | null;
   childrenByPath: Record<string, FolderNode[]>;
@@ -98,6 +104,8 @@ export interface DesktopSlice {
    * Used to avoid auto-opening guided help before settings hydration.
    */
   persistedSettingsHydrated: boolean;
+  /** The first read of the settings failed, so the app goes on with the defaults. */
+  settingsReadFailed: boolean;
   aiInferenceGpuOptions: AiInferenceGpuOption[];
   faceModelDownload: {
     visible: boolean;
@@ -157,6 +165,8 @@ export interface DesktopSlice {
 
   setLibraryRoots: (roots: string[]) => void;
   setHideAdvancedSettings: (hide: boolean) => void;
+  /** Changes nothing for equal values, because the panel may write what is already stored. */
+  setNavigationPanel: (next: NavigationPanelSettings) => void;
   addLibraryRoot: (root: string) => void;
   removeLibraryRoot: (root: string) => void;
   setExpandedFolders: (folders: Set<string>) => void;
@@ -254,6 +264,7 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   clientId: "",
   libraryRoots: [],
   hideAdvancedSettings: true,
+  navigationPanel: { ...DEFAULT_NAVIGATION_PANEL_SETTINGS },
   expandedFolders: new Set<string>(),
   selectedFolder: null,
   childrenByPath: {},
@@ -281,6 +292,7 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   },
   guidedExperienceSettings: { ...DEFAULT_GUIDED_EXPERIENCE_SETTINGS, helpTopics: {} },
   persistedSettingsHydrated: false,
+  settingsReadFailed: false,
   aiInferenceGpuOptions: [],
   faceModelDownload: {
     visible: false,
@@ -339,6 +351,11 @@ export const createDesktopSlice: StateCreator<DesktopSlice, [["zustand/immer", n
   setHideAdvancedSettings: (hide) =>
     set((state) => {
       state.hideAdvancedSettings = hide;
+    }),
+
+  setNavigationPanel: (next) =>
+    set((state) => {
+      if (!sameNavigationPanelSettings(state.navigationPanel, next)) state.navigationPanel = next;
     }),
 
   addLibraryRoot: (root) =>

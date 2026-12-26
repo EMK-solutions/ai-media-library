@@ -33,6 +33,7 @@ import {
 } from "./folder-ai-summary-cache";
 import { DEFAULT_FOLDER_DASHBOARD_LAYOUT, type FolderDashboardLayout } from "./folder-dashboard-layout";
 import { DEFAULT_FOLDER_STATUS_JOBS, type FolderStatusJobId, type FolderStatusProgress } from "./folder-status";
+import { DEFAULT_NAVIGATION_PANEL_SETTINGS, type NavigationPanelSettings } from "./navigation-panel-settings";
 
 export type {
   GuidedExperienceSettings,
@@ -282,6 +283,8 @@ export interface AiInferenceGpuOption {
 export interface AppSettings {
   libraryRoots: string[];
   sidebarCollapsed: boolean;
+  /** How the left panel shows. The same for all libraries. */
+  navigationPanel: NavigationPanelSettings;
   hideAdvancedSettings: boolean;
   wrongImageRotationDetection: WrongImageRotationDetectionSettings;
   faceDetection: FaceDetectionSettings;
@@ -955,6 +958,7 @@ export const DEFAULT_TV_BROADCAST_SETTINGS: TvBroadcastSettings = {
 export const DEFAULT_APP_SETTINGS: Omit<AppSettings, "clientId"> = {
   libraryRoots: [],
   sidebarCollapsed: false,
+  navigationPanel: { ...DEFAULT_NAVIGATION_PANEL_SETTINGS },
   hideAdvancedSettings: true,
   wrongImageRotationDetection: DEFAULT_WRONG_IMAGE_ROTATION_DETECTION_SETTINGS,
   faceDetection: DEFAULT_FACE_DETECTION_SETTINGS,

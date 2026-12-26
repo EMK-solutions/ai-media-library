@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readSettings, waitForSettingsWrites, writeSettings } from "./storage";
 import type { FolderStatusJobId } from "../src/shared/folder-status";
 import { DEFAULT_APP_SETTINGS, DEFAULT_FACE_DETECTION_SETTINGS } from "../src/shared/ipc";
+import { DEFAULT_NAVIGATION_PANEL_SETTINGS, type NavigationPanelSettings } from "../src/shared/navigation-panel-settings";
 
 let userDataPath: string;
 
@@ -264,6 +265,42 @@ describe("waitForSettingsWrites", () => {
 
     await expect(waitForSettingsWrites()).resolves.toBeUndefined();
     await outcome;
+  });
+});
+
+describe("readSettings layout of the left panel", () => {
+  const settingsPath = (): string => path.join(userDataPath, "media-settings.json");
+
+  it("starts in icons only after a collapsed old sidebar, without writing the file", async () => {
+    const raw = JSON.stringify({ sidebarCollapsed: true });
+    await fs.writeFile(settingsPath(), raw);
+    const expected = { ...DEFAULT_NAVIGATION_PANEL_SETTINGS, layout: "icon" };
+    expect((await readSettings(userDataPath)).navigationPanel).toEqual(expected);
+    expect((await readSettings(userDataPath)).navigationPanel).toEqual(expected);
+    expect(await fs.readFile(settingsPath(), "utf8")).toBe(raw);
+  });
+
+  it("prefers the stored layout over the old sidebar", async () => {
+    await fs.writeFile(
+      settingsPath(),
+      JSON.stringify({ sidebarCollapsed: true, navigationPanel: { layout: "expanded", visible: false } }),
+    );
+    expect((await readSettings(userDataPath)).navigationPanel).toEqual({
+      ...DEFAULT_NAVIGATION_PANEL_SETTINGS,
+      visible: false,
+    });
+  });
+
+  it("keeps a complete own choice", async () => {
+    const navigationPanel: NavigationPanelSettings = {
+      layout: "icon",
+      visible: false,
+      edgeReveal: true,
+      floatOverPage: true,
+      hideOnItemSelect: true,
+    };
+    await writeSettings(userDataPath, { ...DEFAULT_APP_SETTINGS, clientId: "test-client-id", navigationPanel });
+    expect((await readSettings(userDataPath)).navigationPanel).toEqual(navigationPanel);
   });
 });
 

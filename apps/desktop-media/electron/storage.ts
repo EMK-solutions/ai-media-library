@@ -52,6 +52,7 @@ import { sanitizeGuidedExperienceSettings } from "../src/shared/guided-experienc
 import { sanitizeFolderAiSummaryCacheTtlHours } from "../src/shared/folder-ai-summary-cache";
 import { sanitizeFolderDashboardLayout } from "../src/shared/folder-dashboard-layout";
 import { sanitizeFolderStatusJobs } from "../src/shared/folder-status";
+import { sanitizeNavigationPanelSettings } from "../src/shared/navigation-panel-settings";
 import {
   DEFAULT_PIPELINE_CONCURRENCY,
   type PipelineConcurrencyConfig,
@@ -115,6 +116,7 @@ async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
       typeof parsed.sidebarCollapsed === "boolean"
         ? parsed.sidebarCollapsed
         : false,
+    navigationPanel: sanitizeNavigationPanelSettings(parsed.navigationPanel, parsed.sidebarCollapsed),
     hideAdvancedSettings:
       typeof parsed.hideAdvancedSettings === "boolean"
         ? parsed.hideAdvancedSettings

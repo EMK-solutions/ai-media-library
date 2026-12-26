@@ -20,6 +20,7 @@ export function applyPersistedAppSettingsToStore(store: DesktopStore, settings: 
     s.clientId = settings.clientId;
     s.libraryRoots = settings.libraryRoots;
     s.sidebarCollapsed = settings.sidebarCollapsed;
+    s.navigationPanel = settings.navigationPanel;
     s.hideAdvancedSettings = settings.hideAdvancedSettings;
     s.wrongImageRotationDetectionSettings = settings.wrongImageRotationDetection;
     s.faceDetectionSettings = settings.faceDetection;

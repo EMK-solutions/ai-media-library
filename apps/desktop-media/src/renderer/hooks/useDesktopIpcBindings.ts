@@ -3,6 +3,7 @@ import { useDesktopStoreApi } from "../stores/desktop-store";
 import { applyPersistedAppSettingsToStore } from "../lib/apply-persisted-app-settings";
 import { createSettingsEchoGuard } from "../lib/settings-echo-guard";
 import type { GuidedExperienceSettings } from "../../shared/guided-experience-types";
+import { sameNavigationPanelSettings } from "../../shared/navigation-panel-settings";
 import {
   bindPhotoAnalysisProgress,
   bindFaceDetectionProgress,
@@ -134,7 +135,11 @@ export function useDesktopInitialization(): void {
         .then((settings) => {
           applyPersistedAppSettingsToStore(store, settings);
         })
-        .catch(() => undefined);
+        .catch(() => {
+          store.setState((s) => {
+            s.settingsReadFailed = true;
+          });
+        });
     }, 50);
 
     void refreshFolderAnalysisStatuses(store);
@@ -272,6 +277,7 @@ export function useDesktopSettingsPersistence(): void {
         if (
           !stringArraysEqual(state.libraryRoots, prev.libraryRoots) ||
           state.sidebarCollapsed !== prev.sidebarCollapsed ||
+          !sameNavigationPanelSettings(state.navigationPanel, prev.navigationPanel) ||
           JSON.stringify(state.faceDetectionSettings) !==
             JSON.stringify(prev.faceDetectionSettings) ||
           state.faceDetectionSettings.minConfidenceThreshold !==
@@ -394,6 +400,7 @@ export function useDesktopSettingsPersistence(): void {
             clientId: state.clientId,
             libraryRoots: state.libraryRoots,
             sidebarCollapsed: state.sidebarCollapsed,
+            navigationPanel: state.navigationPanel,
             hideAdvancedSettings: state.hideAdvancedSettings,
             wrongImageRotationDetection: state.wrongImageRotationDetectionSettings,
             faceDetection: state.faceDetectionSettings,
