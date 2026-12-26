@@ -207,7 +207,7 @@ The content components read the folder and album data from the store themselves,
   - The check passes, and the built app looks the same: nothing imports the packages yet.
 - Parallel: no
 
-### [ ] P4.2 Shared styles, button rule and last corners
+### [x] P4.2 Shared styles, button rule and last corners
 
 - Files:
   - `R/styles.css` (change): imports, removed blocks, the button selector and the active entry of Design 2. **Not** the two header rules, they come with P4.5. Correct the comment above `:root` when it speaks of P4.

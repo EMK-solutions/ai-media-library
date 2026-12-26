@@ -152,7 +152,7 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 ## Styling (renderer)
 
 - **Tailwind CSS 4** is the primary styling method for `src/renderer/`. Prefer utility classes on `className` over new rules in [`styles.css`](src/renderer/styles.css).
-- Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). `lib/theme-contrast.test.ts` checks the contrast of the values.
+- The names of colors and radii (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`, `rounded-lg`) come from `@emk/ui-kit/theme.css`, and the values from `:root` in [`styles.css`](src/renderer/styles.css). The `@theme inline` block there has only the names of this app, such as `bg-tint`. `lib/theme-contrast.test.ts` checks the contrast of the values.
 - **No fixed colors.** `lib/design-tokens-guard.test.ts` fails on hex, `rgb()`, `hsl()` and `oklch()` with numbers, named colors in inline styles, palette classes (`bg-slate-700`, `text-white`), `text-[13px]`, `outline-hidden`, and `bg-primary` outside `buttonClass`, here and in `packages/media-viewer`. Its short list of exceptions names a reason for each. Add to it only what no token can express. The folder `folder-ai-summary-classic/` is exempt, because it keeps the old look.
 
 | Token | Used for |
@@ -178,10 +178,11 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
   - The rules for the folder status are in `src/shared/folder-status.ts`. Only the jobs in `folderScanning.folderStatusJobs` count, and a job without files is skipped. The main process returns counts per job (`electron/db/folder-status-progress.ts`), the renderer makes the status and the tooltip.
   - The tree and the dashboard share the SQL conditions in `electron/db/folder-ai-job-sql.ts`. Rotation is stored in the large `ai_metadata` text, so read it only when it is selected and only once per file.
 - **Do not add new BEM-style class blocks** to `styles.css` for new UI. Reserve it for `@import`, `@source`, `@theme`, `:root` values, `@layer base` resets, and rare cases Tailwind cannot express (e.g. some `::webkit-details-marker` rules).
+- The base rule for `button` leaves out the controls of the shared panel (`@emk/app-nav`), which bring their own look. The app's own buttons inside the panel keep it. `lib/shared-styles.test.ts` checks this and the order of the imports.
 - `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
 - Inside `space-y-*`, children must not set their own `m-0`.
 - Use **`cn()`** from [`src/renderer/lib/cn.ts`](src/renderer/lib/cn.ts) (`clsx` + `tailwind-merge`) for conditional / merged classes. Shared `@emk/media-viewer` components use the same theme classes, except the photo viewer, see [its AGENTS.md](../../packages/media-viewer/AGENTS.md).
-- **`dark` class:** The root layout should keep `class="dark"` on `<html>` (see `main.tsx`) so the `dark:` variant (`@custom-variant dark` in `styles.css`) applies.
+- **`dark` class:** The root layout should keep `class="dark"` on `<html>` (see `main.tsx`) so the `dark:` variant (from `@emk/ui-kit/theme.css`) applies.
 
 ---
 

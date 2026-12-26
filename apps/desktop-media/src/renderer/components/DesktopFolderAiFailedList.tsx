@@ -48,7 +48,7 @@ export function DesktopFolderAiFailedList({
                 <img
                   src={toFileUrl(item.path)}
                   alt={item.name}
-                  className="h-32 w-32 shrink-0 rounded object-cover"
+                  className="h-32 w-32 shrink-0 rounded-lg object-cover"
                   loading="lazy"
                   decoding="async"
                   onError={(event) => {

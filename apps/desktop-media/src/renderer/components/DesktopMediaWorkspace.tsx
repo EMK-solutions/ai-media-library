@@ -39,7 +39,7 @@ function renderListThumbnail(
 ): ReactElement {
   if (!imageUrl) {
     return (
-      <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded bg-muted text-center text-xs text-muted-foreground">
+      <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-lg bg-muted text-center text-xs text-muted-foreground">
         Preview unavailable
       </div>
     );
@@ -48,7 +48,7 @@ function renderListThumbnail(
   if (mediaType === "video") {
     return (
       <video
-        className="h-36 w-36 shrink-0 rounded object-cover"
+        className="h-36 w-36 shrink-0 rounded-lg object-cover"
         src={imageUrl}
         muted
         preload="metadata"
@@ -59,7 +59,7 @@ function renderListThumbnail(
 
   return (
     <img
-      className="h-36 w-36 shrink-0 rounded object-cover"
+      className="h-36 w-36 shrink-0 rounded-lg object-cover"
       src={imageUrl}
       alt={title}
       loading="lazy"

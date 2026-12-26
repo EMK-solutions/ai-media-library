@@ -51,7 +51,7 @@ function AlbumSectionHeader({
     <button
       type="button"
       onClick={onToggle}
-      className={`flex h-8 w-full items-center gap-1 rounded bg-transparent text-left font-semibold focus-visible:-outline-offset-2 uppercase tracking-wide text-muted-foreground ${
+      className={`flex h-8 w-full items-center gap-1 rounded-md bg-transparent text-left font-semibold focus-visible:-outline-offset-2 uppercase tracking-wide text-muted-foreground ${
         nested ? "px-3 text-xs" : "px-1.5 text-sm"
       }`}
       aria-expanded={expanded}

@@ -1,12 +1,12 @@
 @import "tailwindcss" source(none);
-@import "tw-animate-css";
+@import "@emk/ui-kit/theme.css";
+@import "@emk/ui-kit/motion.css";
+@import "@emk/app-nav/styles.css";
 
 @source "../";
 @source "../../../../packages/media-viewer/src";
 /* Names forbidden classes, which must not get into the stylesheet. */
 @source not "./lib/design-tokens-guard.test.ts";
-
-@custom-variant dark (&:is(.dark *));
 
 /*
  * Theme values of this app, "Graphite + blue", as HSL triples. Change the look here.
@@ -55,49 +55,9 @@
   --radius: 0.5rem;
 }
 
-/* Shared tokens. Same names as @emk/ui-kit/theme.css; P4 replaces this block with that import. */
-@theme inline {
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-  --color-chart-1: hsl(var(--chart-1));
-  --color-chart-2: hsl(var(--chart-2));
-  --color-chart-3: hsl(var(--chart-3));
-  --color-chart-4: hsl(var(--chart-4));
-  --color-chart-5: hsl(var(--chart-5));
-  --color-sidebar: hsl(var(--sidebar-background));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
-  --color-sidebar-primary: hsl(var(--sidebar-primary));
-  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
-  --color-sidebar-accent: hsl(var(--sidebar-accent));
-  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  --color-sidebar-border: hsl(var(--sidebar-border));
-  --color-sidebar-ring: hsl(var(--sidebar-ring));
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
-  --text-color-destructive: hsl(var(--destructive-text));
-  --text-color-destructive-foreground: hsl(var(--destructive-foreground));
-}
-
 /*
- * Desktop-only tokens. `text-primary`, `border-primary` and `ring-primary` are the light blue,
+ * Desktop-only tokens. The shared ones, such as `bg-card`, are in @emk/ui-kit/theme.css.
+ * `text-primary`, `border-primary` and `ring-primary` are the light blue,
  * while the fill of the main button stays the darker blue.
  */
 @theme inline {
@@ -145,11 +105,15 @@
     @apply m-0 bg-background text-sm text-foreground antialiased;
   }
 
-  button {
+  /*
+   * Buttons of the app. The controls of the shared panel have their own look, but no common mark,
+   * so all three button rules leave them out by their place. `:where` adds no weight.
+   */
+  button:where(:not([data-sidebar], [data-panel-opener], [data-sidebar="header"] *, [data-panel-opener] *)) {
     @apply cursor-pointer rounded-md border border-border bg-transparent px-2.5 py-1 text-sm text-inherit;
   }
 
-  button:hover:not(:disabled) {
+  button:where(:not([data-sidebar], [data-panel-opener], [data-sidebar="header"] *, [data-panel-opener] *)):hover:not(:disabled) {
     background-color: hsl(var(--accent));
   }
 }
@@ -160,7 +124,12 @@
  * Here the rule still wins over single utilities and still loses to `disabled:*`.
  */
 @layer utilities {
-  button:disabled {
+  button:where(:not([data-sidebar], [data-panel-opener], [data-sidebar="header"] *, [data-panel-opener] *)):disabled {
     @apply cursor-not-allowed opacity-55;
+  }
+
+  /* The open page is blue in the panel, also below the pointer. The package has one color for both. */
+  [data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"] {
+    @apply bg-tint;
   }
 }
