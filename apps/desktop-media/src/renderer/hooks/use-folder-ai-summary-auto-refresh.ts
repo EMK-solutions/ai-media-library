@@ -88,6 +88,12 @@ export function useFolderAiSummaryAutoRefresh(
     setSummaryComputedAtMs,
   ]);
 
+  // A refresh that waits while the user opens another folder would load the old folder into its dashboard.
+  const openFolderRef = useRef(folderPath);
+  useEffect(() => {
+    openFolderRef.current = folderPath;
+  }, [folderPath]);
+
   useEffect(() => {
     void load();
   }, [load]);
@@ -98,6 +104,7 @@ export function useFolderAiSummaryAutoRefresh(
     const paths = [completion.folderPath, ...completion.foldersTouched];
     void (async () => {
       await invalidateFolderAiSummarySnapshots(paths);
+      if (openFolderRef.current !== folderPath) return;
       await load("refresh");
     })();
   }, [folderPath, lastMetadataScanCompletion, load]);
@@ -106,6 +113,7 @@ export function useFolderAiSummaryAutoRefresh(
     const refreshAfterPipeline = async (completion: AiPipelineCompletionSignal | null): Promise<void> => {
       if (!completion || !shouldRefreshFolderAiSummaryAfterPipeline(folderPath, completion)) return;
       await invalidateFolderAiSummarySnapshots([completion.folderPath]);
+      if (openFolderRef.current !== folderPath) return;
       if (completion.cards && completion.cards.length > 0) {
         await refreshPipelineCards(completion.cards);
         return;
@@ -125,6 +133,7 @@ export function useFolderAiSummaryAutoRefresh(
     refreshedFaceFilesJobIdRef.current = faceFilesCompleteJobId;
     void (async () => {
       await invalidateFolderAiSummarySnapshots([folderPath]);
+      if (openFolderRef.current !== folderPath) return;
       await refreshPipelineCards(["face"]);
     })();
   }, [faceFilesCompleteJobId, folderPath, refreshPipelineCards]);

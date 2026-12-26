@@ -78,6 +78,27 @@ describe("refreshFolderStatusProgress", () => {
     expect(getFolderStatusProgress).not.toHaveBeenCalled();
   });
 
+  it("says that the status is not available only until the next try, and not for an older choice", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const store = storeWithJobs(["photo"]);
+    getFolderStatusProgress.mockRejectedValueOnce(new Error("broken"));
+    await refreshFolderStatusProgress(store);
+    expect(store.getState().folderStatusUnavailable).toBe(true);
+
+    let fail: (error: Error) => void = () => undefined;
+    getFolderStatusProgress.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+    const pending = refreshFolderStatusProgress(store);
+    await vi.waitFor(() => expect(getFolderStatusProgress).toHaveBeenCalledTimes(2));
+    expect(store.getState().folderStatusUnavailable).toBe(false);
+    store.setState((s) => {
+      s.folderScanningSettings.folderStatusJobs = ["speech"];
+    });
+    fail(new Error("broken"));
+    await pending;
+    expect(store.getState().folderStatusUnavailable).toBe(false);
+    vi.restoreAllMocks();
+  });
+
   it("drops an answer for an older choice of jobs", async () => {
     const store = storeWithJobs(["photo"]);
     let answer: (value: Record<string, FolderStatusProgress>) => void = () => undefined;

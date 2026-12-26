@@ -41,6 +41,9 @@ export async function refreshFolderStatusProgress(store: DesktopStore): Promise<
   await whenDatabaseReady();
   const s = store.getState();
   const jobs = s.folderScanningSettings.folderStatusJobs;
+  // An answer for an older choice of jobs. The changed setting has already asked again.
+  const isOutdated = (): boolean =>
+    store.getState().folderScanningSettings.folderStatusJobs.join("|") !== jobs.join("|");
   if (jobs.length === 0) return;
   const paths = new Set<string>(s.libraryRoots);
   for (const expandedPath of s.expandedFolders) {
@@ -53,16 +56,21 @@ export async function refreshFolderStatusProgress(store: DesktopStore): Promise<
   if (list.length === 0) {
     return;
   }
+  if (s.folderStatusUnavailable) {
+    store.setState((st) => {
+      st.folderStatusUnavailable = false;
+    });
+  }
   try {
     const progressByPath = await window.desktopApi.getFolderStatusProgress(list, [...jobs]);
-    // An answer for an older choice of jobs. The changed setting has already asked again.
-    if (store.getState().folderScanningSettings.folderStatusJobs.join("|") !== jobs.join("|")) return;
+    if (isOutdated()) return;
     store.setState((st) => {
       Object.assign(st.folderStatusProgressByPath, progressByPath);
       st.folderStatusUnavailable = false;
     });
   } catch (error) {
     console.warn("[folder-status] reading the counts failed", error);
+    if (isOutdated()) return;
     store.setState((st) => {
       st.folderStatusUnavailable = true;
     });

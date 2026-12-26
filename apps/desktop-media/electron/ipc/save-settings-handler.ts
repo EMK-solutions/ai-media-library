@@ -16,7 +16,6 @@ import {
 import { setPipelineConcurrencyConfig } from "../pipelines/concurrency-config";
 import { writeSettings } from "../storage";
 
-let newestSave = 0;
 let lastGpuUpdate: Promise<void> = Promise.resolve();
 
 export function registerSaveSettingsHandler(): void {
@@ -28,22 +27,29 @@ export function registerSaveSettingsHandler(): void {
  * first could let an older save win, or lose a save when the app restarts to open another library.
  */
 async function saveSettings(settings: AppSettings): Promise<void> {
-  const saveNumber = ++newestSave;
   const gpuOptions = detectAiInferenceGpuOptions();
-  const written = writeAndBroadcast(settings, saveNumber);
-  const gpuUpdate = Promise.all([gpuOptions, written, lastGpuUpdate]).then(([options]) => {
-    applyGpuPreference(settings, options);
+  const written = writeAndBroadcast(settings);
+  const previousGpuUpdate = lastGpuUpdate;
+  const gpuUpdate = written.then(async () => {
+    const [options] = await Promise.all([gpuOptions, previousGpuUpdate]);
+    try {
+      applyGpuPreference(settings, options);
+    } catch (error) {
+      // The settings are saved and sent. A rejection would tell the window that the save failed.
+      console.error("[settings] applying the GPU preference failed", error);
+    }
   });
   // A failed save must not stop the ones after it.
   lastGpuUpdate = gpuUpdate.catch(() => undefined);
   return gpuUpdate;
 }
 
-/** `writeSettings` keeps the order of the calls. */
-async function writeAndBroadcast(settings: AppSettings, saveNumber: number): Promise<void> {
+/**
+ * `writeSettings` keeps the order of the calls. Every save needs its own broadcast, also when a newer one waits:
+ * the window counts them to skip the older ones (`settings-echo-guard.ts`).
+ */
+async function writeAndBroadcast(settings: AppSettings): Promise<void> {
   await writeSettings(app.getPath("userData"), settings);
-  // A newer save is on its way. Sending this one would undo the newer change in the window for a moment.
-  if (saveNumber !== newestSave) return;
   // Keep every renderer window aligned with disk — otherwise Zustand can still hold stale
   // folderScanning (etc.) and the next subscriber-driven saveSettings would overwrite IPC writes.
   for (const win of BrowserWindow.getAllWindows()) {

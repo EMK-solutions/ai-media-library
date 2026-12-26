@@ -31,6 +31,7 @@ vi.mock("../native-face", () => ({
 vi.mock("../pipelines/concurrency-config", () => ({ setPipelineConcurrencyConfig: vi.fn() }));
 vi.mock("../storage", () => ({ writeSettings: mocks.writeSettings }));
 
+import { createSettingsEchoGuard } from "../../src/renderer/lib/settings-echo-guard";
 import { registerSaveSettingsHandler } from "./save-settings-handler";
 
 registerSaveSettingsHandler();
@@ -66,12 +67,37 @@ describe("saveSettings", () => {
     expect(mocks.applyGpu.mock.calls.map(([gpuId]) => gpuId)).toEqual(["older", "newer"]);
   });
 
-  it("sends only the newest settings back to the window, without waiting for the GPU", async () => {
-    void save("older");
-    void save("newer");
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(broadcast()).toEqual(["newer"]);
+  it("sends every save back, so that the window skips only the older ones and stays in sync", async () => {
+    const guard = createSettingsEchoGuard();
+    const applied: string[] = [];
+    mocks.send.mockImplementation((_channel, settings) => {
+      if (guard.shouldApplyBroadcast()) applied.push(settings.clientId);
+    });
+    const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+    guard.beginLocalSave();
+    void save("a");
+    guard.beginLocalSave();
+    void save("b");
+    // Not waiting for the GPU: no detection has ended yet.
+    await settle();
+    guard.beginLocalSave();
+    void save("c");
+    await settle();
+    expect(broadcast()).toEqual(["a", "b", "c"]);
+    expect(applied).toEqual(["b", "c"]);
     for (const finishDetection of mocks.detections) finishDetection();
+  });
+
+  it("does not report a saved change as failed when the GPU preference cannot be applied", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.applyGpu.mockImplementationOnce(() => {
+      throw new Error("no adapter");
+    });
+    const saving = save("a");
+    mocks.detections[0]!();
+    await expect(saving).resolves.toBeUndefined();
+    expect(broadcast()).toEqual(["a"]);
+    vi.restoreAllMocks();
   });
 
   it("reports a failed save and still does the next one", async () => {
