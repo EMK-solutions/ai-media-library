@@ -291,6 +291,16 @@ describe("readSettings layout of the left panel", () => {
     });
   });
 
+  it("no longer saves the value of the old sidebar", async () => {
+    await fs.writeFile(settingsPath(), JSON.stringify({ sidebarCollapsed: true }));
+    const settings = await readSettings(userDataPath);
+    expect(settings).not.toHaveProperty("sidebarCollapsed");
+    await writeSettings(userDataPath, settings);
+    const saved = JSON.parse(await fs.readFile(settingsPath(), "utf8")) as Record<string, unknown>;
+    expect(saved).not.toHaveProperty("sidebarCollapsed");
+    expect((await readSettings(userDataPath)).navigationPanel.layout).toBe("icon");
+  });
+
   it("keeps a complete own choice", async () => {
     const navigationPanel: NavigationPanelSettings = {
       layout: "icon",

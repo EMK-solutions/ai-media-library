@@ -7,7 +7,6 @@ import { useDesktopStore, useDesktopStoreApi } from "../stores/desktop-store";
 import { Input } from "./ui/input";
 
 const UI_TEXT = {
-  compactLabel: "Albums",
   recent: "RECENT",
   smartAlbums: "SMART ALBUMS",
   allAlbums: "ALL ALBUMS",
@@ -63,7 +62,6 @@ function AlbumSectionHeader({
 }
 
 export function DesktopSidebarAlbumsSection({
-  collapsed,
   expandRecentAlbumsByDefault,
   onAlbumSelected,
   onSmartAlbumSelected,
@@ -71,7 +69,6 @@ export function DesktopSidebarAlbumsSection({
   highlightedSmartAlbumKind = null,
   showSelection = true,
 }: {
-  collapsed: boolean;
   /** When omitted, uses `DEFAULT_SIDEBAR_ALBUMS_EXPAND_RECENT` (for future app settings). */
   expandRecentAlbumsByDefault?: boolean;
   onAlbumSelected?: (albumId: string) => void;
@@ -142,10 +139,6 @@ export function DesktopSidebarAlbumsSection({
     store.getState().selectAlbum(null);
     onSmartAlbumSelected?.(kind);
   };
-
-  if (collapsed) {
-    return <div className="text-xs text-muted-foreground">{UI_TEXT.compactLabel}</div>;
-  }
 
   return (
     <div className="space-y-1 text-xs text-muted-foreground">

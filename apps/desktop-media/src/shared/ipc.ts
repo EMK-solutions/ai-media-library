@@ -282,7 +282,6 @@ export interface AiInferenceGpuOption {
 
 export interface AppSettings {
   libraryRoots: string[];
-  sidebarCollapsed: boolean;
   /** How the left panel shows. The same for all libraries. */
   navigationPanel: NavigationPanelSettings;
   hideAdvancedSettings: boolean;
@@ -957,7 +956,6 @@ export const DEFAULT_TV_BROADCAST_SETTINGS: TvBroadcastSettings = {
 
 export const DEFAULT_APP_SETTINGS: Omit<AppSettings, "clientId"> = {
   libraryRoots: [],
-  sidebarCollapsed: false,
   navigationPanel: { ...DEFAULT_NAVIGATION_PANEL_SETTINGS },
   hideAdvancedSettings: true,
   wrongImageRotationDetection: DEFAULT_WRONG_IMAGE_ROTATION_DETECTION_SETTINGS,

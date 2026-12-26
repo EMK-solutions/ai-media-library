@@ -1,14 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { SmartAlbumYearAreaSubView } from "@emk/shared-contracts";
 import { createMainPaneActions, type MainPaneActions } from "../actions/main-pane-actions";
 import { createNavigationActions, type NavigationActions } from "../actions/navigation-actions";
 import { applyDuplicateScanResult, endDuplicateScan } from "../lib/navigation-main-pane";
-import {
-  INITIAL_NAVIGATION_STATE,
-  unfoldActiveSidebarSection,
-  withNavigationField,
-} from "../lib/navigation-state";
-import { useDesktopStore, useDesktopStoreApi } from "../stores/desktop-store";
+import { INITIAL_NAVIGATION_STATE, withNavigationField } from "../lib/navigation-state";
+import { useDesktopStoreApi } from "../stores/desktop-store";
 import type { AlbumWorkspaceMode, MainPaneViewMode, RotationReviewScope } from "../types/app-types";
 import type { DesktopNavigationState, UpdateNavigation } from "../types/navigation-types";
 import { useFolderDuplicateScanLifecycle } from "./use-folder-duplicate-scan-completion";
@@ -58,7 +54,6 @@ export function useDesktopNavigation({
   setProgressPanelCollapsed: (collapsed: boolean) => void;
 }): DesktopNavigation {
   const store = useDesktopStoreApi();
-  const sidebarCollapsed = useDesktopStore((s) => s.sidebarCollapsed);
   const [state, update] = useState<DesktopNavigationState>(INITIAL_NAVIGATION_STATE);
 
   const { actions, mainPane, setters } = useMemo(() => {
@@ -72,13 +67,6 @@ export function useDesktopNavigation({
       setters: createNavigationSetters(update),
     };
   }, [store, setProgressPanelCollapsed]);
-
-  /** The unfolded section stays as it was while the sidebar is collapsed, so show the open page again. */
-  const wasSidebarCollapsedRef = useRef(sidebarCollapsed);
-  useEffect(() => {
-    if (wasSidebarCollapsedRef.current && !sidebarCollapsed) update(unfoldActiveSidebarSection);
-    wasSidebarCollapsedRef.current = sidebarCollapsed;
-  }, [sidebarCollapsed]);
 
   useFolderDuplicateScanLifecycle({
     onSucceeded: (job) => update((current) => applyDuplicateScanResult(current, job)),

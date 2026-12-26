@@ -7,9 +7,6 @@ import {
   showDocumentsPage,
   showInsightsPage,
   showPrimarySection,
-  toggleSidebarSectionFold,
-  unfoldActiveSidebarSection,
-  unfoldSidebarSection,
   withNavigationField,
 } from "./navigation-state";
 
@@ -37,7 +34,6 @@ const CLOSED: Partial<DesktopNavigationState> = {
 /** Fields that "close everything" must not touch, each different from the start state. */
 const KEPT: Partial<DesktopNavigationState> = {
   primarySection: "people",
-  expandedSidebarSection: "insights",
   mainPaneReturnTarget: "folderAiSummary",
   albumWorkspaceMode: "smart",
   albumSearchControlsOpen: true,
@@ -73,7 +69,6 @@ describe("INITIAL_NAVIGATION_STATE", () => {
     expect(INITIAL_NAVIGATION_STATE).toEqual({
       ...CLOSED,
       primarySection: "folders",
-      expandedSidebarSection: "folders",
       mainPaneReturnTarget: "media",
       albumWorkspaceMode: "list",
       albumSearchControlsOpen: false,
@@ -84,7 +79,7 @@ describe("INITIAL_NAVIGATION_STATE", () => {
 });
 
 describe("closeAllViews", () => {
-  it("closes every view and keeps the return target, album fields, active and unfolded section", () => {
+  it("closes every view and keeps the return target, album fields and active section", () => {
     expect(closeAllViews(EVERYTHING_OPEN)).toEqual({ ...KEPT, ...CLOSED });
   });
 
@@ -136,48 +131,6 @@ describe("showPrimarySection", () => {
       documentsSubSection: "invoices-receipts",
     });
     expect(showPrimarySection(state, "albums")).toEqual({ ...state, documentsSubSection: null });
-  });
-});
-
-describe("sidebar folding", () => {
-  it("R4: unfolds a folded section", () => {
-    const state = stateWith({ expandedSidebarSection: null });
-    expect(toggleSidebarSectionFold(state, "albums")).toEqual({ ...state, expandedSidebarSection: "albums" });
-  });
-
-  it("R4: folds the unfolded section and keeps the page", () => {
-    const state = stateWith({ primarySection: "albums", expandedSidebarSection: "albums" });
-    expect(toggleSidebarSectionFold(state, "albums")).toEqual({ ...state, expandedSidebarSection: null });
-  });
-
-  it("R4: switches from one section to another", () => {
-    const state = stateWith({ expandedSidebarSection: "folders" });
-    expect(toggleSidebarSectionFold(state, "insights").expandedSidebarSection).toBe("insights");
-  });
-
-  it("unfoldSidebarSection sets the section, or none, and never folds an unfolded one", () => {
-    const state = stateWith({ expandedSidebarSection: "albums" });
-    expect(unfoldSidebarSection(state, "albums")).toBe(state);
-    expect(unfoldSidebarSection(state, "people").expandedSidebarSection).toBe("people");
-    expect(unfoldSidebarSection(state, null).expandedSidebarSection).toBeNull();
-  });
-
-  it("R7: unfolds Documents for its open page, before Insights", () => {
-    const state = stateWith({
-      documentsSubSection: "invoices-receipts",
-      insightsSubSection: "duplicate-files",
-    });
-    expect(unfoldActiveSidebarSection(state)).toEqual({ ...state, expandedSidebarSection: "documents" });
-  });
-
-  it("R7: unfolds Insights for its open page", () => {
-    const state = stateWith({ insightsSubSection: "duplicate-files" });
-    expect(unfoldActiveSidebarSection(state)).toEqual({ ...state, expandedSidebarSection: "insights" });
-  });
-
-  it("R7: changes nothing without a Documents or Insights page", () => {
-    const state = stateWith({ primarySection: "people", expandedSidebarSection: null });
-    expect(unfoldActiveSidebarSection(state)).toBe(state);
   });
 });
 

@@ -374,7 +374,7 @@ New files only. Nothing uses them in the app yet.
 - Acceptance: the check passes. No spec fails that passed in P4.0. Specs that failed in P4.0 only because of an outdated selector are repaired. The commit body lists what still fails and why. Add `navigation-panel.spec.ts` to `test:e2e:ci-smoke`.
 - Parallel: no
 
-### [ ] P4.7 Remove the old sidebar
+### [x] P4.7 Remove the old sidebar
 
 - Files:
   - Delete `RC/DesktopAppSidebar.tsx`, `RC/insights/desktop-sidebar-insights-section.tsx`, `RC/documents/desktop-sidebar-documents-section.tsx`. They have no tests of their own.

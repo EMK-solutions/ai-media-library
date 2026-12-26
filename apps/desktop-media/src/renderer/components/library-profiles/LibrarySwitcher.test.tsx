@@ -13,12 +13,10 @@ const main = testLibrary("default", "My library");
 const docs = testLibrary("docs", "Documents");
 const gone = testLibrary("old", "Old", { removedAt: "2026-02-01T00:00:00.000Z" });
 
-async function setup(libraries: LibraryProfileSummary[], options: { collapsed?: boolean; load?: boolean } = {}) {
+async function setup(libraries: LibraryProfileSummary[], options: { load?: boolean } = {}) {
   const api = installLibraryApi(libraries);
   const onOpenSettings = vi.fn();
-  const view = renderWithStore(
-    <LibrarySwitcher collapsed={options.collapsed ?? false} onOpenSettings={onOpenSettings} />,
-  );
+  const view = renderWithStore(<LibrarySwitcher onOpenSettings={onOpenSettings} />);
   const load = () => createLibraryUiActions({ store: view.store(), api: window.desktopApi }).loadLibraries();
   if (options.load !== false) await waitFor(load);
   return { api, onOpenSettings, ...view };
@@ -28,7 +26,7 @@ const trigger = () => screen.getByRole("button", { name: /^Librar/ });
 const itemNames = () =>
   [...screen.getByRole("menu").querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent);
 
-describe.each([false, true])("LibrarySwitcher button (collapsed: %s)", (collapsed) => {
+describe("LibrarySwitcher button", () => {
   afterEach(cleanup);
 
   const expectIconOnly = (): void => {
@@ -38,7 +36,7 @@ describe.each([false, true])("LibrarySwitcher button (collapsed: %s)", (collapse
   };
 
   it("is only an icon while the list loads", async () => {
-    await setup([main], { collapsed, load: false });
+    await setup([main], { load: false });
     expectIconOnly();
     expect(trigger()).toHaveAttribute("aria-haspopup", "menu");
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
@@ -47,26 +45,25 @@ describe.each([false, true])("LibrarySwitcher button (collapsed: %s)", (collapse
   it("is only an icon when the list failed", async () => {
     const api = installLibraryApi([main]);
     api.list.mockResolvedValue({ ok: false, reason: "list-unavailable", message: "Damaged list." });
-    const view = renderWithStore(<LibrarySwitcher collapsed={collapsed} onOpenSettings={vi.fn()} />);
+    const view = renderWithStore(<LibrarySwitcher onOpenSettings={vi.fn()} />);
     await waitFor(() => createLibraryUiActions({ store: view.store(), api: window.desktopApi }).loadLibraries());
     expectIconOnly();
   });
 
   it("is only an icon with one library, also next to a removed one", async () => {
-    await setup([main], { collapsed });
+    await setup([main]);
     expectIconOnly();
     cleanup();
-    await setup([main, gone], { collapsed });
+    await setup([main, gone]);
     expectIconOnly();
   });
 
   it("shows the name of the open one with two libraries", async () => {
-    await setup([main, docs], { collapsed });
+    await setup([main, docs]);
     expect(trigger()).toHaveAccessibleName("Library: My library");
     expect(trigger()).toHaveAttribute("title", "Library: My library");
     expect(trigger()).toHaveTextContent("My library");
-    // The chevron only when the sidebar is expanded.
-    expect(trigger().querySelectorAll("svg")).toHaveLength(collapsed ? 1 : 2);
+    expect(trigger().querySelectorAll("svg")).toHaveLength(2);
   });
 });
 
@@ -75,7 +72,7 @@ describe("LibrarySwitcher in the footer", () => {
 
   const setupFooter = async (libraries: LibraryProfileSummary[]): Promise<void> => {
     installLibraryApi(libraries);
-    const view = renderWithStore(<LibrarySwitcher placement="footer" collapsed={false} onOpenSettings={vi.fn()} />);
+    const view = renderWithStore(<LibrarySwitcher onOpenSettings={vi.fn()} />);
     await waitFor(() => createLibraryUiActions({ store: view.store(), api: window.desktopApi }).loadLibraries());
   };
 
@@ -175,7 +172,7 @@ describe("LibrarySwitcher menu", () => {
   it("shows a disabled item while loading", async () => {
     const api = installLibraryApi();
     api.list.mockReturnValue(new Promise(() => undefined));
-    renderWithStore(<LibrarySwitcher collapsed={false} onOpenSettings={vi.fn()} />);
+    renderWithStore(<LibrarySwitcher onOpenSettings={vi.fn()} />);
     fireEvent.click(trigger());
     expect(itemNames()).toEqual(["Loading…"]);
     expect(screen.getByRole("menuitem", { name: "Loading…" })).toBeDisabled();

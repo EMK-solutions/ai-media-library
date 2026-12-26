@@ -51,7 +51,6 @@ function renderTree({ progress, jobs, running = false, onSelectFolder = vi.fn(),
           childrenByPath={{}}
           folderAnalysisByPath={running ? { [FOLDER]: RUNNING } : {}}
           folderStatusProgressByPath={progress ? { [FOLDER]: progress } : {}}
-          collapsed={false}
           onToggleExpand={vi.fn()}
           onSelectFolder={onSelectFolder}
           onRemoveLibrary={vi.fn()}

@@ -21,7 +21,6 @@ export function AlbumsPanelContent({
   return (
     <div className="px-2">
       <DesktopSidebarAlbumsSection
-        collapsed={false}
         showSelection={active}
         highlightedSmartAlbumKind={smartAlbumKind}
         onAlbumSelected={(albumId) => {

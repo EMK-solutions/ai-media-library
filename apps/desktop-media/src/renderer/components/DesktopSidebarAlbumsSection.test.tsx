@@ -69,7 +69,6 @@ function renderSection(options: {
       }}
     >
       <DesktopSidebarAlbumsSection
-        collapsed={false}
         expandRecentAlbumsByDefault={options.expandRecentAlbumsByDefault}
         onAlbumSelected={options.onAlbumSelected}
         onSmartAlbumSelected={options.onSmartAlbumSelected}

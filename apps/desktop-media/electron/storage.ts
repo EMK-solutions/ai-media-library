@@ -95,7 +95,8 @@ export async function readSettings(userDataPath: string): Promise<AppSettings> {
 async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
   const settingsPath = getSharedSettingsPath(userDataPath);
 
-  let parsed: Partial<AppSettings> = {};
+  /** `sidebarCollapsed` is from older versions and only gives the layout of the panel. */
+  let parsed: Partial<AppSettings> & { sidebarCollapsed?: unknown } = {};
   let sharedRoots: string[] | null = [];
   try {
     const raw = await fs.readFile(settingsPath, "utf-8");
@@ -112,10 +113,6 @@ async function readSettingsLocked(userDataPath: string): Promise<AppSettings> {
 
   const settings: AppSettings = {
     libraryRoots: await readActiveLibraryRoots(sharedRoots),
-    sidebarCollapsed:
-      typeof parsed.sidebarCollapsed === "boolean"
-        ? parsed.sidebarCollapsed
-        : false,
     navigationPanel: sanitizeNavigationPanelSettings(parsed.navigationPanel, parsed.sidebarCollapsed),
     hideAdvancedSettings:
       typeof parsed.hideAdvancedSettings === "boolean"

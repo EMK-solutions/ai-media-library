@@ -20,7 +20,7 @@ src/
   components/
     bottom-panel.tsx      # Bottom panel UI component
   slices/
-    sidebar.ts            # Sidebar collapse/expand state
+    sidebar.ts            # Active section of the sidebar
     content-pane.ts       # Content pane view mode, selection
     bottom-panel.ts       # Bottom panel visibility
     viewer.ts             # Photo viewer state (open, index, fullscreen)

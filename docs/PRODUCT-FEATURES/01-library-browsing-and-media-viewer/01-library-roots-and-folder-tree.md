@@ -225,7 +225,7 @@ app keeps its records, so albums, people and AI search can still show these file
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Folders sidebar section | Default section on launch, or clicking **Folders** | Section header with **+** when roots exist, scrollable tree | `apps/desktop-media/src/renderer/components/DesktopAppSidebar.tsx` |
+| Folders sidebar section | Default section on launch, or clicking **Folders** | Section header with **+** when roots exist, scrollable tree | `apps/desktop-media/src/renderer/components/app-frame/FoldersPanelContent.tsx` |
 | Folder tree | Inside the Folders section | One row per folder: chevron, status icon, label, menu button on hover or keyboard focus | `apps/desktop-media/src/renderer/components/SidebarTree.tsx` |
 | Folder row menu | Right-click a row, or click its menu button | **Dashboard**, **Scan for changes**, **AI analysis**, and **Find duplicates**. Scan and duplicates open a second page with **Back**. **AI analysis** opens a job list, and each job opens a third page. **Remove from library** is on roots only. | `apps/desktop-media/src/renderer/components/SidebarTreeFolderMenu.tsx` |
 | Remove dialog | **Remove from library**, when the app has records of files in the folder | The folder path, one checkbox, **Cancel** and **Remove** | `apps/desktop-media/src/renderer/components/RemoveFolderDialog.tsx` |

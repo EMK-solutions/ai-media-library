@@ -19,7 +19,7 @@ export function AppPanelFooter({
           <NavItem destination={SETTINGS_DESTINATION} active={settingsActive} />
         </SidebarMenu>
       </nav>
-      <LibrarySwitcher placement="footer" collapsed={false} onOpenSettings={onOpenSettings} />
+      <LibrarySwitcher onOpenSettings={onOpenSettings} />
     </>
   );
 }

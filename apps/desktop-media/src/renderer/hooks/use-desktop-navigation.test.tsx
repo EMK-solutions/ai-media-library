@@ -26,7 +26,7 @@ const enqueue = vi.mocked(enqueueFolderDuplicateScan);
 const getScanResult = vi.fn();
 const lifecycleListeners = new Set<(event: PipelineLifecycleEvent) => void>();
 
-function setup(sidebarCollapsed = false): {
+function setup(): {
   navigation: () => DesktopNavigation;
   store: DesktopStore;
   setProgressPanelCollapsed: ReturnType<typeof vi.fn<(collapsed: boolean) => void>>;
@@ -42,7 +42,7 @@ function setup(sidebarCollapsed = false): {
     {
       wrapper: ({ children }: { children: ReactNode }) => (
         <StrictMode>
-          <DesktopStoreProvider initialState={{ sidebarCollapsed }}>{children}</DesktopStoreProvider>
+          <DesktopStoreProvider>{children}</DesktopStoreProvider>
         </StrictMode>
       ),
     },
@@ -100,61 +100,6 @@ afterEach(() => {
   cleanup();
 });
 
-describe("expanding the sidebar", () => {
-  it.each([
-    ["documents", "openInvoicesReceipts"],
-    ["insights", "openFolderAnalysisStatus"],
-  ] as const)("R7: unfolds %s when one of its pages is open", (section, open) => {
-    const { navigation, store } = setup();
-    act(() => void navigation().actions[open]());
-    act(() => navigation().actions.toggleSidebarSection(section));
-    expect(navigation().state.expandedSidebarSection).toBeNull();
-    act(() => store.getState().setSidebarCollapsed(true));
-    expect(navigation().state.expandedSidebarSection).toBeNull();
-    act(() => store.getState().setSidebarCollapsed(false));
-    expect(navigation().state.expandedSidebarSection).toBe(section);
-  });
-
-  it("R7: keeps the unfolded section without a Documents or Insights page", () => {
-    const { navigation, store } = setup(true);
-    act(() => navigation().actions.toggleSidebarSection("people"));
-    act(() => store.getState().setSidebarCollapsed(false));
-    expect(navigation().state).toMatchObject({ primarySection: "people", expandedSidebarSection: null });
-  });
-
-  it("R8: a click on Insights unfolds Documents when Invoices & Receipts is open", () => {
-    const { navigation, store } = setup();
-    act(() => navigation().actions.openInvoicesReceipts());
-    act(() => store.getState().setSidebarCollapsed(true));
-    act(() => navigation().actions.toggleSidebarSection("insights"));
-    expect(store.getState().sidebarCollapsed).toBe(false);
-    expect(navigation().state.expandedSidebarSection).toBe("documents");
-  });
-
-  it("R7: a click on Folders unfolds Folders, because it closes the open Insights page", () => {
-    const { navigation, store } = setup();
-    act(() => navigation().actions.openFolderAnalysisStatus());
-    act(() => store.getState().setSidebarCollapsed(true));
-    act(() => navigation().actions.toggleSidebarSection("folders"));
-    expect(navigation().state).toMatchObject({ insightsSubSection: null, expandedSidebarSection: "folders" });
-  });
-
-  it("R7: the same when the action does not run in a React event", async () => {
-    const { navigation, store } = setup();
-    act(() => navigation().actions.openFolderAnalysisStatus());
-    act(() => store.getState().setSidebarCollapsed(true));
-    const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-    environment.IS_REACT_ACT_ENVIRONMENT = false;
-    try {
-      navigation().actions.toggleSidebarSection("folders");
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    } finally {
-      environment.IS_REACT_ACT_ENVIRONMENT = true;
-    }
-    expect(navigation().state).toMatchObject({ insightsSubSection: null, expandedSidebarSection: "folders" });
-  });
-});
-
 describe("duplicate scan", () => {
   it("R24: an accepted scan opens the view and unfolds the progress dock", async () => {
     const { navigation, setProgressPanelCollapsed } = setup();
@@ -210,7 +155,7 @@ describe("identity", () => {
     const first = navigation();
     act(() => first.actions.openInvoicesReceipts());
     act(() => first.setters.setMainPaneViewMode("folderAiSummary"));
-    act(() => store.getState().setSidebarCollapsed(true));
+    act(() => store.getState().selectAlbum("album-1"));
     await startScan(navigation);
     const last = navigation();
     expect(last.state).not.toBe(first.state);

@@ -62,7 +62,6 @@ interface SidebarTreeProps {
   childrenByPath: Record<string, FolderNode[]>;
   folderAnalysisByPath: Record<string, FolderAnalysisStatus>;
   folderStatusProgressByPath: Record<string, FolderStatusProgress>;
-  collapsed: boolean;
   onToggleExpand: (folderPath: string) => void;
   onSelectFolder: (folderPath: string) => void;
   onRemoveLibrary: (rootPath: string) => void;
@@ -92,7 +91,6 @@ export function SidebarTree({
   childrenByPath,
   folderAnalysisByPath,
   folderStatusProgressByPath,
-  collapsed,
   onToggleExpand,
   onSelectFolder,
   onRemoveLibrary,
@@ -140,7 +138,6 @@ export function SidebarTree({
           childrenByPath={childrenByPath}
           folderAnalysisByPath={folderAnalysisByPath}
           folderStatusProgressByPath={folderStatusProgressByPath}
-          collapsed={collapsed}
           level={0}
           onToggleExpand={onToggleExpand}
           onSelectFolder={onSelectFolder}
@@ -187,7 +184,6 @@ interface TreeNodeProps {
   childrenByPath: Record<string, FolderNode[]>;
   folderAnalysisByPath: Record<string, FolderAnalysisStatus>;
   folderStatusProgressByPath: Record<string, FolderStatusProgress>;
-  collapsed: boolean;
   level: number;
   onToggleExpand: (folderPath: string) => void;
   onSelectFolder: (folderPath: string) => void;
@@ -222,7 +218,6 @@ function TreeNode({
   childrenByPath,
   folderAnalysisByPath,
   folderStatusProgressByPath,
-  collapsed,
   level,
   onToggleExpand,
   onSelectFolder,
@@ -388,7 +383,7 @@ function TreeNode({
               hasJobs={statusJobs.length > 0}
               title={hasStatusLines ? statusLines.join("\n") : undefined}
             />
-            {!collapsed && <span className="min-w-0 whitespace-nowrap">{label}</span>}
+            <span className="min-w-0 whitespace-nowrap">{label}</span>
           </button>
           {hasStatusLines ? (
             <span hidden id={statusDescriptionId}>
@@ -396,77 +391,75 @@ function TreeNode({
             </span>
           ) : null}
         </div>
-        {!collapsed ? (
-          <div
+        <div
+          data-sidebar-tree-menu
+          className={cn(
+            "sticky right-0 z-[2] flex shrink-0 items-center pl-1",
+            selectedFolder === folderPath
+              ? // The tint is see-through. On top of the solid color it hides a long name below the button.
+                "bg-sidebar bg-linear-to-r from-tint to-tint"
+              : "bg-sidebar",
+            "opacity-0 pointer-events-none transition-opacity duration-[120ms] ease-in-out",
+            menuOpen
+              ? "pointer-events-auto opacity-100 transition-none"
+              : "group-focus-within/tree-row:pointer-events-auto group-focus-within/tree-row:opacity-100 group-hover/tree-row:pointer-events-auto group-hover/tree-row:opacity-100",
+          )}
+        >
+          <button
+            type="button"
             data-sidebar-tree-menu
-            className={cn(
-              "sticky right-0 z-[2] flex shrink-0 items-center pl-1",
-              selectedFolder === folderPath
-                ? // The tint is see-through. On top of the solid color it hides a long name below the button.
-                  "bg-sidebar bg-linear-to-r from-tint to-tint"
-                : "bg-sidebar",
-              "opacity-0 pointer-events-none transition-opacity duration-[120ms] ease-in-out",
-              menuOpen
-                ? "pointer-events-auto opacity-100 transition-none"
-                : "group-focus-within/tree-row:pointer-events-auto group-focus-within/tree-row:opacity-100 group-hover/tree-row:pointer-events-auto group-hover/tree-row:opacity-100",
-            )}
+            className={buttonClass({ variant: "ghost", size: "iconSm", className: "focus-visible:-outline-offset-2" })}
+            aria-label="More"
+            title="More"
+            onClick={(event) => {
+              event.stopPropagation();
+              const rect = (event.currentTarget as HTMLButtonElement).getBoundingClientRect();
+              // Prefer opening aligned to the button, not arbitrary mouse position.
+              if (menuOpen) {
+                closeMenu();
+              } else {
+                openMenuAt({ x: Math.round(rect.left), y: Math.round(rect.bottom + 4) });
+              }
+            }}
           >
-            <button
-              type="button"
-              data-sidebar-tree-menu
-              className={buttonClass({ variant: "ghost", size: "iconSm", className: "focus-visible:-outline-offset-2" })}
-              aria-label="More"
-              title="More"
-              onClick={(event) => {
-                event.stopPropagation();
-                const rect = (event.currentTarget as HTMLButtonElement).getBoundingClientRect();
-                // Prefer opening aligned to the button, not arbitrary mouse position.
-                if (menuOpen) {
-                  closeMenu();
-                } else {
-                  openMenuAt({ x: Math.round(rect.left), y: Math.round(rect.bottom + 4) });
-                }
-              }}
-            >
-              <MoreVertical size={14} aria-hidden="true" />
-            </button>
-            {menuOpen && menuPosition
-              ? createPortal(
-                  <SidebarTreeFolderMenu
-                    menuRef={menuRef}
-                    style={{
-                      position: "fixed",
-                      left: menuPosition.left,
-                      top: menuPosition.top,
-                      right: "auto",
-                    }}
-                    folderPath={folderPath}
-                    isLibraryRoot={isLibraryRoot}
-                    isMetadataScanRunning={isMetadataScanRunning}
-                    scanIncludeSubfolders={scanIncludeSubfolders}
-                    onScanIncludeSubfoldersChange={setScanIncludeSubfolders}
-                    duplicateIncludeSubfolders={duplicateIncludeSubfolders}
-                    onDuplicateIncludeSubfoldersChange={setDuplicateIncludeSubfolders}
-                    onClose={closeMenu}
-                    onOpenFolderAiSummary={onOpenFolderAiSummary}
-                    onScanForFileChanges={onScanForFileChanges}
-                    onCancelMetadataScan={onCancelMetadataScan}
-                    onRemoveLibrary={onRemoveLibrary}
-                    onAnalyzePhotos={onAnalyzePhotos}
-                    onCancelAnalysis={onCancelAnalysis}
-                    onDetectFaces={onDetectFaces}
-                    onCancelFaceDetection={onCancelFaceDetection}
-                    onIndexSemantic={onIndexSemantic}
-                    onCancelSemanticIndex={onCancelSemanticIndex}
-                    onAnalyzeFolderPathMetadata={onAnalyzeFolderPathMetadata}
-                    onCancelPathAnalysis={onCancelPathAnalysis}
-                    onCheckDuplicateFiles={onCheckDuplicateFiles}
-                  />,
-                  document.body,
-                )
-              : null}
-          </div>
-        ) : null}
+            <MoreVertical size={14} aria-hidden="true" />
+          </button>
+          {menuOpen && menuPosition
+            ? createPortal(
+                <SidebarTreeFolderMenu
+                  menuRef={menuRef}
+                  style={{
+                    position: "fixed",
+                    left: menuPosition.left,
+                    top: menuPosition.top,
+                    right: "auto",
+                  }}
+                  folderPath={folderPath}
+                  isLibraryRoot={isLibraryRoot}
+                  isMetadataScanRunning={isMetadataScanRunning}
+                  scanIncludeSubfolders={scanIncludeSubfolders}
+                  onScanIncludeSubfoldersChange={setScanIncludeSubfolders}
+                  duplicateIncludeSubfolders={duplicateIncludeSubfolders}
+                  onDuplicateIncludeSubfoldersChange={setDuplicateIncludeSubfolders}
+                  onClose={closeMenu}
+                  onOpenFolderAiSummary={onOpenFolderAiSummary}
+                  onScanForFileChanges={onScanForFileChanges}
+                  onCancelMetadataScan={onCancelMetadataScan}
+                  onRemoveLibrary={onRemoveLibrary}
+                  onAnalyzePhotos={onAnalyzePhotos}
+                  onCancelAnalysis={onCancelAnalysis}
+                  onDetectFaces={onDetectFaces}
+                  onCancelFaceDetection={onCancelFaceDetection}
+                  onIndexSemantic={onIndexSemantic}
+                  onCancelSemanticIndex={onCancelSemanticIndex}
+                  onAnalyzeFolderPathMetadata={onAnalyzeFolderPathMetadata}
+                  onCancelPathAnalysis={onCancelPathAnalysis}
+                  onCheckDuplicateFiles={onCheckDuplicateFiles}
+                />,
+                document.body,
+              )
+            : null}
+        </div>
       </div>
 
       {isExpanded && hasKnownChildren && (
@@ -482,7 +475,6 @@ function TreeNode({
               childrenByPath={childrenByPath}
               folderAnalysisByPath={folderAnalysisByPath}
               folderStatusProgressByPath={folderStatusProgressByPath}
-              collapsed={collapsed}
               level={level + 1}
               onToggleExpand={onToggleExpand}
               onSelectFolder={onSelectFolder}

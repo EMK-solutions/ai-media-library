@@ -276,7 +276,6 @@ export function useDesktopSettingsPersistence(): void {
         }
         if (
           !stringArraysEqual(state.libraryRoots, prev.libraryRoots) ||
-          state.sidebarCollapsed !== prev.sidebarCollapsed ||
           !sameNavigationPanelSettings(state.navigationPanel, prev.navigationPanel) ||
           JSON.stringify(state.faceDetectionSettings) !==
             JSON.stringify(prev.faceDetectionSettings) ||
@@ -399,7 +398,6 @@ export function useDesktopSettingsPersistence(): void {
           void window.desktopApi.saveSettings({
             clientId: state.clientId,
             libraryRoots: state.libraryRoots,
-            sidebarCollapsed: state.sidebarCollapsed,
             navigationPanel: state.navigationPanel,
             hideAdvancedSettings: state.hideAdvancedSettings,
             wrongImageRotationDetection: state.wrongImageRotationDetectionSettings,

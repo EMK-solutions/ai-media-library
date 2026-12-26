@@ -66,7 +66,6 @@ describe("openFolder", () => {
     const { actions, getState, handleSelectFolder, statesAtCall } = setup({
       ...VIEWS_ON_TOP,
       primarySection: "people",
-      expandedSidebarSection: "people",
       documentsSubSection: "invoices-receipts",
       insightsSubSection: "duplicate-files",
       insightsHubOpen: true,
@@ -75,9 +74,8 @@ describe("openFolder", () => {
 
     await actions.openFolder(FOLDER);
 
-    const closed = { ...INITIAL_NAVIGATION_STATE, expandedSidebarSection: "people" };
-    expect(statesAtCall).toEqual([closed]);
-    expect(getState()).toEqual(closed);
+    expect(statesAtCall).toEqual([INITIAL_NAVIGATION_STATE]);
+    expect(getState()).toEqual(INITIAL_NAVIGATION_STATE);
     expect(handleSelectFolder.mock.calls).toEqual([[FOLDER]]);
   });
 

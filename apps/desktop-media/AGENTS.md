@@ -73,12 +73,14 @@ src/
 - `src/renderer/actions/navigation-actions.ts` has one action per destination, `folder-navigation-actions.ts` opens folders, and `main-pane-actions.ts` holds the special views.
 - `src/renderer/lib/navigation-path.ts` maps each destination to its path and back.
 - Add a new page in these files (type, path, transition, action), not in `App.tsx`.
-- Keep a state change and the sidebar expansion in one synchronous call, without an `await` between them.
+- The frame is in `src/renderer/components/app-frame/` and uses `@emk/app-nav`. The layout of the panel is `navigationPanel` in the settings.
+- A new page also gets an entry in `src/renderer/lib/app-panel-profile.ts`.
+- Content of the panel (folder tree, albums): choosing an item calls `useAppPanelItemSelect()`, which hides a floating panel. Folding does not call it. A Tailwind `group` needs a name, because the panel is an unnamed one. No dialog is rendered inside the panel, or the dock and sticky titles cover it.
 
 ### Libraries
 
 - UI in `src/renderer/components/library-profiles/` (texts in `library-text.ts`) and `src/renderer/startup/LibraryOpenFailure.tsx`. State is `libraryProfiles` in `src/renderer/stores/library-profiles-slice.ts`. Actions are in `src/renderer/actions/library-ui-actions.ts`, `library-folder-actions.ts` (adding a folder) and `library-profile-actions.ts` (IPC calls). The main process side is `electron/library-profiles/`.
-- The shared navigation plan must keep `LibrarySwitcher` when it replaces `DesktopAppSidebar`.
+- `LibrarySwitcher` is in the footer of the navigation panel, beside Settings.
 
 ### Writes into the User's Files
 
