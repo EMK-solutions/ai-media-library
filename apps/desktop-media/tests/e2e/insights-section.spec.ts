@@ -20,10 +20,7 @@ test.afterAll(() => {
 });
 
 async function clickDuplicateFlowBack(mainWindow: Page): Promise<void> {
-  const main = mainPanel(mainWindow);
-  await main
-    .getByRole("button", { name: /^(Exit duplicates view|Back to duplicate folders)$/ })
-    .click();
+  await pageBar(mainWindow).getByRole("button", { name: "Exit duplicates view" }).click();
 }
 
 test.describe("Insights section", () => {
@@ -45,7 +42,7 @@ test.describe("Insights section", () => {
     const main = mainPanel(mainWindow);
     await expect(duplicatesTitle(mainWindow)).toBeVisible({ timeout: 30_000 });
     await expect(pageTitle(mainWindow, "Duplicate files")).toBeHidden();
-    await expect(main.getByText(path.normalize(singleLibraryFolder))).toBeVisible();
+    await expect(duplicatesTitle(mainWindow)).toHaveAttribute("title", path.normalize(singleLibraryFolder));
 
     await clickDuplicateFlowBack(mainWindow);
 
@@ -86,7 +83,7 @@ test.describe("Insights section", () => {
     await main.getByTitle(normB, { exact: true }).click();
 
     await expect(duplicatesTitle(mainWindow)).toBeVisible({ timeout: 30_000 });
-    await expect(main.getByText(normB)).toBeVisible();
+    await expect(duplicatesTitle(mainWindow)).toHaveAttribute("title", normB);
 
     await clickDuplicateFlowBack(mainWindow);
 

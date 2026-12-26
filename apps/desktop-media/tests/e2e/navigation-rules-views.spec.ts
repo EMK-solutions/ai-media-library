@@ -90,7 +90,7 @@ test.describe("Navigation rules with one library", () => {
     await sidebarButton(mainWindow, "Wrongly rotated images").click();
     await expect(mainPanel(mainWindow).getByText("Include subfolders")).toBeVisible();
     await expect(pageTitle(mainWindow, "Wrongly rotated images")).toBeHidden();
-    await mainPanel(mainWindow).getByRole("button", { name: "Close wrongly rotated images" }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Close wrongly rotated images" }).click();
     await expect(pageTitle(mainWindow, "Wrongly rotated images")).toBeVisible();
 
     await sidebarButton(mainWindow, "Settings").click();
@@ -110,7 +110,7 @@ test.describe("Navigation rules with one library", () => {
     await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeHidden();
 
     // No folder is selected, so the dashboard only shows again when its folder was kept.
-    await main.getByRole("button", { name: "Close wrongly rotated images" }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Close wrongly rotated images" }).click();
     await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeVisible();
     await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible();
@@ -156,7 +156,7 @@ test.describe("Navigation rules with two libraries", () => {
 
     await mainPanel(mainWindow).getByTitle(path.normalize(secondLibrary), { exact: true }).click();
     await expectDuplicatesResult(mainWindow);
-    await expect(mainPanel(mainWindow).getByText(path.normalize(secondLibrary))).toBeVisible();
+    await expect(duplicatesTitle(mainWindow)).toHaveAttribute("title", path.normalize(secondLibrary));
     await closeDuplicates(mainWindow);
     await expect(pageTitle(mainWindow, "Duplicate files")).toBeVisible();
 

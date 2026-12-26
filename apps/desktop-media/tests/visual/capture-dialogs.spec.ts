@@ -5,7 +5,7 @@ import type { PipelineQueueSnapshot } from "../../src/shared/pipeline-types";
 import { expect, test } from "../e2e/fixtures/app-fixture";
 import { E2E_PHOTOS_DIR, openE2ePhotoLibrary } from "../e2e/fixtures/e2e-photos-library";
 import { SMALL_VIEWPORT } from "../e2e/fixtures/visual-capture";
-import { capture, captureBothSizes, mainPanel, openAllDetails, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
+import { capture, captureBothSizes, mainPanel, openAllDetails, pageBar, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
 import { dockEndedSnapshot, dockStatesSnapshot } from "./dock-snapshot";
 import { openVisualLibrary, selectFolder } from "./visual-library-steps";
 
@@ -141,7 +141,7 @@ test("delete duplicates question", async ({ electronApp, mainWindow }) => {
   const panel = mainPanel(mainWindow);
   await expect(panel.locator("tbody").getByText("2023 Winter").first()).toBeVisible({ timeout: 60_000 });
   await waitForNoSpinner(panel);
-  await panel.getByRole("button", { name: "By file", exact: true }).click();
+  await pageBar(mainWindow).getByRole("button", { name: "By file", exact: true }).click();
   await panel.getByRole("checkbox").first().click();
   await panel.getByRole("button", { name: /Delete/ }).first().click();
   await expect(mainWindow.getByRole("dialog", { name: "Delete files?" })).toBeVisible();

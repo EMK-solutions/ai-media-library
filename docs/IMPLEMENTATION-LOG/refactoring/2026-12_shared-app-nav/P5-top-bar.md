@@ -202,7 +202,7 @@ Page-wide locators (`getByRole("button", { name: "More actions" })`, the `deskto
 - Acceptance: the check passes, and E2E group 7. By hand: a wide table scrolls under the tabs without a gap, down and sideways, in both layouts.
 - Parallel: no
 
-### [ ] P5.2b Views on top of a page
+### [x] P5.2b Views on top of a page
 
 - Files:
   - `MV/image-edit-suggestions-header.tsx`, `image-edit-suggestions-view.tsx`, `image-edit-suggestions-types.ts` (change): remove `title`, `titleSuffix`, `folderPathLabel`, `headerExtra`, `onClose`, `closeAriaLabel`, `fallbackAction`, `onBackToPhotos` and the close icon. The sticky header keeps toggle, summary and page switch in one row and is not rendered when all three are missing.

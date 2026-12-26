@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, type ElectronApplication, type Locator, type Page } from "@playwright/test";
-import { mainPanel, pageTitle, sidebarButton } from "./desktop-sidebar";
+import { mainPanel, pageBar, pageTitle, sidebarButton } from "./desktop-sidebar";
 import { mockFolderDialog } from "./mock-dialog";
 
 /** Shared by the two navigation-rules specs. */
@@ -67,6 +67,6 @@ export async function expectDuplicatesResult(page: Page): Promise<void> {
 }
 
 export async function closeDuplicates(page: Page): Promise<void> {
-  await mainPanel(page).getByRole("button", { name: "Exit duplicates view" }).click();
+  await pageBar(page).getByRole("button", { name: "Exit duplicates view" }).click();
   await expect(duplicatesTitle(page)).toBeHidden();
 }

@@ -16,6 +16,7 @@ import { DesktopMediaItemActionsMenu } from "./DesktopMediaItemActionsMenu";
 import { DesktopMediaItemListRow } from "./DesktopMediaItemListRow";
 import { DesktopFolderAiSummaryView } from "./DesktopFolderAiSummaryView";
 import { SemanticSearchPanel } from "./SemanticSearchPanel";
+import { SuggestionViewActions } from "./SuggestionViewActions";
 import type { DesktopPipelineHandlers } from "../hooks/use-desktop-pipeline-handlers";
 import { useMediaItemStarRatingChange } from "../hooks/use-media-item-star-rating-change";
 import { useRotationReviewItems } from "../hooks/use-rotation-review-items";
@@ -308,14 +309,22 @@ export function DesktopMediaWorkspace({
         <SemanticSearchPanel onSearch={() => void pipeline.handleSemanticSearch()} />
       ) : null}
 
+      {mainPaneViewMode === "imageEditSuggestions" ? (
+        <SuggestionViewActions
+          rotationReview={rotationReviewScope !== null}
+          onClose={() => {
+            setRotationReviewScope(null);
+            onCloseSpecialMainPaneView();
+          }}
+        />
+      ) : null}
+
       <div className="min-h-0 flex-1 overflow-auto" data-scroll-pane="">
         {mainPaneViewMode === "imageEditSuggestions" ? (
           rotationReviewScope ? (
             <ImageEditSuggestionsView
               hasFolderSelected
               variant="rotationReview"
-              title="Wrongly rotated images"
-              folderPathLabel={rotationReviewScope.folderPath}
               suggestedSummaryLabel="Wrongly rotated images"
               noSuggestionsMessage="No wrongly rotated images found for this folder."
               items={rotationReviewItems.items}
@@ -340,21 +349,11 @@ export function DesktopMediaWorkspace({
               onRotationSave={handleRotationSave}
               onRotationDiscard={handleRotationDiscard}
               rotationActionState={rotationActionState}
-              onClose={() => {
-                setRotationReviewScope(null);
-                onCloseSpecialMainPaneView();
-              }}
-              closeAriaLabel="Close wrongly rotated images"
-              onBackToPhotos={() => {
-                setRotationReviewScope(null);
-                onCloseSpecialMainPaneView();
-              }}
             />
           ) : (
             <ImageEditSuggestionsView
               hasFolderSelected={Boolean(selectedFolder)}
               items={imageEditSuggestionItems}
-              onBackToPhotos={onCloseSpecialMainPaneView}
             />
           )
         ) : mainPaneViewMode === "folderAiSummary" && folderSummaryPath ? (
