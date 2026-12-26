@@ -485,4 +485,4 @@ Listed and not changed:
 
 - The menu of a photo (`MV/grid/media-item-actions-menu.tsx`) and the group picker in People (`RC/people-directory-group-cell.tsx`) only open downwards, so they can be cut off at the bottom of the window.
 - `readSettingsLocked` in `D/electron/storage.ts` returns the defaults for any read error, not only for a missing file. Then the window takes the defaults for the stored settings, and the next change saves them.
-- The optional face models (orientation, landmarks, age and gender) are skipped after a failed load, until the GPU choice changes or the app restarts. Before this phase any save of the settings cleared that error too. N2 covers only the detector and the embedding model.
+- The optional face models (orientation, landmarks, age and gender) were skipped after a failed load until the GPU choice changed or the app restarted, because a save of the settings no longer clears that error. Fixed in the last fix commit: they are tried again after one minute (`electron/native-face/model-load-retry.ts`).
