@@ -445,6 +445,7 @@ export function bindMetadataScanProgress(store: DesktopStore): () => void {
           cancelled: event.cancelled,
           gpsGeocodingEnabled: event.gpsGeocodingEnabled,
           geoDataUpdated: event.geoDataUpdated,
+          ratingConflicts: event.ratingConflicts,
         };
         s.metadataGpsGeocodingEnabled = event.gpsGeocodingEnabled;
         s.metadataGeoDataUpdated = event.geoDataUpdated;

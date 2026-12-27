@@ -7,4 +7,6 @@ export interface MetadataScanSummary {
   total: number;
   gpsGeocodingEnabled: boolean;
   geoDataUpdated: number;
+  /** Ratings that differ from the file since this scan. */
+  ratingConflicts?: number;
 }

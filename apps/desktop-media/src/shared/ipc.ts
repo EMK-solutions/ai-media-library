@@ -20,6 +20,7 @@ import type { SemanticSearchSignalMode } from "@emk/media-store";
 import type { DatabaseStartupProgressEvent } from "./database-startup";
 import type { FolderRecordsDesktopApi } from "./folder-records-ipc";
 import type { LibraryProfilesDesktopApi } from "./library-profile-ipc";
+import type { RatingReviewDesktopApi } from "./rating-review-ipc";
 import type { PipelineDesktopApi } from "./pipeline-ipc";
 import type { PipelineConcurrencyConfig } from "./pipeline-types";
 import { DEFAULT_PIPELINE_CONCURRENCY } from "./pipeline-types";
@@ -1993,6 +1994,8 @@ export type MetadataScanProgressEvent =
       cancelled: number;
       gpsGeocodingEnabled: boolean;
       geoDataUpdated: number;
+      /** Photos rated in the app whose file got another rating since the last scan. */
+      ratingConflicts: number;
       /** True when the user cancelled after some work; reconciliation may still have run if prepare finished. */
       scanCancelled: boolean;
       filesCreated: MetadataScanFilePathRef[];
@@ -2897,6 +2900,8 @@ export interface DesktopApi {
    */
   pipelines: PipelineDesktopApi;
   libraryProfiles: LibraryProfilesDesktopApi;
+  /** Ratings that differ between the app and the file. */
+  ratingReview: RatingReviewDesktopApi;
   folderRecords: FolderRecordsDesktopApi;
   /** Reads cached result from the last successful `folder-duplicate-scan` job for `jobId`. */
   getFolderDuplicateScanResult: (jobId: string) => Promise<GetFolderDuplicateScanResultResponse>;

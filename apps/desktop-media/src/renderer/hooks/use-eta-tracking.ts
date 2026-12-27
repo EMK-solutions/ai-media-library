@@ -341,6 +341,8 @@ export interface MetadataProgressState {
   metadataUserPhaseCount: number;
   metadataPhaseStep: number;
   metadataGeoDataUpdated: number;
+  /** Ratings that the last scan put on the review list. */
+  ratingConflicts: number;
   metadataCounts: {
     running: number;
     created: number;
@@ -484,6 +486,7 @@ export function useMetadataProgress(): MetadataProgressState {
     metadataUserPhaseCount,
     metadataPhaseStep,
     metadataGeoDataUpdated: metadataSummary?.geoDataUpdated ?? metadataGeoDataUpdated,
+    ratingConflicts: metadataSummary?.ratingConflicts ?? 0,
     metadataCounts,
   };
 }

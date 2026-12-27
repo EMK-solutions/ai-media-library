@@ -13,6 +13,7 @@ import { DesktopAlbumsWorkspace } from "./DesktopAlbumsWorkspace";
 import { DesktopPeopleSection } from "./DesktopPeopleSection";
 import { DesktopProgressDock } from "./DesktopProgressDock";
 import { DesktopSettingsSection } from "./DesktopSettingsSection";
+import { RatingReviewWorkspace } from "./rating-review/RatingReviewWorkspace";
 import { LibraryNotices } from "./library-profiles/LibraryNotices";
 import type { DesktopPipelineHandlers } from "../hooks/use-desktop-pipeline-handlers";
 import type {
@@ -42,6 +43,8 @@ interface DesktopAppMainProps {
   isInsightsDuplicateFilesHubOpen: boolean;
   isInsightsFolderAnalysisHubOpen: boolean;
   isInsightsWronglyRotatedHubOpen: boolean;
+  isRatingReviewOpen: boolean;
+  onOpenRatingReview: () => void;
   libraryRoots: DesktopStoreState["libraryRoots"];
   onCheckDuplicateFilesFromInsightsHub: (folderPath: string) => void;
   onOpenFolderAiSummaryFromInsightsHub: (folderPath: string) => void;
@@ -138,6 +141,8 @@ export function DesktopAppMain({
   isInsightsDuplicateFilesHubOpen,
   isInsightsFolderAnalysisHubOpen,
   isInsightsWronglyRotatedHubOpen,
+  isRatingReviewOpen,
+  onOpenRatingReview,
   libraryRoots,
   onCheckDuplicateFilesFromInsightsHub,
   onOpenFolderAiSummaryFromInsightsHub,
@@ -274,6 +279,10 @@ export function DesktopAppMain({
             libraryRoots={libraryRoots}
             onPickLibrary={onOpenWronglyRotatedFromInsightsHub}
           />
+        </div>
+      ) : isRatingReviewOpen ? (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <RatingReviewWorkspace />
         </div>
       ) : isInvoicesReceiptsWorkspaceOpen &&
         mainPaneViewMode !== "folderAiSummary" &&
@@ -428,6 +437,7 @@ export function DesktopAppMain({
         faceEta={faceEta}
         metadataProgress={metadataProgress}
         semanticIndexEta={semanticIndexEta}
+        onOpenRatingReview={onOpenRatingReview}
         onCancelMetadataScan={pipeline.handleCancelMetadataScan}
         onCancelAnalysis={pipeline.handleCancelAnalysis}
         onCancelFaceDetection={pipeline.handleCancelFaceDetection}

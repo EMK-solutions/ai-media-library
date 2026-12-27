@@ -3,13 +3,16 @@ id: F-01-05
 module: 01-library-browsing-and-media-viewer
 title: Star rating
 status: shipped
-last_reviewed: 2026-08-26
+last_reviewed: 2026-12-27
 source_of_truth:
   - packages/media-viewer/src/grid/media-item-star-rating.tsx
   - apps/desktop-media/src/renderer/hooks/use-media-item-star-rating-change.ts
   - apps/desktop-media/electron/ipc/media-item-mutation-handlers.ts
   - apps/desktop-media/electron/db/media-item-star-rating-update.ts
   - apps/desktop-media/electron/lib/write-star-rating-exiftool.ts
+  - apps/desktop-media/electron/lib/resolve-star-rating.ts
+  - apps/desktop-media/electron/db/star-rating-review.ts
+  - apps/desktop-media/src/renderer/components/rating-review/RatingReviewWorkspace.tsx
 related:
   - F-01-02
   - F-01-04
@@ -34,6 +37,10 @@ Ratings are stored in the app's catalog by default, leaving the original files u
 who want their ratings to travel can turn on write-back, and every rating change is then also
 written into the file's XMP and EXIF metadata in the form Lightroom and the Windows shell expect.
 If that file write fails the rating still stands in the app — the catalog is never rolled back.
+
+A rating made in the app is never replaced by a scan. When another program changes the rating in the
+file afterwards, or a rating could not be saved in the file, the file is listed under **Insights →
+Ratings to review**, where the user decides which rating stays.
 
 The rating is not just decorative: it feeds the rating quick filter, keyword search, album
 filters, and the ordering of "best of" smart albums, so rating a library makes it materially
@@ -90,6 +97,7 @@ easier to find and present the good photos later.
 | F-01-05.6 | Compact badge when idle | An unhovered rated thumbnail shows one gold star and the number | shipped |
 | F-01-05.7 | Write the rating into the file | With write-back enabled, the rating is mirrored into XMP and EXIF so other tools see it | shipped |
 | F-01-05.8 | Rejected marker | A red crossed circle for photos marked rejected in another application | partial |
+| F-01-05.9 | Ratings to review | Lists files whose rating differs because another program changed it, or because saving failed. **Keep mine**, **Use the file's** or **Save again**, for one file or for all | shipped |
 
 ## 5. User journeys
 
@@ -185,6 +193,7 @@ easier to find and present the good photos later.
 | List row control | Hovering or focusing a row | The same control, sized for the row | `apps/desktop-media/src/renderer/components/DesktopMediaItemListRow.tsx` |
 | Info panel rating row | Opening the info panel in the viewer | Always-expanded five stars, clear button, and the rejected marker | `apps/desktop-media/src/renderer/components/DesktopViewerInfoRatingRow.tsx` |
 | Write-back setting | Settings, file metadata management | "Update file metadata on change of Rating, Title, Description" | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
+| Ratings to review | Insights in the sidebar, or **Review N ratings** on the card of a finished scan | Both ratings for each file, and a choice for all. Replacing all ratings of the app asks first | `apps/desktop-media/src/renderer/components/rating-review/RatingReviewWorkspace.tsx` |
 
 **Values**
 
@@ -227,6 +236,10 @@ easier to find and present the good photos later.
 | BR-12 | With the control focused, the keys 1 to 5 set that rating, and 0, Escape, Backspace or Delete clear it. Key presses do not fall through to the viewer. | Fast keyboard culling without competing with the viewer's own shortcuts. | `packages/media-viewer/src/grid/media-item-star-rating.tsx` |
 | BR-13 | Changing a rating refreshes the keyword search index for that item, so rating-based searches stay accurate. | Search results must not lag behind the user's ratings. | `apps/desktop-media/electron/db/media-item-star-rating-update.ts` |
 | BR-14 | The user's star rating and the AI's quality score are separate values and are never mixed. | The user's judgement must not be silently overwritten by the model's. | `packages/media-metadata-core/src/thumbnail-quick-filters.ts` |
+| BR-15 | A scan never replaces a rating made in the app, also when the user removed the rating. A photo that was never rated in the app follows its file. | The user's own decision must not get lost because a file was saved by another program. | `apps/desktop-media/electron/lib/resolve-star-rating.ts` |
+| BR-16 | A file goes on the review list only when its own rating changed since the last scan and differs from the app's, or when saving into it failed. A file without a rating is not listed. | With write-back off, almost every rated file differs. A list of all of them would be useless. | `apps/desktop-media/electron/lib/resolve-star-rating.ts` |
+| BR-17 | **Keep mine** also saves the rating into the file when write-back is on. For a failed save it leaves the file as it is. **Use the file's** makes the photo follow its file again. | Each choice ends the question until the file changes again. | `apps/desktop-media/electron/ipc/rating-review-handlers.ts` |
+| BR-18 | For ratings from versions that did not store who made them, a rating that differs from the file counts as made in the app. | A rating too many on the list is better than a lost one. | `apps/desktop-media/electron/lib/resolve-star-rating.ts` |
 
 ## 8. Settings & defaults
 
@@ -243,6 +256,7 @@ modified, which is the recommended configuration.
 | Data | Where | User-visible meaning |
 |---|---|---|
 | The rating | Local catalog database, on the media item | Survives restarts and drives every rating surface |
+| Who made it, the last rating seen in the file, and the reason for a review | Local catalog database, on the media item | Decides whether a scan keeps the rating or lists the file |
 | A mirrored copy inside the item's metadata record | Local catalog database | Keeps the item's stored metadata self-consistent |
 | Search rating tokens | Local keyword search index | Lets searches target unrated, rejected or a specific star count |
 | XMP and EXIF rating in the file | The user's file on disk | Only when write-back is enabled; makes the rating visible to other applications |
@@ -262,6 +276,8 @@ modified, which is the recommended configuration.
 | `setMediaItemStarRating` (`media:set-media-item-star-rating`) | `sourcePath`, `starRating` (0 to 5) | Set or clear a rating; returns the refreshed item metadata and whether a file write was attempted |
 | `onMediaItemMetadataRefreshed` (`media:media-item-metadata-refreshed`) | item metadata by path | Push the updated item after a background file write, so the grid stays correct |
 | `useMediaItemStarRatingChange` | `sourcePath`, `starRating` | The single renderer entry point used by the grid, the list and the info panel |
+| `ratingReview.list` (`rating-review:list`) | none | The files to review, at most 200, and how many there are in all |
+| `ratingReview.resolve` (`rating-review:resolve`) | media item ids or `all`, and `app`, `file` or `retry` | Decide which rating stays; returns how many saves failed |
 
 Channel names are defined in `apps/desktop-media/src/shared/ipc.ts`; the handler in
 `apps/desktop-media/electron/ipc/media-item-mutation-handlers.ts`.
@@ -271,13 +287,15 @@ Channel names are defined in `apps/desktop-media/src/shared/ipc.ts`; the handler
 | Type | Test | Covers |
 |---|---|---|
 | E2E | `apps/desktop-media/tests/e2e-standalone/star-rating.spec.ts` | Catalog-only updates with write-back off, on-disk rating and modification time with write-back on, the Windows rating percentage and EXIF rating pairs for one to five stars, and setting a rating by hovering a grid thumbnail |
+| E2E | `apps/desktop-media/tests/e2e/rating-review.spec.ts` | Ratings survive scans, changed files are listed and decided, a failed save is listed and saved again |
+| Integration | `apps/desktop-media/electron/db/star-rating-protection.integration.test.ts` | Every way in which a scan could replace a rating made in the app |
+| Unit | `apps/desktop-media/electron/lib/resolve-star-rating.test.ts` | The decision for one file |
 | Unit | `packages/media-viewer/src/grid/media-item-star-rating.test.ts` | When the clear control is offered, when the rejected marker is shown, and when the compact badge appears |
 
 This spec runs as its own Playwright project rather than as part of the default suite, because it
 changes application settings that other specs read.
 
-**Coverage gaps:** there is no automated test for keyboard rating, for the hover preview states,
-or for the behaviour when a file write fails.
+**Coverage gaps:** there is no automated test for keyboard rating or for the hover preview states.
 
 ## 13. Known limitations & open questions
 
@@ -291,10 +309,8 @@ or for the behaviour when a file write fails.
   global rating shortcuts while viewing a photo full screen.
 - **Limitation:** when write-back is turned on, existing ratings are not written to disk
   retroactively — only ratings changed afterwards are.
-- **Limitation:** a failed file write is only reported in the developer console; the user gets no
-  visible warning that the file on disk no longer matches the app.
-- **Open question:** if a file's embedded rating changes outside the app after it was rated
-  inside the app, it is not defined in the product which value should win on the next scan.
+- **Limitation:** a rating from an older version that is equal to the one in the file counts as made
+  outside the app, so it follows the file until the user rates the photo again.
 
 ## 14. References
 

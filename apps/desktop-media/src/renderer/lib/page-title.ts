@@ -17,6 +17,7 @@ interface PageTitleContext {
 
 const INSIGHTS_TITLES: Record<InsightsSidebarSubSection, string> = {
   "duplicate-files": UI_TEXT.insightsDuplicateFilesNav,
+  "ratings-to-review": UI_TEXT.insightsRatingReviewNav,
   "folder-analysis-status": UI_TEXT.insightsFolderAnalysisStatusNav,
   "wrongly-rotated-images": UI_TEXT.insightsWronglyRotatedImagesNav,
 };

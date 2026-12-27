@@ -32,6 +32,7 @@ const PAGES: Record<Exclude<NavigationDestination["id"], "smart-album">, true> =
   "folder-analysis-status": true,
   "wrongly-rotated-images": true,
   "duplicate-files": true,
+  "ratings-to-review": true,
 };
 
 describe("buildAppPanelProfile", () => {
@@ -40,7 +41,7 @@ describe("buildAppPanelProfile", () => {
     expect(sections.map((section) => [section.label, section.destinations.map(({ label }) => label)])).toEqual([
       ["Library", ["Folders", "Albums", "People"]],
       ["Documents", ["Invoices & Receipts"]],
-      ["Insights", ["Folder analysis status", "Wrongly rotated images", "Duplicate files"]],
+      ["Insights", ["Folder analysis status", "Wrongly rotated images", "Duplicate files", "Ratings to review"]],
     ]);
     expect(sections.every((section) => section.defaultExpanded)).toBe(true);
   });

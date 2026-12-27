@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { AppPanelDestination, AppPanelIcon, AppPanelProfile } from "@emk/app-nav";
-import { ChartColumn, Copy, FileText, FolderOpen, Images, Plus, RotateCw, Settings, Users } from "lucide-react";
+import { ChartColumn, Copy, FileText, FolderOpen, Images, Plus, RotateCw, Settings, Star, Users } from "lucide-react";
 import type { NavigationDestination } from "../types/navigation-types";
 import { navigationPath } from "./navigation-path";
 import { UI_TEXT } from "./ui-text";
@@ -65,6 +65,7 @@ export function buildAppPanelProfile(input: {
           entry("folder-analysis-status", UI_TEXT.insightsFolderAnalysisStatusNav, ChartColumn),
           entry("wrongly-rotated-images", UI_TEXT.insightsWronglyRotatedImagesNav, RotateCw),
           entry("duplicate-files", UI_TEXT.insightsDuplicateFilesNav, Copy),
+          entry("ratings-to-review", UI_TEXT.insightsRatingReviewNav, Star),
         ],
       },
     ],

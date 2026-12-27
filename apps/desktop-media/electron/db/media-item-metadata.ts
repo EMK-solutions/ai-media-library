@@ -25,6 +25,7 @@ import {
   VIDEO_EXTENSIONS,
 } from "../../src/shared/ipc";
 import { extractVideoMetadataWithExifTool } from "../lib/extract-video-metadata-exiftool";
+import { resolveStarRating, type StoredStarRating } from "../lib/resolve-star-rating";
 
 export type { DesktopMediaItemMetadata } from "../../src/shared/ipc";
 
@@ -71,6 +72,8 @@ export interface UpsertMediaItemResult {
    * updates that do not invalidate are false even when status is `updated`.
    */
   needsAiPipelineFollowUp?: boolean;
+  /** True when this read found that the rating of the app and the file now differ and the user should decide. */
+  hasRatingConflict?: boolean;
   /** EXIF-derived fields forwarded for path extraction pipeline. */
   photoTakenAt?: string | null;
   photoTakenPrecision?: string | null;
@@ -81,11 +84,8 @@ export async function upsertMediaItemFromFilePath(params: {
   filePath: string;
   observedState?: ObservedFileState;
   libraryId?: string;
-  /**
-   * When set (0–5), use this star rating instead of EXIF/XMP extraction for this upsert.
-   * Use after writing rating to the file so the catalog matches user intent even if ExifReader lags the embed.
-   */
-  overrideStarRating?: number;
+  /** Pass true after the app wrote its rating into the file. A difference then means that the write failed. */
+  isRatingWrittenByApp?: boolean;
   /**
    * When true, skip AI invalidation if width/height/orientation match the prior row (caller attests
    * an embedded-metadata-only file touch). Use only after trusted ExifTool-style writes.
@@ -110,7 +110,8 @@ export async function upsertMediaItemFromFilePath(params: {
          content_hash,
          width,
          height,
-         orientation
+         orientation,
+         deleted_at
        FROM media_items
        WHERE library_id = ? AND source_path = ?
        LIMIT 1`,
@@ -126,6 +127,7 @@ export async function upsertMediaItemFromFilePath(params: {
         width: number | null;
         height: number | null;
         orientation: number | null;
+        deleted_at: string | null;
       }
     | undefined;
 
@@ -174,14 +176,7 @@ export async function upsertMediaItemFromFilePath(params: {
 
   const now = new Date().toISOString();
   const extracted = await extractCatalogFileMetadata(filePath, observedState);
-  const metadata =
-    typeof params.overrideStarRating === "number" &&
-    Number.isInteger(params.overrideStarRating) &&
-    params.overrideStarRating >= 0 &&
-    params.overrideStarRating <= 5
-      ? { ...extracted, starRating: params.overrideStarRating }
-      : extracted;
-  const catalogMediaKind: MediaKind = inferCatalogMediaKind(filePath, metadata.mimeType);
+  const catalogMediaKind: MediaKind = inferCatalogMediaKind(filePath, extracted.mimeType);
   const isImageKind = catalogMediaKind === "image";
   const baseName = path.basename(filePath);
   /**
@@ -191,10 +186,26 @@ export async function upsertMediaItemFromFilePath(params: {
    * still merge AI metadata from the hash-matched row when present.
    */
   const itemId = existingByPath?.id ?? randomUUID();
-  // Read again: an AI job can have saved its result for this file while the metadata was read above.
+  // Read again: an AI job or the user can have changed this entry while the metadata was read above.
   const currentRow = db
-    .prepare(`SELECT ai_metadata FROM media_items WHERE library_id = ? AND source_path = ? LIMIT 1`)
-    .get(libraryId, filePath) as { ai_metadata: string | null } | undefined;
+    .prepare(
+      `SELECT ai_metadata, star_rating AS starRating, star_rating_origin AS origin,
+              file_star_rating AS fileRating, star_rating_review AS review
+       FROM media_items WHERE library_id = ? AND source_path = ? LIMIT 1`,
+    )
+    .get(libraryId, filePath) as ({ ai_metadata: string | null } & StoredStarRating) | undefined;
+  // The rating of a removed photo must not go to another one that now has its name.
+  const isAnotherPhoto =
+    !!existingByPath?.deleted_at &&
+    (contentHash && existingByPath.content_hash
+      ? contentHash !== existingByPath.content_hash
+      : currentSize !== existingByPath.byte_size);
+  const rating = resolveStarRating(currentRow && !isAnotherPhoto ? currentRow : null, {
+    isReadable: extracted.metadataError === null,
+    starRating: extracted.starRating,
+    isWrittenByApp: params.isRatingWrittenByApp === true,
+  });
+  const metadata = { ...extracted, starRating: rating.starRating };
   const nextAiMetadata = buildDesktopAiMetadata(
     currentRow?.ai_metadata ?? existing?.ai_metadata ?? null,
     metadata,
@@ -223,6 +234,9 @@ export async function upsertMediaItemFromFilePath(params: {
         photo_taken_at,
         photo_taken_precision,
         star_rating,
+        star_rating_origin,
+        file_star_rating,
+        star_rating_review,
         latitude,
         longitude,
         media_kind,
@@ -234,7 +248,7 @@ export async function upsertMediaItemFromFilePath(params: {
         ai_metadata,
         created_at,
         updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(library_id, source_path) DO UPDATE SET
         filename = excluded.filename,
         mime_type = excluded.mime_type,
@@ -249,6 +263,9 @@ export async function upsertMediaItemFromFilePath(params: {
         photo_taken_at = excluded.photo_taken_at,
         photo_taken_precision = excluded.photo_taken_precision,
         star_rating = excluded.star_rating,
+        star_rating_origin = excluded.star_rating_origin,
+        file_star_rating = excluded.file_star_rating,
+        star_rating_review = excluded.star_rating_review,
         latitude = excluded.latitude,
         longitude = excluded.longitude,
         media_kind = excluded.media_kind,
@@ -277,6 +294,9 @@ export async function upsertMediaItemFromFilePath(params: {
       metadata.photoTakenAt,
       metadata.photoTakenPrecision,
       metadata.starRating,
+      rating.origin,
+      rating.fileRating,
+      rating.review,
       metadata.latitude,
       metadata.longitude,
       catalogMediaKind,
@@ -341,6 +361,7 @@ export async function upsertMediaItemFromFilePath(params: {
       status: existingByPath ? "updated" : "created",
       mediaItemId: itemId,
       needsAiPipelineFollowUp,
+      hasRatingConflict: rating.review === "file-changed" && rating.fileRating !== currentRow?.fileRating,
       photoTakenAt: metadata.photoTakenAt,
       photoTakenPrecision: metadata.photoTakenPrecision,
       fileCreatedAt: metadata.fileCreatedAt,

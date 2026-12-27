@@ -116,7 +116,7 @@ only star rating is mirrored today. That is why this feature is **partial**.
 |---|---|
 | Off (default) | No extra UI; rating changes feel instant |
 | On | Same rating control; a brief catalog refresh after the file write completes |
-| Write failed | Rating remains; no blocking error dialog (a warning is logged) |
+| Write failed | Rating remains; the file is listed under **Insights → Ratings to review**, where it can be saved again |
 
 **UX notes** — the setting description is honest that the write happens *after* the catalog save,
 and that off is recommended. The label still mentions Title and Description even though those
@@ -177,7 +177,7 @@ writes are not shipped; that mismatch is recorded as a limitation.
 
 - **Limitation:** the setting label mentions Title and Description, but only star rating is
   written today. Titles and descriptions stay in the catalog only.
-- **Limitation:** write failures are logged, not surfaced as a toast or dialog.
+- **Limitation:** write failures show up under **Insights → Ratings to review**, not as a toast or dialog.
 - **Open question:** whether turning the setting on should offer a one-shot "write current ratings
   to files" pass, or only affect future edits.
 

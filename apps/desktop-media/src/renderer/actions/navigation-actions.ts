@@ -24,6 +24,7 @@ export interface NavigationActions {
   openFolderAnalysisStatus: () => void;
   openWronglyRotatedImages: () => void;
   openDuplicateFiles: () => Promise<void>;
+  openRatingsToReview: () => void;
   openDestination: (destination: NavigationDestination) => void;
 }
 
@@ -72,6 +73,8 @@ export function createNavigationActions(deps: {
       const folderPath = openInsightsPage("duplicate-files");
       if (folderPath) await mainPane.checkDuplicateFiles({ folderPath, recursive: true, fromInsights: true });
     },
+    // Lists the whole library, so there is no folder to pick.
+    openRatingsToReview: () => update((state) => showInsightsPage(state, "ratings-to-review", true)),
     openDestination(destination) {
       switch (destination.id) {
         case "folders":
@@ -92,6 +95,8 @@ export function createNavigationActions(deps: {
           return actions.openWronglyRotatedImages();
         case "duplicate-files":
           return void actions.openDuplicateFiles();
+        case "ratings-to-review":
+          return actions.openRatingsToReview();
       }
     },
   };

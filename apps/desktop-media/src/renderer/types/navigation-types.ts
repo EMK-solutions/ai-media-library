@@ -15,7 +15,7 @@ export interface DesktopNavigationState {
   primarySection: PrimarySidebarSectionId;
   documentsSubSection: DocumentsSidebarSubSection | null;
   insightsSubSection: InsightsSidebarSubSection | null;
-  /** The page of `insightsSubSection` that asks for a library folder. */
+  /** The page of `insightsSubSection` itself: it asks for a library folder, or lists the ratings to review. */
   insightsHubOpen: boolean;
   mainPaneViewMode: MainPaneViewMode;
   mainPaneReturnTarget: MainPaneViewMode;

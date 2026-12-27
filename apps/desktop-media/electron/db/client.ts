@@ -796,6 +796,17 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
         OR CAST(volume_id AS INTEGER) >= 9007199254740992;
     `,
   },
+  {
+    // Who made a rating, and the last one seen in the file. See lib/resolve-star-rating.ts.
+    id: "034_star_rating_origin",
+    sql: `
+      ALTER TABLE media_items ADD COLUMN star_rating_origin TEXT;
+      ALTER TABLE media_items ADD COLUMN file_star_rating INTEGER;
+      ALTER TABLE media_items ADD COLUMN star_rating_review TEXT;
+      CREATE INDEX IF NOT EXISTS idx_media_items_star_rating_review
+        ON media_items (library_id, source_path) WHERE star_rating_review IS NOT NULL;
+    `,
+  },
 ];
 
 let db: SQLiteDatabase | null = null;

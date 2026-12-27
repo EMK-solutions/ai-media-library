@@ -12,6 +12,7 @@ const FIXED_PATHS: Record<FixedDestinationId, string> = {
   "folder-analysis-status": "/insights/folder-analysis-status",
   "wrongly-rotated-images": "/insights/wrongly-rotated-images",
   "duplicate-files": "/insights/duplicate-files",
+  "ratings-to-review": "/insights/ratings-to-review",
 };
 
 /** A record, so that a new kind does not compile until it is added here. */

@@ -1,52 +1,10 @@
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, ipcMain } from "electron";
 import { IPC_CHANNELS, type SetMediaItemStarRatingRequest } from "../../src/shared/ipc";
 import { updateMediaItemStarRatingInDb } from "../db/media-item-star-rating-update";
-import {
-  getMediaItemMetadataByPaths,
-  upsertMediaItemFromFilePath,
-} from "../db/media-item-metadata";
 import { DEFAULT_LIBRARY_ID } from "../db/folder-analysis-status";
-import { refreshObservedStateForPaths } from "../db/file-identity";
-import { canonicalPathKeyForEmbeddedWriteQueue } from "../lib/embedded-write-path-key";
 import { beginUserFileWrite } from "../lib/user-file-writes";
-import { writeStarRatingToMediaFile } from "../lib/write-star-rating-exiftool";
 import { readSettings } from "../storage";
-
-/** Serialize ExifTool writes per path so overlapping async writes cannot leave an older star rating on disk. */
-const embeddedStarWriteTailByPath = new Map<string, Promise<void>>();
-
-function enqueueEmbeddedStarWrite(sourcePath: string, starRating: number): Promise<void> {
-  const key = canonicalPathKeyForEmbeddedWriteQueue(sourcePath);
-  const prev = embeddedStarWriteTailByPath.get(key) ?? Promise.resolve();
-  const next = prev.catch(() => undefined).then(() => writeStarRatingToMediaFile(sourcePath, starRating));
-  embeddedStarWriteTailByPath.set(key, next);
-  void next.finally(() => {
-    if (embeddedStarWriteTailByPath.get(key) === next) {
-      embeddedStarWriteTailByPath.delete(key);
-    }
-  });
-  return next;
-}
-
-/**
- * After a background file-metadata write completes, push the refreshed catalog
- * row to the renderer so the grid reflects the new mtime / hash without the
- * user having to re-select the folder.
- */
-function notifyRendererMetadataRefresh(sourcePath: string, libraryId: string): void {
-  const byPath = getMediaItemMetadataByPaths([sourcePath], libraryId);
-  const meta = byPath[sourcePath];
-  if (!meta) return;
-  for (const win of BrowserWindow.getAllWindows()) {
-    if (!win.isDestroyed()) {
-      try {
-        win.webContents.send(IPC_CHANNELS.mediaItemMetadataRefreshed, { [sourcePath]: meta });
-      } catch {
-        // Window may be disposed; safe to ignore.
-      }
-    }
-  }
-}
+import { writeStarRatingIntoFile } from "./star-rating-file-write";
 
 export function registerMediaItemMutationHandlers(): void {
   ipcMain.handle(
@@ -112,17 +70,7 @@ export function registerMediaItemMutationHandlers(): void {
 
         const runEmbeddedWrite = async (): Promise<void> => {
           try {
-            await enqueueEmbeddedStarWrite(sourcePath, starRating);
-            const refreshed = await refreshObservedStateForPaths([sourcePath], libraryId);
-            const observedState = refreshed[sourcePath];
-            await upsertMediaItemFromFilePath({
-              filePath: sourcePath,
-              libraryId,
-              observedState,
-              overrideStarRating: starRating,
-              trustedEmbeddedMetadataWrite: observedState?.strongHash == null,
-            });
-            notifyRendererMetadataRefresh(sourcePath, libraryId);
+            await writeStarRatingIntoFile(updated.metadata.sourcePath, starRating, libraryId);
           } catch (err) {
             console.warn(
               `[star-rating] background file write failed for ${sourcePath}:`,

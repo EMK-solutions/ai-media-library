@@ -1,0 +1,269 @@
+/** Ratings made in the app must survive every scan. Skipped when better-sqlite3 cannot load. */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const fileRating = vi.hoisted(() => ({ value: null as number | null, isReadable: true }));
+
+vi.mock("@emk/media-metadata-core", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@emk/media-metadata-core")>();
+  return {
+    ...original,
+    parseExifMetadataFromExpandedTags: (...args: Parameters<typeof original.parseExifMetadataFromExpandedTags>) => {
+      if (!fileRating.isReadable) throw new Error("damaged");
+      return { ...original.parseExifMetadataFromExpandedTags(...args), starRating: fileRating.value };
+    },
+  };
+});
+
+function canOpenSqlite(): boolean {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Database = require("better-sqlite3") as new (path: string) => { close: () => void };
+    new Database(":memory:").close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const PHOTO = path.join(__dirname, "../../test-assets/e2e-photos/face-detect-sample-01.jpg");
+
+let client!: typeof import("./client");
+let identity!: typeof import("./file-identity");
+let metadata!: typeof import("./media-item-metadata");
+let rating!: typeof import("./media-item-star-rating-update");
+let review!: typeof import("./star-rating-review");
+
+describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
+  let root = "";
+  let photo = "";
+  let clock = 1_700_000_000;
+
+  beforeAll(async () => {
+    client = await import("./client");
+    identity = await import("./file-identity");
+    metadata = await import("./media-item-metadata");
+    rating = await import("./media-item-star-rating-update");
+    review = await import("./star-rating-review");
+  });
+
+  beforeEach(() => {
+    client.__closeDesktopDatabaseForTesting();
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "emk-ratings-"));
+    fs.mkdirSync(path.join(root, "photos"));
+    photo = path.join(root, "photos", "photo.jpg");
+    fs.copyFileSync(PHOTO, photo);
+    fileRating.value = null;
+    fileRating.isReadable = true;
+    client.initDesktopDatabase(root);
+  });
+
+  afterEach(() => {
+    client.__closeDesktopDatabaseForTesting();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  const scan = async (): Promise<{ status: string; hasRatingConflict?: boolean }> => {
+    await identity.observeFiles([photo], path.dirname(photo), undefined, undefined, undefined, undefined, true);
+    return metadata.upsertMediaItemFromFilePath({
+      filePath: photo,
+      observedState: identity.getObservedFileStateByPaths([photo])[photo],
+    });
+  };
+  /** Another program saves the file, with this rating. */
+  const editOutside = (stars: number | null): void => {
+    fileRating.value = stars;
+    clock += 60;
+    fs.utimesSync(photo, clock, clock);
+  };
+  const rate = (starRating: number): Promise<unknown> =>
+    rating.updateMediaItemStarRatingInDb({ sourcePath: photo, starRating });
+  const stars = (): number | null =>
+    (
+      client.getDesktopDatabase().prepare(`SELECT star_rating FROM media_items WHERE source_path = ?`).get(photo) as {
+        star_rating: number | null;
+      }
+    ).star_rating;
+  const listed = (): unknown[] =>
+    review.listStarRatingReviews().items.map(({ reason, appRating, fileRating: found }) => [reason, appRating, found]);
+  /** As an older version left it: without knowing who made the rating. */
+  const forgetOrigin = (): void => {
+    client
+      .getDesktopDatabase()
+      .prepare(`UPDATE media_items SET star_rating_origin = NULL, file_star_rating = NULL, star_rating_review = NULL`)
+      .run();
+  };
+
+  it("stay when the file changes, without asking", async () => {
+    await scan();
+    await rate(4);
+    editOutside(null);
+    expect((await scan()).status).toBe("updated");
+    expect(stars()).toBe(4);
+    expect(listed()).toEqual([]);
+  });
+
+  it("stay when all files are read again after an update of the app", async () => {
+    await scan();
+    await rate(4);
+    client.getDesktopDatabase().prepare(`UPDATE media_items SET metadata_version = 'older'`).run();
+    expect((await scan()).status).toBe("updated");
+    expect(stars()).toBe(4);
+  });
+
+  it("stay when the photo was rated before its first scan", async () => {
+    await rate(4);
+    expect((await scan()).status).toBe("updated");
+    expect(stars()).toBe(4);
+  });
+
+  it("stay when the user removed the rating that is in the file", async () => {
+    editOutside(5);
+    await scan();
+    await rate(0);
+    editOutside(5);
+    await scan();
+    expect(stars()).toBe(0);
+    expect(listed()).toEqual([]);
+  });
+
+  it("stay, and are listed once, when another program changed the rating in the file", async () => {
+    editOutside(2);
+    await scan();
+    await rate(4);
+    editOutside(3);
+    expect((await scan()).hasRatingConflict).toBe(true);
+    expect(stars()).toBe(4);
+    expect(listed()).toEqual([["file-changed", 4, 3]]);
+
+    review.keepAppStarRatings("all");
+    expect(listed()).toEqual([]);
+    editOutside(3);
+    expect((await scan()).hasRatingConflict).toBe(false);
+    expect(listed()).toEqual([]);
+
+    editOutside(1);
+    await scan();
+    expect(listed()).toEqual([["file-changed", 4, 1]]);
+  });
+
+  it("are replaced when the user takes the rating of the file, and follow the file from then on", async () => {
+    editOutside(2);
+    await scan();
+    await rate(4);
+    editOutside(3);
+    await scan();
+    review.takeFileStarRatings("all");
+    expect(stars()).toBe(3);
+    expect(listed()).toEqual([]);
+    editOutside(5);
+    await scan();
+    expect(stars()).toBe(5);
+  });
+
+  it("leave the list when the user rates again or the file gets the same rating", async () => {
+    editOutside(2);
+    await scan();
+    await rate(4);
+    editOutside(3);
+    await scan();
+    await rate(5);
+    expect(listed()).toEqual([]);
+    editOutside(1);
+    await scan();
+    expect(listed()).toHaveLength(1);
+    editOutside(5);
+    await scan();
+    expect(listed()).toEqual([]);
+  });
+
+  it("stay when the file cannot be read", async () => {
+    await scan();
+    await rate(4);
+    editOutside(null);
+    fileRating.isReadable = false;
+    await scan();
+    expect(stars()).toBe(4);
+  });
+
+  it("do not go to another photo that later gets the name of a removed one", async () => {
+    await scan();
+    await rate(4);
+    client.getDesktopDatabase().prepare(`UPDATE media_items SET deleted_at = '2026-01-01'`).run();
+    fs.appendFileSync(photo, "another photo");
+    editOutside(null);
+    await scan();
+    expect(stars()).toBeNull();
+  });
+
+  it("a rating that was never made in the app follows the file", async () => {
+    editOutside(2);
+    await scan();
+    editOutside(5);
+    await scan();
+    expect(stars()).toBe(5);
+    expect(listed()).toEqual([]);
+  });
+
+  describe("from an older version", () => {
+    it("stay when the file has no rating", async () => {
+      await scan();
+      await rate(4);
+      forgetOrigin();
+      editOutside(null);
+      await scan();
+      expect(stars()).toBe(4);
+      expect(listed()).toEqual([]);
+    });
+
+    it("stay and are listed when the file has another one", async () => {
+      await scan();
+      await rate(4);
+      forgetOrigin();
+      editOutside(2);
+      await scan();
+      expect(stars()).toBe(4);
+      expect(listed()).toEqual([["file-changed", 4, 2]]);
+    });
+  });
+
+  it("are listed when they could not be written into the file, until it has them", async () => {
+    await scan();
+    await rate(4);
+    review.markStarRatingWriteFailed(photo, 4);
+    editOutside(null);
+    await scan();
+    expect(listed()).toEqual([["write-failed", 4, 0]]);
+    editOutside(4);
+    await scan();
+    expect(listed()).toEqual([]);
+  });
+
+  it("are not listed for a write that a newer rating replaced", async () => {
+    await scan();
+    await rate(5);
+    review.markStarRatingWriteFailed(photo, 4);
+    expect(listed()).toEqual([]);
+  });
+
+  it("are listed when the file did not get the rating that the app wrote", async () => {
+    await scan();
+    await rate(4);
+    editOutside(null);
+    await metadata.upsertMediaItemFromFilePath({ filePath: photo, isRatingWrittenByApp: true });
+    expect(listed()).toEqual([["write-failed", 4, 0]]);
+  });
+
+  it("can be decided for single photos", async () => {
+    await scan();
+    await rate(4);
+    review.markStarRatingWriteFailed(photo, 4);
+    const [item] = review.listStarRatingReviews().items;
+    review.keepAppStarRatings(["another"]);
+    expect(review.listStarRatingReviews().total).toBe(1);
+    review.keepAppStarRatings([item!.mediaItemId]);
+    expect(review.listStarRatingReviews()).toEqual({ items: [], total: 0 });
+  });
+});

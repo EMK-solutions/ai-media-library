@@ -372,6 +372,7 @@ export async function runMetadataScanJob(params: {
   let filesNeedingAiPipelineFollowUp = 0;
   let geoDataUpdated = 0;
   let filesWithGps = 0;
+  let ratingConflicts = 0;
   const observedFolders = new Set<string>([params.folderPath]);
   const folderTouchMap = new Map<
     string,
@@ -457,6 +458,7 @@ export async function runMetadataScanJob(params: {
           observedState: passObserved,
         });
 
+        if (upsert.hasRatingConflict) ratingConflicts += 1;
         if (upsert.status === "failed") {
           failed += 1;
           filesFailed.push({
@@ -786,6 +788,7 @@ export async function runMetadataScanJob(params: {
       cancelled,
       gpsGeocodingEnabled,
       geoDataUpdated,
+      ratingConflicts,
       scanCancelled: cancelled > 0,
       filesCreated,
       filesUpdated,
