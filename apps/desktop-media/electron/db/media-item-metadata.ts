@@ -99,7 +99,22 @@ interface ExistingMediaItem {
   orientation: number | null;
   photo_taken_at: string | null;
   photo_taken_precision: string | null;
+  deleted_at: string | null;
   was_removed: number;
+}
+
+async function isFileMissing(filePath: string): Promise<boolean> {
+  try {
+    await fs.access(filePath);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT";
+  }
+}
+
+function skippedFileResult(filePath: string, mediaItemId: string | null): UpsertMediaItemResult {
+  const result = { path: filePath, name: path.basename(filePath), mediaItemId, needsAiPipelineFollowUp: false };
+  return mediaItemId ? { ...result, status: "unchanged" } : { ...result, status: "failed", error: "File not found" };
 }
 
 function identityOf(item: ExistingMediaItem): PhotoIdentity {
@@ -132,7 +147,7 @@ export async function upsertMediaItemFromFilePath(params: {
 
   const findByPath = db.prepare(
     `SELECT id, file_mtime_ms, byte_size, metadata_version, ai_metadata, content_hash, width, height, orientation,
-            photo_taken_at, photo_taken_precision, (was_removed = 1 OR deleted_at IS NOT NULL) AS was_removed
+            photo_taken_at, photo_taken_precision, deleted_at, (was_removed = 1 OR deleted_at IS NOT NULL) AS was_removed
      FROM media_items
      WHERE library_id = ? AND source_path = ?
      LIMIT 1`,
@@ -144,10 +159,17 @@ export async function upsertMediaItemFromFilePath(params: {
   let extractedEarly: ExtractedPhotoMetadata | null = null;
   if (existingByPath?.was_removed) {
     extractedEarly = await extractCatalogFileMetadata(filePath, observedState);
+    // Another scan can have read this path before the photo was removed. Its state says nothing about the file now.
+    const onDisk = await getObservedStateFromFs(filePath);
+    if (!onDisk || onDisk.quickFingerprint !== `${observedState?.fileSize}:${observedState?.mtimeMs}`) {
+      return skippedFileResult(filePath, existingByPath.id);
+    }
     // Read again: when the user rated the photo in the meantime, the entry belongs to the file that is there now.
     const removed = readByPath();
     if (removed?.was_removed && isAnotherPhoto(identityOf(removed), { ...extractedEarly, contentHash, byteSize })) {
       setRemovedPhotoAside({ id: removed.id, sourcePath: filePath, libraryId });
+      // Active again before this scan: an AI job has used the entry, so its results can be about the new photo.
+      if (!removed.deleted_at) invalidateMediaItemAiAfterMetadataRefresh({ mediaItemId: removed.id, libraryId });
     }
     existingByPath = readByPath();
   }
@@ -201,6 +223,8 @@ export async function upsertMediaItemFromFilePath(params: {
 
   const now = new Date().toISOString();
   const extracted = extractedEarly ?? (await extractCatalogFileMetadata(filePath, observedState));
+  // Moved or deleted since the scan listed it. Storing it would bring back the entry of a removed photo.
+  if (await isFileMissing(filePath)) return skippedFileResult(filePath, existingByPath?.id ?? null);
   const catalogMediaKind: MediaKind = inferCatalogMediaKind(filePath, extracted.mimeType);
   const isImageKind = catalogMediaKind === "image";
   const baseName = path.basename(filePath);

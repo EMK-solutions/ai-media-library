@@ -21,6 +21,7 @@ import {
   observeFiles,
   storeUncappedContentHash,
 } from "../db/file-identity";
+import { reconcileEmptiedFolders } from "./reconcile-emptied-folders";
 import {
   reconcileFolder,
   purgeDeletedMediaItems,
@@ -738,6 +739,12 @@ export async function runMetadataScanJob(params: {
           for (const row of result.softDeletedItems) {
             filesDeleted.push({ id: row.id, sourcePath: row.sourcePath });
           }
+        }
+        if (!params.knownCatalogEntries) {
+          const withoutFiles = scanFolders.filter((folder) => !observedByFolder.has(folder));
+          const emptied = await reconcileEmptiedFolders(withoutFiles, DEFAULT_LIBRARY_ID);
+          totalSoftDeleted += emptied.length;
+          filesDeleted.push(...emptied);
         }
       }
       if (totalSoftDeleted > 0 || totalResurrected > 0) {

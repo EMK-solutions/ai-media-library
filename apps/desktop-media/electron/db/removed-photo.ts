@@ -58,19 +58,47 @@ export function driveOf(filePath: string): string {
   return flavor.parse(filePath).root;
 }
 
-async function exists(filePath: string): Promise<boolean> {
+/** The size of a file or folder, or "missing". `null` when it cannot be read now, so it can still be there. */
+async function sizeOnDisk(filePath: string): Promise<number | "missing" | null> {
   try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
+    return (await fs.stat(filePath)).size;
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    return code === "ENOENT" || code === "ENOTDIR" ? "missing" : null;
   }
 }
 
-/** False while the drive is not connected: the photo can still be there. */
-async function isGone(filePath: string): Promise<boolean> {
-  return !(await exists(filePath)) && (await exists(driveOf(filePath)));
+async function isFolderThere(folderPath: string): Promise<boolean> {
+  return typeof (await sizeOnDisk(folderPath)) === "number";
 }
+
+/** The folder of a photo or a folder above it, but not the drive: another drive can have the same letter. */
+async function isAnyFolderThere(filePath: string): Promise<boolean> {
+  const flavor = filePath.startsWith("/") ? path.posix : path.win32;
+  const drive = flavor.resolve(driveOf(filePath));
+  for (let folder = flavor.dirname(filePath); folder.length > drive.length; folder = flavor.dirname(folder)) {
+    if (await isFolderThere(folder)) return true;
+  }
+  return false;
+}
+
+interface MovedPhotoCandidate {
+  sourcePath: string;
+  filename: string;
+  wasRemoved: number;
+}
+
+async function isGone({ sourcePath, wasRemoved }: MovedPhotoCandidate, byteSize: number | null): Promise<boolean> {
+  const size = await sizeOnDisk(sourcePath);
+  if (size === null) return false;
+  // Another photo can have taken the name, before a scan has read it.
+  if (size !== "missing") return wasRemoved === 1 && byteSize !== null && size !== byteSize;
+  // While the drive is not connected, the photo can still be there. A scan has already missed a removed one.
+  return wasRemoved === 1 ? isFolderThere(driveOf(sourcePath)) : isAnyFolderThere(sourcePath);
+}
+
+/** Of many identical files, only the likeliest are looked for on the disk. */
+const MAX_CANDIDATES = 20;
 
 /** How many folders, from the file name upwards, two paths have in common. */
 function sharedTail(a: string, b: string): number {
@@ -94,17 +122,20 @@ export async function restoreMovedPhoto(params: {
   // The "+" keeps SQLite from reading all removed photos through the index on deleted_at.
   const candidates = getDesktopDatabase()
     .prepare(
-      `SELECT source_path AS sourcePath, filename FROM media_items
+      `SELECT source_path AS sourcePath, filename, (was_removed = 1 OR deleted_at IS NOT NULL) AS wasRemoved
+       FROM media_items
        WHERE library_id = ? AND content_hash = ? AND (byte_size IS NULL OR byte_size IS ?)
        ORDER BY +deleted_at DESC`,
     )
-    .all(libraryId, contentHash, byteSize) as Array<{ sourcePath: string; filename: string }>;
-  const likelihood = ({ sourcePath, filename }: { sourcePath: string; filename: string }): number =>
+    .all(libraryId, contentHash, byteSize) as MovedPhotoCandidate[];
+  const likelihood = ({ sourcePath, filename }: MovedPhotoCandidate): number =>
     sharedTail(sourcePath.replace(/[^\\/]+$/, filename), filePath);
-  const byLikelihood = [...candidates].sort((a, b) => likelihood(b) - likelihood(a));
-  for (const { sourcePath } of byLikelihood) {
-    if (!(await isGone(sourcePath))) continue;
-    if (applyCatalogPathMoves([{ previousPath: sourcePath, newPath: filePath }], libraryId) > 0) return true;
+  const byLikelihood = [...candidates]
+    .sort((a, b) => b.wasRemoved - a.wasRemoved || likelihood(b) - likelihood(a))
+    .slice(0, MAX_CANDIDATES);
+  for (const candidate of byLikelihood) {
+    if (!(await isGone(candidate, byteSize))) continue;
+    if (applyCatalogPathMoves([{ previousPath: candidate.sourcePath, newPath: filePath }], libraryId) > 0) return true;
   }
   return false;
 }

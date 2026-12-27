@@ -68,6 +68,12 @@ describe("RatingReviewWorkspace", () => {
     expect(resolve.mock.calls).toEqual([[["2"], "retry"]]);
   });
 
+  it("does not offer the rating of a file that cannot be read", async () => {
+    show([{ ...FAILED, fileRating: null }]);
+    expect(await screen.findByRole("button", { name: "Save again" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Use the file/ })).toBeNull();
+  });
+
   it("keeps all at once, but asks before it replaces all", async () => {
     const { resolve } = show([CHANGED, FAILED], [CHANGED, FAILED], []);
     fireEvent.click(await screen.findByRole("button", { name: "Keep all mine" }));

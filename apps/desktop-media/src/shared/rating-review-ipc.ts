@@ -22,7 +22,8 @@ export interface RatingReviewItem {
   /** 0 = unrated. */
   appRating: number;
   /** 0 = unrated, -1 = rejected. */
-  fileRating: number;
+  /** `null` when the file cannot be read. */
+  fileRating: number | null;
 }
 
 export interface RatingReviewList {

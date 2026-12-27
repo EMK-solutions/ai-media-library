@@ -54,9 +54,11 @@ export function RatingReviewRow({
         <button type="button" disabled={isBusy} onClick={() => onChoose("app")} className={buttonClass()}>
           {UI_TEXT.ratingReviewKeepMine} <RatingValue rating={item.appRating} />
         </button>
-        <button type="button" disabled={isBusy} onClick={() => onChoose("file")} className={buttonClass()}>
-          {UI_TEXT.ratingReviewUseFile} <RatingValue rating={item.fileRating} />
-        </button>
+        {item.fileRating !== null ? (
+          <button type="button" disabled={isBusy} onClick={() => onChoose("file")} className={buttonClass()}>
+            {UI_TEXT.ratingReviewUseFile} <RatingValue rating={item.fileRating} />
+          </button>
+        ) : null}
       </div>
     </li>
   );

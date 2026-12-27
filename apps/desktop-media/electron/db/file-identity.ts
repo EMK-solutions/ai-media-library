@@ -85,7 +85,13 @@ function getFsObjectPersistence(db: DesktopSqliteDatabase) {
          updated_at = ?
      WHERE id = ?`,
   );
+  // A deleted entry can still hold the path. Without this, the update above fails and the file gets no hash.
+  const freePath = db.prepare(
+    `UPDATE fs_objects SET current_path = current_path || '#removed-' || id
+     WHERE library_id = ? AND current_path = ? AND id <> ? AND deleted_at IS NOT NULL`,
+  );
   return {
+    freePath,
     findActiveByOsId,
     findActiveByPath,
     findActiveByRoundedId,
@@ -148,6 +154,7 @@ async function persistObservedFileIntoFsObjects(params: {
   const sameFile = byOsId ?? (byPath ? undefined : await findByRoundedId(p, libraryId, item, strongHash));
   if (sameFile) {
     const oldPath = sameFile.current_path;
+    p.freePath.run(libraryId, item.absolutePath, sameFile.id);
     p.updateExistingById.run(
       item.absolutePath,
       item.stats.volumeId,
@@ -194,6 +201,7 @@ async function persistObservedFileIntoFsObjects(params: {
 
   const resurrectCandidate = pickResurrectCandidate(deletedCandidates, strongHash);
   if (resurrectCandidate) {
+    p.freePath.run(libraryId, item.absolutePath, resurrectCandidate.id);
     p.updateExistingById.run(
       item.absolutePath,
       item.stats.volumeId,

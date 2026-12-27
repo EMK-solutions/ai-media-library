@@ -1,9 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import fs from "node:fs/promises";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./client", () => ({ getDesktopDatabase: vi.fn() }));
-vi.mock("./apply-catalog-path-moves", () => ({ applyCatalogPathMoves: vi.fn() }));
+const mocks = vi.hoisted(() => ({ candidates: [] as unknown[], move: vi.fn() }));
+vi.mock("./client", () => ({
+  getDesktopDatabase: () => ({ prepare: () => ({ all: () => mocks.candidates }) }),
+}));
+vi.mock("./apply-catalog-path-moves", () => ({ applyCatalogPathMoves: mocks.move }));
 
-import { driveOf, isAnotherPhoto, type PhotoIdentity } from "./removed-photo";
+import { driveOf, isAnotherPhoto, restoreMovedPhoto, type PhotoIdentity } from "./removed-photo";
 
 const PHOTO: PhotoIdentity = {
   contentHash: "a",
@@ -37,5 +41,50 @@ describe("isAnotherPhoto", () => {
     ["a file of unknown size and content", { contentHash: null, byteSize: null, photoTakenAt: null }, false],
   ] as const)("%s", (_case, found, expected) => {
     expect(isAnotherPhoto(PHOTO, { ...PHOTO, ...found })).toBe(expected);
+  });
+});
+
+describe("restoreMovedPhoto", () => {
+  const entry = (sourcePath: string, wasRemoved: 0 | 1): unknown => ({
+    sourcePath,
+    filename: sourcePath.split("/").pop(),
+    wasRemoved,
+  });
+  /** What the disk answers: a size, or the code of the error. Other paths do not exist. */
+  let disk: Record<string, number | string> = {};
+  const restore = async (filePath = "/new/a.jpg"): Promise<string | null> => {
+    await restoreMovedPhoto({ filePath, contentHash: "a", byteSize: 100, libraryId: "library" });
+    return (mocks.move.mock.calls[0]?.[0] as Array<{ previousPath: string }> | undefined)?.[0]?.previousPath ?? null;
+  };
+
+  beforeEach(() => {
+    mocks.move.mockReset().mockReturnValue(1);
+    vi.spyOn(fs, "stat").mockImplementation((async (filePath: string) => {
+      const answer = disk[filePath] ?? "ENOENT";
+      if (typeof answer === "string") throw Object.assign(new Error(answer), { code: answer });
+      return { size: answer };
+    }) as unknown as typeof fs.stat);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ["finds a photo whose file is gone", 0, { "/mnt/usb": 0, "/mnt/usb/old": 0 }, true],
+    ["leaves the entry of a photo that is still there", 0, { "/mnt/usb/old/a.jpg": 100 }, false],
+    ["leaves it when access is denied", 0, { "/mnt/usb": 0, "/mnt/usb/old": 0, "/mnt/usb/old/a.jpg": "EPERM" }, false],
+    ["leaves it when the file is busy", 1, { "/mnt/usb": 0, "/mnt/usb/old": 0, "/mnt/usb/old/a.jpg": "EBUSY" }, false],
+    ["leaves it when only the empty folder of an unplugged drive is there", 0, { "/mnt/usb": 0 }, false],
+    ["finds a removed photo whose folder is gone too", 1, { "/mnt/usb": 0 }, true],
+    ["leaves a removed photo while its drive is unplugged", 1, {}, false],
+    ["finds a removed photo when another one has its name", 1, { "/mnt/usb/old/a.jpg": 90 }, true],
+  ] as const)("%s", async (_case, wasRemoved, answers, isFound) => {
+    disk = answers;
+    mocks.candidates = [entry("/mnt/usb/old/a.jpg", wasRemoved)];
+    expect(await restore()).toBe(isFound ? "/mnt/usb/old/a.jpg" : null);
+  });
+
+  it("prefers the entry with the most folders in common", async () => {
+    disk = { "/": 0 };
+    mocks.candidates = [entry("/old/one/a.jpg", 1), entry("/old/two/a.jpg", 1)];
+    expect(await restore("/new/two/a.jpg")).toBe("/old/two/a.jpg");
   });
 });

@@ -251,6 +251,56 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
       expect(stars()).toBeNull();
     });
 
+    it("stay when the photo is found before the other one with its name is read", async () => {
+      putAnotherPhoto();
+      const oldPath = photo;
+      photo = path.join(root, "photos", "found.jpg");
+      fs.copyFileSync(PHOTO, photo);
+      await scan();
+      expect(stars()).toBe(4);
+      photo = oldPath;
+      await scan();
+      expect(stars()).toBeNull();
+    });
+
+    it("stay when another rated photo is moved to the same name", async () => {
+      const moved = photo;
+      photo = path.join(root, "photos", "other.jpg");
+      fs.copyFileSync(path.join(path.dirname(PHOTO), "20200821_101037.jpg"), photo);
+      await scan();
+      await rate(5);
+      const other = photo;
+      photo = moved;
+      fs.renameSync(other, photo);
+      await scan();
+      expect(stars()).toBe(5);
+    });
+
+    it("stay when another scan had read the photo before it was removed", async () => {
+      fs.copyFileSync(PHOTO, photo);
+      await observe();
+      const outdated = identity.getObservedFileStateByPaths([photo])[photo];
+      putAnotherPhoto();
+      await metadata.upsertMediaItemFromFilePath({ filePath: photo, observedState: outdated });
+      await scan();
+      expect(stars()).toBeNull();
+      photo = path.join(root, "photos", "found.jpg");
+      fs.copyFileSync(PHOTO, photo);
+      await scan();
+      expect(stars()).toBe(4);
+    });
+
+    it("stay when a scan that listed the photo earlier does not find it any more", async () => {
+      await metadata.upsertMediaItemFromFilePath({ filePath: photo });
+      putAnotherPhoto();
+      await scan();
+      expect(stars()).toBeNull();
+      photo = path.join(root, "photos", "found.jpg");
+      fs.copyFileSync(PHOTO, photo);
+      await scan();
+      expect(stars()).toBe(4);
+    });
+
     it("stay when an older version removed the entry", async () => {
       client.getDesktopDatabase().prepare(`UPDATE media_items SET was_removed = 0`).run();
       putAnotherPhoto();

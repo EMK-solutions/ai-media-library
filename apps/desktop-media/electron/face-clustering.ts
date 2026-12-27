@@ -102,7 +102,7 @@ export function getFaceClusterSummaries(libraryId = DEFAULT_LIBRARY_ID): FaceClu
        FROM face_clusters fc
        LEFT JOIN media_face_instances fi
          ON fi.id = fc.representative_face_id AND fi.library_id = fc.library_id
-       LEFT JOIN media_items mi ON mi.id = fi.media_item_id
+       LEFT JOIN media_items mi ON mi.id = fi.media_item_id AND mi.deleted_at IS NULL
        WHERE fc.library_id = ?
          AND fc.merged_into_tag_id IS NULL
        ORDER BY fc.member_count DESC`,

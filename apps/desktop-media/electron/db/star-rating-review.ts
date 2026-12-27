@@ -15,7 +15,7 @@ export function listStarRatingReviews(libraryId = DEFAULT_LIBRARY_ID): RatingRev
       `SELECT id AS mediaItemId, source_path AS sourcePath,
               CASE WHEN media_kind = 'video' THEN 'video' ELSE 'image' END AS mediaKind,
               star_rating_review AS reason, COALESCE(star_rating, 0) AS appRating,
-              COALESCE(file_star_rating, 0) AS fileRating
+              file_star_rating AS fileRating
        FROM media_items WHERE ${LISTED} ORDER BY source_path LIMIT ${LIST_LIMIT}`,
     )
     .all(libraryId) as RatingReviewItem[];
@@ -72,11 +72,15 @@ export function keepAppStarRatings(selection: ReviewSelection, libraryId = DEFAU
   db.transaction(() => readSelected(selection, libraryId).forEach((row) => clear.run(row.id)))();
 }
 
-/** Replaces the ratings of the app. From then on, these photos follow their files again. Returns their paths. */
+/**
+ * Replaces the ratings of the app. From then on, these photos follow their files again. Returns their paths.
+ * Photos whose rating in the file is not known stay in the list.
+ */
 export function takeFileStarRatings(selection: ReviewSelection, libraryId = DEFAULT_LIBRARY_ID): string[] {
   return getDesktopDatabase().transaction(() =>
-    readSelected(selection, libraryId).map((row) => {
-      const starRating = row.file_star_rating ?? 0;
+    readSelected(selection, libraryId).flatMap((row) => {
+      const starRating = row.file_star_rating;
+      if (starRating === null) return [];
       storeStarRating({ id: row.id, aiMetadata: row.ai_metadata, starRating, origin: "file", libraryId });
       return row.source_path;
     }),
