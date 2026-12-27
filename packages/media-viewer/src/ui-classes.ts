@@ -16,4 +16,3 @@ export const smallToggleClass = `${buttonBaseClass} h-6 px-2 py-0 text-xs`;
 export const smallIconToggleClass = `${buttonBaseClass} size-6 p-0`;
 export const selectedToggleClass = "border-transparent bg-tint text-primary hover:bg-tint";
 export const quietToggleClass = "border-border bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground";
-export const pageTitleClass = "m-0 min-w-0 truncate text-base font-semibold";

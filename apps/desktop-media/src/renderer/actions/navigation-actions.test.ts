@@ -52,82 +52,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("toggleSidebarSection", () => {
-  it.each(["folders", "albums"] as const)("R5: collapsed, %s expands the sidebar and always unfolds", (section) => {
-    const { actions, store, getState } = setup(
-      { ...VIEWS_OPEN, expandedSidebarSection: section },
-      { sidebarCollapsed: true },
-    );
-    actions.toggleSidebarSection(section);
-    expect(getState()).toEqual({
-      ...INITIAL_NAVIGATION_STATE,
-      primarySection: section,
-      expandedSidebarSection: section,
-    });
-    expect(store.getState().sidebarCollapsed).toBe(false);
-  });
-
-  it.each(["people", "settings"] as const)("R5: collapsed, %s stays collapsed with nothing unfolded", (section) => {
-    const { actions, store, getState } = setup(VIEWS_OPEN, { sidebarCollapsed: true });
-    actions.toggleSidebarSection(section);
-    expect(getState()).toEqual({
-      ...INITIAL_NAVIGATION_STATE,
-      primarySection: section,
-      expandedSidebarSection: null,
-    });
-    expect(store.getState().sidebarCollapsed).toBe(true);
-  });
-
-  it.each(["folders", "albums", "people", "settings"] as const)(
-    "R4: expanded, %s opens and unfolds, and the second click folds it",
-    (section) => {
-      const { actions, getState } = setup({ ...VIEWS_OPEN, expandedSidebarSection: "insights" });
-      const opened = { ...INITIAL_NAVIGATION_STATE, primarySection: section, expandedSidebarSection: section };
-      actions.toggleSidebarSection(section);
-      expect(getState()).toEqual(opened);
-      actions.toggleSidebarSection(section);
-      expect(getState()).toEqual({ ...opened, expandedSidebarSection: null });
-    },
-  );
-
-  it.each(["documents", "insights"] as const)("R6: expanded, %s only unfolds and folds", (section) => {
-    const { actions, getState } = setup(VIEWS_OPEN);
-    const before = getState();
-    actions.toggleSidebarSection(section);
-    expect(getState()).toEqual({ ...before, expandedSidebarSection: section });
-    actions.toggleSidebarSection(section);
-    expect(getState()).toEqual({ ...before, expandedSidebarSection: null });
-  });
-
-  it.each(["documents", "insights"] as const)("R6: collapsed, %s expands the sidebar and unfolds", (section) => {
-    const { actions, store, getState } = setup(
-      { ...VIEWS_OPEN, expandedSidebarSection: section },
-      { sidebarCollapsed: true },
-    );
-    const before = getState();
-    actions.toggleSidebarSection(section);
-    expect(getState()).toEqual(before);
-    expect(store.getState().sidebarCollapsed).toBe(false);
-  });
-
-  it.each(["", "unknown", "constructor"])("R9: does nothing for the unknown section id %j", (sectionId) => {
-    const { actions, store, getState } = setup(VIEWS_OPEN, { sidebarCollapsed: true });
-    const before = getState();
-    actions.toggleSidebarSection(sectionId);
-    expect(getState()).toBe(before);
-    expect(store.getState().sidebarCollapsed).toBe(true);
-  });
-});
-
 describe("Documents and Insights pages", () => {
-  it("R10: Invoices & Receipts closes everything, unfolds Documents and keeps the main section", () => {
+  it("R10: Invoices & Receipts closes everything and keeps the main section", () => {
     const { actions, getState } = setup({ ...VIEWS_OPEN, insightsSubSection: "duplicate-files", primarySection: "people" });
     actions.openInvoicesReceipts();
     expect(getState()).toEqual({
       ...INITIAL_NAVIGATION_STATE,
       primarySection: "people",
       documentsSubSection: "invoices-receipts",
-      expandedSidebarSection: "documents",
     });
   });
 
@@ -142,7 +74,6 @@ describe("Documents and Insights pages", () => {
       ...INITIAL_NAVIGATION_STATE,
       primarySection: "people",
       insightsSubSection: page,
-      expandedSidebarSection: "insights",
     };
     const BEFORE = { ...VIEWS_OPEN, documentsSubSection: "invoices-receipts", primarySection: "people" } as const;
 
@@ -192,13 +123,12 @@ describe("Documents and Insights pages", () => {
     });
   });
 
-  it("R12: the sidebar is unfolded and expanded while the scan request is pending", () => {
+  it("R12: the page of Duplicate files is active while the scan request is pending", () => {
     enqueue.mockReturnValue(new Promise(() => undefined));
-    const { actions, store, getState } = setup({}, { libraryRoots: [ROOT], sidebarCollapsed: true });
+    const { actions, getState } = setup({}, { libraryRoots: [ROOT] });
     void actions.openDuplicateFiles();
     expect(enqueue.mock.calls).toEqual([[{ folderPath: ROOT, recursive: true }]]);
-    expect(getState()).toMatchObject({ insightsSubSection: "duplicate-files", expandedSidebarSection: "insights" });
-    expect(store.getState().sidebarCollapsed).toBe(false);
+    expect(getState().insightsSubSection).toBe("duplicate-files");
   });
 
   it("R21: the way back from the rotation review is media, also with a dashboard open before", () => {
@@ -212,8 +142,6 @@ describe("Documents and Insights pages", () => {
 });
 
 describe("Albums pages", () => {
-  const ALBUMS_OPEN = { primarySection: "albums", expandedSidebarSection: "albums" } as const;
-
   it.each([true, false])("R14: each page sets its mode and album, with search controls open: %s", (searchOpen) => {
     const cases: Array<[(actions: NavigationActions) => void, Partial<DesktopNavigationState>, string | null]> = [
       [(a) => a.openAlbumList(), { albumWorkspaceMode: "list", albumSearchControlsOpen: true }, null],
@@ -231,19 +159,13 @@ describe("Albums pages", () => {
         { selectedAlbumId: "old" },
       );
       open(actions);
-      expect(getState()).toEqual({ ...INITIAL_NAVIGATION_STATE, ...ALBUMS_OPEN, ...expected });
+      expect(getState()).toEqual({ ...INITIAL_NAVIGATION_STATE, primarySection: "albums", ...expected });
       expect(store.getState().selectedAlbumId).toBe(albumId);
     }
   });
 
-  it("R14: never folds Albums", () => {
-    const { actions, getState } = setup(ALBUMS_OPEN);
-    actions.openAlbumCreation();
-    expect(getState().expandedSidebarSection).toBe("albums");
-  });
-
   it("R15: openAlbumList twice gives the same result", () => {
-    const { actions, store, getState } = setup(VIEWS_OPEN, { selectedAlbumId: "old", sidebarCollapsed: true });
+    const { actions, store, getState } = setup(VIEWS_OPEN, { selectedAlbumId: "old" });
     actions.openAlbumList();
     const [once, storeOnce] = [getState(), store.getState()];
     actions.openAlbumList();
@@ -252,43 +174,16 @@ describe("Albums pages", () => {
   });
 });
 
-describe("collapsed sidebar", () => {
-  it.each([
-    "openAlbumList",
-    "openAlbumCreation",
-    "openInvoicesReceipts",
-    "openFolderAnalysisStatus",
-    "openWronglyRotatedImages",
-    "openDuplicateFiles",
-  ] as const)("expands after %s", (action) => {
-    const { actions, store } = setup({}, { sidebarCollapsed: true });
-    void actions[action]();
-    expect(store.getState().sidebarCollapsed).toBe(false);
-  });
-
-  it("expands after openAlbum and openSmartAlbum", () => {
-    const { actions, store } = setup({}, { sidebarCollapsed: true });
-    actions.openAlbum("a");
-    expect(store.getState().sidebarCollapsed).toBe(false);
-    store.setState({ sidebarCollapsed: true });
-    actions.openSmartAlbum("ai-countries");
-    expect(store.getState().sidebarCollapsed).toBe(false);
-  });
-
+describe("main sections", () => {
   it.each(["openFolders", "openAlbums", "openPeople", "openSettings"] as const)(
-    "R2: %s closes everything and leaves the sidebar alone",
+    "R2: %s closes everything",
     (action) => {
-      const { actions, store, getState } = setup(
-        { ...VIEWS_OPEN, expandedSidebarSection: "insights" },
-        { sidebarCollapsed: true },
-      );
+      const { actions, getState } = setup(VIEWS_OPEN);
       actions[action]();
       expect(getState()).toEqual({
         ...INITIAL_NAVIGATION_STATE,
         primarySection: action.slice("open".length).toLowerCase(),
-        expandedSidebarSection: "insights",
       });
-      expect(store.getState().sidebarCollapsed).toBe(true);
     },
   );
 });

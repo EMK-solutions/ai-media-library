@@ -6,6 +6,7 @@ import { test, expect } from "./fixtures/app-fixture";
 import { mainDesktopSidebar } from "./fixtures/desktop-sidebar";
 import { enableGpsGeocodingSetting } from "./fixtures/folder-scanning-e2e-helpers";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
+import { dashboardTitle } from "./fixtures/navigation-rules-helpers";
 
 const configuredAssetsDir = process.env.EMK_E2E_PHOTOS_DIR?.trim();
 const defaultAssetsDir = path.resolve(__dirname, "../../test-assets/e2e-photos");
@@ -68,10 +69,7 @@ async function openFolderAiSummary(mainWindow: Page, folderButtonName: string): 
     .locator("[data-sidebar-tree-menu]")
     .getByRole("menuitem", { name: "Dashboard", exact: true })
     .click({ force: true });
-  // Flat libraries use "Folder analysis summary"; trees with subfolders use "Folder tree analysis summary".
-  const folderOnlyHeading = mainWindow.getByRole("heading", { name: "Folder analysis summary" });
-  const treeHeading = mainWindow.getByRole("heading", { name: "Folder tree analysis summary" });
-  await expect(folderOnlyHeading.or(treeHeading)).toBeVisible();
+  await expect(dashboardTitle(mainWindow, path.basename(folderButtonName))).toBeVisible();
 }
 
 test.use({ e2eGeocoderStub: true });

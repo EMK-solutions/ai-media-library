@@ -58,6 +58,30 @@ describe("ConfirmActionDialog", () => {
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
   });
 
+  it("closes with Escape, which reaches nothing below the dialog", () => {
+    const onCancel = vi.fn();
+    const onEscape = vi.fn();
+    const below = vi.fn();
+    window.addEventListener("keydown", below);
+    const question = (isBusy: boolean, more: { onEscape?: () => void } = {}): ReactElement => (
+      <ConfirmActionDialog open title="Stop?" confirmLabel="Stop" isBusy={isBusy} onConfirm={vi.fn()} onCancel={onCancel} {...more}>
+        <p>It runs.</p>
+      </ConfirmActionDialog>
+    );
+    const { rerender } = render(question(true));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onCancel).not.toHaveBeenCalled();
+    rerender(question(false));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledOnce();
+    rerender(question(false, { onEscape }));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onEscape).toHaveBeenCalledOnce();
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(below).not.toHaveBeenCalled();
+    window.removeEventListener("keydown", below);
+  });
+
   it("uses red only for a destructive question", () => {
     const { rerender } = render(dialog(true));
     expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("text-destructive");

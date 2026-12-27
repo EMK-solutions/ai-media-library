@@ -1,9 +1,6 @@
 import type { App as ElectronApp } from "electron";
 import { BrowserWindow } from "electron";
-import {
-  applyAiInferenceGpuPreference,
-  detectAiInferenceGpuOptions,
-} from "../ai-inference-gpu";
+import { applyStartupGpuPreference } from "../ai-inference-gpu-preference";
 import { semanticEmbeddingStatusRef } from "../ipc/state";
 import { migrateAiModelsLayout } from "../migrate-ai-models-layout";
 import { ensureActiveModels, ensureAuxModel } from "../native-face";
@@ -97,9 +94,9 @@ export async function startDesktopBackgroundServices(electronApp: ElectronApp): 
   const skipStartupAiModels = shouldSkipStartupAiModelsDownload();
   try {
     const settings = await readSettings(electronApp.getPath("userData"));
-    const gpuOptions = await detectAiInferenceGpuOptions();
-    applyAiInferenceGpuPreference(settings.aiInferencePreferredGpuId, gpuOptions);
+    // Before the wait for the GPU, during which a save can set newer values.
     setPipelineConcurrencyConfig(settings.pipelineConcurrency);
+    await applyStartupGpuPreference(settings.aiInferencePreferredGpuId);
     if (!skipStartupAiModels) {
       beginStartupNativeFaceModelEnsure(
         settings.faceDetection,

@@ -50,7 +50,7 @@ import { cn } from "../lib/cn";
 import { useDesktopStore } from "../stores/desktop-store";
 import { buttonClass } from "./ui/button-class";
 import { Notice } from "./ui/notice";
-import { PageHeader } from "./ui/page-header";
+import { PageActions } from "./ui/page-actions";
 import { LibraryManagementSection } from "./library-profiles/LibraryManagementSection";
 import { FolderDashboardLayoutSetting } from "./settings/FolderDashboardLayoutSetting";
 import { FolderStatusJobsSetting } from "./settings/FolderStatusJobsSetting";
@@ -132,7 +132,6 @@ interface DesktopSettingsSectionProps {
 }
 
 const UI_TEXT = {
-  title: "Settings",
   /** Opens the welcome slide deck without marking the first-run tour complete. */
   showWelcomeWizardPreview: "Features overview",
   aiModelsReferenceOpen: "AI models & licenses",
@@ -468,36 +467,30 @@ export function DesktopSettingsSection({
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6 md:px-8">
-      <PageHeader
-        title={UI_TEXT.title}
-        className="pb-1"
-        actions={
-          <>
-            <label className="mr-2 inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                className="size-4 cursor-pointer"
-                checked={hideAdvancedSettings}
-                onChange={(event) => onHideAdvancedSettingsChange(event.target.checked)}
-              />
-              <span>{UI_TEXT.hideAdvancedSettingsTitle}</span>
-              <Star className="size-3.5 text-muted-foreground" aria-hidden="true" />
-            </label>
-            <button
-              type="button"
-              className={buttonClass()}
-              title="Opens the welcome slides only. Closing the wizard from this preview does not mark the first-run tour as finished."
-              onClick={() => setProductWelcomePreviewOpen(true)}
-            >
-              <Sparkles className="size-4 shrink-0 text-primary" aria-hidden="true" />
-              {UI_TEXT.showWelcomeWizardPreview}
-            </button>
-            <button type="button" className={buttonClass()} onClick={() => setModelsReferenceOpen(true)}>
-              {UI_TEXT.aiModelsReferenceOpen}
-            </button>
-          </>
-        }
-      />
+      <PageActions>
+        <button
+          type="button"
+          className={buttonClass()}
+          title="Opens the welcome slides only. Closing the wizard from this preview does not mark the first-run tour as finished."
+          onClick={() => setProductWelcomePreviewOpen(true)}
+        >
+          <Sparkles className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          {UI_TEXT.showWelcomeWizardPreview}
+        </button>
+        <button type="button" className={buttonClass()} onClick={() => setModelsReferenceOpen(true)}>
+          {UI_TEXT.aiModelsReferenceOpen}
+        </button>
+      </PageActions>
+      <label className="flex w-fit cursor-pointer items-center gap-2">
+        <input
+          type="checkbox"
+          className="size-4 cursor-pointer"
+          checked={hideAdvancedSettings}
+          onChange={(event) => onHideAdvancedSettingsChange(event.target.checked)}
+        />
+        <span>{UI_TEXT.hideAdvancedSettingsTitle}</span>
+        <Star className="size-3.5 text-muted-foreground" aria-hidden="true" />
+      </label>
 
       <SettingsSectionCard title={UI_TEXT.mediaViewer}>
         <div className="space-y-3">

@@ -1,6 +1,4 @@
-import fs from "node:fs/promises";
-import { setTimeout as delay } from "node:timers/promises";
-import { FILE_RETRY_DELAYS_MS, keepDamagedFile, writeFileAtomic } from "../lib/atomic-file";
+import { FILE_RETRY_DELAYS_MS, keepDamagedFile, readTextWithRetry, writeFileAtomic } from "../lib/atomic-file";
 
 const LIBRARY_SETTINGS_VERSION = 1;
 
@@ -10,24 +8,6 @@ export type LibraryRootsFileRead =
   | { status: "damaged" }
   | { status: "newer-version" }
   | { status: "unreadable"; detail: string };
-
-/** `null` for a missing file. Any other error may be a short lock, so the read is tried again. */
-async function readTextWithRetry(filePath: string, retryDelaysMs: readonly number[]): Promise<string | null> {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await fs.readFile(filePath, "utf-8");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        return null;
-      }
-      const delayMs = retryDelaysMs[attempt];
-      if (delayMs === undefined) {
-        throw error;
-      }
-      await delay(delayMs);
-    }
-  }
-}
 
 function parseLibraryRoots(text: string): LibraryRootsFileRead {
   let value: { version?: unknown; libraryRoots?: unknown } | null;

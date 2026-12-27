@@ -48,6 +48,13 @@ export function resetNativeEmbedder(): void {
   cachedDimension = null;
 }
 
+/** Tries once more when the last load failed. Does not throw. */
+export async function retryFailedNativeEmbedderLoad(): Promise<void> {
+  if (loadError === null) return;
+  loadError = null;
+  await getSession().catch(() => undefined);
+}
+
 export interface FaceForNativeEmbedding {
   bbox_xyxy: [number, number, number, number];
   landmarks_5?: Array<[number, number]>;

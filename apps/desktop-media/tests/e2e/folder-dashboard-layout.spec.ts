@@ -1,8 +1,10 @@
+import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { expect, restartApp, test } from "./fixtures/app-fixture";
 import { chooseDashboardLayout } from "./fixtures/dashboard-layout";
 import { clickSidebarLibraryRoot, mainDesktopSidebar } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
+import { dashboardTitle } from "./fixtures/navigation-rules-helpers";
 import { createMoveChurnFixture, removeMoveChurnFixture, type MoveChurnFixture } from "./fixtures/test-images";
 
 /** Settings -> "Dashboard layout": the compact cards, or the classic cards and tables. */
@@ -26,7 +28,7 @@ async function openDashboard(page: Page): Promise<void> {
     .locator("[data-sidebar-tree-menu]")
     .getByRole("menuitem", { name: "Dashboard", exact: true })
     .click();
-  await expect(page.getByRole("heading", { name: "Folder tree analysis summary" })).toBeVisible();
+  await expect(dashboardTitle(page, path.basename(fixture.root))).toBeVisible();
 }
 
 async function expectOpenTab(page: Page, name: string): Promise<void> {

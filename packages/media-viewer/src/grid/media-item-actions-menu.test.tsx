@@ -48,6 +48,51 @@ describe("MediaItemActionsMenu", () => {
     expect(screen.getByText("Nested content")).toBeVisible();
   });
 
+  it.each([
+    ["down from a button at the top", 10, { top: "46px", bottom: "" }],
+    ["up from a button at the bottom", 700, { top: "", bottom: "72px" }],
+  ])("opens %s and stays inside the window", (_name, buttonTop, expected) => {
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(768);
+    vi.spyOn(window, "innerWidth", "get").mockReturnValue(1024);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(800, buttonTop, 32, 32));
+    render(<MediaItemActionsMenu actions={[{ id: "copy", label: "Copy" }]} />);
+
+    fireEvent.click(screen.getByTitle("Open media item actions"));
+
+    const { style } = screen.getByRole("menu");
+    expect({ top: style.top, bottom: style.bottom }).toEqual(expected);
+    expect(style.right).toBe("192px");
+    expect(style.maxHeight).toBe(buttonTop === 10 ? "714px" : "688px");
+    expect(style.overflowY).toBe("auto");
+  });
+
+  describe("in the lower half of the window", () => {
+    const openMenu = (buttonTop: number, maxContentHeight?: number): void => {
+      vi.spyOn(window, "innerHeight", "get").mockReturnValue(768);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(800, buttonTop, 32, 32));
+      render(<MediaItemActionsMenu actions={[{ id: "copy", label: "Copy" }]} maxContentHeight={maxContentHeight} />);
+      fireEvent.click(screen.getByTitle("Open media item actions"));
+    };
+
+    it("opens down while it fits, and up when its largest content does not", () => {
+      openMenu(500);
+      expect(screen.getByRole("menu").style.top).toBe("536px");
+      cleanup();
+      openMenu(500, 295);
+      expect(screen.getByRole("menu").style.bottom).toBe("272px");
+    });
+
+    it("keeps its direction while the page scrolls, and chooses again when it opens again", () => {
+      openMenu(500);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(800, 700, 32, 32));
+      fireEvent.scroll(window);
+      expect(screen.getByRole("menu").style.top).toBe("736px");
+      fireEvent.click(screen.getByTitle("Open media item actions"));
+      fireEvent.click(screen.getByTitle("Open media item actions"));
+      expect(screen.getByRole("menu").style.bottom).toBe("72px");
+    });
+  });
+
   it("closes on Escape", async () => {
     render(<MediaItemActionsMenu actions={[{ id: "copy", label: "Copy" }]} />);
 

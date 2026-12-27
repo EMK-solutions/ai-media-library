@@ -95,7 +95,7 @@ without reading a single file's contents.
 **Trigger:** the user rearranges photos into new folders in their file manager, then re-scans.
 **Preconditions:** the tree was scanned before the reorganisation.
 
-1. The user opens **Folder AI analysis summary** on the tree root. The **Quick folder scan** table
+1. The user opens the folder AI analysis dashboard on the tree root. The **Quick folder scan** table
    reports files under **Moved** rather than under **New files** and **Removed**.
 2. The user runs the folder scan.
 3. Each moved file keeps its catalog row. A changes-only scan applies the quick-scan move pairs. A full scan does the same when one missing row and one new file share a content hash and the same path suffix. The row's path is updated; a new row is not created, and the old path is not marked deleted.
@@ -124,7 +124,7 @@ without reading a single file's contents.
 
 **Trigger:** the user wants to know whether a re-scan is worth starting.
 
-1. The user opens **Folder AI analysis summary** and looks at **Quick folder scan**.
+1. The user opens the folder AI analysis dashboard and looks at **Quick folder scan**.
 2. The table lists, per folder, **New files**, **Modified**, **Removed**, **Moved**, **Folders with
    media** and **Scan status**. No file contents were read to produce it.
 3. The user starts a changes-only scan, or decides nothing needs doing.
@@ -161,7 +161,7 @@ without reading a single file's contents.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Quick folder scan table | Folder row menu → **Folder AI analysis summary** → **Folder tree scan** → **Quick folder scan** | Columns: **New files**, **Modified**, **Removed**, **Moved**, **Folders with media**, **Scan status**; one row per subfolder plus tree and direct-only totals | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
+| Quick folder scan table | Folder row menu → **Dashboard** → **Folder tree scan** → **Quick folder scan** | Columns: **New files**, **Modified**, **Removed**, **Moved**, **Folders with media**, **Scan status**; one row per subfolder plus tree and direct-only totals | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
 | Scan summary in the dock | Any running scan | Moved paths and removed entries are reported in the completed scan's summary | `apps/desktop-media/src/renderer/components/progress-dock/cards/MetadataScanCard.tsx` |
 | Move matching setting | Settings → **Folder scanning, file metadata and Geo-location** (advanced) | **Quick scan: detect moved files using**, with two options | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 

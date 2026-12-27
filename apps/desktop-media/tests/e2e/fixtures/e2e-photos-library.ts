@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { ElectronApplication, Page } from "@playwright/test";
 import { expect } from "./app-fixture";
-import { clickSidebarLibraryRoot } from "./desktop-sidebar";
+import { clickSidebarLibraryRoot, mainPanel } from "./desktop-sidebar";
 import { mockFolderDialog } from "./mock-dialog";
 
 /** Local JPEG library used by desktop E2E tests (not committed in some environments). */
@@ -15,7 +15,7 @@ export async function openE2ePhotoLibrary(electronApp: ElectronApplication, main
 }
 
 export async function openFirstPhotoInViewer(mainWindow: Page): Promise<void> {
-  const thumbnail = mainWindow.locator("main.main-panel img[alt]").first();
+  const thumbnail = mainPanel(mainWindow).locator("img[alt]").first();
   await expect(thumbnail).toBeVisible({ timeout: 15_000 });
   const card = thumbnail.locator("xpath=../..");
   await card.click();

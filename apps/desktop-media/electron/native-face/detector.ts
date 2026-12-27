@@ -20,6 +20,8 @@ export interface FaceDetector {
   isReady(): boolean;
   /** Clears any cached session so the next call re-loads. */
   reset(): void;
+  /** Tries once more when the last load failed, so that `isReady` can become true again. Does not throw. */
+  retryFailedLoad(): Promise<void>;
   /** Run inference and produce a `FaceDetectionOutput`. */
   detect(params: NativeDetectParams): Promise<FaceDetectionOutput>;
 }

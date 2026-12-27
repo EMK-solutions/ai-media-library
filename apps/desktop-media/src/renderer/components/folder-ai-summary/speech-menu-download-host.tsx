@@ -35,6 +35,10 @@ function getSnapshot(): SpeechMenuDownloadRequest | null {
   return current;
 }
 
+export function useIsSpeechMenuDownloadAsked(): boolean {
+  return useSyncExternalStore(subscribe, getSnapshot) !== null;
+}
+
 /** Renders the folder-menu download dialog outside the menu so it survives menu close. */
 export function SpeechMenuDownloadHost(): ReactElement | null {
   const request = useSyncExternalStore(subscribe, getSnapshot);

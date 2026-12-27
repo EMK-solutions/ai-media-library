@@ -1,9 +1,10 @@
 import type { FolderStatusJobId } from "../../shared/folder-status";
 
 export const UI_TEXT = {
+  appName: "AI Media Library",
   addLibrary: "Add library folder",
-  collapse: "Collapse",
-  expand: "Expand",
+  createAlbum: "Create album",
+  sectionLibrary: "Library",
   sectionFolders: "Folders",
   sectionAlbums: "Albums",
   sectionPeople: "People",
@@ -121,9 +122,6 @@ export const UI_TEXT = {
   removeFolderProgress: (deleted: number, total: number): string =>
     `Deleting ${deleted.toLocaleString()} of ${total.toLocaleString()}`,
   removeFolderProgressLabel: "Deleting",
-  folderAiSummaryTitle: "Folder AI analysis summary",
-  folderAiSummaryFolderTitle: "Folder analysis summary",
-  folderAiSummaryTreeTitle: "Folder tree analysis summary",
   folderAiSummaryTabSummary: "Summary",
   folderAiSummaryTabFaceDetection: "Face detection",
   folderAiSummaryTabSpeechToText: "Speech to text",

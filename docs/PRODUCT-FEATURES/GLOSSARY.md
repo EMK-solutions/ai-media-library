@@ -16,8 +16,17 @@ in place and never moves or copies files out of it. Removing a library root remo
 the app only; the files stay on disk. Called a "library folder" in the UI (**Add library
 folder**). It is a folder inside a library, not a library. One folder belongs to one library only.
 
-**Folder tree** — the sidebar hierarchy of library roots and their subfolders. It mirrors the
-real folder structure on disk.
+**Navigation panel** — the panel at the left of the window, called the sidebar in the UI. It has the
+groups **Library**, **Documents** and **Insights**, with **Settings** and the library button at the
+bottom. The **Library** group holds Folders, Albums and People of the open library. It is not the
+menu that changes the library.
+
+**Top bar**: the bar above every page. It shows the one title of the page, with the full folder path or
+the full title in its tooltip, and the actions of the page as buttons at the right. A view that lies on
+top of another page closes with the X at its end.
+
+**Folder tree** — the hierarchy of library roots and their subfolders below **Folders** in the
+navigation panel. It mirrors the real folder structure on disk.
 
 **Media item** — one photo or video known to the app. Identified by its file path, and tracked
 across renames and moves by content.

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { test, expect } from "./fixtures/app-fixture";
-import { mainDesktopSidebar } from "./fixtures/desktop-sidebar";
+import { mainDesktopSidebar, sidebarButton } from "./fixtures/desktop-sidebar";
 import { waitForPhotoDownscaleSetting } from "./fixtures/folder-scanning-e2e-helpers";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import {
@@ -110,7 +110,7 @@ test.describe("AI image analysis LLM downscale settings", () => {
     expect(requests[0]!.payload.params!.downscaleBeforeLlm).toBe(true);
     expect(requests[0]!.payload.params!.downscaleLongestSidePx).toBe(1024);
 
-    await mainWindow.getByRole("complementary").getByRole("button", { name: "Settings", exact: true }).click();
+    await sidebarButton(mainWindow, "Settings").click();
     const hideAdvancedSettingsCheckbox = mainWindow.getByRole("checkbox", {
       name: /Hide advanced settings/i,
     });
@@ -133,7 +133,7 @@ test.describe("AI image analysis LLM downscale settings", () => {
     await expect(downscaleCheckbox).not.toBeChecked();
     await waitForPhotoDownscaleSetting(mainWindow, false);
 
-    await mainWindow.getByRole("button", { name: "Folders" }).click();
+    await sidebarButton(mainWindow, "Folders").click();
     await subAFolderButton.click();
     await mainWindow.getByRole("button", { name: "More actions" }).click();
     const menu2 = mainWindow.locator(".desktop-actions-menu");

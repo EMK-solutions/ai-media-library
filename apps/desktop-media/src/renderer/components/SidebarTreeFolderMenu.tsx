@@ -73,7 +73,8 @@ export function SidebarTreeFolderMenu({
     <PopoverMenu
       menuRef={menuRef}
       label="Folder menu"
-      className="z-[1000] min-w-[260px]"
+      // 16px is the distance to both window edges that the tree keeps.
+      className="z-[1000] max-h-[calc(100vh-16px)] min-w-[260px] overflow-y-auto"
       style={style}
       sidebarTreeMenu
     >

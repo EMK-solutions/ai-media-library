@@ -27,6 +27,27 @@ async function renameWithRetry(from: string, to: string, rename: typeof fs.renam
   await rename(from, to);
 }
 
+/** `null` for a missing file. Any other error may be a short lock, so the read is tried again. */
+export async function readTextWithRetry(
+  filePath: string,
+  retryDelaysMs: readonly number[] = FILE_RETRY_DELAYS_MS,
+): Promise<string | null> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await fs.readFile(filePath, "utf-8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        return null;
+      }
+      const delayMs = retryDelaysMs[attempt];
+      if (delayMs === undefined) {
+        throw error;
+      }
+      await delay(delayMs);
+    }
+  }
+}
+
 async function writeAndFlush(filePath: string, contents: string): Promise<void> {
   const handle = await fs.open(filePath, "wx");
   try {

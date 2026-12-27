@@ -1,7 +1,7 @@
 # Shared app navigation in the desktop client: master plan
 
 Plan folder: `docs/IMPLEMENTATION-LOG/refactoring/2026-12_shared-app-nav/` (this file is `master-plan.md`)
-Status: in progress
+Status: done
 Auto-merge: all automatically, when the merge check passes (user, 2026-12-25). The `app-nav-v0.1.1` tag still waits for the user
 
 ## Context and goal
@@ -76,7 +76,7 @@ Steps:
 
 ### P2: `@emk/app-nav` 0.1.1 (in `shared-packages`)
 
-- Status: blocked: merged, waits for the user to confirm the release tag before P4
+- Status: done
 - Phase file: `P2-app-nav-0-1-1.md` (kept in this plan folder, not in the public repo)
 - Delivery: branch `feat/app-nav-host-options`, worktree `C:/EMK-Dev/worktrees/shared-packages-app-nav`, PR into `main`, then tag `app-nav-v0.1.1`
 - Detail: needed · Review: opus · Implementer: opus
@@ -127,7 +127,7 @@ Each step moves the hard-coded colors of its area (about 96 hex values and 118 p
 
 ### PF: Folder status checklist
 
-- Status: in progress
+- Status: done
 - Phase file: `PF-folder-status.md`
 - Delivery: branch `feat/shared-app-nav-folder-status`, plan worktree, PR "Choose which AI jobs count for the folder status" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -143,7 +143,7 @@ Watch the cost: the tree reads the status of many folders in one query, and spee
 
 ### P4: Left panel
 
-- Status: todo
+- Status: done
 - Phase file: `P4-left-panel.md`
 - Delivery: branch `feat/shared-app-nav-p4`, plan worktree, PR "Use the shared navigation panel" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: opus
@@ -152,29 +152,32 @@ Watch the cost: the tree reads the status of many folders in one query, and spee
   2. Panel structure: groups. Library (Folders, Albums, People), Documents, Insights, Settings.
 
 Steps:
-- P4.1 Raise pnpm to 10.29.3 or later in `package.json` and all four CI jobs, so checksums of packages installed by address are stored. Add `ui-kit` 0.1.1 and `app-nav` 0.1.1.
-- P4.2 Import the shared styles, keep the desktop colors, set the sidebar tokens, and stop the global `button` rule from reaching the shared frame.
-- P4.3 Save the panel layout in app settings (`src/shared/ipc.ts`, `electron/storage.ts`, `apply-persisted-app-settings.ts`), starting from the stored `sidebarCollapsed`. Add tests.
-- P4.4 Build the panel profile and a `Link` that runs the P3 actions. "Add library folder" and "Create album" become the `trailingAction` of Folders and Albums. Settings stays at the bottom. The brand uses `inApp`. `Link` always prevents the default click. The folder tree is now visible beside every page, so opening a folder dashboard or a duplicate search from it closes the page in front and makes Folders active. Reuse `DesktopFoldersSidebarPanel` and `DesktopSidebarAlbumsSection` as content, at 320px.
-  Also from the PD analysis: the active entry needs a blue tint while hover is gray, but the shared panel uses `sidebar-accent` for both. The library root shows its full path today, the mockup shows the folder name with the path as tooltip. The `button:disabled` and focus rules must not reach the shared frame either.
-- P4.5 **Two previews for the user before the commit**, first the panel and its content (groups, folder tree, albums section, icons only), then the whole frame: `AppShell` replaces the grid and `<aside>` in `App.tsx`, and `<main>` in `DesktopAppMain` becomes a `<div>`. Check the viewer, dialogs, floating mode and `Ctrl+B`.
-- P4.6 Update `tests/e2e/fixtures/desktop-sidebar.ts`, `sidebar-navigation.spec.ts` `navigation-rules.spec.ts`, and the 13 spec files, the fixture and the capture suite that use `main-panel`. Run the full E2E suite. It has 9 failures from before this plan, listed in the log; repair the ones with outdated selectors.
-- P4.7 Remove what has no use any more: `DesktopAppSidebar.tsx`, the Insights and Documents sidebar sections, `expandedSidebarSection` with its functions, and the effect that unfolds a section.
+- P4.0 Merge `dev` (separate libraries, remove folder), take pictures of today, note the E2E specs that fail today.
+- P4.1 pnpm 10.34.10 in `package.json` and all four CI jobs, `ui-kit` 0.1.1 and `app-nav` 0.1.1 as devDependencies.
+- P4.2 Shared styles, the button rule kept off the shared frame, blue active entry, the last 4px corners.
+- P4.3 `navigationPanel` in the app settings, starting from the stored `sidebarCollapsed`.
+- P4.4a Folder tree and menus ready for the panel: short names of library folders, menus that open upwards.
+- P4.4b Dashboard and Find duplicates from the tree make Folders active. Albums section fixes.
+- P4.4c Parts of the panel: profile, link, content, footer with Settings and the library switcher.
+- P4.5 `AppShell` replaces the grid and `<aside>`. Its bar stays hidden while the panel is docked, until P5.
+- P4.6a Capture suite and pictures for the user. P4.6b The other E2E specs, a new `navigation-panel.spec.ts`, the full run.
+- P4.7 Remove the old sidebar, its state and `sidebarCollapsed`.
+- P4.8 Product docs, and a check of the packaged app from `file://`.
 
 ### P5: Top bar and cleanup
 
-- Status: todo
+- Status: done
 - Phase file: `P5-top-bar.md`
 - Delivery: branch `feat/shared-app-nav-p5`, plan worktree, PR "Use the shared top bar" into `dev`, one commit per step
 - Detail: needed · Review: opus · Implementer: sonnet
 - Blocking questions: none. Answered by the user on 2026-12-25: the bar shows the folder name, with the full path in its tooltip, and the status strip stays below it. PD.3 designs the folder view for that
 
 Steps:
-- P5.1 **Preview for the user before the commit**: move search, filters, grid/list, TV and more actions from `DesktopMainToolbar` into `PageHeaderActions`. The AI status strip and filter counts stay in the page.
-- P5.2 Remove the duplicate `<h1>` from People, Settings, Albums, Documents, Insights and Duplicate files. Move their header actions into the bar where they fit.
-  The folder dashboard also has its own title, refresh and close buttons: decide with the user what moves.
-- P5.3 Remove `MainAppSidebar` and its tests from `packages/media-viewer`, and `main-app-sidebar-active-section-id.ts`.
-- P5.4 Update the affected pages in `docs/PRODUCT-FEATURES/`, `AGENTS.md`, `CLAUDE.md` and the Cursor rules. Run the full E2E suite.
+- P5.1a Titles of all pages in the bar, without the two header rules of P4. P5.1b The folder toolbar moves into the bar.
+- P5.2a Dashboard, both layouts: title, refresh and close move into the bar. P5.2b Rotation review, edit suggestions, duplicates, similar images. P5.2c Albums. P5.2d People, Documents, Settings, Insights.
+- P5.3a Remove `MainAppSidebar`, `main-app-sidebar-active-section-id.ts` and the unused sidebar slice. P5.3b The photo menu and the group picker open upwards near the bottom of the window.
+- P5.4a `top-bar.spec.ts` and pictures. P5.4b Product docs, `AGENTS.md`, `desktop-media.mdc`. P5.4c Full E2E run and the packaged app.
+- `CLAUDE.md` and `project-rules.mdc` change only after the user's OK.
 
 ## Verification
 
@@ -228,3 +231,10 @@ None.
 - 2026-12-26: PR 86 opened. Second review found one regression (arrow keys switched tabs instead of photos after a click on an info panel tab), fixed with a test, and five nits fixed
 - 2026-12-26: PD done, PR 86 merged into `dev`. PF started
 - 2026-12-26: PF planned in `PF-folder-status.md`: five steps, tree marks with different shapes, amber only in the dashboard. In auto-approved mode the steps are committed first; the lead checks and sends the pictures before the pull request
+- 2026-12-26: PF done, PR 88 merged into `dev` (d5c4355). Two reviews: one blocking finding each, both fixed. P4 waits for the user to confirm the release tag `app-nav-v0.1.1`
+- 2026-12-26: The user confirmed the release. `app-nav-v0.1.1` published from `shared-packages` commit dc54bd7, release workflow green, asset `emk-app-nav-0.1.1.tgz`. P4 started
+- 2026-12-26: P4 planned in `P4-left-panel.md`. Settings and the library switcher are in the footer of the panel, the bar at the top stays hidden until P5. Behaviour changes that come with the shared panel are listed there for the user
+- 2026-12-26: P4 done, PR 91 merged into `dev` (78d0ae8). Two review rounds: three blocking findings (menus in the sheet of a zoomed window, a press beside the menu there, GPU of the start) and the nits, all fixed. P5 started
+- 2026-12-26: P5 planned in `P5-top-bar.md`. One title per page, in the bar. Pages hand their actions to the bar through the portal of the package
+- 2026-12-26: P5 done (2176bea to 8b73d4d), pull request "Use the shared top bar" into `dev`. One review round without blocking findings, 3 nits and 1 remark fixed. Full E2E 177 passed, the packaged app checked. All phases are done
+- Open for the user: the wording about the shared theme and packages in `CLAUDE.md` and `.cursor/rules/`. Known and older than this plan: the open Background operations dock covers the lower part of the last photo row

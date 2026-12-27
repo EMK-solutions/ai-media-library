@@ -3,6 +3,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -14,10 +15,12 @@ import { folderWorkStatus, type FolderStatusProgress } from "../../shared/folder
 import type { FolderAnalysisStatus, FolderNode } from "../../shared/ipc";
 import { FolderStatusMark } from "./FolderStatusMark";
 import { SidebarTreeFolderMenu } from "./SidebarTreeFolderMenu";
-import { SpeechMenuDownloadHost } from "./folder-ai-summary/speech-menu-download-host";
 import { buttonClass } from "./ui/button-class";
 import { cn } from "../lib/cn";
+import { isDialogOpen } from "../hooks/use-dialog-focus";
 import { folderStatusLines } from "../lib/folder-status-text";
+import { libraryRootLabels } from "../lib/library-root-labels";
+import { menuContainer } from "../lib/menu-container";
 import { useDesktopStore } from "../stores/desktop-store";
 import type { FaceDetectionRunScope } from "../lib/face-detection-run-scope";
 
@@ -41,7 +44,8 @@ function isEventInsideTreeMenu(target: Node): boolean {
   const el = target instanceof Element ? target : null;
   if (!el?.closest) return false;
   // A confirm dialog opened from the menu is portaled outside it. Clicks there must not close the menu.
-  return Boolean(el.closest("[data-sidebar-tree-menu]") || el.closest("[role='dialog']"));
+  // The sheet that holds the panel in a narrow window is a dialog too, and a press beside the menu in it does.
+  return el.closest("[data-sidebar-tree-menu], [role='dialog']:not([data-sidebar='sidebar'])") !== null;
 }
 
 function useIsMenuOpen(folderPath: string): boolean {
@@ -61,7 +65,6 @@ interface SidebarTreeProps {
   childrenByPath: Record<string, FolderNode[]>;
   folderAnalysisByPath: Record<string, FolderAnalysisStatus>;
   folderStatusProgressByPath: Record<string, FolderStatusProgress>;
-  collapsed: boolean;
   onToggleExpand: (folderPath: string) => void;
   onSelectFolder: (folderPath: string) => void;
   onRemoveLibrary: (rootPath: string) => void;
@@ -91,7 +94,6 @@ export function SidebarTree({
   childrenByPath,
   folderAnalysisByPath,
   folderStatusProgressByPath,
-  collapsed,
   onToggleExpand,
   onSelectFolder,
   onRemoveLibrary,
@@ -109,6 +111,7 @@ export function SidebarTree({
   onCheckDuplicateFiles,
 }: SidebarTreeProps): ReactElement {
   const treeRef = useRef<HTMLDivElement | null>(null);
+  const rootLabels = useMemo(() => libraryRootLabels(roots), [roots]);
   const metadataStatus = useDesktopStore((s) => s.metadataStatus);
   const isMetadataScanRunning = metadataStatus === "running";
 
@@ -121,24 +124,32 @@ export function SidebarTree({
     };
     // Capture phase so portals / React handlers can't stop it.
     window.addEventListener("pointerdown", handlePointerDown, true);
-    return () => window.removeEventListener("pointerdown", handlePointerDown, true);
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown, true);
+      // The tree goes away in icons only and with the sheet of a narrow window.
+      setOpenMenu(null, null);
+    };
   }, []);
+
+  const panelVisible = useDesktopStore((s) => s.navigationPanel.visible);
+  useEffect(() => {
+    if (!panelVisible) setOpenMenu(null, null);
+  }, [panelVisible]);
 
   return (
     <div ref={treeRef} className="flex min-w-full w-max flex-col">
-      <SpeechMenuDownloadHost />
       {roots.map((rootPath) => (
         <TreeNode
           key={rootPath}
           folderPath={rootPath}
-          label={rootPath}
+          label={rootLabels.get(rootPath) ?? rootPath}
+          fullLabel={rootPath}
           hasSubdirectories={null}
           selectedFolder={selectedFolder}
           expanded={expanded}
           childrenByPath={childrenByPath}
           folderAnalysisByPath={folderAnalysisByPath}
           folderStatusProgressByPath={folderStatusProgressByPath}
-          collapsed={collapsed}
           level={0}
           onToggleExpand={onToggleExpand}
           onSelectFolder={onSelectFolder}
@@ -177,13 +188,14 @@ function FolderToggleIcon({ expanded }: FolderToggleIconProps): ReactElement {
 interface TreeNodeProps {
   folderPath: string;
   label: string;
+  /** Name and tooltip of the button, when the visible label is shorter. */
+  fullLabel?: string;
   hasSubdirectories: boolean | null;
   selectedFolder: string | null;
   expanded: Set<string>;
   childrenByPath: Record<string, FolderNode[]>;
   folderAnalysisByPath: Record<string, FolderAnalysisStatus>;
   folderStatusProgressByPath: Record<string, FolderStatusProgress>;
-  collapsed: boolean;
   level: number;
   onToggleExpand: (folderPath: string) => void;
   onSelectFolder: (folderPath: string) => void;
@@ -211,13 +223,13 @@ interface TreeNodeProps {
 function TreeNode({
   folderPath,
   label,
+  fullLabel = label,
   hasSubdirectories,
   selectedFolder,
   expanded,
   childrenByPath,
   folderAnalysisByPath,
   folderStatusProgressByPath,
-  collapsed,
   level,
   onToggleExpand,
   onSelectFolder,
@@ -242,7 +254,10 @@ function TreeNode({
   const [scanIncludeSubfolders, setScanIncludeSubfolders] = useState(true);
   const [duplicateIncludeSubfolders, setDuplicateIncludeSubfolders] = useState(true);
   const menuOpen = useIsMenuOpen(folderPath);
-  const menuRef = useRef<HTMLDivElement | null>(null);
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  const folderButtonRef = useRef<HTMLButtonElement | null>(null);
+  // State and not a ref: the menu is mounted after its first position, and has to be measured then.
+  const [menuElement, setMenuElement] = useState<HTMLDivElement | null>(null);
   const globalAnchor = useMenuAnchor();
   const [menuPosition, setMenuPosition] = useState<{ left: number; top: number } | null>(null);
 
@@ -250,31 +265,18 @@ function TreeNode({
 
   const computeMenuPosition = useCallback((): { left: number; top: number } | null => {
     if (!menuOpen || !globalAnchor) return null;
-    const menuEl = menuRef.current;
-    const menuWidth = menuEl?.offsetWidth ?? 0;
-    const menuHeight = menuEl?.offsetHeight ?? 0;
+    const menuWidth = menuElement?.offsetWidth ?? 0;
+    const menuHeight = menuElement?.offsetHeight ?? 0;
     const viewportW = window.innerWidth;
     const viewportH = window.innerHeight;
     const margin = 8;
 
-    // Default: show menu with its top-left at the cursor.
-    let left = globalAnchor.x;
-    let top = globalAnchor.y;
-
-    // If menu is measured, clamp it into the viewport.
-    if (menuWidth > 0) {
-      left = Math.min(Math.max(left, margin), viewportW - menuWidth - margin);
-    } else {
-      left = Math.min(Math.max(left, margin), viewportW - margin);
-    }
-    if (menuHeight > 0) {
-      top = Math.min(Math.max(top, margin), viewportH - menuHeight - margin);
-    } else {
-      top = Math.min(Math.max(top, margin), viewportH - margin);
-    }
-
-    return { left, top };
-  }, [globalAnchor, menuOpen]);
+    // The top-left corner is at the cursor, or as near as the window allows.
+    return {
+      left: Math.max(margin, Math.min(globalAnchor.x, viewportW - menuWidth - margin)),
+      top: Math.max(margin, Math.min(globalAnchor.y, viewportH - menuHeight - margin)),
+    };
+  }, [globalAnchor, menuElement, menuOpen]);
 
   // Track the menu position in viewport coords so it can overflow scroll containers.
   useLayoutEffect(() => {
@@ -298,9 +300,9 @@ function TreeNode({
     window.addEventListener("scroll", handle, true);
 
     let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== "undefined" && menuRef.current) {
+    if (typeof ResizeObserver !== "undefined" && menuElement) {
       ro = new ResizeObserver(() => handle());
-      ro.observe(menuRef.current);
+      ro.observe(menuElement);
     }
 
     return () => {
@@ -308,7 +310,22 @@ function TreeNode({
       window.removeEventListener("scroll", handle, true);
       ro?.disconnect();
     };
-  }, [computeMenuPosition, menuOpen]);
+  }, [computeMenuPosition, menuElement, menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || isDialogOpen()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (menuElement?.contains(document.activeElement)) folderButtonRef.current?.focus();
+      closeMenu();
+    };
+    // Before every listener of the document: Escape must not reach the sheet that can hold the menu.
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [closeMenu, menuElement, menuOpen]);
+
   const isExpanded = expanded.has(folderPath);
   const children = childrenByPath[folderPath] ?? [];
   const hasKnownChildren = children.length > 0;
@@ -325,7 +342,8 @@ function TreeNode({
   });
   const hasStatusLines = statusLines.length > 0;
   const rowClassName = cn(
-    "group relative flex w-full items-center gap-0 rounded-md py-1 pl-1 pr-0",
+    // Named, because the panel around the tree is a group without a name.
+    "group/tree-row relative flex w-full items-center gap-0 rounded-md py-1 pl-1 pr-0",
     selectedFolder === folderPath && "bg-tint",
   );
   const isLibraryRoot = level === 0;
@@ -337,6 +355,7 @@ function TreeNode({
   return (
     <div>
       <div
+        ref={rowRef}
         className={rowClassName}
         onContextMenu={(event) => {
           event.preventDefault();
@@ -362,9 +381,10 @@ function TreeNode({
             <span className="inline-flex h-7 min-w-7 w-7 shrink-0" aria-hidden="true" />
           )}
           <button
+            ref={folderButtonRef}
             type="button"
             className="flex min-w-0 flex-1 items-center justify-start gap-2 border-0 bg-transparent p-0 text-left shadow-none rounded-none"
-            aria-label={label}
+            aria-label={fullLabel}
             aria-describedby={hasStatusLines ? statusDescriptionId : undefined}
             onClick={() => {
               if (canExpand && !isExpanded) {
@@ -373,7 +393,7 @@ function TreeNode({
               onSelectFolder(folderPath);
               closeMenu();
             }}
-            title={label}
+            title={fullLabel}
           >
             <FolderStatusMark
               running={isJobRunning}
@@ -382,7 +402,7 @@ function TreeNode({
               hasJobs={statusJobs.length > 0}
               title={hasStatusLines ? statusLines.join("\n") : undefined}
             />
-            {!collapsed && <span className="min-w-0 whitespace-nowrap">{label}</span>}
+            <span className="min-w-0 whitespace-nowrap">{label}</span>
           </button>
           {hasStatusLines ? (
             <span hidden id={statusDescriptionId}>
@@ -390,77 +410,75 @@ function TreeNode({
             </span>
           ) : null}
         </div>
-        {!collapsed ? (
-          <div
+        <div
+          data-sidebar-tree-menu
+          className={cn(
+            "sticky right-0 z-[2] flex shrink-0 items-center pl-1",
+            selectedFolder === folderPath
+              ? // The tint is see-through. On top of the solid color it hides a long name below the button.
+                "bg-sidebar bg-linear-to-r from-tint to-tint"
+              : "bg-sidebar",
+            "opacity-0 pointer-events-none transition-opacity duration-[120ms] ease-in-out",
+            menuOpen
+              ? "pointer-events-auto opacity-100 transition-none"
+              : "group-focus-within/tree-row:pointer-events-auto group-focus-within/tree-row:opacity-100 group-hover/tree-row:pointer-events-auto group-hover/tree-row:opacity-100",
+          )}
+        >
+          <button
+            type="button"
             data-sidebar-tree-menu
-            className={cn(
-              "sticky right-0 z-[2] flex shrink-0 items-center pl-1",
-              selectedFolder === folderPath
-                ? // The tint is see-through. On top of the solid color it hides a long name below the button.
-                  "bg-sidebar bg-linear-to-r from-tint to-tint"
-                : "bg-sidebar",
-              "opacity-0 pointer-events-none transition-opacity duration-[120ms] ease-in-out",
-              menuOpen
-                ? "pointer-events-auto opacity-100 transition-none"
-                : "group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100",
-            )}
+            className={buttonClass({ variant: "ghost", size: "iconSm", className: "focus-visible:-outline-offset-2" })}
+            aria-label="More"
+            title="More"
+            onClick={(event) => {
+              event.stopPropagation();
+              const rect = (event.currentTarget as HTMLButtonElement).getBoundingClientRect();
+              // Prefer opening aligned to the button, not arbitrary mouse position.
+              if (menuOpen) {
+                closeMenu();
+              } else {
+                openMenuAt({ x: Math.round(rect.left), y: Math.round(rect.bottom + 4) });
+              }
+            }}
           >
-            <button
-              type="button"
-              data-sidebar-tree-menu
-              className={buttonClass({ variant: "ghost", size: "iconSm", className: "focus-visible:-outline-offset-2" })}
-              aria-label="More"
-              title="More"
-              onClick={(event) => {
-                event.stopPropagation();
-                const rect = (event.currentTarget as HTMLButtonElement).getBoundingClientRect();
-                // Prefer opening aligned to the button, not arbitrary mouse position.
-                if (menuOpen) {
-                  closeMenu();
-                } else {
-                  openMenuAt({ x: Math.round(rect.left), y: Math.round(rect.bottom + 4) });
-                }
-              }}
-            >
-              <MoreVertical size={14} aria-hidden="true" />
-            </button>
-            {menuOpen && menuPosition
-              ? createPortal(
-                  <SidebarTreeFolderMenu
-                    menuRef={menuRef}
-                    style={{
-                      position: "fixed",
-                      left: menuPosition.left,
-                      top: menuPosition.top,
-                      right: "auto",
-                    }}
-                    folderPath={folderPath}
-                    isLibraryRoot={isLibraryRoot}
-                    isMetadataScanRunning={isMetadataScanRunning}
-                    scanIncludeSubfolders={scanIncludeSubfolders}
-                    onScanIncludeSubfoldersChange={setScanIncludeSubfolders}
-                    duplicateIncludeSubfolders={duplicateIncludeSubfolders}
-                    onDuplicateIncludeSubfoldersChange={setDuplicateIncludeSubfolders}
-                    onClose={closeMenu}
-                    onOpenFolderAiSummary={onOpenFolderAiSummary}
-                    onScanForFileChanges={onScanForFileChanges}
-                    onCancelMetadataScan={onCancelMetadataScan}
-                    onRemoveLibrary={onRemoveLibrary}
-                    onAnalyzePhotos={onAnalyzePhotos}
-                    onCancelAnalysis={onCancelAnalysis}
-                    onDetectFaces={onDetectFaces}
-                    onCancelFaceDetection={onCancelFaceDetection}
-                    onIndexSemantic={onIndexSemantic}
-                    onCancelSemanticIndex={onCancelSemanticIndex}
-                    onAnalyzeFolderPathMetadata={onAnalyzeFolderPathMetadata}
-                    onCancelPathAnalysis={onCancelPathAnalysis}
-                    onCheckDuplicateFiles={onCheckDuplicateFiles}
-                  />,
-                  document.body,
-                )
-              : null}
-          </div>
-        ) : null}
+            <MoreVertical size={14} aria-hidden="true" />
+          </button>
+          {menuOpen && menuPosition
+            ? createPortal(
+                <SidebarTreeFolderMenu
+                  menuRef={setMenuElement}
+                  style={{
+                    position: "fixed",
+                    left: menuPosition.left,
+                    top: menuPosition.top,
+                    right: "auto",
+                  }}
+                  folderPath={folderPath}
+                  isLibraryRoot={isLibraryRoot}
+                  isMetadataScanRunning={isMetadataScanRunning}
+                  scanIncludeSubfolders={scanIncludeSubfolders}
+                  onScanIncludeSubfoldersChange={setScanIncludeSubfolders}
+                  duplicateIncludeSubfolders={duplicateIncludeSubfolders}
+                  onDuplicateIncludeSubfoldersChange={setDuplicateIncludeSubfolders}
+                  onClose={closeMenu}
+                  onOpenFolderAiSummary={onOpenFolderAiSummary}
+                  onScanForFileChanges={onScanForFileChanges}
+                  onCancelMetadataScan={onCancelMetadataScan}
+                  onRemoveLibrary={onRemoveLibrary}
+                  onAnalyzePhotos={onAnalyzePhotos}
+                  onCancelAnalysis={onCancelAnalysis}
+                  onDetectFaces={onDetectFaces}
+                  onCancelFaceDetection={onCancelFaceDetection}
+                  onIndexSemantic={onIndexSemantic}
+                  onCancelSemanticIndex={onCancelSemanticIndex}
+                  onAnalyzeFolderPathMetadata={onAnalyzeFolderPathMetadata}
+                  onCancelPathAnalysis={onCancelPathAnalysis}
+                  onCheckDuplicateFiles={onCheckDuplicateFiles}
+                />,
+                menuContainer(rowRef.current),
+              )
+            : null}
+        </div>
       </div>
 
       {isExpanded && hasKnownChildren && (
@@ -476,7 +494,6 @@ function TreeNode({
               childrenByPath={childrenByPath}
               folderAnalysisByPath={folderAnalysisByPath}
               folderStatusProgressByPath={folderStatusProgressByPath}
-              collapsed={collapsed}
               level={level + 1}
               onToggleExpand={onToggleExpand}
               onSelectFolder={onSelectFolder}

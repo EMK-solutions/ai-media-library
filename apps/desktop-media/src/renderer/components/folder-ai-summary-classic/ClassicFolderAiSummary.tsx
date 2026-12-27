@@ -3,7 +3,7 @@ import type { FolderAiSummaryTableModel } from "../../hooks/use-folder-ai-summar
 import type { FolderAiSummaryViewModel } from "../../hooks/use-folder-ai-summary-view-model";
 import { useStickyBarMetrics } from "../../hooks/use-sticky-bar-metrics";
 import { cn } from "../../lib/cn";
-import { SUBFOLDER_DETAIL_TABS } from "../../lib/folder-ai-summary-tabs";
+import { SUBFOLDER_DETAIL_TABS, SUMMARY_TABS } from "../../lib/folder-ai-summary-tabs";
 import { UI_TEXT } from "../../lib/ui-text";
 import { dashboardPaneWidthClass, dashboardStickyCssVars } from "../folder-ai-summary/dashboard-pane-width";
 import { ClassicTabs } from "./ClassicTabs";
@@ -55,7 +55,21 @@ export function ClassicFolderAiSummary({ model }: { model: FolderAiSummaryViewMo
       style={stickyCssVars}
       data-dashboard-layout="classic"
     >
-      <ClassicTitleBar model={model} barRef={barRef} />
+      <ClassicTitleBar
+        barRef={barRef}
+        heading={model.heading}
+        tabs={
+          tabsVisible ? (
+            <ClassicTabs
+              label={UI_TEXT.folderAiAnalysisSummary}
+              tabs={SUMMARY_TABS}
+              activeId={activeTab}
+              onChange={tabs.setActiveTab}
+              textClass="text-xl"
+            />
+          ) : undefined
+        }
+      />
 
       {failedList.context ? (
         <div className={cn("mt-4 flex flex-wrap items-center gap-x-3 gap-y-1", dashboardPaneWidthClass)}>

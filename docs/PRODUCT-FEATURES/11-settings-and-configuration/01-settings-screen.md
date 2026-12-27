@@ -24,7 +24,7 @@ related:
 
 ## 1. Summary
 
-Settings is a sidebar section, not a dialog. Choosing it replaces the main pane with a long
+Settings is an entry at the bottom of the navigation panel, not a dialog. Choosing it replaces the main pane with a long
 page of `<details>` cards that all start **collapsed**. Everyday cards (viewer, TV broadcast,
 libraries, albums, folder scanning, AI image search, AI image analysis) stay visible. A checkbox
 **Hide advanced settings** (default **on**) hides GPU, rotation detection, face detection,
@@ -111,7 +111,7 @@ startup. The folder list of an added library is the exception: it is kept with t
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Settings page | Sidebar **Settings** | Title, hide-advanced, Features overview, AI models & licenses, section cards | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
+| Settings page | Sidebar **Settings** | Features overview and AI models & licenses in the top bar; **Hide advanced settings** as the first line; section cards | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 | Pipeline concurrency card | Advanced visible | GPU / Ollama / CPU / I/O limits | `apps/desktop-media/src/renderer/components/PipelineConcurrencySettings.tsx` |
 
 **States**
@@ -139,6 +139,7 @@ startup. The folder list of an added library is the exception: it is kept with t
 | BR-5 | Renderer changes are saved through `media:save-settings`; a successful save is pushed to every window so the store cannot drift from disk. | Two windows (or a race with hydration) must not overwrite each other with stale state. | `apps/desktop-media/electron/ipc/fs-handlers.ts`, `apply-persisted-app-settings.ts` |
 | BR-6 | Help wizards wait until persisted settings have been applied (`persistedSettingsHydrated`). | Auto-open must not run against empty dismissal flags. | `apps/desktop-media/src/renderer/lib/apply-persisted-app-settings.ts` |
 | BR-7 | Previewing the welcome deck from **Features overview** does not mark first-run complete. | Support and curiosity should not skip onboarding. | `DesktopSettingsSection.tsx` (button title / `productWelcomePreviewOpen`) |
+| BR-8 | Only a missing `media-settings.json` counts as a first launch. A file that cannot be read is never replaced by the defaults, and a damaged one is renamed to a copy before the first save. | A short lock by a virus scanner must not cost the user their folders and settings. | `apps/desktop-media/electron/library-profiles/shared-settings.ts` |
 
 ## 8. Settings & defaults
 
@@ -153,6 +154,7 @@ Other groups: [F-11-02](02-settings-ownership-index.md).
 | Data | Where | User-visible meaning |
 |---|---|---|
 | All `AppSettings` | `<userData>/media-settings.json` | Survives restart; shared by all libraries; not inside the photo folders |
+| Layout of the navigation panel | `navigationPanel` in `media-settings.json` | Expanded or icons only, hidden, floating over the page, closing on click, and the button at the left edge come back after a restart. Shared by all libraries. Chosen in the **Sidebar display** menu of the panel, not on this page |
 | Folder list of an added library | `library-settings.json` in the library's data folder | Each library has its own folders ([F-11-05](05-libraries.md)) |
 | In-memory mirror | Desktop Zustand store | What the UI edits; hydrated from disk on launch |
 
@@ -163,7 +165,7 @@ Other groups: [F-11-02](02-settings-ownership-index.md).
 | Depends on | Needed for | What the user sees if unavailable |
 |---|---|---|
 | Writable userData | Saving | Settings revert after restart (logged in main) |
-| `media:get-settings` / `media:save-settings` | Load/save | Page shows store defaults until IPC succeeds |
+| `media:get-settings` / `media:save-settings` | Load/save | The app shows defaults and the message that settings could not be read. Nothing is saved ([F-11-05](05-libraries.md)) |
 
 ## 11. Automatable actions & API surface
 
@@ -179,6 +181,7 @@ Other groups: [F-11-02](02-settings-ownership-index.md).
 |---|---|---|
 | E2E | `apps/desktop-media/tests/e2e/settings.spec.ts` | Opens Settings; file-metadata labels; LLM path field hidden while advanced hidden; date format options |
 | E2E | `apps/desktop-media/tests/e2e/photo-analysis-downscale-settings.spec.ts` | Downscale default on / 1024 px; unchecking persist through analysis request |
+| E2E | `apps/desktop-media/tests/e2e/navigation-panel.spec.ts` | The layout of the panel is kept after a new start |
 | Unit | `apps/desktop-media/src/renderer/lib/apply-persisted-app-settings.test.ts` | Hydration of a folder-scanning flag |
 
 **Coverage gaps:** hide-advanced persistence itself; per-card reset; multi-window save race.

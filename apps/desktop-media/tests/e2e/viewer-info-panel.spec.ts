@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures/app-fixture";
+import { mainPanel } from "./fixtures/desktop-sidebar";
 import { openE2ePhotoLibrary, openFirstPhotoInViewer } from "./fixtures/e2e-photos-library";
 
 const PHOTO_WITH_CAPTURE_DATE = "20200910_151932.jpg";
@@ -7,7 +8,7 @@ async function openPhotoInViewerByName(
   mainWindow: import("@playwright/test").Page,
   filename: string,
 ): Promise<void> {
-  const thumbnail = mainWindow.locator(`main.main-panel img[alt*="${filename}"]`).first();
+  const thumbnail = mainPanel(mainWindow).locator(`img[alt*="${filename}"]`).first();
   await expect(thumbnail).toBeVisible({ timeout: 15_000 });
   await thumbnail.locator("xpath=../..").click();
   await expect(mainWindow.locator(".media-swiper-theme")).toBeVisible({ timeout: 5_000 });

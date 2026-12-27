@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../e2e/fixtures/app-fixture";
-import { clickSidebarLibraryRoot } from "../e2e/fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, sidebarButton } from "../e2e/fixtures/desktop-sidebar";
 import { mockFolderDialog } from "../e2e/fixtures/mock-dialog";
 
 const configuredDir = process.env.EMK_E2E_SPEECH_VIDEOS_DIR?.trim();
@@ -64,7 +64,7 @@ test.describe("Real Whisper speech to text", () => {
     await mockFolderDialog(electronApp, speechDir);
     await mainWindow.getByRole("button", { name: "Add library folder" }).click();
     await clickSidebarLibraryRoot(mainWindow, speechDir);
-    const folderButton = mainWindow.getByRole("complementary").getByRole("button", { name: path.normalize(speechDir), exact: true });
+    const folderButton = sidebarButton(mainWindow, path.normalize(speechDir));
     await folderButton.click({ button: "right" });
     await mainWindow
       .locator("[data-sidebar-tree-menu]")

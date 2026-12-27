@@ -31,7 +31,7 @@ import { buttonClass } from "./ui/button-class";
 import { HelpButton } from "./ui/help-button";
 import { Input } from "./ui/input";
 import { Notice } from "./ui/notice";
-import { PageHeader } from "./ui/page-header";
+import { PageActions } from "./ui/page-actions";
 import { RefreshButton } from "./ui/refresh-button";
 import { cn } from "../lib/cn";
 import { FaceSelectionFooter } from "./FaceSelectionFooter";
@@ -73,7 +73,6 @@ function sortFaceIdsBySimilarityDesc(
 }
 
 const UI_TEXT = {
-  title: "Untagged faces",
   description:
     "Auto-grouped faces without a person tag yet. Assign a person to the group to bulk-tag faces for that person. Assigning a person does not automatically tag every face in the group.",
   runClustering: "Find groups",
@@ -783,42 +782,37 @@ export function DesktopFaceClusterGrid({
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:px-8">
-      <PageHeader
-        title={UI_TEXT.title}
-        titleAccessory={<HelpButton label={UI_TEXT.helpAria} onClick={onOpenPeopleModuleHelp} />}
-        description={UI_TEXT.description}
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={() => void handleRunClustering()}
-              disabled={isClusteringRunning || isLoading}
-              className={buttonClass({ variant: "primary" })}
-            >
-              {isClusteringRunning ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" aria-hidden />
-                  Grouping...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="size-4" aria-hidden />
-                  {UI_TEXT.runClustering}
-                </>
-              )}
-            </button>
-            <RefreshButton
-              label={UI_TEXT.refreshAriaLabel}
-              busy={isLoading}
-              disabled={isLoading || isClusteringRunning}
-              onClick={() => {
-                setClusterListPage(0);
-                void loadClusters(0);
-              }}
-            />
-          </>
-        }
-      />
+      <PageActions>
+        <HelpButton label={UI_TEXT.helpAria} size="icon" onClick={onOpenPeopleModuleHelp} />
+        <button
+          type="button"
+          onClick={() => void handleRunClustering()}
+          disabled={isClusteringRunning || isLoading}
+          className={buttonClass({ variant: "primary" })}
+        >
+          {isClusteringRunning ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              Grouping...
+            </>
+          ) : (
+            <>
+              <Sparkles className="size-4" aria-hidden />
+              {UI_TEXT.runClustering}
+            </>
+          )}
+        </button>
+        <RefreshButton
+          label={UI_TEXT.refreshAriaLabel}
+          busy={isLoading}
+          disabled={isLoading || isClusteringRunning}
+          onClick={() => {
+            setClusterListPage(0);
+            void loadClusters(0);
+          }}
+        />
+      </PageActions>
+      <p className="text-sm text-muted-foreground">{UI_TEXT.description}</p>
 
       {errorMessage ? <Notice tone="failed">{errorMessage}</Notice> : null}
 

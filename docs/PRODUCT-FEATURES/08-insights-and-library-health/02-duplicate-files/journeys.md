@@ -7,10 +7,10 @@ Journeys for [F-08-02](README.md).
 **Trigger:** Insights → **Duplicate files**.
 **Preconditions:** at least one library root has been added.
 
-1. With one root, a scan is enqueued for that path (recursive) without showing the hub heading.
+1. With one root, a scan is enqueued for that path (recursive) without showing the hub.
 2. If the Background operations dock was collapsed, it expands.
-3. The main pane shows **Duplicates in folder** (with **with subfolders** when recursive) until
-   results arrive.
+3. The title in the top bar reads **Duplicate files: (folder name)**, followed by
+   **(with subfolders)** when recursive. The pane shows a waiting panel until results arrive.
 4. The workspace opens on **By folder**.
 
 **Outcome:** the user sees inside-tree vs outside-tree duplicate summaries for that root.
@@ -20,7 +20,7 @@ Journeys for [F-08-02](README.md).
 - Two or more roots → **Duplicate files** hub; picking a card starts this journey for that
   path.
 - No roots → **Please add folders first and run full scan**.
-- **Back** / **Exit duplicates view** from a single-root session returns to the hub with that
+- The X **Exit duplicates view** from a single-root session returns to the hub with that
   root's card.
 
 **Failure paths**

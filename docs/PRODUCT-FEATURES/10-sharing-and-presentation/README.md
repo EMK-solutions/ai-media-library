@@ -33,7 +33,7 @@ Chromecast or DLNA protocol — only a local web page, for the duration of the b
 
 | ID | Feature | Status | Primary screen | Doc |
 |---|---|---|---|---|
-| F-10-01 | TV broadcast | shipped | Folders toolbar TV icon; Settings → **Broadcast album to TV** | [01-tv-broadcast.md](01-tv-broadcast.md) |
+| F-10-01 | TV broadcast | shipped | TV icon in the top bar; Settings → **Broadcast album to TV** | [01-tv-broadcast.md](01-tv-broadcast.md) |
 
 ## 4. Key journeys
 
@@ -50,8 +50,8 @@ takes a **folder**, not an album — see F-10-01 known limitations.
 
 | Entry point | Leads to | Notes |
 |---|---|---|
-| Folders toolbar **TV** icon | Start or stop dialog | Visible only when TV broadcast is enabled and a folder is selected |
-| Settings → **Broadcast album to TV** | Enable, PIN, port | Section is always shown; the toolbar icon hides when Enable is off |
+| **TV** icon in the top bar | Start or stop dialog | Visible only when TV broadcast is enabled and a folder is selected |
+| Settings → **Broadcast album to TV** | Enable, PIN, port | Section is always shown; the icon hides when Enable is off |
 | Help on the start/stop dialogs | Guided slides | Same deck as the in-app **Broadcast to TV** wizard |
 
 ## 6. Key concepts
@@ -91,7 +91,7 @@ Full definitions: [`../GLOSSARY.md`](../GLOSSARY.md).
 
 | Type | Coverage |
 |---|---|
-| E2E | `apps/desktop-media/tests/e2e/tv-broadcast.spec.ts` — settings fields, start/stop from the toolbar, PIN gate on `/api/playlist`, hiding the icon when disabled |
+| E2E | `apps/desktop-media/tests/e2e/tv-broadcast.spec.ts` — settings fields, start/stop from the top bar, PIN gate on `/api/playlist`, hiding the icon when disabled |
 | Unit | `apps/desktop-media/electron/tv-broadcast-server.test.ts` — port sanitise, PIN format, start/auth/playlist |
 | Unit | `apps/desktop-media/src/renderer/actions/tv-broadcast-actions.test.ts` — start/stop/status actions |
 | Unit | `apps/desktop-media/src/shared/tv-broadcast-settings.test.ts` — shipped defaults |

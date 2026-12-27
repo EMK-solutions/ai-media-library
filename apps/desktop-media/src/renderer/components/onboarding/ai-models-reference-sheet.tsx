@@ -40,7 +40,6 @@ export function AiModelsReferenceSheet({
         className="flex max-h-[85vh] w-full max-w-[57.5rem] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-2xl outline-none"
       >
         <PageHeader
-          level={2}
           title="AI models and licenses"
           className="shrink-0 border-b border-border px-5 py-3"
           actions={

@@ -46,7 +46,6 @@ export function DesktopFoldersSidebarPanel({
         childrenByPath={childrenByPath}
         folderAnalysisByPath={folderAnalysisByPath}
         folderStatusProgressByPath={folderStatusProgressByPath}
-        collapsed={false}
         onToggleExpand={handleToggleExpand}
         onSelectFolder={handleSelectFolder}
         onRemoveLibrary={handleRemoveLibrary}

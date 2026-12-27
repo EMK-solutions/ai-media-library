@@ -94,7 +94,7 @@ confirm.
 | Folder ⋮ / right-click → **Face detection** | Folder-wide detection job | Sub-options: **Include sub-folders**, **Override existing** |
 | Viewer → **Face tags** tab | Per-face tagging for the open photo | Also holds **Detect faces - local** for a single image |
 | Face card in Tagged faces or Untagged faces | The photo that face came from, opened in the viewer | Opens on the Face tags tab |
-| Folder analysis summary → **Face detection** tab | Per-folder face counts, tagged counts and suggested matches | Owned by [M-08](../08-insights-and-library-health/README.md) |
+| Folder AI analysis dashboard → **Face detection** tab | Per-folder face counts, tagged counts and suggested matches | Owned by [M-08](../08-insights-and-library-health/README.md) |
 | Help control (?) in any People tab | The People & faces slide deck | Opens at the slide matching the current tab |
 | Settings → **Face detection** / **Face recognition** | Advanced thresholds and model choice | Both groups are marked advanced and hidden unless advanced settings are shown |
 

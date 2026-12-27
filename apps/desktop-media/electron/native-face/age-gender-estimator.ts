@@ -14,6 +14,7 @@ import * as ort from "onnxruntime-node";
 import { cropRgb, resizeRgb, type RawImage } from "./image-utils";
 import { getAuxModelFilename, getAuxModelPath, isAuxModelDownloaded } from "./model-manager";
 import type { FaceAgeGenderModelId } from "../../src/shared/ipc";
+import { mayLoadModel } from "./model-load-retry";
 import { createOrtSessionWithFallback } from "./onnx-provider-policy";
 
 const INPUT_SIZE = 224;
@@ -22,7 +23,7 @@ const IMAGENET_STD: [number, number, number] = [0.229, 0.224, 0.225];
 
 type SessionState = {
   promise: Promise<ort.InferenceSession> | null;
-  error: string | null;
+  failedAt: number | null;
 };
 
 const sessions = new Map<FaceAgeGenderModelId, SessionState>();
@@ -30,7 +31,7 @@ const sessions = new Map<FaceAgeGenderModelId, SessionState>();
 function stateFor(id: FaceAgeGenderModelId): SessionState {
   let s = sessions.get(id);
   if (!s) {
-    s = { promise: null, error: null };
+    s = { promise: null, failedAt: null };
     sessions.set(id, s);
   }
   return s;
@@ -50,22 +51,24 @@ async function getSession(
     }).then((result) => result.session);
   }
   try {
-    return await state.promise;
+    const session = await state.promise;
+    state.failedAt = null;
+    return session;
   } catch (err) {
     state.promise = null;
-    state.error = err instanceof Error ? err.message : String(err);
+    state.failedAt = Date.now();
     throw err;
   }
 }
 
 export function isAgeGenderEstimatorReady(id: FaceAgeGenderModelId): boolean {
-  return isAuxModelDownloaded("age-gender", id) && stateFor(id).error === null;
+  return isAuxModelDownloaded("age-gender", id) && mayLoadModel(stateFor(id).failedAt);
 }
 
 export function resetAgeGenderEstimator(id: FaceAgeGenderModelId): void {
   const s = stateFor(id);
   s.promise = null;
-  s.error = null;
+  s.failedAt = null;
 }
 
 export function getAgeGenderEstimatorModelFilename(

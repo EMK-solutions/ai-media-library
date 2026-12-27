@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
+import { placeMenuAtTrigger, type MenuPlacement } from "@emk/media-viewer";
 import { Loader2, Plus } from "lucide-react";
 import type { DesktopPersonGroup } from "../../shared/ipc";
 import { PeopleMembershipChip } from "./people-membership-chip";
@@ -13,6 +14,15 @@ const UI_TEXT = {
   newNamePlaceholder: "New group name",
   confirmNewAria: "Create and assign group",
 } as const;
+
+/** Same as the class `w-64`. */
+const POPUP_WIDTH = 256;
+/** Frame, search field and its margin. */
+const POPUP_HEAD_HEIGHT = 58;
+/** Row of the list with its gap. */
+const POPUP_ROW_HEIGHT = 34;
+/** Same as the class `max-h-48`. */
+const POPUP_LIST_MAX_HEIGHT = 192;
 
 export function PeopleDirectoryGroupCell({
   assignedGroups,
@@ -40,7 +50,8 @@ export function PeopleDirectoryGroupCell({
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
-  const [popupPosition, setPopupPosition] = useState<{ left: number; top: number } | null>(null);
+  const openUpwardsRef = useRef<boolean | undefined>(undefined);
+  const [popupPosition, setPopupPosition] = useState<MenuPlacement | null>(null);
 
   const assignedIds = useMemo(() => new Set(assignedGroups.map((g) => g.id)), [assignedGroups]);
 
@@ -52,16 +63,25 @@ export function PeopleDirectoryGroupCell({
       .slice(0, 50);
   }, [allGroups, assignedIds, filter]);
 
+  // The unfiltered list and the row "New group…", because typing only makes the list shorter.
+  const popupHeight =
+    POPUP_HEAD_HEIGHT +
+    Math.min(POPUP_LIST_MAX_HEIGHT, (allGroups.length - assignedIds.size + 1) * POPUP_ROW_HEIGHT);
+
+  /** The direction is chosen when the picker opens, so that it does not jump later. */
   const updatePopupPosition = useCallback(() => {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = 256;
-    const margin = 8;
-    setPopupPosition({
-      left: Math.min(Math.max(margin, rect.left), window.innerWidth - width - margin),
-      top: rect.bottom + 4,
+    const placement = placeMenuAtTrigger({
+      trigger: rect,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      menuWidth: POPUP_WIDTH,
+      menuHeight: popupHeight,
+      openUpwards: openUpwardsRef.current,
     });
-  }, []);
+    openUpwardsRef.current = placement.bottom !== undefined;
+    setPopupPosition(placement);
+  }, [popupHeight]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,7 +101,10 @@ export function PeopleDirectoryGroupCell({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      openUpwardsRef.current = undefined;
+      return;
+    }
     updatePopupPosition();
     window.addEventListener("resize", updatePopupPosition);
     window.addEventListener("scroll", updatePopupPosition, true);
@@ -149,8 +172,8 @@ export function PeopleDirectoryGroupCell({
           ? createPortal(
           <div
             ref={popupRef}
-            className="fixed z-50 w-64 rounded-lg border border-border bg-popover p-2 shadow-lg"
-            style={{ left: popupPosition.left, top: popupPosition.top }}
+            className="fixed z-50 w-64 overflow-y-auto rounded-lg border border-border bg-popover p-2 shadow-lg"
+            style={popupPosition}
           >
             {creatingNew ? (
               <div className="flex items-center gap-1">

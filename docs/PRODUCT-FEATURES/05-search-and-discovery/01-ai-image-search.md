@@ -25,7 +25,7 @@ related:
 
 ## 1. Summary
 
-AI search is the panel opened from the toolbar search icon. The user types a plain-language
+AI search is the panel opened from the search icon in the top bar. The user types a plain-language
 query, chooses All, Photos, or Videos, presses Search or Enter, and the media pane shows ranked
 items instead of the current folder.
 
@@ -104,7 +104,7 @@ visual content is not searched; only the transcript (and a future summary) is.
 
 ### J-05-01-1 — First search after indexing
 
-**Trigger:** the user has indexed a folder and clicks the toolbar search icon.
+**Trigger:** the user has indexed a folder and clicks the search icon in the top bar.
 **Preconditions:** [folder scan](../02-catalog-and-metadata/01-folder-scan-and-catalog/README.md)
 has run; [search indexing](02-search-indexing.md) has finished for that folder.
 
@@ -145,7 +145,7 @@ has run; [search indexing](02-search-indexing.md) has finished for that folder.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Search panel | Toolbar search icon | Title **AI image search**, status, close, query, Search, Clear results, scope, Translate to English | `apps/desktop-media/src/renderer/components/SemanticSearchPanel.tsx` |
+| Search panel | Search icon in the top bar | Title **AI image search**, status, close, query, Search, Clear results, scope, Translate to English | `apps/desktop-media/src/renderer/components/SemanticSearchPanel.tsx` |
 | Result grid / list | After a search with visible hits | Same media pane as browsing; list rows show visual and description scores | `apps/desktop-media/src/renderer/components/DesktopMediaWorkspace.tsx` |
 | Settings → **AI image search** | Settings sidebar | Intro copy, translation model, advanced thresholds | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 

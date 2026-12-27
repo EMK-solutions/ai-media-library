@@ -22,13 +22,14 @@ import * as ort from "onnxruntime-node";
 import { cropRgb, resizeRgb, type RawImage } from "./image-utils";
 import { getAuxModelFilename, getAuxModelPath, isAuxModelDownloaded } from "./model-manager";
 import type { FaceLandmarkModelId } from "../../src/shared/ipc";
+import { mayLoadModel } from "./model-load-retry";
 import { createOrtSessionWithFallback } from "./onnx-provider-policy";
 
 const INPUT_SIZE = 112;
 
 type LandmarkSessionState = {
   promise: Promise<ort.InferenceSession> | null;
-  error: string | null;
+  failedAt: number | null;
 };
 
 const sessions = new Map<FaceLandmarkModelId, LandmarkSessionState>();
@@ -36,7 +37,7 @@ const sessions = new Map<FaceLandmarkModelId, LandmarkSessionState>();
 function stateFor(id: FaceLandmarkModelId): LandmarkSessionState {
   let s = sessions.get(id);
   if (!s) {
-    s = { promise: null, error: null };
+    s = { promise: null, failedAt: null };
     sessions.set(id, s);
   }
   return s;
@@ -53,22 +54,24 @@ async function getSession(
     }).then((result) => result.session);
   }
   try {
-    return await state.promise;
+    const session = await state.promise;
+    state.failedAt = null;
+    return session;
   } catch (err) {
     state.promise = null;
-    state.error = err instanceof Error ? err.message : String(err);
+    state.failedAt = Date.now();
     throw err;
   }
 }
 
 export function isLandmarkRefinerReady(id: FaceLandmarkModelId): boolean {
-  return isAuxModelDownloaded("landmarks", id) && stateFor(id).error === null;
+  return isAuxModelDownloaded("landmarks", id) && mayLoadModel(stateFor(id).failedAt);
 }
 
 export function resetLandmarkRefiner(id: FaceLandmarkModelId): void {
   const s = stateFor(id);
   s.promise = null;
-  s.error = null;
+  s.failedAt = null;
 }
 
 export function getLandmarkRefinerModelFilename(

@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 export type ImageEditSuggestionsVariant = "default" | "rotationReview";
 
 export type PriorityLevel = "high" | "medium" | "low" | "unknown";
@@ -40,14 +38,10 @@ export interface ImageEditSuggestionsPagination {
 export interface ImageEditSuggestionsViewProps {
   hasFolderSelected: boolean;
   items: ImageEditSuggestionsItem[];
-  onBackToPhotos: () => void;
   variant?: ImageEditSuggestionsVariant;
-  title?: string;
-  folderPathLabel?: string;
   noSuggestionsMessage?: string;
   suggestedSummaryLabel?: string;
   highPrioritySummaryLabel?: string;
-  headerExtra?: ReactNode;
   pagination?: ImageEditSuggestionsPagination;
   headerPagination?: ImageEditSuggestionsPagination;
   includeSubfoldersToggle?: {
@@ -55,8 +49,6 @@ export interface ImageEditSuggestionsViewProps {
     onChange: (checked: boolean) => void;
     label: string;
   };
-  onClose?: () => void;
-  closeAriaLabel?: string;
   loading?: boolean;
   error?: string | null;
   onOriginalImageClick?: (item: ImageEditSuggestionsItem) => void;

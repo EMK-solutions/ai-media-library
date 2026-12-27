@@ -1,7 +1,7 @@
 import type { ElectronApplication, Page } from "@playwright/test";
 import { expect, test } from "./fixtures/app-fixture";
-import { mainDesktopSidebar } from "./fixtures/desktop-sidebar";
-import { sidebarButton, waitForStoredSettings } from "./fixtures/navigation-rules-helpers";
+import { mainDesktopSidebar, sidebarButton } from "./fixtures/desktop-sidebar";
+import { waitForStoredSettings } from "./fixtures/navigation-rules-helpers";
 
 /** Set in the main process, where it takes the place of the default browser. */
 type RecorderGlobal = typeof globalThis & { emkOpenedUrls: string[] };

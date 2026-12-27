@@ -73,12 +73,22 @@ src/
 - `src/renderer/actions/navigation-actions.ts` has one action per destination, `folder-navigation-actions.ts` opens folders, and `main-pane-actions.ts` holds the special views.
 - `src/renderer/lib/navigation-path.ts` maps each destination to its path and back.
 - Add a new page in these files (type, path, transition, action), not in `App.tsx`.
-- Keep a state change and the sidebar expansion in one synchronous call, without an `await` between them.
+- The frame is in `src/renderer/components/app-frame/` and uses `@emk/app-nav`. The layout of the panel is `navigationPanel` in the settings.
+- A new page also gets an entry in `src/renderer/lib/app-panel-profile.ts`.
+- Content of the panel (folder tree, albums): choosing an item calls `useAppPanelItemSelect()`, which hides a floating panel. Folding does not call it. A Tailwind `group` needs a name, because the panel is an unnamed one. No dialog is rendered inside the panel, or the dock and sticky titles cover it. A dialog that opens from the panel goes into `panelDialogs` of `DesktopAppFrame` (in `App.tsx`), and `PanelSheetGuard.tsx` has to read the state that asks for it: in a narrow window the panel is a modal sheet, which has to close first.
+
+### Top Bar
+
+- Every page has one title, in the bar that `@emk/app-nav` draws above it. It comes from `src/renderer/lib/page-title.ts`, which checks the views in the order of `DesktopAppMain`: change both together. A page renders no `h1`. A new page adds its row there.
+- The actions of a page go into the bar with `PageActions` (`components/ui/page-actions.tsx`), rendered in the page itself. No effect sends a title or actions to the frame, and no page stays mounted while it is hidden, because its actions would stay in the bar.
+- A view on top of another page closes with `CloseViewButton` as its last action. A detail inside a page has an arrow and `PageHeader` (`h2`) in the page.
+- A popover in the bar uses `hooks/use-dismiss-popover.ts`: Escape and a press outside close it, and Escape gives the focus back to its button.
+- The actions must fit at 683px (1024px at 150% zoom). Only the title is cut off, and its tooltip shows it in full.
 
 ### Libraries
 
 - UI in `src/renderer/components/library-profiles/` (texts in `library-text.ts`) and `src/renderer/startup/LibraryOpenFailure.tsx`. State is `libraryProfiles` in `src/renderer/stores/library-profiles-slice.ts`. Actions are in `src/renderer/actions/library-ui-actions.ts`, `library-folder-actions.ts` (adding a folder) and `library-profile-actions.ts` (IPC calls). The main process side is `electron/library-profiles/`.
-- The shared navigation plan must keep `LibrarySwitcher` when it replaces `DesktopAppSidebar`.
+- `LibrarySwitcher` is in the footer of the navigation panel, beside Settings.
 
 ### Writes into the User's Files
 
@@ -95,6 +105,7 @@ src/
 - Vector search via `SQLiteVectorStoreAdapter` in `electron/db/vector-store.ts` (implements `VectorStoreAdapter` from `@emk/shared-contracts`).
 - Files that belong to one library (database, face crops, folder list) go under `getActiveLibraryDataDir()` from `electron/library-profiles/active-library.ts`, never directly under `userData`.
 - Save the folders of a library only through `writeSettings` in `electron/storage.ts`. It leaves out new folders that belong to another library and returns the settings as saved, so use the returned value.
+- Read and replace `media-settings.json` only through `electron/library-profiles/shared-settings.ts`. `readSettings` rejects when the file cannot be read and was not read before. Never turn that into defaults that can be saved.
 - A new table with rows of a media item goes into `electron/db/media-item-cascade.ts`, one with rows of a folder path into `electron/db/forget-folder-records.ts`. Delete media items only through these files. Run long deletions in small transactions with a pause after each, because the database blocks the main process.
 
 ### Provider Adapters
@@ -152,7 +163,7 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 ## Styling (renderer)
 
 - **Tailwind CSS 4** is the primary styling method for `src/renderer/`. Prefer utility classes on `className` over new rules in [`styles.css`](src/renderer/styles.css).
-- Theme values are in `:root` of [`styles.css`](src/renderer/styles.css), and the `@theme inline` blocks there map them to classes (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`). `lib/theme-contrast.test.ts` checks the contrast of the values.
+- The names of colors and radii (e.g. `bg-card`, `text-foreground`, `border-border`, `bg-secondary`, `text-muted-foreground`, `rounded-lg`) come from `@emk/ui-kit/theme.css`, and the values from `:root` in [`styles.css`](src/renderer/styles.css). The `@theme inline` block there has only the names of this app, such as `bg-tint`. `lib/theme-contrast.test.ts` checks the contrast of the values.
 - **No fixed colors.** `lib/design-tokens-guard.test.ts` fails on hex, `rgb()`, `hsl()` and `oklch()` with numbers, named colors in inline styles, palette classes (`bg-slate-700`, `text-white`), `text-[13px]`, `outline-hidden`, and `bg-primary` outside `buttonClass`, here and in `packages/media-viewer`. Its short list of exceptions names a reason for each. Add to it only what no token can express. The folder `folder-ai-summary-classic/` is exempt, because it keeps the old look.
 
 | Token | Used for |
@@ -167,21 +178,22 @@ Product UX and behavior: `docs/PRODUCT-FEATURES/05-search-and-discovery/README.m
 | `success`, `warning`, `destructive` | done; needs attention; failed |
 
 - **One rule for the blue:** `text-primary`, `border-primary` and `ring-primary` are the light blue. Other solid fills are `bg-highlight` with `text-background`. Selected surfaces are `bg-tint` without a hover color. `bg-primary` is the darker fill of the main button, only through `buttonClass({ variant: "primary" })`.
-- **Three text sizes:** `text-base font-semibold` for page and dialog titles, `text-sm` for everything else (default of the page), `text-xs` for status words, captions and badges.
+- **Three text sizes:** `text-base font-semibold` for headings in pages and dialogs, `text-sm` for everything else (default of the page), `text-xs` for status words, captions and badges.
 - **Focus:** the base rule draws the outline. Do not remove it with `outline-hidden`, `focus:outline-none` or `focus:ring-0`; the guard test fails on them. Inside a box that cuts its content, add `focus-visible:-outline-offset-2`.
 - **Shared primitives** in `components/ui/`, use them before writing classes:
   - `buttonClass()` for every button: `primary` (one per screen), `secondary`, `ghost` for icon buttons, `danger`, and `selected` for toggles.
-  - `TabList`, `PageHeader` (`titleAccessory` for the help button), `HelpButton`, `RefreshButton`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.
+  - `TabList`, `PageHeader` (an `h2` for a detail in a page or a dialog, `titleAccessory` for the help button), `HelpButton` (small beside a heading, `size="icon"` in the top bar), `RefreshButton`, `Notice` (amber or red message), `ProgressBar`, `StatusDot`, and the classes of `data-table.ts`.
   - Every dialog has `role="dialog"`, `aria-modal`, a name, and `useDialogFocus(open)` from `hooks/use-dialog-focus.ts` on its container (`tabIndex={-1}`). Questions use `ConfirmActionDialog`.
 - **Status** comes from `lib/work-status.ts`: not started gray, in progress blue, needs attention amber, done green. Red means that every file failed. A finished run with some failed files is done, with `failedCountLabel()` in red beside it. Never show a status by color alone.
   - `StatusDot` is the mark in the dashboard and in the status line above the grid. `FolderStatusMark` is the mark in the folder tree, with its own shape for each state. Amber is only for the dashboard, never for the tree or the status line.
   - The rules for the folder status are in `src/shared/folder-status.ts`. Only the jobs in `folderScanning.folderStatusJobs` count, and a job without files is skipped. The main process returns counts per job (`electron/db/folder-status-progress.ts`), the renderer makes the status and the tooltip.
   - The tree and the dashboard share the SQL conditions in `electron/db/folder-ai-job-sql.ts`. Rotation is stored in the large `ai_metadata` text, so read it only when it is selected and only once per file.
 - **Do not add new BEM-style class blocks** to `styles.css` for new UI. Reserve it for `@import`, `@source`, `@theme`, `:root` values, `@layer base` resets, and rare cases Tailwind cannot express (e.g. some `::webkit-details-marker` rules).
+- The base rule for `button` leaves out the controls of the shared panel (`@emk/app-nav`), which bring their own look. The app's own buttons inside the panel keep it. `lib/shared-styles.test.ts` checks this and the order of the imports.
 - `rounded` is 4px, `rounded-sm/md/lg` follow `--radius`. Do not run the Tailwind upgrade tool.
 - Inside `space-y-*`, children must not set their own `m-0`.
 - Use **`cn()`** from [`src/renderer/lib/cn.ts`](src/renderer/lib/cn.ts) (`clsx` + `tailwind-merge`) for conditional / merged classes. Shared `@emk/media-viewer` components use the same theme classes, except the photo viewer, see [its AGENTS.md](../../packages/media-viewer/AGENTS.md).
-- **`dark` class:** The root layout should keep `class="dark"` on `<html>` (see `main.tsx`) so the `dark:` variant (`@custom-variant dark` in `styles.css`) applies.
+- **`dark` class:** The root layout should keep `class="dark"` on `<html>` (see `main.tsx`) so the `dark:` variant (from `@emk/ui-kit/theme.css`) applies.
 
 ---
 

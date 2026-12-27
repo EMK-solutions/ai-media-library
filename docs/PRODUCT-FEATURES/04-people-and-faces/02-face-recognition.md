@@ -121,7 +121,7 @@ people filters, smart albums and search.
 
 - No faces are tagged for the person yet → they have no profile, no proposals, and a "Similar
   faces" count of zero.
-- Faces exist but their signatures were never computed → the Tagged faces header offers a
+- Faces exist but their signatures were never computed → the top bar of the Tagged faces tab offers a
   **Generate embeddings** action with the number outstanding, and proposals stay empty until it has
   run.
 
@@ -165,7 +165,7 @@ screens.
 |---|---|---|---|
 | People list, **Similar faces** column | Sidebar People → People | Cached or live count per person, spinner while recomputing | `apps/desktop-media/src/renderer/components/DesktopPeopleTagsListTab.tsx` |
 | **Auto-detected matching faces** | People → Tagged faces, select a person | Rows of five candidate faces, each with a similarity percentage; per-row accept and hide | `apps/desktop-media/src/renderer/components/DesktopPeopleWorkspace.tsx` |
-| **Recalculate profile** / **Generate embeddings** | Tagged faces header, when a person is selected or signatures are outstanding | Two buttons with explanatory tooltips | same |
+| **Recalculate profile** / **Generate embeddings** | Top bar of the Tagged faces tab, when a person is selected or signatures are outstanding | Two buttons with explanatory tooltips | same |
 | Suggestion row on a face card | Viewer → Face tags tab, for an untagged face | Proposed person name with its score and a one-click assign | `packages/media-viewer/src/face-tags-entry-card.tsx` |
 | Settings → **Face recognition** | Settings, with advanced settings shown | Three numeric fields and a reset control | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 | **People tab: similar face counts** card | Progress dock, while a live count job runs | Progress and cancel | `apps/desktop-media/src/renderer/components/progress-dock/` |
@@ -175,7 +175,7 @@ screens.
 | State | What the user sees |
 |---|---|
 | Person has no tagged faces | Empty proposals, "Similar faces" of zero |
-| Signatures outstanding | **Generate embeddings (N)** in the Tagged faces header |
+| Signatures outstanding | **Generate embeddings (N)** in the top bar of the Tagged faces tab |
 | Counts recomputing | Spinner in the Similar faces header, progress card in the dock |
 | No candidates above the threshold | "Select a person tag to see related faces." remains, with an empty proposal area |
 
@@ -233,7 +233,7 @@ library root discards it without touching the images.
 
 | Depends on | Needed for | What the user sees if unavailable |
 |---|---|---|
-| The recognition model | Signatures, profiles, proposals | Proposals stay empty; the Tagged faces header offers **Generate embeddings** but it cannot complete |
+| The recognition model | Signatures, profiles, proposals | Proposals stay empty; the top bar of the Tagged faces tab offers **Generate embeddings** but it cannot complete |
 | [Face detection](01-face-detection.md) | Faces to compare | Nothing to recognise |
 | At least one tagged face per person | A profile for that person | No proposals and a zero count for that person |
 | Wrong-rotation detection | Comparable faces from sideways photos | Rotated photos match poorly |

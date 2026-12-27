@@ -124,7 +124,6 @@ export function DesktopAlbumsWorkspace({
   const viewMode = useDesktopStore((s) => s.viewMode);
   const smartAlbumSettings = useDesktopStore((s) => s.smartAlbumSettings);
   const actions = useMemo(() => createDesktopAlbumActions(store), [store]);
-  const quickFiltersMenuWrapRef = useRef<HTMLDivElement>(null);
   const defaultSmartAlbumFilters = useMemo(
     () => smartAlbumSettingsToFilters(smartAlbumSettings),
     [smartAlbumSettings],
@@ -187,7 +186,6 @@ export function DesktopAlbumsWorkspace({
   const [albumQuickFilters, setAlbumQuickFilters] = useState<ThumbnailQuickFilterState>(
     DEFAULT_THUMBNAIL_QUICK_FILTERS,
   );
-  const [albumQuickFiltersOpen, setAlbumQuickFiltersOpen] = useState(false);
   const [smartFilterPanelOpen, setSmartFilterPanelOpen] = useState(() =>
     smartAlbumAutoOpenFilterPanel(smartAlbumRootKind),
   );
@@ -245,12 +243,6 @@ export function DesktopAlbumsWorkspace({
           },
     [smartAlbumRootKind, yearAreaSubView],
   );
-  const smartPlaceRootTitle =
-    smartAlbumRootKind === "country-area-city"
-      ? "Country > Area > City"
-      : smartAlbumRootKind === "ai-countries"
-        ? "AI countries"
-        : "Country > Year > Area";
   const smartPlaceGroupLabel =
     smartPlaceRequest?.grouping === "area-city"
       ? "areas"
@@ -625,21 +617,6 @@ export function DesktopAlbumsWorkspace({
     setSmartItemsPage(0);
   }, [smartAlbumBestOfPersonTagIds]);
 
-  useEffect(() => {
-    if (!albumQuickFiltersOpen) {
-      return;
-    }
-    const handlePointerDown = (event: MouseEvent): void => {
-      const targetNode = event.target as Node | null;
-      if (!targetNode || quickFiltersMenuWrapRef.current?.contains(targetNode)) {
-        return;
-      }
-      setAlbumQuickFiltersOpen(false);
-    };
-    window.addEventListener("mousedown", handlePointerDown);
-    return () => window.removeEventListener("mousedown", handlePointerDown);
-  }, [albumQuickFiltersOpen]);
-
   const togglePersonTag = (tagId: string): void => {
     setPersonTagIds((current) =>
       current.includes(tagId) ? current.filter((id) => id !== tagId) : [...current, tagId],
@@ -699,24 +676,12 @@ export function DesktopAlbumsWorkspace({
     onModeChange("list");
   };
 
-  const smartRootTitle =
-    smartAlbumRootKind === "best-of-year"
-      ? "Best of Year"
-      : smartAlbumRootKind === "best-of-person-people"
-        ? "Best of Person / People"
-        : smartAlbumRootKind === "best-of-people-group"
-          ? "Best of People group"
-          : smartPlaceRootTitle;
-  const activeSmartTitle =
+  const openSmartAlbumTitle =
     activeSmartAlbum?.kind === "place"
       ? formatActiveSmartPlacePath(activeSmartAlbum.entry)
       : activeSmartAlbum?.kind === "best-of-year"
         ? `Best of ${activeSmartAlbum.year}`
-        : activeSmartAlbum?.kind === "best-of-people-group"
-          ? "Best of People group"
-          : activeSmartAlbum?.kind === "best-of-person-people"
-            ? "Best of Person / People"
-            : smartRootTitle;
+        : null;
 
   const handleBackToSmartRoot = (): void => {
     if (smartAlbumRootKind === "best-of-people-group" || smartAlbumRootKind === "best-of-person-people") {
@@ -752,7 +717,7 @@ export function DesktopAlbumsWorkspace({
           showingSmart={showingSmart}
           showingDetail={showingDetail}
           showingCreate={showingCreate}
-          activeSmartTitle={activeSmartTitle}
+          openSmartAlbumTitle={openSmartAlbumTitle}
           selectedAlbumTitle={selectedAlbum?.title ?? null}
           activeSmartAlbumKind={activeSmartAlbum?.kind ?? null}
           smartAlbumRootKind={smartAlbumRootKind}
@@ -779,12 +744,9 @@ export function DesktopAlbumsWorkspace({
           albumListSearchFiltersActiveCount={albumListSearchFiltersActiveCount}
           store={store}
           viewMode={viewMode}
-          albumQuickFiltersOpen={albumQuickFiltersOpen}
-          onAlbumQuickFiltersOpenChange={setAlbumQuickFiltersOpen}
           albumQuickFiltersActiveCount={albumQuickFiltersActiveCount}
           albumQuickFilters={albumQuickFilters}
           onAlbumQuickFiltersChange={setAlbumQuickFilters}
-          quickFiltersMenuWrapRef={quickFiltersMenuWrapRef}
           inlineAlbumCreateInListHeader={
             isAlbumLibraryEmpty && !showingSmart && !showingDetail && !showingCreate
           }

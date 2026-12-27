@@ -119,7 +119,8 @@ stays usable.
 **UX notes**
 
 - Card title is **Graphic card usage (GPU)**; inner heading **GPU usage for AI inference**.
-- Changing GPU preference resets native ONNX sessions so the next run picks up the device.
+- Changing GPU preference resets native ONNX sessions so the next run picks up the device. Saving other settings
+  leaves them alone.
 
 ## 7. Business rules
 
@@ -127,7 +128,7 @@ stays usable.
 |---|---|---|---|
 | BR-1 | Default preferred GPU id is unset (`null` → Automatic). | Safe on machines with one GPU or none. | `apps/desktop-media/src/shared/ipc.ts` |
 | BR-2 | Adapter names are detected on Windows via `Win32_VideoController`; other platforms keep Auto only. | DirectML device indexes are a Windows concern. | `apps/desktop-media/electron/ai-inference-gpu.ts` |
-| BR-3 | Saving settings applies `EMK_ONNX_DML_DEVICE_ID` (and label) or clears them for Auto. | Native sessions read the preference from the environment. | `ai-inference-gpu.ts`, `save-settings-handler.ts` (`saveSettings`) |
+| BR-3 | Saving another GPU choice applies `EMK_ONNX_DML_DEVICE_ID` (and label) or clears them for Auto. | Native sessions read the preference from the environment. | `apps/desktop-media/electron/ai-inference-gpu-preference.ts` |
 | BR-4 | Default concurrency is GPU 1, Ollama 1, CPU 2, I/O 2. | Heavy AI stays serial; disk/CPU work may overlap a little. | `apps/desktop-media/src/shared/pipeline-types.ts` |
 | BR-5 | Concurrency changes apply on the next scheduling pass, not mid-job. | Avoids killing in-flight analysis. | `PipelineConcurrencySettings.tsx` copy; `saveSettings` → scheduler |
 

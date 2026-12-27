@@ -19,6 +19,7 @@ export function ConfirmActionDialog({
   children,
   onConfirm,
   onCancel,
+  onEscape = onCancel,
 }: {
   open: boolean;
   title: string;
@@ -39,9 +40,13 @@ export function ConfirmActionDialog({
   children: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Pass one when the cancel button does more than close the dialog. */
+  onEscape?: () => void;
 }): ReactElement | null {
   const titleId = useId();
-  const dialogRef = useDialogFocus(open);
+  const dialogRef = useDialogFocus(open, (event) => {
+    if (event.key === "Escape" && !isBusy) onEscape();
+  });
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const wasBusyRef = useRef(isBusy);
   // A button that gets disabled loses the focus. When the work was refused, it goes to Cancel.

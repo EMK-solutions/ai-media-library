@@ -1,6 +1,6 @@
 {
   "private": true,
-  "packageManager": "pnpm@10.16.1",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "dev": "pnpm dev:desktop",
     "dev:desktop": "node kill-stale-desktop-dev.mjs && node kill-stale-dev-ports.mjs && turbo run dev --filter=@emk/desktop-media",

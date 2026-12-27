@@ -216,4 +216,21 @@ describe("DesktopAlbumsWorkspace", () => {
 
     expect(await screen.findByText("1 item")).toBeVisible();
   });
+
+  it("closes the filters of an album with Escape, not the album", async () => {
+    installDesktopApiMock();
+    renderWorkspace();
+    const button = await screen.findByRole("button", { name: "Open filters" });
+    fireEvent.click(button);
+    expect(screen.getByTestId("desktop-quick-filters-menu")).toBeVisible();
+
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: "People" }), { key: "Escape" });
+    expect(screen.queryByTestId("desktop-quick-filters-menu")).toBeNull();
+    expect(button).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Back to albums" })).toBeVisible();
+
+    fireEvent.click(button);
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByTestId("desktop-quick-filters-menu")).toBeNull();
+  });
 });

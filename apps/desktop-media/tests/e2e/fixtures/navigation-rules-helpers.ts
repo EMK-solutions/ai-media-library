@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, type ElectronApplication, type Locator, type Page } from "@playwright/test";
-import { mainDesktopSidebar } from "./desktop-sidebar";
+import { mainPanel, pageBar, pageTitle, sidebarButton } from "./desktop-sidebar";
 import { mockFolderDialog } from "./mock-dialog";
 
 /** Shared by the two navigation-rules specs. */
@@ -16,43 +16,25 @@ export async function waitForStoredSettings(page: Page): Promise<void> {
   });
 }
 
-export function sidebarButton(page: Page, name: string): Locator {
-  return mainDesktopSidebar(page).getByRole("button", { name, exact: true });
-}
-
-export function mainPanel(page: Page): Locator {
-  return page.getByRole("main");
-}
-
-/** The title of a page or an Insights hub. The rotation review has the name of its hub, but at another level. */
-export function pageTitle(page: Page, name: string): Locator {
-  return mainPanel(page).getByRole("heading", { level: 1, name, exact: true });
-}
-
 export function duplicatesTitle(page: Page): Locator {
-  return mainPanel(page).getByRole("heading", { name: /^Duplicates in folder/ });
+  return pageTitle(page, /^Duplicate files: /);
 }
 
-/** The title depends on whether the folder has subfolders. */
-export function dashboardTitle(page: Page, folder: "with subfolders" | "without subfolders"): Locator {
-  const name = folder === "with subfolders" ? "Folder tree analysis summary" : "Folder analysis summary";
-  return mainPanel(page).getByRole("heading", { name, exact: true });
+export function dashboardTitle(page: Page, folderName: string): Locator {
+  return pageTitle(page, `Folder analysis: ${folderName}`);
 }
 
-export async function expectUnfolded(page: Page, name: string): Promise<void> {
-  await expect(sidebarButton(page, name)).toHaveAttribute("aria-expanded", "true");
+/** Only the arrow folds the content of an entry, and its name says what it does next. */
+export async function expectUnfolded(page: Page, name: "Folders" | "Albums"): Promise<void> {
+  await expect(sidebarButton(page, `Collapse ${name}`)).toHaveAttribute("aria-expanded", "true");
 }
 
-export async function expectFolded(page: Page, name: string): Promise<void> {
-  await expect(sidebarButton(page, name)).toHaveAttribute("aria-expanded", "false");
-}
-
-export function toggleSidebarButton(page: Page, name: "Collapse" | "Expand"): Locator {
-  return page.getByRole("complementary").getByRole("button", { name, exact: true });
+export async function expectFolded(page: Page, name: "Folders" | "Albums"): Promise<void> {
+  await expect(sidebarButton(page, `Expand ${name}`)).toHaveAttribute("aria-expanded", "false");
 }
 
 export function emptyFoldersPage(page: Page): Locator {
-  return mainPanel(page).getByText("Select a folder to view media").last();
+  return mainPanel(page).getByText("Select a folder to view media");
 }
 
 export async function addLibrary(electronApp: ElectronApplication, page: Page, folder: string): Promise<void> {
@@ -85,6 +67,6 @@ export async function expectDuplicatesResult(page: Page): Promise<void> {
 }
 
 export async function closeDuplicates(page: Page): Promise<void> {
-  await mainPanel(page).getByRole("button", { name: "Exit duplicates view" }).click();
+  await pageBar(page).getByRole("button", { name: "Exit duplicates view" }).click();
   await expect(duplicatesTitle(page)).toBeHidden();
 }

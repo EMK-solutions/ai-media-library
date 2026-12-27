@@ -19,7 +19,7 @@ import { ToolbarIconButton } from "../ToolbarIconButton";
 import { PeoplePaginationBar } from "../people-pagination-bar";
 import { HelpButton } from "../ui/help-button";
 import { Notice } from "../ui/notice";
-import { PageHeader } from "../ui/page-header";
+import { PageActions } from "../ui/page-actions";
 import { ALBUM_ITEMS_PAGE_SIZE } from "../DesktopAlbumDetailPanel";
 import { countActiveInvoiceFilters } from "../../lib/invoice-receipt-filter-count";
 import { markGuidedHelpTopicDismissed } from "../../actions/guided-experience-actions";
@@ -205,26 +205,22 @@ export function DesktopInvoicesReceiptsWorkspace({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <PageActions>
+        <HelpButton label={UI_TEXT.invoicesReceiptsHelpAria} size="icon" onClick={() => setHelpOpen(true)} />
+        {sampleMode ? null : (
+          <ToolbarIconButton
+            title={searchControlsOpen ? UI_TEXT.invoicesReceiptsFiltersClose : UI_TEXT.invoicesReceiptsFiltersOpen}
+            ariaExpanded={searchControlsOpen}
+            ariaPressed={activeFilterCount > 0}
+            isActive={searchControlsOpen || activeFilterCount > 0}
+            badgeCount={activeFilterCount}
+            onClick={() => setSearchControlsOpen(!searchControlsOpen)}
+          >
+            <Search size={16} aria-hidden="true" />
+          </ToolbarIconButton>
+        )}
+      </PageActions>
       <div className="shrink-0">
-        <PageHeader
-          className="min-h-12 justify-center border-b border-border px-4 py-2"
-          title={UI_TEXT.documentsInvoicesReceiptsNav}
-          titleAccessory={<HelpButton label={UI_TEXT.invoicesReceiptsHelpAria} onClick={() => setHelpOpen(true)} />}
-          actions={
-            sampleMode ? null : (
-              <ToolbarIconButton
-                title={searchControlsOpen ? UI_TEXT.invoicesReceiptsFiltersClose : UI_TEXT.invoicesReceiptsFiltersOpen}
-                ariaExpanded={searchControlsOpen}
-                ariaPressed={activeFilterCount > 0}
-                isActive={searchControlsOpen || activeFilterCount > 0}
-                badgeCount={activeFilterCount}
-                onClick={() => setSearchControlsOpen(!searchControlsOpen)}
-              >
-                <Search size={16} aria-hidden="true" />
-              </ToolbarIconButton>
-            )
-          }
-        />
         {!sampleMode && searchControlsOpen ? (
           <InvoiceReceiptFiltersPanel
             issuedByDraft={issuedByDraft}

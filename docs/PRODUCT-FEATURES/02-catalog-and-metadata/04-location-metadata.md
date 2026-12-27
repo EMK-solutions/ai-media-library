@@ -135,7 +135,7 @@ setting before the scan.
 **Trigger:** the user turns the setting on after scanning, or wants to fill gaps.
 **Preconditions:** the folders have been scanned, so coordinates are already in the catalog.
 
-1. The user opens **Folder AI analysis summary** for a folder or root and looks at the
+1. The user opens the folder AI analysis dashboard for a folder or root and looks at the
    **Geo-location** card. It shows **Files with GPS** as a share of the folder's media, and
    **Location extracted** as a share of those.
 2. The user presses the card's play button.
@@ -179,8 +179,8 @@ setting before the scan.
 | GPS setting and confirmation | Settings → **Folder scanning, file metadata and Geo-location** | **Detect Country / City from GPS coordinates on folder scan**, then the **Download location data?** dialog with **Download** / **Cancel** | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 | GPS location database card | Background operations, while the database is being prepared | Status text and a progress bar counting downloaded datasets | `apps/desktop-media/src/renderer/components/progress-dock/cards/GeocoderInitCard.tsx` |
 | Scan geocoding phase | Background operations, during a scan | **Media metadata scan - updating locations**, and **Updating location data from GPS** as the phase name | `apps/desktop-media/src/renderer/components/progress-dock/cards/MetadataScanCard.tsx` |
-| Geo-location card | Folder row menu → **Folder AI analysis summary** | **Files with GPS**, **Location extracted**, progress bars, play button, info button | `apps/desktop-media/src/renderer/components/folder-ai-summary/SummaryGeoLocationCard.tsx` |
-| Geo-location tab | Folder AI analysis summary → **Geo-location** | Per-folder **Images with GPS**, **Videos with GPS**, **Files with GPS**, **GPS Location extracted** | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
+| Geo-location card | Folder row menu → **Dashboard** | **Files with GPS**, **Location extracted**, progress bars, play button, info button | `apps/desktop-media/src/renderer/components/folder-ai-summary/SummaryGeoLocationCard.tsx` |
+| Geo-location tab | Folder AI analysis dashboard → **Geo-location** | Per-folder **Images with GPS**, **Videos with GPS**, **Files with GPS**, **GPS Location extracted** | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
 | Location quick filter | Filter button above the grid | **Location contains** with a text box | `apps/desktop-media/src/renderer/components/QuickFiltersMenu.tsx` |
 
 **States**

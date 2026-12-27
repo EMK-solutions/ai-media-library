@@ -14,7 +14,6 @@ import {
   getPriorityLevel,
   getPriorityRank,
 } from "./image-edit-suggestions-utils";
-import { secondaryButtonClass } from "./ui-classes";
 
 export type {
   ImageEditSuggestion,
@@ -35,8 +34,6 @@ interface SuggestionRow {
 }
 
 const UI_TEXT = {
-  title: "Image edit suggestions",
-  backToPhotos: "Back to photos",
   noFolder: "Select a folder to view image edit suggestions.",
   noSuggestions: "No AI image edit suggestions found for this folder.",
   suggestedSummary: "Suggested photos",
@@ -80,19 +77,13 @@ function OriginalImage({
 export function ImageEditSuggestionsView({
   hasFolderSelected,
   items,
-  onBackToPhotos,
   variant = "default",
-  title = UI_TEXT.title,
-  folderPathLabel,
   noSuggestionsMessage = UI_TEXT.noSuggestions,
   suggestedSummaryLabel = UI_TEXT.suggestedSummary,
   highPrioritySummaryLabel = UI_TEXT.highPrioritySummary,
-  headerExtra,
   pagination,
   headerPagination,
   includeSubfoldersToggle,
-  onClose,
-  closeAriaLabel,
   loading = false,
   error = null,
   onOriginalImageClick,
@@ -151,8 +142,6 @@ export function ImageEditSuggestionsView({
     [rows],
   );
   const activePagination = headerPagination ?? pagination;
-  const titleSuffix =
-    variant === "rotationReview" && folderPathLabel?.trim() ? folderPathLabel.trim() : null;
   const headerSummary = variant === "default"
     ? `${suggestedSummaryLabel}: ${activePagination?.total ?? rows.length} | ${highPrioritySummaryLabel}: ${highPriorityPhotoCount}`
     : null;
@@ -164,19 +153,9 @@ export function ImageEditSuggestionsView({
   return (
     <section className="flex flex-col gap-3">
       <ImageEditSuggestionsHeader
-        title={title}
-        titleSuffix={titleSuffix}
         summary={headerSummary}
         pagination={activePagination}
         includeSubfoldersToggle={includeSubfoldersToggle}
-        headerExtra={headerExtra}
-        onClose={onClose}
-        closeAriaLabel={closeAriaLabel}
-        fallbackAction={(
-          <button type="button" className={secondaryButtonClass} onClick={onBackToPhotos}>
-            {UI_TEXT.backToPhotos}
-          </button>
-        )}
       />
 
       {error ? <div className="p-6 text-center text-sm text-muted-foreground">{error}</div> : null}

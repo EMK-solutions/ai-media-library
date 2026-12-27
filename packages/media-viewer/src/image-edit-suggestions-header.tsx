@@ -1,11 +1,10 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 import type { ImageEditSuggestionsPagination } from "./image-edit-suggestions-types";
 import { iconButtonClass } from "./ui-classes";
 
 const UI_TEXT = {
   previousPage: "Previous page",
   nextPage: "Next page",
-  close: "Close",
 } as const;
 
 function ChevronLeftIcon(): ReactElement {
@@ -36,27 +35,12 @@ function ChevronRightIcon(): ReactElement {
   );
 }
 
-function CloseIcon(): ReactElement {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M18 6L6 18M6 6l12 12"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function HeaderPagination({
   page,
   pageSize,
   total,
   onPageChange,
-}: ImageEditSuggestionsPagination): ReactElement | null {
-  if (total <= 0) return null;
+}: ImageEditSuggestionsPagination): ReactElement {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const normalizedPage = Math.min(Math.max(1, page), pageCount);
 
@@ -90,20 +74,12 @@ function HeaderPagination({
   );
 }
 
+/** Sticky row above the photos. Not rendered without a toggle, a summary and pages. */
 export function ImageEditSuggestionsHeader({
-  title,
-  titleSuffix,
   summary,
   pagination,
   includeSubfoldersToggle,
-  headerExtra,
-  onClose,
-  closeAriaLabel = UI_TEXT.close,
-  fallbackAction,
 }: {
-  title: string;
-  /** Appended as ` - {suffix}` with normal font weight (title stays semibold). */
-  titleSuffix?: string | null;
   summary: string | null;
   pagination?: ImageEditSuggestionsPagination;
   includeSubfoldersToggle?: {
@@ -111,57 +87,27 @@ export function ImageEditSuggestionsHeader({
     onChange: (checked: boolean) => void;
     label: string;
   };
-  headerExtra?: ReactNode;
-  onClose?: () => void;
-  closeAriaLabel?: string;
-  fallbackAction: ReactElement;
-}): ReactElement {
-  const fullTitle = titleSuffix?.trim() ? `${title} - ${titleSuffix.trim()}` : title;
+}): ReactElement | null {
+  const hasPages = pagination !== undefined && pagination.total > 0;
+  if (!includeSubfoldersToggle && !summary && !hasPages) return null;
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background px-4 py-2">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h3
-          className="m-0 min-w-0 max-w-full truncate text-base text-foreground"
-          title={fullTitle}
-        >
-          {titleSuffix?.trim() ? (
-            <>
-              <span className="font-semibold">{title}</span>
-              <span className="font-normal">{` - ${titleSuffix.trim()}`}</span>
-            </>
-          ) : (
-            <span className="font-semibold">{title}</span>
-          )}
-        </h3>
-        {includeSubfoldersToggle ? (
-          <label className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={includeSubfoldersToggle.checked}
-              onChange={(event) => includeSubfoldersToggle.onChange(event.currentTarget.checked)}
-            />
-            <span>{includeSubfoldersToggle.label}</span>
-          </label>
-        ) : null}
-        {summary ? <p className="m-0 text-sm text-muted-foreground">{summary}</p> : null}
-      </div>
-      <div className="ml-auto flex shrink-0 items-center justify-end gap-2">
-        {headerExtra}
-        {pagination ? <HeaderPagination {...pagination} /> : null}
-        {onClose ? (
-          <button
-            type="button"
-            className={iconButtonClass}
-            onClick={onClose}
-            title={closeAriaLabel}
-            aria-label={closeAriaLabel}
-          >
-            <CloseIcon />
-          </button>
-        ) : (
-          fallbackAction
-        )}
-      </div>
+    <header className="sticky top-0 z-10 flex min-h-12 items-center gap-4 border-b border-border bg-background px-4 py-2">
+      {includeSubfoldersToggle ? (
+        <label className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={includeSubfoldersToggle.checked}
+            onChange={(event) => includeSubfoldersToggle.onChange(event.currentTarget.checked)}
+          />
+          <span>{includeSubfoldersToggle.label}</span>
+        </label>
+      ) : null}
+      {summary ? <p className="m-0 min-w-0 truncate text-sm text-muted-foreground">{summary}</p> : null}
+      {hasPages ? (
+        <div className="ml-auto shrink-0">
+          <HeaderPagination {...pagination} />
+        </div>
+      ) : null}
     </header>
   );
 }

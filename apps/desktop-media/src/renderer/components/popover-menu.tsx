@@ -42,6 +42,8 @@ export function PopoverMenu({
     <div
       ref={menuRef}
       role="menu"
+      // The shared panel looks for this mark: a floating panel stays while a menu is open.
+      data-state="open"
       aria-label={label}
       className={cn(anchored ? anchoredClass : popoverMenuClass, className)}
       style={style}

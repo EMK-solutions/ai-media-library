@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures/app-fixture";
+import { mainPanel } from "./fixtures/desktop-sidebar";
 
 test.describe("Product welcome first launch", () => {
   test.use({ e2eAllowAutoProductIntro: true });
@@ -8,6 +9,6 @@ test.describe("Product welcome first launch", () => {
     await expect(welcomeHeading).toBeVisible({ timeout: 90_000 });
 
     await expect(mainWindow.getByText("Contextual image search")).toBeVisible();
-    await expect(mainWindow.getByRole("main").getByText("Select a folder to view media").first()).toBeVisible();
+    await expect(mainPanel(mainWindow).getByText("Select a folder to view media").first()).toBeVisible();
   });
 });

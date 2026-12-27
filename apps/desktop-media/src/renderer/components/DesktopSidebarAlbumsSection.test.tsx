@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
+import { StrictMode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { MediaAlbumSummary } from "@emk/shared-contracts";
 import { DesktopStoreProvider } from "../stores/desktop-store";
@@ -56,23 +57,29 @@ function renderSection(options: {
     | "best-of-person-people"
     | "best-of-people-group"
     | null;
+  selectedAlbumId?: string;
+  showSelection?: boolean;
+  albumListOpen?: boolean;
 }) {
   render(
     <DesktopStoreProvider
       initialState={{
         albums: options.albums,
         recentAlbumIds: options.recentAlbumIds ?? [],
+        selectedAlbumId: options.selectedAlbumId ?? null,
       }}
     >
       <DesktopSidebarAlbumsSection
-        collapsed={false}
         expandRecentAlbumsByDefault={options.expandRecentAlbumsByDefault}
         onAlbumSelected={options.onAlbumSelected}
         onSmartAlbumSelected={options.onSmartAlbumSelected}
         onShowAlbumList={options.onShowAlbumList}
         highlightedSmartAlbumKind={options.highlightedSmartAlbumKind ?? null}
+        showSelection={options.showSelection}
+        albumListOpen={options.albumListOpen}
       />
     </DesktopStoreProvider>,
+    { wrapper: StrictMode },
   );
 }
 
@@ -142,6 +149,42 @@ describe("DesktopSidebarAlbumsSection", () => {
     fireEvent.click(screen.getByTestId("desktop-sidebar-album-search-album-a"));
 
     expect(onAlbumSelected.mock.calls).toEqual([["album-a"]]);
+  });
+
+  it("opens the album list once, and folds with the second click without opening it again", async () => {
+    const onShowAlbumList = vi.fn();
+    renderSection({ albums: [], onShowAlbumList, albumListOpen: true });
+    const header = await screen.findByRole("button", { name: "ALL ALBUMS" });
+    fireEvent.click(header);
+    expect(header).toHaveAttribute("aria-expanded", "true");
+    expect(onShowAlbumList).toHaveBeenCalledTimes(1);
+    fireEvent.click(header);
+    expect(header).toHaveAttribute("aria-expanded", "false");
+    expect(onShowAlbumList).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the album list from another page and stays unfolded", async () => {
+    const onShowAlbumList = vi.fn();
+    renderSection({ albums: [], onShowAlbumList, albumListOpen: false });
+    const header = await screen.findByRole("button", { name: "ALL ALBUMS" });
+    fireEvent.click(header);
+    fireEvent.click(header);
+    expect(header).toHaveAttribute("aria-expanded", "true");
+    expect(onShowAlbumList).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([true, false])("marks the open album only with showSelection (%s)", async (showSelection) => {
+    renderSection({
+      albums: [album("album-a", "Alpha")],
+      recentAlbumIds: ["album-a"],
+      expandRecentAlbumsByDefault: true,
+      selectedAlbumId: "album-a",
+      highlightedSmartAlbumKind: "best-of-year",
+      showSelection,
+    });
+    expect((await screen.findByRole("button", { name: "Alpha" })).classList.contains("bg-tint")).toBe(showSelection);
+    fireEvent.click(screen.getByRole("button", { name: "SMART ALBUMS" }));
+    expect(screen.getByRole("button", { name: "Best of Year" }).classList.contains("bg-tint")).toBe(showSelection);
   });
 
   it("starts with RECENT collapsed when there are recent albums", async () => {

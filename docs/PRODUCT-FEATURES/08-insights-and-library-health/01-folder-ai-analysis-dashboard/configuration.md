@@ -41,4 +41,4 @@ is no Settings UI to hide individual cards.
 Removing a library root does not delete files; the dashboard simply has nothing to open for that
 path. Coverage is always "as of the catalog", which is why the note
 **Based on last folders scan and AI analysis timestamps in database** exists in UI copy (the
-header currently leads with title/path rather than repeating that sentence).
+top bar shows **Updated … ago** and does not repeat that sentence).

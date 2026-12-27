@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures/app-fixture";
+import { mainPanel } from "./fixtures/desktop-sidebar";
 import { openE2ePhotoLibrary, openFirstPhotoInViewer } from "./fixtures/e2e-photos-library";
 
 async function openFolderAndViewer(
@@ -34,7 +35,7 @@ test.describe("Viewer navigation", () => {
     await mainWindow.keyboard.press("Escape");
 
     await expect(mainWindow.locator(".media-swiper-theme")).not.toBeVisible({ timeout: 3_000 });
-    await expect(mainWindow.locator("main.main-panel img[alt]").first()).toBeVisible();
+    await expect(mainPanel(mainWindow).locator("img[alt]").first()).toBeVisible();
   });
 
   test("escape closes the viewer while the info panel is open", async ({ electronApp, mainWindow }) => {
@@ -47,7 +48,7 @@ test.describe("Viewer navigation", () => {
 
     await expect(mainWindow.locator(".media-swiper-theme")).not.toBeVisible({ timeout: 3_000 });
     await expect(mainWindow.getByRole("button", { name: "Close info panel" })).not.toBeVisible();
-    await expect(mainWindow.locator("main.main-panel img[alt]").first()).toBeVisible();
+    await expect(mainPanel(mainWindow).locator("img[alt]").first()).toBeVisible();
   });
 
   test("viewer displays an image for the selected photo", async ({ electronApp, mainWindow }) => {

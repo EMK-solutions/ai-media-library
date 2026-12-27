@@ -2,7 +2,7 @@ import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import type { PipelineQueueSnapshot } from "../../src/shared/pipeline-types";
 import { expect, test } from "../e2e/fixtures/app-fixture";
-import { capture, mainPanel, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
+import { capture, mainPanel, pageTitle, prepareWindow, sidebarButton, waitForNoSpinner } from "./capture-helpers";
 import { dockStatesSnapshot } from "./dock-snapshot";
 import { FACE_PHOTO, mockDocuments, mockSmartAlbumItems, mockTaggedFace } from "./mock-library-content";
 import type { VisualLibrary } from "./visual-library";
@@ -50,7 +50,6 @@ test.beforeEach(async ({ mainWindow }) => {
 test("documents", async ({ electronApp, mainWindow }) => {
   const library = await openVisualLibrary(electronApp, mainWindow);
   await mockDocuments(electronApp, library);
-  await sidebarButton(mainWindow, "Documents").click();
   await sidebarButton(mainWindow, "Invoices & Receipts").click();
   // The help wizard opens on the first visit and covers the page.
   const closeGuide = mainWindow.getByRole("button", { name: "Close guide" });
@@ -72,7 +71,6 @@ test("rotation review", async ({ electronApp, mainWindow }) => {
 
 test("duplicates", async ({ electronApp, mainWindow }) => {
   await openVisualLibrary(electronApp, mainWindow);
-  await sidebarButton(mainWindow, "Insights").click();
   await sidebarButton(mainWindow, "Duplicate files").click();
   const panel = mainPanel(mainWindow);
   await expect(panel.locator("tbody").getByText("2023 Winter").first()).toBeVisible({ timeout: 60_000 });
@@ -162,7 +160,7 @@ test("albums with content", async ({ electronApp, mainWindow }) => {
   const panel = mainPanel(mainWindow);
   await sidebarButton(mainWindow, "Albums").click();
   await panel.getByRole("button", { name: title }).click();
-  await expect(panel.getByRole("heading", { name: title })).toBeVisible();
+  await expect(pageTitle(mainWindow, title)).toBeVisible();
   await expect(panel.locator("img[alt]")).toHaveCount(3);
   await capture(mainWindow, "60-album-with-items");
 

@@ -85,7 +85,7 @@ Not for: indexing the picture inside a video. Spoken search is a separate job, *
 
 ### J-05-02-1 — Index a first folder (recommended early)
 
-**Trigger:** the user opens the folder ⋮ menu or toolbar **More actions** after a scan.
+**Trigger:** the user opens the folder ⋮ menu or **More actions** in the top bar after a scan.
 **Preconditions:** a folder is selected; photos exist in that folder or its subfolders.
 
 1. The user expands **Index images for AI search**. **Include sub-folders** is checked;
@@ -126,7 +126,7 @@ Not for: indexing the picture inside a video. Spoken search is a separate job, *
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Folder analytics menu | Folder ⋮ / right-click, or toolbar More actions | Expandable **Index images for AI search**, Play/Pause, Include sub-folders, Override existing | `apps/desktop-media/src/renderer/components/FolderAnalysisMenuSection.tsx` |
+| Folder analytics menu | Folder ⋮ / right-click, or **More actions** in the top bar | Expandable **Index images for AI search**, Play/Pause, Include sub-folders, Override existing | `apps/desktop-media/src/renderer/components/FolderAnalysisMenuSection.tsx` |
 | Background operations | Job start | Card title **AI search indexing**; cancel | progress dock cards under `apps/desktop-media/src/renderer/components/progress-dock/` |
 
 **States**

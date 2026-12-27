@@ -52,7 +52,7 @@ it produces is a finding, not a change: the actual rotation is applied by the us
 
 - Deciding, per image, whether it needs a quarter, half or three-quarter turn to look upright
 - Running that check automatically ahead of the other AI pipelines
-- Running it explicitly for a folder from the folder analysis summary
+- Running it explicitly for a folder from the folder AI analysis dashboard
 - The face-geometry fallback when the classifier cannot decide
 - The confidence threshold that controls which findings reach the user
 - Recording failures so a folder's rotation coverage is honest
@@ -89,7 +89,7 @@ been downloaded.
 2. Images that already have a stored orientation finding are skipped instantly.
 3. The user sees nothing extra; the finding simply appears later in the folder summary.
 
-**Outcome:** the **Wrongly rotated images** card in the folder AI analysis summary starts showing
+**Outcome:** the **Wrongly rotated images** card in the folder AI analysis dashboard starts showing
 a count without the user having asked for it.
 
 **Alternate paths**
@@ -99,7 +99,7 @@ a count without the user having asked for it.
 
 ### J-03-03-2 — Run the check for a folder on purpose
 
-**Trigger:** the user opens the folder AI analysis summary and presses the run control on the
+**Trigger:** the user opens the folder AI analysis dashboard and presses the run control on the
 **Wrongly rotated images** card.
 
 1. The job always covers the folder and all its sub-folders.
@@ -138,8 +138,8 @@ a count without the user having asked for it.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| **Wrongly rotated images** card | Folder AI analysis summary | Coverage percentage, **Analyzed** and **Wrongly rotated** counts, failed count, a run control and a **View wrongly rotated images** link | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
-| **Rotation analysis** column | Folder AI analysis summary, sub-folder table | The same coverage per sub-folder | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryTable.tsx` |
+| **Wrongly rotated images** card | Folder AI analysis dashboard | Coverage percentage, **Analyzed** and **Wrongly rotated** counts, failed count, a run control and a **View wrongly rotated images** link | `apps/desktop-media/src/renderer/components/folder-ai-summary/DesktopFolderAiSummaryDashboard.tsx` |
+| **Rotation analysis** column | Folder AI analysis dashboard, sub-folder table | The same coverage per sub-folder | `apps/desktop-media/src/renderer/components/DesktopFolderAiSummaryTable.tsx` |
 | **Wrongly rotated images** progress card | Background operations dock | Processed / total, wrongly rotated, skipped, failed, cancel | `apps/desktop-media/src/renderer/components/progress-dock/cards/ImageRotationCard.tsx` |
 | Settings → **Wrong image rotation detection** | Settings, advanced settings shown | Three controls plus **Reset to defaults** | `apps/desktop-media/src/renderer/components/DesktopSettingsSection.tsx` |
 | **Wrongly rotated images** explainer | The information control on the summary card | A short slide explaining what the check does | `apps/desktop-media/src/renderer/components/folder-ai-summary/PipelineOnboardingModal.tsx` |

@@ -42,11 +42,11 @@ nvm install 24
 nvm use 24
 ```
 
-Enable **pnpm** via Corepack (same major as CI: `10.16.1`):
+Enable **pnpm** via Corepack (same major as CI: `10.34.10`):
 
 ```bash
 corepack enable
-corepack prepare pnpm@10.16.1 --activate
+corepack prepare pnpm@10.34.10 --activate
 pnpm -v
 ```
 

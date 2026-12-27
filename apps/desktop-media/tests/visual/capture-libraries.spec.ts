@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { expect, saveRoots, test } from "../e2e/fixtures/library-profiles-fixture";
+import { setSidebarLayout } from "../e2e/fixtures/desktop-sidebar";
+import { libraryMenu as menu, switcher } from "../e2e/fixtures/library-ui-helpers";
 import { mockFolderDialog } from "../e2e/fixtures/mock-dialog";
 import { createTestImageFolder, removeTestImageFolder } from "../e2e/fixtures/test-images";
 import { LIBRARY_TEXT } from "../../src/renderer/components/library-profiles/library-text";
@@ -27,10 +29,6 @@ test.afterAll(() => {
   removeTestImageFolder(documentPhotos);
 });
 
-const switcher = (page: Page) => page.getByRole("complementary").getByRole("button", { name: /^Librar/ });
-const menu = (page: Page) => page.getByRole("menu", { name: "Libraries" });
-const toggleSidebar = (page: Page, name: "Expand" | "Collapse") =>
-  page.getByRole("complementary").getByRole("button", { name, exact: true }).click();
 
 async function createLibrary(page: Page, name: string): Promise<string> {
   const result = await page.evaluate((value) => window.desktopApi.libraryProfiles.create(value), name);
@@ -64,9 +62,10 @@ test("the switcher and its menu", async ({ libraryApp }) => {
 
   await expect(switcher(page)).toHaveAccessibleName("Libraries");
   await captureBothSizes(page, "01-one-expanded");
-  await toggleSidebar(page, "Collapse");
+  await setSidebarLayout(page, "Icons only");
   await captureBothSizes(page, "02-one-collapsed");
-  await toggleSidebar(page, "Expand");
+  await captureMenu(page, "37-one-menu-icons");
+  await setSidebarLayout(page, "Expanded");
   await captureMenu(page, "03-one-menu");
 
   const documentsId = await createLibrary(page, "Documents");
@@ -78,9 +77,10 @@ test("the switcher and its menu", async ({ libraryApp }) => {
   await sidebarButton(page, "People").click();
   await captureBothSizes(page, "05-two-people");
   await sidebarButton(page, "Albums").click();
-  await toggleSidebar(page, "Collapse");
+  await setSidebarLayout(page, "Icons only");
   await captureBothSizes(page, "06-two-collapsed-albums");
-  await toggleSidebar(page, "Expand");
+  await captureMenu(page, "38-two-menu-icons");
+  await setSidebarLayout(page, "Expanded");
   await sidebarButton(page, "Folders").click();
   await captureMenu(page, "07-two-menu");
 
@@ -93,9 +93,9 @@ test("the switcher and its menu", async ({ libraryApp }) => {
   await rename(LONG_NAME);
   await reloadList(page);
   await captureBothSizes(page, "08-long-name-expanded");
-  await toggleSidebar(page, "Collapse");
+  await setSidebarLayout(page, "Icons only");
   await captureBothSizes(page, "09-long-name-collapsed");
-  await toggleSidebar(page, "Expand");
+  await setSidebarLayout(page, "Expanded");
   await captureMenu(page, "10-long-name-menu");
 
   await rename("Documents");
@@ -385,12 +385,12 @@ test("the notices", async ({ libraryApp }) => {
 
   page = await startWith({ list: true, folders: "newer" });
   await captureNotices(page, "32-notice-both", [LIBRARY_TEXT.listFromBackup, LIBRARY_TEXT.foldersNotSaved]);
-  await toggleSidebar(page, "Collapse");
+  await setSidebarLayout(page, "Icons only");
   await captureBothSizes(page, "33-notice-both-collapsed");
-  await toggleSidebar(page, "Expand");
+  await setSidebarLayout(page, "Expanded");
   // Saved before the app quits, so that the next pictures show "Add library folder".
-  const isCollapsed = () => page.evaluate(async () => (await window.desktopApi.getSettings()).sidebarCollapsed);
-  await expect.poll(isCollapsed).toBe(false);
+  const storedLayout = () => page.evaluate(async () => (await window.desktopApi.getSettings()).navigationPanel.layout);
+  await expect.poll(storedLayout).toBe("expanded");
 
   page = await startWith({ folders: "damaged" });
   await captureNotices(page, "35-notice-damaged", [LIBRARY_TEXT.foldersDamaged]);

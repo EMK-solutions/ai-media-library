@@ -1,6 +1,6 @@
 import path from "node:path";
 import { test, expect } from "./fixtures/app-fixture";
-import { clickSidebarLibraryRoot, mainDesktopSidebar } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainDesktopSidebar, mainPanel } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
 import { createTestImageFolder, removeTestImageFolder } from "./fixtures/test-images";
 
@@ -52,7 +52,7 @@ test.describe("Analysis and data extraction cancel", () => {
 
     // Ensure the app stays responsive by switching folders and loading thumbnails.
     await clickSidebarLibraryRoot(mainWindow, REAL_IMAGE_FOLDER);
-    const thumbnails = mainWindow.locator("main.main-panel img[alt]");
+    const thumbnails = mainPanel(mainWindow).locator("img[alt]");
     await expect(thumbnails.first()).toBeVisible({ timeout: 20_000 });
 
     // Ensure folder analysis status isn't stuck "in progress" for the temp folder.

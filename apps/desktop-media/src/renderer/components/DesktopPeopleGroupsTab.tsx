@@ -7,11 +7,10 @@ import { buttonClass } from "./ui/button-class";
 import { HelpButton } from "./ui/help-button";
 import { Input } from "./ui/input";
 import { Notice } from "./ui/notice";
-import { PageHeader } from "./ui/page-header";
+import { PageActions } from "./ui/page-actions";
 import { RefreshButton } from "./ui/refresh-button";
 
 const UI_TEXT = {
-  title: "People groups",
   description:
     "Organize people into named groups. Deleting a group removes only the grouping, not person tags.",
   refreshAriaLabel: "Refresh people groups",
@@ -61,14 +60,11 @@ export function DesktopPeopleGroupsTab({
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:px-8">
-      <PageHeader
-        title={UI_TEXT.title}
-        titleAccessory={<HelpButton label={UI_TEXT.helpAria} onClick={onOpenPeopleModuleHelp} />}
-        description={UI_TEXT.description}
-        actions={
-          <RefreshButton label={UI_TEXT.refreshAriaLabel} busy={isLoading} onClick={() => void load()} />
-        }
-      />
+      <PageActions>
+        <HelpButton label={UI_TEXT.helpAria} size="icon" onClick={onOpenPeopleModuleHelp} />
+        <RefreshButton label={UI_TEXT.refreshAriaLabel} busy={isLoading} onClick={() => void load()} />
+      </PageActions>
+      <p className="text-sm text-muted-foreground">{UI_TEXT.description}</p>
 
       {errorMessage ? <Notice tone="failed">{errorMessage}</Notice> : null}
 

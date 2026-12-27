@@ -7,7 +7,6 @@ import { immer } from "zustand/middleware/immer";
 import { enableMapSet } from "immer";
 
 import {
-  createSidebarSlice,
   createContentPaneSlice,
   createBottomPanelSlice,
   createViewerSlice,
@@ -19,7 +18,6 @@ import {
   createFaceDetectionSlice,
   createFaceClusteringSlice,
   createSemanticSearchSlice,
-  type SidebarSlice,
   type ContentPaneSlice,
   type BottomPanelSlice,
   type ViewerSlice,
@@ -41,8 +39,7 @@ import { createRemoveFolderSlice, type RemoveFolderSlice } from "./remove-folder
 // Desktop slice uses Set (expandedFolders), so enable Map/Set drafting in Immer.
 enableMapSet();
 
-export type DesktopStoreState = SidebarSlice &
-  ContentPaneSlice &
+export type DesktopStoreState = ContentPaneSlice &
   BottomPanelSlice &
   ViewerSlice &
   MediaItemsSlice &
@@ -61,7 +58,6 @@ export type DesktopStoreState = SidebarSlice &
 export function createDesktopStore(initialState?: Partial<DesktopStoreState>) {
   return createStore<DesktopStoreState>()(
     immer((...a) => ({
-      ...createSidebarSlice(...(a as Parameters<typeof createSidebarSlice>)),
       ...createContentPaneSlice(...(a as Parameters<typeof createContentPaneSlice>)),
       ...createBottomPanelSlice(...(a as Parameters<typeof createBottomPanelSlice>)),
       ...createViewerSlice(...(a as Parameters<typeof createViewerSlice>)),

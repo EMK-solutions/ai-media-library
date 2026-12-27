@@ -15,6 +15,7 @@ import * as ort from "onnxruntime-node";
 import { getAuxModelFilename, getAuxModelPath, isAuxModelDownloaded } from "./model-manager";
 import { loadImageRgb, resizeRgb, type RawImage } from "./image-utils";
 import type { ImageOrientationModelId } from "../../src/shared/ipc";
+import { mayLoadModel } from "./model-load-retry";
 import { createOrtSessionWithFallback } from "./onnx-provider-policy";
 
 const RESIZE_TARGET = 416;
@@ -24,7 +25,7 @@ const IMAGENET_STD: [number, number, number] = [0.229, 0.224, 0.225];
 
 type OrientationSessionState = {
   promise: Promise<ort.InferenceSession> | null;
-  error: string | null;
+  failedAt: number | null;
 };
 
 const sessions = new Map<ImageOrientationModelId, OrientationSessionState>();
@@ -32,7 +33,7 @@ const sessions = new Map<ImageOrientationModelId, OrientationSessionState>();
 function stateFor(id: ImageOrientationModelId): OrientationSessionState {
   let s = sessions.get(id);
   if (!s) {
-    s = { promise: null, error: null };
+    s = { promise: null, failedAt: null };
     sessions.set(id, s);
   }
   return s;
@@ -49,22 +50,24 @@ async function getSession(
     }).then((result) => result.session);
   }
   try {
-    return await state.promise;
+    const session = await state.promise;
+    state.failedAt = null;
+    return session;
   } catch (err) {
     state.promise = null;
-    state.error = err instanceof Error ? err.message : String(err);
+    state.failedAt = Date.now();
     throw err;
   }
 }
 
 export function isOrientationClassifierReady(id: ImageOrientationModelId): boolean {
-  return isAuxModelDownloaded("orientation", id) && stateFor(id).error === null;
+  return isAuxModelDownloaded("orientation", id) && mayLoadModel(stateFor(id).failedAt);
 }
 
 export function resetOrientationClassifier(id: ImageOrientationModelId): void {
   const s = stateFor(id);
   s.promise = null;
-  s.error = null;
+  s.failedAt = null;
 }
 
 export function getOrientationClassifierModelFilename(

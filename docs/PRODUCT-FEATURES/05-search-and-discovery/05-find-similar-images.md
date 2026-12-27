@@ -107,7 +107,7 @@ Not for: videos (the action is hidden), or photos that have never been indexed.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Similar images workspace | Item ⋮ **Find similar** | Back, title **Similar images**, view-mode toggle, Similarity level chips, grid/list, pagination | `apps/desktop-media/src/renderer/components/similar-images/desktop-similar-images-workspace.tsx` |
+| Similar images workspace | Item ⋮ **Find similar** | Title **Similar images** in the top bar, with grid, list and X (**Back**); Similarity level chips, results, pagination | `apps/desktop-media/src/renderer/components/similar-images/desktop-similar-images-workspace.tsx` |
 
 **States**
 

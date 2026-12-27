@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { ElectronApplication } from "@playwright/test";
 import { expect, test } from "./fixtures/app-fixture";
-import { clickSidebarLibraryRoot } from "./fixtures/desktop-sidebar";
+import { clickSidebarLibraryRoot, mainPanel, pageBar, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 import {
   addLibrary,
   chooseInFolderMenu,
@@ -10,13 +10,7 @@ import {
   duplicatesTitle,
   emptyFoldersPage,
   expectDuplicatesResult,
-  expectFolded,
-  expectUnfolded,
   findDuplicatesFromTree,
-  mainPanel,
-  pageTitle,
-  sidebarButton,
-  toggleSidebarButton,
   waitForStoredSettings,
 } from "./fixtures/navigation-rules-helpers";
 import {
@@ -28,7 +22,7 @@ import {
 } from "./fixtures/test-images";
 
 /**
- * Pins how the views of a library open, cover each other and close, oddities included. The R numbers are the rules in
+ * Pins how the views of a library open, cover each other and close. The R numbers are the rules in
  * docs/IMPLEMENTATION-LOG/refactoring/2026-12_shared-app-nav/P3-navigation-actions.md.
  */
 
@@ -84,21 +78,19 @@ test.describe("Navigation rules with one library", () => {
   test("views opened from Insights close to their hub, and Folders and Settings leave it (R2, R18, R20)", async ({
     mainWindow,
   }) => {
-    await sidebarButton(mainWindow, "Insights").click();
     await sidebarButton(mainWindow, "Folder analysis status").click();
-    await expect(dashboardTitle(mainWindow, "without subfolders")).toBeVisible();
-    await mainPanel(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
+    await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeVisible();
+    await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible();
 
     await sidebarButton(mainWindow, "Folders").click();
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeHidden();
     await expect(emptyFoldersPage(mainWindow)).toBeVisible();
 
-    await sidebarButton(mainWindow, "Insights").click();
     await sidebarButton(mainWindow, "Wrongly rotated images").click();
     await expect(mainPanel(mainWindow).getByText("Include subfolders")).toBeVisible();
     await expect(pageTitle(mainWindow, "Wrongly rotated images")).toBeHidden();
-    await mainPanel(mainWindow).getByRole("button", { name: "Close wrongly rotated images" }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Close wrongly rotated images" }).click();
     await expect(pageTitle(mainWindow, "Wrongly rotated images")).toBeVisible();
 
     await sidebarButton(mainWindow, "Settings").click();
@@ -112,33 +104,39 @@ test.describe("Navigation rules with one library", () => {
   }) => {
     await reportOneWronglyRotatedImage(electronApp);
     const main = mainPanel(mainWindow);
-    await sidebarButton(mainWindow, "Insights").click();
     await sidebarButton(mainWindow, "Folder analysis status").click();
     await main.getByRole("button", { name: "View wrongly rotated images" }).first().click();
     await expect(main.getByText("Include subfolders")).toBeVisible();
-    await expect(dashboardTitle(mainWindow, "without subfolders")).toBeHidden();
+    await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeHidden();
 
     // No folder is selected, so the dashboard only shows again when its folder was kept.
-    await main.getByRole("button", { name: "Close wrongly rotated images" }).click();
-    await expect(dashboardTitle(mainWindow, "without subfolders")).toBeVisible();
-    await main.getByRole("button", { name: "Back to images", exact: true }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Close wrongly rotated images" }).click();
+    await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeVisible();
+    await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
     await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible();
   });
 
-  test("duplicates cover the dashboard until they are closed, and People closes them (R2, R17, R26)", async ({
+  test("the dashboard and People close duplicates that were started in the tree (R2, R17)", async ({
     mainWindow,
   }) => {
     await findDuplicatesFromTree(mainWindow, firstLibrary);
     await chooseInFolderMenu(mainWindow, firstLibrary, ["Dashboard"]);
-    await expect(duplicatesTitle(mainWindow)).toBeVisible();
-    await expect(dashboardTitle(mainWindow, "without subfolders")).toBeHidden();
-    await closeDuplicates(mainWindow);
-    await expect(dashboardTitle(mainWindow, "without subfolders")).toBeVisible();
+    await expect(dashboardTitle(mainWindow, path.basename(firstLibrary))).toBeVisible();
+    await expect(duplicatesTitle(mainWindow)).toBeHidden();
 
     await findDuplicatesFromTree(mainWindow, firstLibrary);
     await sidebarButton(mainWindow, "People").click();
     await expect(pageTitle(mainWindow, "People")).toBeVisible();
     await expect(duplicatesTitle(mainWindow)).toBeHidden();
+  });
+
+  test("closing duplicates that were started in the tree shows the Folders page (R26)", async ({ mainWindow }) => {
+    await sidebarButton(mainWindow, "People").click();
+    await expect(pageTitle(mainWindow, "People")).toBeVisible();
+    await findDuplicatesFromTree(mainWindow, firstLibrary);
+    await closeDuplicates(mainWindow);
+    await expect(emptyFoldersPage(mainWindow)).toBeVisible();
+    await expect(pageTitle(mainWindow, "People")).toBeHidden();
   });
 });
 
@@ -152,14 +150,13 @@ test.describe("Navigation rules with two libraries", () => {
     await sidebarButton(mainWindow, "People").click();
     await expect(pageTitle(mainWindow, "People")).toBeVisible();
 
-    await sidebarButton(mainWindow, "Insights").click();
     await sidebarButton(mainWindow, "Duplicate files").click();
     await expect(pageTitle(mainWindow, "Duplicate files")).toBeVisible();
     await expect(pageTitle(mainWindow, "People")).toBeHidden();
 
     await mainPanel(mainWindow).getByTitle(path.normalize(secondLibrary), { exact: true }).click();
     await expectDuplicatesResult(mainWindow);
-    await expect(mainPanel(mainWindow).getByText(path.normalize(secondLibrary))).toBeVisible();
+    await expect(duplicatesTitle(mainWindow)).toHaveAttribute("title", path.normalize(secondLibrary));
     await closeDuplicates(mainWindow);
     await expect(pageTitle(mainWindow, "Duplicate files")).toBeVisible();
 
@@ -178,21 +175,14 @@ test("the dashboard of a subfolder link keeps the Insights page and no longer cl
 }) => {
   await addLibrary(electronApp, mainWindow, nestedLibrary.root);
   const main = mainPanel(mainWindow);
-  await sidebarButton(mainWindow, "Insights").click();
   await sidebarButton(mainWindow, "Folder analysis status").click();
-  await expect(dashboardTitle(mainWindow, "with subfolders")).toBeVisible();
+  await expect(dashboardTitle(mainWindow, path.basename(nestedLibrary.root))).toBeVisible();
   await main.getByRole("tab", { name: "Subfolders", exact: true }).click();
   await main.getByRole("button", { name: "AI analysis dashboard: sub-a", exact: true }).click();
-  await expect(dashboardTitle(mainWindow, "without subfolders")).toBeVisible();
+  await expect(dashboardTitle(mainWindow, "sub-a")).toBeVisible();
+  await expect(sidebarButton(mainWindow, "Folder analysis status")).toHaveAttribute("aria-current", "page");
 
-  // Expanding the sidebar unfolds the section of the open page, so Insights still has one.
-  await sidebarButton(mainWindow, "Insights").click();
-  await expectFolded(mainWindow, "Insights");
-  await toggleSidebarButton(mainWindow, "Collapse").click();
-  await toggleSidebarButton(mainWindow, "Expand").click();
-  await expectUnfolded(mainWindow, "Insights");
-
-  await main.getByRole("button", { name: "Back to images", exact: true }).click();
+  await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
   await expect(main.getByRole("img", { name: "stays.jpg" })).toBeVisible();
   await expect(pageTitle(mainWindow, "Folder analysis status")).toBeHidden();
 });

@@ -84,8 +84,8 @@ own shape and color, and the tooltip names the jobs that are still open.
 **Trigger:** the user clicks a failed count in the dashboard or Subfolders AI table.
 **Preconditions:** that pipeline has `failedCount` > 0.
 
-1. The summary header becomes **Folder AI failed files**; a subtitle names the pipeline and
-   folder.
+1. The tabs give way to the heading **Folder AI failed files**; a line below it names the pipeline
+   and the folder. The title in the top bar does not change.
 2. Rows list each still-failed file. Broken thumbnails hide themselves.
 3. **Back to summary** returns to the dashboard.
 
@@ -127,7 +127,7 @@ the row.
 | Failed count cell | Subfolders table | Small red **n failed** beside the status; tooltip **Failed: typically corrupt file** | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStatusCell.tsx` |
 | Folder mark | Folders sidebar | Mark or spinner; the tooltip names the state and the open jobs | `apps/desktop-media/src/renderer/components/FolderStatusMark.tsx` |
 | **Counts toward folder status** | Settings → Folder scanning, file metadata and Geo-location | Six checkboxes | `apps/desktop-media/src/renderer/components/settings/FolderStatusJobsSetting.tsx` |
-| Analysis strip | Folder media header | One line: camera and video icon with a count, then a dot, name and percent for each selected job that applies to the files of the folder (only an empty circle and the name when it has not started), with a red **n failed** when files failed | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStrip.tsx` |
+| Analysis strip | Row below the top bar of a folder | One line: camera and video icon with a count, then a dot, name and percent for each selected job that applies to the files of the folder (only an empty circle and the name when it has not started), with a red **n failed** when files failed | `apps/desktop-media/src/renderer/components/DesktopFolderAiPipelineStrip.tsx` |
 
 **States**
 

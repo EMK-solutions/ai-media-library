@@ -54,7 +54,7 @@ its scan. Search indexing, face detection and image analysis can now be run mean
 up.
 **Preconditions:** the tree was scanned at least once before.
 
-1. The user opens **Folder AI analysis summary** from the folder's menu.
+1. The user opens **Dashboard** from the folder's menu.
 2. The **Quick folder scan** table reports, per folder, how many files are new, modified, removed
    and moved. Nothing has been read yet — this is a comparison of names, sizes and modification
    times against the catalog.

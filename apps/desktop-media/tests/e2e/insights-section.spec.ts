@@ -1,11 +1,10 @@
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../e2e/fixtures/app-fixture";
-import { mainDesktopSidebar } from "./fixtures/desktop-sidebar";
+import { mainDesktopSidebar, mainPanel, pageBar, pageTitle, sidebarButton } from "./fixtures/desktop-sidebar";
 import { mockFolderDialog } from "./fixtures/mock-dialog";
+import { duplicatesTitle } from "./fixtures/navigation-rules-helpers";
 import { createTestImageFolder, removeTestImageFolder } from "./fixtures/test-images";
-
-const MAIN_PANEL = "main.main-panel";
 
 let singleLibraryFolder: string;
 let secondLibraryFolder: string;
@@ -20,29 +19,8 @@ test.afterAll(() => {
   removeTestImageFolder(secondLibraryFolder);
 });
 
-async function expandInsightsAndOpenDuplicateFiles(mainWindow: Page): Promise<void> {
-  const sidebar = mainDesktopSidebar(mainWindow);
-  await sidebar.getByRole("button", { name: "Insights", exact: true }).click();
-  await sidebar.getByRole("button", { name: "Duplicate files" }).click();
-}
-
-async function expandInsightsAndOpenFolderAnalysis(mainWindow: Page): Promise<void> {
-  const sidebar = mainDesktopSidebar(mainWindow);
-  await sidebar.getByRole("button", { name: "Insights", exact: true }).click();
-  await sidebar.getByRole("button", { name: "Folder analysis status" }).click();
-}
-
-async function expandInsightsAndOpenWronglyRotated(mainWindow: Page): Promise<void> {
-  const sidebar = mainDesktopSidebar(mainWindow);
-  await sidebar.getByRole("button", { name: "Insights", exact: true }).click();
-  await sidebar.getByRole("button", { name: "Wrongly rotated images" }).click();
-}
-
 async function clickDuplicateFlowBack(mainWindow: Page): Promise<void> {
-  const main = mainWindow.locator(MAIN_PANEL);
-  await main
-    .getByRole("button", { name: /^(Exit duplicates view|Back to duplicate folders)$/ })
-    .click();
+  await pageBar(mainWindow).getByRole("button", { name: "Exit duplicates view" }).click();
 }
 
 test.describe("Insights section", () => {
@@ -59,16 +37,16 @@ test.describe("Insights section", () => {
       }),
     ).toBeVisible({ timeout: 10_000 });
 
-    await expandInsightsAndOpenDuplicateFiles(mainWindow);
+    await sidebarButton(mainWindow, "Duplicate files").click();
 
-    const main = mainWindow.locator(MAIN_PANEL);
-    await expect(main.getByRole("heading", { name: /Duplicates in folder/ })).toBeVisible({ timeout: 30_000 });
-    await expect(main.getByRole("heading", { level: 1, name: "Duplicate files", exact: true })).toBeHidden();
-    await expect(main.getByText(path.normalize(singleLibraryFolder))).toBeVisible();
+    const main = mainPanel(mainWindow);
+    await expect(duplicatesTitle(mainWindow)).toBeVisible({ timeout: 30_000 });
+    await expect(pageTitle(mainWindow, "Duplicate files")).toBeHidden();
+    await expect(duplicatesTitle(mainWindow)).toHaveAttribute("title", path.normalize(singleLibraryFolder));
 
     await clickDuplicateFlowBack(mainWindow);
 
-    await expect(main.getByRole("heading", { level: 1, name: "Duplicate files", exact: true })).toBeVisible({
+    await expect(pageTitle(mainWindow, "Duplicate files")).toBeVisible({
       timeout: 15_000,
     });
     await expect(main.getByText(path.normalize(singleLibraryFolder))).toBeVisible();
@@ -93,10 +71,10 @@ test.describe("Insights section", () => {
       timeout: 10_000,
     });
 
-    await expandInsightsAndOpenDuplicateFiles(mainWindow);
+    await sidebarButton(mainWindow, "Duplicate files").click();
 
-    const main = mainWindow.locator(MAIN_PANEL);
-    await expect(main.getByRole("heading", { level: 1, name: "Duplicate files", exact: true })).toBeVisible({
+    const main = mainPanel(mainWindow);
+    await expect(pageTitle(mainWindow, "Duplicate files")).toBeVisible({
       timeout: 15_000,
     });
     await expect(main.getByText(normA)).toBeVisible();
@@ -104,12 +82,12 @@ test.describe("Insights section", () => {
 
     await main.getByTitle(normB, { exact: true }).click();
 
-    await expect(main.getByRole("heading", { name: /Duplicates in folder/ })).toBeVisible({ timeout: 30_000 });
-    await expect(main.getByText(normB)).toBeVisible();
+    await expect(duplicatesTitle(mainWindow)).toBeVisible({ timeout: 30_000 });
+    await expect(duplicatesTitle(mainWindow)).toHaveAttribute("title", normB);
 
     await clickDuplicateFlowBack(mainWindow);
 
-    await expect(main.getByRole("heading", { level: 1, name: "Duplicate files", exact: true })).toBeVisible({
+    await expect(pageTitle(mainWindow, "Duplicate files")).toBeVisible({
       timeout: 15_000,
     });
     await expect(main.getByText(normA)).toBeVisible();
@@ -129,15 +107,15 @@ test.describe("Insights section", () => {
       }),
     ).toBeVisible({ timeout: 10_000 });
 
-    await expandInsightsAndOpenFolderAnalysis(mainWindow);
+    await sidebarButton(mainWindow, "Folder analysis status").click();
 
-    const main = mainWindow.locator(MAIN_PANEL);
-    await expect(main.getByRole("button", { name: "Back to images", exact: true })).toBeVisible({ timeout: 60_000 });
-    await expect(main.getByRole("heading", { level: 1, name: "Folder analysis status", exact: true })).toBeHidden();
+    const main = mainPanel(mainWindow);
+    await expect(pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(pageTitle(mainWindow, "Folder analysis status")).toBeHidden();
 
-    await main.getByRole("button", { name: "Back to images", exact: true }).click();
+    await pageBar(mainWindow).getByRole("button", { name: "Back to images", exact: true }).click();
 
-    await expect(main.getByRole("heading", { level: 1, name: "Folder analysis status", exact: true })).toBeVisible({
+    await expect(pageTitle(mainWindow, "Folder analysis status")).toBeVisible({
       timeout: 15_000,
     });
     await expect(main.getByText(path.normalize(singleLibraryFolder))).toBeVisible();
@@ -146,16 +124,13 @@ test.describe("Insights section", () => {
   test("Insights sub-nav lists folder analysis before wrongly rotated before duplicate files", async ({
     mainWindow,
   }) => {
-    const sidebar = mainDesktopSidebar(mainWindow);
-    await sidebar.getByRole("button", { name: "Insights", exact: true }).click();
-
-    const subNavButtons = sidebar.locator("button").filter({
+    const entries = mainDesktopSidebar(mainWindow).getByRole("link").filter({
       hasText: /^(Folder analysis status|Wrongly rotated images|Duplicate files)$/,
     });
-    await expect(subNavButtons).toHaveCount(3);
-    await expect(subNavButtons.nth(0)).toHaveText("Folder analysis status");
-    await expect(subNavButtons.nth(1)).toHaveText("Wrongly rotated images");
-    await expect(subNavButtons.nth(2)).toHaveText("Duplicate files");
+    await expect(entries).toHaveCount(3);
+    await expect(entries.nth(0)).toHaveText("Folder analysis status");
+    await expect(entries.nth(1)).toHaveText("Wrongly rotated images");
+    await expect(entries.nth(2)).toHaveText("Duplicate files");
   });
 
   test("Wrongly rotated images: single library opens review list", async ({ electronApp, mainWindow }) => {
@@ -168,14 +143,14 @@ test.describe("Insights section", () => {
       }),
     ).toBeVisible({ timeout: 10_000 });
 
-    await expandInsightsAndOpenWronglyRotated(mainWindow);
+    await sidebarButton(mainWindow, "Wrongly rotated images").click();
 
-    const main = mainWindow.locator(MAIN_PANEL);
-    await expect(main.getByRole("heading", { name: "Wrongly rotated images" })).toBeVisible({
+    const main = mainPanel(mainWindow);
+    await expect(pageTitle(mainWindow, /^Wrongly rotated images: /)).toBeVisible({
       timeout: 30_000,
     });
     await expect(
-      main.getByRole("heading", { level: 1, name: "Wrongly rotated images", exact: true }),
+      pageTitle(mainWindow, "Wrongly rotated images"),
     ).toBeHidden();
   });
 
@@ -198,28 +173,26 @@ test.describe("Insights section", () => {
       timeout: 10_000,
     });
 
-    await expandInsightsAndOpenWronglyRotated(mainWindow);
+    await sidebarButton(mainWindow, "Wrongly rotated images").click();
 
-    const main = mainWindow.locator(MAIN_PANEL);
+    const main = mainPanel(mainWindow);
     await expect(
-      main.getByRole("heading", { level: 1, name: "Wrongly rotated images", exact: true }),
+      pageTitle(mainWindow, "Wrongly rotated images"),
     ).toBeVisible({ timeout: 15_000 });
 
     await main.getByTitle(normA, { exact: true }).click();
 
-    await expect(main.getByRole("heading", { name: "Wrongly rotated images" })).toBeVisible({
+    await expect(pageTitle(mainWindow, /^Wrongly rotated images: /)).toBeVisible({
       timeout: 30_000,
     });
     await expect(main.getByText("Include subfolders")).toBeVisible();
   });
 
   test("Duplicate files from Insights with no libraries shows empty guidance", async ({ mainWindow }) => {
-    const sidebar = mainDesktopSidebar(mainWindow);
-    await sidebar.getByRole("button", { name: "Insights", exact: true }).click();
-    await sidebar.getByRole("button", { name: "Duplicate files" }).click();
+    await sidebarButton(mainWindow, "Duplicate files").click();
 
     await expect(
-      mainWindow.locator(MAIN_PANEL).getByText("Please add folders first and run full scan"),
+      mainPanel(mainWindow).getByText("Please add folders first and run full scan"),
     ).toBeVisible();
   });
 });

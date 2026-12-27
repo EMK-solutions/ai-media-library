@@ -29,7 +29,7 @@ dimension on and then picks the band they want — "≥ 4" stars, "= 2" people, 
 receipts", "Nature".
 
 Filters are non-destructive and instant: nothing is moved or changed, the pane simply shows less,
-and the toolbar reports how much less by displaying, for example, "Filtered: 18/240". They apply
+and the row below the top bar reports how much less by displaying, for example, "Filtered: 18/240". They apply
 both to a folder's contents and to AI search results, so the same controls narrow a search as
 narrow a folder. When a search is run or dismissed the filters reset to their defaults, so a
 narrow filter set never silently carries over into a different context.
@@ -95,10 +95,10 @@ scanned.
 **Preconditions:** face detection or AI image analysis has run on the folder, otherwise no item
 has a people count.
 
-1. The user clicks the filter button in the toolbar; the quick filters menu opens.
+1. The user clicks the filter button in the top bar; the quick filters menu opens.
 2. The user ticks **People**. The choice beside it already reads "≥ 1", the default, so the pane
    narrows immediately.
-3. The filter button gains a badge showing one active filter, and the toolbar reads
+3. The filter button gains a badge showing one active filter, and the row below reads
    "Filtered: 64/312".
 4. To be stricter, the user changes the choice to "≥ 3"; the pane narrows again. Changing a
    choice also turns its filter on if it was off.
@@ -148,7 +148,7 @@ has a people count.
 
 1. The user runs a search; results fill the pane.
 2. Opening the quick filters menu and ticking **Rating** narrows the results the same way it
-   narrows a folder, and the toolbar count now compares against the number of results.
+   narrows a folder, and the count now compares against the number of results.
 3. For **Event years** and **Location contains**, the values are also passed into the search
    itself, so the search engine narrows before ranking rather than only afterwards.
 4. Dismissing the search and returning to the folder resets every filter to its default.
@@ -176,9 +176,9 @@ has a people count.
 
 | Screen / view | How the user gets there | Key elements | Component |
 |---|---|---|---|
-| Filter button | Toolbar above the pane | Funnel icon, highlighted while any filter is active, with a badge counting active filters | `apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx` |
+| Filter button | Top bar | Funnel icon, highlighted while any filter is active, with a badge counting active filters | `apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx` |
 | Quick filters menu | Clicking the filter button | Title "Quick filters", five checkbox-and-choice rows, the date and location block, the OR / AND control, and "Clear all filters" | `apps/desktop-media/src/renderer/components/QuickFiltersMenu.tsx` |
-| Filtered count | Toolbar, beside the folder path | "Filtered: 18/240" whenever a filter is active and the pane has items | `apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx` |
+| Filtered count | Row below the top bar, beside the pipeline status | "Filtered: 18/240" whenever a filter is active and the pane has items | `apps/desktop-media/src/renderer/components/DesktopMainToolbar.tsx` |
 | Filtered-out state | Every item hidden | "No images match current filters" | `apps/desktop-media/src/renderer/components/DesktopMediaWorkspace.tsx` |
 
 **Filters and their choices**
@@ -203,7 +203,10 @@ has a people count.
   the menu compact.
 - "Clear all filters" is disabled when nothing is active, so it never looks like a live control
   with nothing to do.
-- The menu and the toolbar's more-actions menu are mutually exclusive: opening one closes the
+- The menu opens below its button, for a folder and for an album. Escape or a click outside closes it,
+  and Escape returns the focus to the button. With an open choice list, the first Escape closes only
+  the list.
+- The menu and the more-actions menu of the top bar are mutually exclusive: opening one closes the
   other.
 - The choice lists are custom dropdowns rather than native selects, and close on Escape or on a
   click outside.

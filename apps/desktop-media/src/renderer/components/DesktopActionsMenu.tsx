@@ -43,7 +43,7 @@ export function DesktopActionsMenu({
 
   return (
     <div
-      className="desktop-actions-menu absolute right-0 top-9 z-40 grid min-w-[280px] rounded-lg border border-border bg-popover py-1 shadow-md"
+      className="desktop-actions-menu absolute right-0 top-9 z-40 grid max-h-[calc(100svh-4rem)] min-w-[280px] overflow-y-auto rounded-lg border border-border bg-popover py-1 shadow-md"
     >
       <button
         type="button"

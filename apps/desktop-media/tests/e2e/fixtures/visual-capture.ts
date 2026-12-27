@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 export interface StyleSnapshotEntry {
   path: string; // tag:nth-child chain from <body>, stable across class changes
@@ -19,6 +19,8 @@ export interface CaptureOptions {
   tall?: boolean;
   /** Wins over `tall`. */
   size?: ViewportSize;
+  /** The pointer is on it. Without it, the pointer is in the corner. */
+  hover?: Locator;
 }
 
 export const VISUAL_VIEWPORT: ViewportSize = { width: 1600, height: 1000 };
@@ -138,7 +140,8 @@ export async function captureScreen(
 ): Promise<void> {
   await page.setViewportSize(options?.size ?? (options?.tall ? TALL_VIEWPORT : VISUAL_VIEWPORT));
   const freeze = await page.addStyleTag({ content: FREEZE_CSS });
-  await page.mouse.move(0, 0);
+  if (options?.hover) await options.hover.hover();
+  else await page.mouse.move(0, 0);
   const snapshot = await collectSettledSnapshot(page, name);
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, `${name}.json`), `${JSON.stringify(snapshot, null, 1)}\n`);
