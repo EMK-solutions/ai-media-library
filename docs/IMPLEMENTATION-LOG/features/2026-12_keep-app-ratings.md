@@ -28,4 +28,5 @@ Adding a folder starts a scan of its own, so two scans can work on the same phot
 - A photo counts as moved only when its old place can be checked. While its drive is not connected, the copy is a new photo. A later scan does not join the two.
 - On Windows, drives are told apart by their ID. On macOS and Linux an external drive can get another ID each time, so there the app only checks whether the old folder, or one above it, exists.
 - Two photos that swap names between two scans, or a photo that takes the name of one deleted since the last scan, can still be mixed up.
+- When AI analysis runs on moved photos before a scan has read them, the next scan brings back their old entries. Ratings, albums and people are kept, but the photos are analyzed again if the old entries had no AI results.
 - Files above 128 MB get no content hash in the first scan, so they are found again only by their file ID.

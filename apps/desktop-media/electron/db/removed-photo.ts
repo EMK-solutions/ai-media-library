@@ -57,6 +57,8 @@ function setNewEntryAside(sourcePath: string, libraryId: string): void {
     .prepare(
       `SELECT id FROM media_items m
        WHERE library_id = ? AND source_path = ? AND content_hash IS NULL AND star_rating_origin IS NOT 'app'
+         -- Older versions did not store who made a rating.
+         AND NOT (star_rating_origin IS NULL AND COALESCE(star_rating, 0) > 0)
          AND NOT EXISTS (SELECT 1 FROM media_album_items a WHERE a.media_item_id = m.id)
          AND NOT EXISTS (SELECT 1 FROM media_item_tags t WHERE t.media_item_id = m.id)
          AND NOT EXISTS (SELECT 1 FROM media_face_instances f WHERE f.media_item_id = m.id AND f.tag_id IS NOT NULL)`,

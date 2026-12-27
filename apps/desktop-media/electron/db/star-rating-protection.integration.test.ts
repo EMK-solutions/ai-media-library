@@ -361,6 +361,15 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
       expect(active).toHaveLength(1);
     });
 
+    it("do not replace a rating that the user gave the new entry in an older version", async () => {
+      client
+        .getDesktopDatabase()
+        .prepare(`UPDATE media_items SET star_rating = 2, star_rating_origin = NULL WHERE source_path = ?`)
+        .run(photo);
+      await scan();
+      expect(stars()).toBe(2);
+    });
+
     it("come back when two scans had added it at the same time", async () => {
       const db = client.getDesktopDatabase();
       db.prepare(`DELETE FROM media_items WHERE source_path = ?`).run(photo);
