@@ -342,6 +342,32 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
     expect(stars()).toBe(4);
   });
 
+  describe("when a moved photo was added without its content hash first", () => {
+    beforeEach(async () => {
+      await scan();
+      await rate(4);
+      const moved = path.join(root, "photos", "moved.jpg");
+      fs.renameSync(photo, moved);
+      photo = moved;
+      // As an AI job does, or a scan that overlaps with another one.
+      await metadata.upsertMediaItemFromFilePath({ filePath: photo });
+      expect(stars()).toBeNull();
+    });
+
+    it("come back with the next scan", async () => {
+      await scan();
+      expect(stars()).toBe(4);
+      const active = client.getDesktopDatabase().prepare(`SELECT 1 FROM media_items WHERE deleted_at IS NULL`).all();
+      expect(active).toHaveLength(1);
+    });
+
+    it("do not replace a rating that the user gave the new entry", async () => {
+      await rate(2);
+      await scan();
+      expect(stars()).toBe(2);
+    });
+  });
+
   it("stay with the original when a copy is found", async () => {
     await scan();
     await rate(4);

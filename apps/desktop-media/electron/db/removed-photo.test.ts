@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ candidates: [] as unknown[], move: vi.fn(), readFileStats: vi.fn() }));
 vi.mock("../lib/file-stats", () => ({ readFileStats: mocks.readFileStats }));
 vi.mock("./client", () => ({
-  getDesktopDatabase: () => ({ prepare: () => ({ all: () => mocks.candidates }) }),
+  getDesktopDatabase: () => ({ prepare: () => ({ all: () => mocks.candidates, get: () => undefined }) }),
 }));
 vi.mock("./apply-catalog-path-moves", () => ({ applyCatalogPathMoves: mocks.move }));
 

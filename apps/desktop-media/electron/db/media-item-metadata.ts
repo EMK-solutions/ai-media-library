@@ -173,7 +173,8 @@ export async function upsertMediaItemFromFilePath(params: {
     }
     existingByPath = readByPath();
   }
-  if (!existingByPath && contentHash) {
+  // An AI job or an overlapping scan can have added the photo without its hash, before it was known as a moved one.
+  if (contentHash && !existingByPath?.content_hash) {
     if (await restoreMovedPhoto({ filePath, contentHash, byteSize, libraryId })) existingByPath = readByPath();
   }
 

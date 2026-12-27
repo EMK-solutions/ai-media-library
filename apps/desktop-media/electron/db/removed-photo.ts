@@ -51,6 +51,20 @@ export function setRemovedPhotoAside(params: { id: string; sourcePath: string; l
   })();
 }
 
+/** Frees a path from an entry without a content hash, unless the user did something with it. */
+function setNewEntryAside(sourcePath: string, libraryId: string): void {
+  const entry = getDesktopDatabase()
+    .prepare(
+      `SELECT id FROM media_items m
+       WHERE library_id = ? AND source_path = ? AND content_hash IS NULL AND star_rating_origin IS NOT 'app'
+         AND NOT EXISTS (SELECT 1 FROM media_album_items a WHERE a.media_item_id = m.id)
+         AND NOT EXISTS (SELECT 1 FROM media_item_tags t WHERE t.media_item_id = m.id)
+         AND NOT EXISTS (SELECT 1 FROM media_face_instances f WHERE f.media_item_id = m.id AND f.tag_id IS NOT NULL)`,
+    )
+    .get(libraryId, sourcePath) as { id: string } | undefined;
+  if (entry) setRemovedPhotoAside({ id: entry.id, sourcePath, libraryId });
+}
+
 /** The drive or network share of a path. On macOS and Linux, external drives are folders. */
 export function driveOf(filePath: string): string {
   const mounted = /^\/(?:Volumes\/[^/]+|mnt\/[^/]+|(?:run\/)?media\/[^/]+\/[^/]+)/.exec(filePath);
@@ -152,6 +166,7 @@ export async function restoreMovedPhoto(params: {
     .slice(0, MAX_CANDIDATES);
   for (const candidate of byLikelihood) {
     if (!(await isGone(candidate, byteSize))) continue;
+    setNewEntryAside(filePath, libraryId);
     if (applyCatalogPathMoves([{ previousPath: candidate.sourcePath, newPath: filePath }], libraryId) > 0) return true;
   }
   return false;
