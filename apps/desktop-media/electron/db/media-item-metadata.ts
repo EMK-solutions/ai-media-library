@@ -240,15 +240,16 @@ export async function upsertMediaItemFromFilePath(params: {
    * only conflicts on `(library_id, source_path)`). Each path gets its own `media_items` row; we
    * still merge AI metadata from the hash-matched row when present.
    */
-  const itemId = existingByPath?.id ?? randomUUID();
   // Read again: an AI job or the user can have changed this entry while the metadata was read above.
   const currentRow = db
     .prepare(
-      `SELECT ai_metadata, star_rating AS starRating, star_rating_origin AS origin,
+      `SELECT id, ai_metadata, star_rating AS starRating, star_rating_origin AS origin,
               file_star_rating AS fileRating, star_rating_review AS review
        FROM media_items WHERE library_id = ? AND source_path = ? LIMIT 1`,
     )
-    .get(libraryId, filePath) as ({ ai_metadata: string | null } & StoredStarRating) | undefined;
+    .get(libraryId, filePath) as ({ id: string; ai_metadata: string | null } & StoredStarRating) | undefined;
+  // An overlapping scan can have added or moved the entry since the first read. Its source must have the stored ID.
+  const itemId = currentRow?.id ?? randomUUID();
   const rating =
     currentRow && params.writtenStarRating !== undefined
       ? resolveWrittenStarRating(currentRow, params.writtenStarRating)

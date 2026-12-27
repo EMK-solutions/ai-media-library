@@ -51,6 +51,12 @@ export function applyCatalogPathMoves(
   const findSourceOwner = db.prepare(
     `SELECT media_item_id FROM media_item_sources WHERE library_id = ? AND source_path = ? LIMIT 1`,
   );
+  // Overlapping scans of older versions left sources whose entry was never stored. They would block a move forever.
+  const deleteOrphanSource = db.prepare(
+    `DELETE FROM media_item_sources
+     WHERE library_id = ? AND source_path = ?
+       AND NOT EXISTS (SELECT 1 FROM media_items m WHERE m.id = media_item_sources.media_item_id)`,
+  );
   const moveItem = db.prepare(
     `UPDATE media_items
      SET source_path = ?, filename = ?, updated_at = ?
@@ -62,6 +68,7 @@ export function applyCatalogPathMoves(
       if (move.previousPath === move.newPath) continue;
       const atPrev = findItem.get(libraryId, move.previousPath) as { id: string } | undefined;
       if (!atPrev) continue;
+      deleteOrphanSource.run(libraryId, move.newPath);
       const destItem = findItem.get(libraryId, move.newPath) as { id: string } | undefined;
       const destSource = findSourceOwner.get(libraryId, move.newPath) as
         | { media_item_id: string }

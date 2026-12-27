@@ -361,6 +361,25 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
       expect(active).toHaveLength(1);
     });
 
+    it("come back when two scans had added it at the same time", async () => {
+      const db = client.getDesktopDatabase();
+      db.prepare(`DELETE FROM media_items WHERE source_path = ?`).run(photo);
+      db.prepare(`DELETE FROM media_item_sources WHERE source_path = ?`).run(photo);
+      const add = (): Promise<unknown> => metadata.upsertMediaItemFromFilePath({ filePath: photo });
+      await Promise.all([add(), add()]);
+      const orphans = `SELECT 1 FROM media_item_sources s WHERE NOT EXISTS (SELECT 1 FROM media_items m WHERE m.id = s.media_item_id)`;
+      expect(db.prepare(orphans).all()).toHaveLength(0);
+      await scan();
+      expect(stars()).toBe(4);
+    });
+
+    it("come back when an older version left a source without an entry", async () => {
+      const db = client.getDesktopDatabase();
+      db.prepare(`UPDATE media_item_sources SET media_item_id = 'never-stored' WHERE source_path = ?`).run(photo);
+      await scan();
+      expect(stars()).toBe(4);
+    });
+
     it("are not mixed up by another scan that had read a removed photo with this name", async () => {
       const outdated = { ...identity.getObservedFileStateByPaths([path.join(root, "photos", "photo.jpg")]) };
       const reading = Object.values(outdated)[0]!;
