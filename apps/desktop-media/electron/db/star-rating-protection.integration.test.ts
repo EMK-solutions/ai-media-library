@@ -361,6 +361,17 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
       expect(active).toHaveLength(1);
     });
 
+    it("are not mixed up by another scan that had read a removed photo with this name", async () => {
+      const outdated = { ...identity.getObservedFileStateByPaths([path.join(root, "photos", "photo.jpg")]) };
+      const reading = Object.values(outdated)[0]!;
+      await metadata.upsertMediaItemFromFilePath({
+        filePath: photo,
+        observedState: { ...reading, currentPath: photo, fileSize: 1, quickFingerprint: "1:1", strongHash: "other" },
+      });
+      await scan();
+      expect(stars()).toBe(4);
+    });
+
     it("do not replace a rating that the user gave the new entry", async () => {
       await rate(2);
       await scan();

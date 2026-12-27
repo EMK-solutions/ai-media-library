@@ -142,8 +142,8 @@ export async function upsertMediaItemFromFilePath(params: {
   const libraryId = params.libraryId ?? DEFAULT_LIBRARY_ID;
   const db = getDesktopDatabase();
 
-  const observedState = params.observedState ?? (await getObservedStateFromFs(filePath));
-  const contentHash = observedState?.strongHash ?? null;
+  let observedState = params.observedState ?? (await getObservedStateFromFs(filePath));
+  let contentHash = observedState?.strongHash ?? null;
 
   const findByPath = db.prepare(
     `SELECT id, file_mtime_ms, byte_size, metadata_version, ai_metadata, content_hash, width, height, orientation,
@@ -154,16 +154,21 @@ export async function upsertMediaItemFromFilePath(params: {
   );
   const readByPath = (): ExistingMediaItem | undefined =>
     findByPath.get(libraryId, filePath) as ExistingMediaItem | undefined;
-  const byteSize = observedState?.fileSize ?? null;
   let existingByPath = readByPath();
+  if (existingByPath?.was_removed || (contentHash && !existingByPath?.content_hash)) {
+    // Below, the content decides which photo this is. Another scan can have read this path before the file changed.
+    const onDisk = await getObservedStateFromFs(filePath);
+    if (!onDisk) return skippedFileResult(filePath, existingByPath?.id ?? null);
+    if (onDisk.quickFingerprint !== `${observedState?.fileSize}:${Math.trunc(observedState?.mtimeMs ?? 0)}`) {
+      if (existingByPath) return skippedFileResult(filePath, existingByPath.id);
+      observedState = onDisk;
+      contentHash = null;
+    }
+  }
+  const byteSize = observedState?.fileSize ?? null;
   let extractedEarly: ExtractedPhotoMetadata | null = null;
   if (existingByPath?.was_removed) {
     extractedEarly = await extractCatalogFileMetadata(filePath, observedState);
-    // Another scan can have read this path before the photo was removed. Its state says nothing about the file now.
-    const onDisk = await getObservedStateFromFs(filePath);
-    if (!onDisk || onDisk.quickFingerprint !== `${observedState?.fileSize}:${observedState?.mtimeMs}`) {
-      return skippedFileResult(filePath, existingByPath.id);
-    }
     // Read again: when the user rated the photo in the meantime, the entry belongs to the file that is there now.
     const removed = readByPath();
     if (removed?.was_removed && isAnotherPhoto(identityOf(removed), { ...extractedEarly, contentHash, byteSize })) {
