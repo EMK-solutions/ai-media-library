@@ -87,14 +87,14 @@ async function isFolderThere(folderPath: string): Promise<boolean> {
   return typeof (await sizeOnDisk(folderPath)) === "number";
 }
 
-/** The folder of a photo or a folder above it, but not the drive: another drive can have the same letter. */
-async function isAnyFolderThere(filePath: string): Promise<boolean> {
+/** The folder of a photo, or the nearest one above it that exists. `null` when only the drive is left. */
+async function nearestFolder(filePath: string): Promise<string | null> {
   const flavor = filePath.startsWith("/") ? path.posix : path.win32;
   const drive = flavor.resolve(driveOf(filePath));
   for (let folder = flavor.dirname(filePath); folder.length > drive.length; folder = flavor.dirname(folder)) {
-    if (await isFolderThere(folder)) return true;
+    if (await isFolderThere(folder)) return folder;
   }
-  return false;
+  return null;
 }
 
 interface MovedPhotoCandidate {
@@ -105,24 +105,29 @@ interface MovedPhotoCandidate {
   volumeId: string | null;
 }
 
-/** `null` when it is not known. On macOS and Linux, a drive can get another ID each time it is connected. */
-async function isSameDrive({ sourcePath, volumeId }: MovedPhotoCandidate): Promise<boolean | null> {
-  const drive = await readFileStats(driveOf(sourcePath)).catch(() => null);
+/**
+ * `null` when it is not known. On macOS and Linux, a drive can get another ID each time it is connected.
+ * `folder` is the nearest one, not the drive: a folder can be a link to another drive.
+ */
+async function isSameDrive(folder: string, volumeId: string | null): Promise<boolean | null> {
+  const drive = await readFileStats(folder).catch(() => null);
   if (!drive?.volumeId || !volumeId) return null;
   if (drive.volumeId === volumeId) return true;
   return process.platform === "win32" ? false : null;
 }
 
 async function isGone(candidate: MovedPhotoCandidate, byteSize: number | null): Promise<boolean> {
-  const { sourcePath, wasRemoved } = candidate;
+  const { sourcePath, wasRemoved, volumeId } = candidate;
   const size = await sizeOnDisk(sourcePath);
   if (size === null) return false;
   // Another photo can have taken the name, before a scan has read it.
   if (size !== "missing") return wasRemoved === 1 && byteSize !== null && size !== byteSize;
   // While the drive is not connected, the photo can still be there. A scan has already missed a removed one.
   if (!(await isFolderThere(driveOf(sourcePath)))) return false;
-  const isSame = await isSameDrive(candidate);
-  return isSame ?? (wasRemoved === 1 || (await isAnyFolderThere(sourcePath)));
+  const folder = await nearestFolder(sourcePath);
+  const isSame = await isSameDrive(folder ?? driveOf(sourcePath), volumeId);
+  // Without an ID, only the drive being there says little: another one can have the same letter.
+  return isSame ?? (wasRemoved === 1 || folder !== null);
 }
 
 /** Of many identical files, only the likeliest are looked for on the disk. */

@@ -98,6 +98,14 @@ describe("restoreMovedPhoto", () => {
     expect(await restore()).toBeNull();
   });
 
+  it("finds a photo in a folder that is a link to another drive", async () => {
+    vi.spyOn(process, "platform", "get").mockReturnValue("win32");
+    disk = { "C:\\": 0, "C:\\Photos": 0 };
+    mocks.readFileStats.mockImplementation(async (folder: string) => ({ volumeId: folder === "C:\\" ? "7" : "8" }));
+    mocks.candidates = [entry("C:\\Photos\\old\\a.jpg", 1, "8")];
+    expect(await restore()).toBe("C:\\Photos\\old\\a.jpg");
+  });
+
   it("prefers the entry with the most folders in common", async () => {
     disk = { "/": 0 };
     mocks.candidates = [entry("/old/one/a.jpg", 1), entry("/old/two/a.jpg", 1)];
