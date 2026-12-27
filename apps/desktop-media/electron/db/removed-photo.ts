@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { applyCatalogPathMoves } from "./apply-catalog-path-moves";
+import { readFileStats } from "../lib/file-stats";
 import { getDesktopDatabase } from "./client";
 
 export interface PhotoIdentity {
@@ -86,15 +87,28 @@ interface MovedPhotoCandidate {
   sourcePath: string;
   filename: string;
   wasRemoved: number;
+  /** The drive it was on when a scan last read it. `null` when not known. */
+  volumeId: string | null;
 }
 
-async function isGone({ sourcePath, wasRemoved }: MovedPhotoCandidate, byteSize: number | null): Promise<boolean> {
+/** `null` when it is not known. On macOS and Linux, a drive can get another ID each time it is connected. */
+async function isSameDrive({ sourcePath, volumeId }: MovedPhotoCandidate): Promise<boolean | null> {
+  const drive = await readFileStats(driveOf(sourcePath)).catch(() => null);
+  if (!drive?.volumeId || !volumeId) return null;
+  if (drive.volumeId === volumeId) return true;
+  return process.platform === "win32" ? false : null;
+}
+
+async function isGone(candidate: MovedPhotoCandidate, byteSize: number | null): Promise<boolean> {
+  const { sourcePath, wasRemoved } = candidate;
   const size = await sizeOnDisk(sourcePath);
   if (size === null) return false;
   // Another photo can have taken the name, before a scan has read it.
   if (size !== "missing") return wasRemoved === 1 && byteSize !== null && size !== byteSize;
   // While the drive is not connected, the photo can still be there. A scan has already missed a removed one.
-  return wasRemoved === 1 ? isFolderThere(driveOf(sourcePath)) : isAnyFolderThere(sourcePath);
+  if (!(await isFolderThere(driveOf(sourcePath)))) return false;
+  const isSame = await isSameDrive(candidate);
+  return isSame ?? (wasRemoved === 1 || (await isAnyFolderThere(sourcePath)));
 }
 
 /** Of many identical files, only the likeliest are looked for on the disk. */
@@ -122,7 +136,10 @@ export async function restoreMovedPhoto(params: {
   // The "+" keeps SQLite from reading all removed photos through the index on deleted_at.
   const candidates = getDesktopDatabase()
     .prepare(
-      `SELECT source_path AS sourcePath, filename, (was_removed = 1 OR deleted_at IS NOT NULL) AS wasRemoved
+      `SELECT source_path AS sourcePath, filename, (was_removed = 1 OR deleted_at IS NOT NULL) AS wasRemoved,
+              -- IDs of older versions can be rounded, see "033_exact_file_ids".
+              (SELECT CASE WHEN f.os_file_id LIKE '~%' THEN NULL ELSE f.volume_id END FROM fs_objects f
+               WHERE f.library_id = media_items.library_id AND f.current_path = media_items.source_path) AS volumeId
        FROM media_items
        WHERE library_id = ? AND content_hash = ? AND (byte_size IS NULL OR byte_size IS ?)
        ORDER BY +deleted_at DESC`,

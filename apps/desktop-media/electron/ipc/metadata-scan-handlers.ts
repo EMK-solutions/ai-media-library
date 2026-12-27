@@ -714,6 +714,11 @@ export async function runMetadataScanJob(params: {
       let totalSoftDeleted = 0;
       let totalResurrected = 0;
       if (params.incrementalReconcileObservedByFolder !== undefined) {
+        // Otherwise the file entry of a removed photo keeps its path, and the next photo there gets no hash.
+        finalizeObserveFilesTombstonesForScan(
+          new Map([...params.incrementalReconcileObservedByFolder].map(([folder, paths]) => [folder, [...paths]])),
+          DEFAULT_LIBRARY_ID,
+        );
         for (const [folder, pathsSet] of params.incrementalReconcileObservedByFolder.entries()) {
           const result = reconcileFolder(folder, pathsSet);
           totalSoftDeleted += result.softDeleted;

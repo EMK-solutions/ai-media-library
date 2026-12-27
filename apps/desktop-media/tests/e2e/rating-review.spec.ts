@@ -110,6 +110,38 @@ test("ratings follow a moved photo and do not go to another one with its name", 
   }
 });
 
+test("a renamed photo keeps its rating in scans for changes only", async ({ electronApp, mainWindow }) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "emk-e2e-ratings-"));
+  try {
+    const [first, second] = fs.readdirSync(PHOTOS).filter((name) => name.endsWith(".jpg")) as [string, string];
+    fs.copyFileSync(path.join(PHOTOS, first), path.join(folder, "deleted.jpg"));
+    fs.copyFileSync(path.join(PHOTOS, second), path.join(folder, "renamed.jpg"));
+    await mockFolderDialog(electronApp, folder);
+    await mainWindow.getByRole("button", { name: "Add library folder" }).click();
+    await clickSidebarLibraryRoot(mainWindow, folder);
+    await scan(mainWindow, folder);
+    const listed = await mainWindow.evaluate(async (f) => window.desktopApi.listFolderImages(f), folder);
+    const pathOf = (name: string): string => listed.find((image) => image.name === name)!.path;
+    await rate(mainWindow, pathOf("deleted.jpg"), 3);
+    await rate(mainWindow, pathOf("renamed.jpg"), 5);
+    const scanChanges = (): Promise<unknown> =>
+      mainWindow.evaluate(
+        (f) => window.desktopApi.scanFolderMetadata({ folderPath: f, recursive: true, scanScope: "incremental" }),
+        folder,
+      );
+
+    fs.rmSync(path.join(folder, "deleted.jpg"));
+    await scanChanges();
+    fs.renameSync(path.join(folder, "renamed.jpg"), path.join(folder, "deleted.jpg"));
+    await scanChanges();
+    await scanChanges();
+
+    expect(await readStars(mainWindow, pathOf("deleted.jpg"))).toBe(5);
+  } finally {
+    removeTestImageFolder(folder);
+  }
+});
+
 test("a rating that cannot be saved in the file is listed", async ({ electronApp, mainWindow }) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "emk-e2e-ratings-"));
   try {

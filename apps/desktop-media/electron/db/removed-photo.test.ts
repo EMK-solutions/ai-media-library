@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ candidates: [] as unknown[], move: vi.fn() }));
+const mocks = vi.hoisted(() => ({ candidates: [] as unknown[], move: vi.fn(), readFileStats: vi.fn() }));
+vi.mock("../lib/file-stats", () => ({ readFileStats: mocks.readFileStats }));
 vi.mock("./client", () => ({
   getDesktopDatabase: () => ({ prepare: () => ({ all: () => mocks.candidates }) }),
 }));
@@ -45,10 +46,11 @@ describe("isAnotherPhoto", () => {
 });
 
 describe("restoreMovedPhoto", () => {
-  const entry = (sourcePath: string, wasRemoved: 0 | 1): unknown => ({
+  const entry = (sourcePath: string, wasRemoved: 0 | 1, volumeId: string | null = null): unknown => ({
     sourcePath,
     filename: sourcePath.split("/").pop(),
     wasRemoved,
+    volumeId,
   });
   /** What the disk answers: a size, or the code of the error. Other paths do not exist. */
   let disk: Record<string, number | string> = {};
@@ -59,6 +61,7 @@ describe("restoreMovedPhoto", () => {
 
   beforeEach(() => {
     mocks.move.mockReset().mockReturnValue(1);
+    mocks.readFileStats.mockReset().mockResolvedValue({ volumeId: "7" });
     vi.spyOn(fs, "stat").mockImplementation((async (filePath: string) => {
       const answer = disk[filePath] ?? "ENOENT";
       if (typeof answer === "string") throw Object.assign(new Error(answer), { code: answer });
@@ -80,6 +83,19 @@ describe("restoreMovedPhoto", () => {
     disk = answers;
     mocks.candidates = [entry("/mnt/usb/old/a.jpg", wasRemoved)];
     expect(await restore()).toBe(isFound ? "/mnt/usb/old/a.jpg" : null);
+  });
+
+  it("finds a photo whose whole library folder left a drive that is still connected", async () => {
+    disk = { "/": 0 };
+    mocks.candidates = [entry("/Photos/a.jpg", 0, "7")];
+    expect(await restore()).toBe("/Photos/a.jpg");
+  });
+
+  it("does not take a photo from an unplugged drive when another one has its letter", async () => {
+    vi.spyOn(process, "platform", "get").mockReturnValue("win32");
+    disk = { "E:\\": 0, "E:\\Photos": 0 };
+    mocks.candidates = [entry("E:\\Photos\\a.jpg", 0, "8")];
+    expect(await restore()).toBeNull();
   });
 
   it("prefers the entry with the most folders in common", async () => {
