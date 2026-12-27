@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { RatingReviewChoice, RatingReviewList } from "../../shared/rating-review-ipc";
 import { loadRatingReviews, resolveRatingReviews } from "../actions/rating-review-actions";
-import { useDesktopStore } from "../stores/desktop-store";
+import { useDesktopStore, useDesktopStoreApi } from "../stores/desktop-store";
 
 interface RatingReviews {
   /** `null` until it is loaded. */
@@ -17,20 +17,32 @@ function failedWritesMessage(count: number): string {
     : `${count} ratings could not be saved in their files.`;
 }
 
+/** The card of the last scan has nothing left to offer. */
+function forgetScanConflicts(store: ReturnType<typeof useDesktopStoreApi>): void {
+  const summary = store.getState().metadataSummary;
+  if (summary?.ratingConflicts) store.setState({ metadataSummary: { ...summary, ratingConflicts: 0 } });
+}
+
 /** The ratings to review. Loads them again after each scan. */
 export function useRatingReviews(): RatingReviews {
   const [list, setList] = useState<RatingReviewList | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const lastScanJobId = useDesktopStore((s) => s.lastMetadataScanCompletion?.jobId ?? null);
+
+  const store = useDesktopStoreApi();
 
   const reload = useCallback(async (): Promise<void> => {
     try {
-      setList(await loadRatingReviews());
+      const loaded = await loadRatingReviews();
+      setList(loaded);
+      if (loaded.total === 0) forgetScanConflicts(store);
+      setLoadError(null);
     } catch {
-      setError("The list could not be loaded.");
+      setLoadError("The list could not be loaded.");
     }
-  }, []);
+  }, [store]);
 
   useEffect(() => {
     void reload();
@@ -52,5 +64,5 @@ export function useRatingReviews(): RatingReviews {
     [reload],
   );
 
-  return { list, isBusy, error, resolve };
+  return { list, isBusy, error: error ?? loadError, resolve };
 }

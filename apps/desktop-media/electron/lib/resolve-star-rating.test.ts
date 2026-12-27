@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { resolveStarRating, type StoredStarRating } from "./resolve-star-rating";
+import { resolveStarRating, resolveWrittenStarRating, type StoredStarRating } from "./resolve-star-rating";
 
-const file = (starRating: number | null, extra = {}) => ({
-  isReadable: true,
-  starRating,
-  isWrittenByApp: false,
-  ...extra,
-});
+const file = (starRating: number | null, isReadable = true) => ({ isReadable, starRating });
 const app = (starRating: number, fileRating: number | null, review: StoredStarRating["review"] = null): StoredStarRating => ({
   starRating,
   origin: "app",
@@ -29,7 +24,7 @@ describe("resolveStarRating", () => {
     ["the file was marked as rejected", app(4, 2), file(-1), "file-changed"],
     ["the file lost its rating", app(4, 2, "file-changed"), file(null), null],
     ["a failed write was not repeated", app(4, 2, "write-failed"), file(null), "write-failed"],
-    ["the app wrote it but the file has another one", app(4, 0), file(null, { isWrittenByApp: true }), "write-failed"],
+    ["it is not known what the file had before", app(5, null), file(2), null],
     ["the user removed the rating that the file has", app(0, 5), file(5), null],
   ] as const)("keeps the rating of the app when %s", (_case, stored, read, review) => {
     expect(resolveStarRating(stored, read)).toEqual({
@@ -42,14 +37,32 @@ describe("resolveStarRating", () => {
 
   it("changes nothing when the file cannot be read", () => {
     const stored = app(4, 2, "file-changed");
-    expect(resolveStarRating(stored, file(null, { isReadable: false }))).toBe(stored);
+    expect(resolveStarRating(stored, file(null, false))).toBe(stored);
+  });
+
+  it("notices a rating made in an older version that was opened in between", () => {
+    const fromFile = (starRating: number | null, fileRating: number): StoredStarRating => ({
+      starRating,
+      origin: "file",
+      fileRating,
+      review: null,
+    });
+    expect(resolveStarRating(fromFile(5, 0), file(null))).toMatchObject({ starRating: 5, origin: "app", review: null });
+    expect(resolveStarRating(fromFile(0, 5), file(5))).toMatchObject({ starRating: 0, origin: "app", review: null });
+    expect(resolveStarRating(fromFile(null, 0), file(5))).toMatchObject({ starRating: 5, origin: "file" });
+    expect(resolveStarRating(fromFile(3, 3), file(5))).toMatchObject({ starRating: 5, origin: "file" });
+  });
+
+  it("trusts a write into the file, also when a newer rating waits", () => {
+    expect(resolveWrittenStarRating(app(5, 0, "write-failed"), 3)).toEqual(app(5, 3));
   });
 
   it("decides about ratings of older versions by comparing them with the file", () => {
     expect(resolveStarRating(old(4), file(4))).toMatchObject({ starRating: 4, origin: "file" });
     expect(resolveStarRating(old(4), file(null))).toMatchObject({ starRating: 4, origin: "app", review: null });
     expect(resolveStarRating(old(4), file(2))).toMatchObject({ starRating: 4, origin: "app", review: "file-changed" });
-    expect(resolveStarRating(old(0), file(2))).toMatchObject({ starRating: 2, origin: "file" });
+    expect(resolveStarRating(old(null), file(2))).toMatchObject({ starRating: 2, origin: "file" });
+    expect(resolveStarRating(old(0), file(2))).toMatchObject({ starRating: 0, origin: "app", review: "file-changed" });
     expect(resolveStarRating(old(-1), file(2))).toMatchObject({ starRating: 2, origin: "file" });
   });
 });

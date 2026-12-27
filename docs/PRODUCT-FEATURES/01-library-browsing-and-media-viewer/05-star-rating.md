@@ -97,7 +97,7 @@ easier to find and present the good photos later.
 | F-01-05.6 | Compact badge when idle | An unhovered rated thumbnail shows one gold star and the number | shipped |
 | F-01-05.7 | Write the rating into the file | With write-back enabled, the rating is mirrored into XMP and EXIF so other tools see it | shipped |
 | F-01-05.8 | Rejected marker | A red crossed circle for photos marked rejected in another application | partial |
-| F-01-05.9 | Ratings to review | Lists files whose rating differs because another program changed it, or because saving failed. **Keep mine**, **Use the file's** or **Save again**, for one file or for all | shipped |
+| F-01-05.9 | Ratings to review | Lists files whose rating differs because another program changed it, or because saving failed. **Keep mine** or **Use the file's**, for one file or for all, and **Save again** for a file that could not be saved | shipped |
 
 ## 5. User journeys
 
@@ -183,7 +183,7 @@ easier to find and present the good photos later.
 **Failure paths**
 
 - The file is read-only, locked or the write times out (after 90 seconds by default) → the rating
-  remains correct in the app and a warning is logged; the catalog is not rolled back.
+  remains correct in the app and the file is listed under **Insights → Ratings to review**; the catalog is not rolled back.
 
 ## 6. Screens & UX
 
@@ -229,7 +229,7 @@ easier to find and present the good photos later.
 | BR-5 | A failed file write never rolls back the catalog; the failure is reported but the rating stands. | Losing a rating because a file was locked would be worse than a temporary mismatch. | `apps/desktop-media/electron/ipc/media-item-mutation-handlers.ts` |
 | BR-6 | Files are only modified when **Update file metadata on change of Rating, Title, Description** is on; it is off by default. | The app is read-only towards originals until the user opts in. | `apps/desktop-media/src/shared/ipc.ts` |
 | BR-7 | For images, write-back sets the XMP rating together with the Windows-compatible EXIF rating and rating percentage, and refreshes the XMP timestamps. For videos, only the XMP rating and timestamps are written. | Ratings have to be visible both in professional tools and in Windows Explorer. | `apps/desktop-media/electron/lib/write-star-rating-exiftool.ts` |
-| BR-8 | Writes to the same file are queued one after another, so overlapping rating changes cannot leave an older value on disk. | Rapid re-rating during culling must end in the right value. | `apps/desktop-media/electron/ipc/media-item-mutation-handlers.ts` |
+| BR-8 | Writes to the same file are queued one after another, so overlapping rating changes cannot leave an older value on disk. | Rapid re-rating during culling must end in the right value. | `apps/desktop-media/electron/ipc/star-rating-file-write.ts` |
 | BR-9 | After a successful write-back the app re-reads the file's identity and updates the catalog accordingly, so the next scan does not treat the rating edit as a content change and discard the AI results. | A rating change must never cost the user hours of AI processing. | `apps/desktop-media/electron/ipc/media-item-mutation-handlers.ts` |
 | BR-10 | Setting a rating on a file that is not yet in the catalog adds it first. | Rating a photo should work as soon as it is visible, even before a scan. | `apps/desktop-media/electron/db/media-item-star-rating-update.ts` |
 | BR-11 | The clear control is offered only when a rating exists to remove — one to five stars, or rejected where that marker is shown. | Prevents a permanently visible control that would do nothing. | `packages/media-viewer/src/grid/media-item-star-rating.tsx` |
@@ -240,6 +240,7 @@ easier to find and present the good photos later.
 | BR-16 | A file goes on the review list only when its own rating changed since the last scan and differs from the app's, or when saving into it failed. A file without a rating is not listed. | With write-back off, almost every rated file differs. A list of all of them would be useless. | `apps/desktop-media/electron/lib/resolve-star-rating.ts` |
 | BR-17 | **Keep mine** also saves the rating into the file when write-back is on. For a failed save it leaves the file as it is. **Use the file's** makes the photo follow its file again. | Each choice ends the question until the file changes again. | `apps/desktop-media/electron/ipc/rating-review-handlers.ts` |
 | BR-18 | For ratings from versions that did not store who made them, a rating that differs from the file counts as made in the app. | A rating too many on the list is better than a lost one. | `apps/desktop-media/electron/lib/resolve-star-rating.ts` |
+| BR-19 | A rating belongs to the photo, not to the file name. A photo that is missing and then found with the same content in another place keeps its rating. Another photo that gets the name of a missing one does not take it over; the same capture time means it is the same photo, edited. | Moving photos must not cost ratings, and a rating must not appear on a photo the user never rated. | `apps/desktop-media/electron/db/removed-photo.ts` |
 
 ## 8. Settings & defaults
 
@@ -266,7 +267,7 @@ modified, which is the recommended configuration.
 | Depends on | Needed for | What the user sees if unavailable |
 |---|---|---|
 | Local catalog database | Storing and reading every rating | Ratings cannot be set; stars do not change |
-| ExifTool, bundled with the app | Write-back into files | Ratings still work in the app; a warning is logged and the file is unchanged |
+| ExifTool, bundled with the app | Write-back into files | Ratings still work in the app; the files are unchanged and listed under **Insights → Ratings to review** |
 | [M-02 Catalog & Metadata](../02-catalog-and-metadata/README.md) | Reading existing ratings out of files | Imported libraries appear unrated until a scan runs |
 
 ## 11. Automatable actions & API surface

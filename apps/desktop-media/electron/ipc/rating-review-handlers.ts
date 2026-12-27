@@ -9,8 +9,8 @@ import { DEFAULT_LIBRARY_ID } from "../db/folder-analysis-status";
 import {
   keepAppStarRatings,
   listStarRatingReviews,
+  readStarRatingReviews,
   takeFileStarRatings,
-  type DecidedStarRating,
   type ReviewSelection,
 } from "../db/star-rating-review";
 import { beginUserFileWrite } from "../lib/user-file-writes";
@@ -26,12 +26,17 @@ function parseChoice(value: unknown): RatingReviewChoice | null {
   return value === "app" || value === "file" || value === "retry" ? value : null;
 }
 
-/** Returns how many failed. Those are on the list again. */
-async function writeIntoFiles(decided: DecidedStarRating[]): Promise<number> {
+/**
+ * Returns how many failed. Each photo leaves the list only after its own write, and is read just before it:
+ * the user can rate it again, or close the app, while the others are written.
+ */
+async function writeIntoFiles(mediaItemIds: string[]): Promise<number> {
   let failed = 0;
-  for (const { sourcePath, starRating } of decided) {
+  for (const id of mediaItemIds) {
+    const [review] = readStarRatingReviews([id]);
+    if (!review) continue;
     try {
-      await writeStarRatingIntoFile(sourcePath, starRating, DEFAULT_LIBRARY_ID);
+      await writeStarRatingIntoFile(review.sourcePath, review.starRating, DEFAULT_LIBRARY_ID);
     } catch (error) {
       failed += 1;
       console.warn("[star-rating] file write failed:", error instanceof Error ? error.message : error);
@@ -42,17 +47,19 @@ async function writeIntoFiles(decided: DecidedStarRating[]): Promise<number> {
 
 async function resolveReviews(selection: ReviewSelection, choice: RatingReviewChoice): Promise<number> {
   if (choice === "file") {
-    const decided = takeFileStarRatings(selection);
-    notifyRendererMetadataRefresh(decided.map((item) => item.sourcePath), DEFAULT_LIBRARY_ID);
+    notifyRendererMetadataRefresh(takeFileStarRatings(selection), DEFAULT_LIBRARY_ID);
     return 0;
   }
   const { folderScanning } = await readSettings(app.getPath("userData"));
-  const decided = keepAppStarRatings(selection);
-  if (choice === "retry") return writeIntoFiles(decided);
+  const reviews = readStarRatingReviews(selection);
   // "Keep mine" for a failed write means: leave the file as it is.
-  return folderScanning.writeEmbeddedMetadataOnUserEdit
-    ? writeIntoFiles(decided.filter((item) => !item.wasWriteFailure))
-    : 0;
+  const toWrite = reviews.filter(
+    ({ reason }) =>
+      choice === "retry" || (folderScanning.writeEmbeddedMetadataOnUserEdit && reason !== "write-failed"),
+  );
+  const writeIds = new Set(toWrite.map((review) => review.mediaItemId));
+  keepAppStarRatings(reviews.map((review) => review.mediaItemId).filter((id) => !writeIds.has(id)));
+  return writeIntoFiles([...writeIds]);
 }
 
 export function registerRatingReviewHandlers(): void {

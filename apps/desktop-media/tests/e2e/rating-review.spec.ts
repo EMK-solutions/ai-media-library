@@ -59,7 +59,6 @@ test("ratings from the app survive scans, and changed files are listed for revie
 
     const page = mainPanel(mainWindow);
     await expect(page.getByRole("group")).toHaveCount(2);
-    if (process.env.EMK_RATING_SHOT) await mainWindow.screenshot({ path: process.env.EMK_RATING_SHOT });
     await page.getByRole("group", { name: path.basename(replaced) }).getByRole("button", { name: "Use the file's 5 stars" }).click();
     await expect(page.getByRole("group")).toHaveCount(1);
     await page.getByRole("button", { name: "Keep mine 4 stars" }).click();
@@ -73,6 +72,41 @@ test("ratings from the app survive scans, and changed files are listed for revie
     expect(await readStars(mainWindow, kept)).toBe(4);
   } finally {
     removeTestImageFolder(folder);
+  }
+});
+
+test("ratings follow a moved photo and do not go to another one with its name", async ({ electronApp, mainWindow }) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "emk-e2e-ratings-"));
+  try {
+    const [first, second] = fs.readdirSync(PHOTOS).filter((name) => name.endsWith(".jpg")) as [string, string];
+    const from = path.join(root, "from");
+    const to = path.join(root, "to");
+    for (const folder of [from, to]) fs.mkdirSync(folder);
+    fs.copyFileSync(path.join(PHOTOS, first), path.join(from, "photo.jpg"));
+    fs.copyFileSync(path.join(PHOTOS, second), path.join(to, "other.jpg"));
+    await mockFolderDialog(electronApp, root);
+    await mainWindow.getByRole("button", { name: "Add library folder" }).click();
+    await clickSidebarLibraryRoot(mainWindow, root);
+    await scan(mainWindow, from);
+    const pathIn = (folder: string, name: string): Promise<string> =>
+      mainWindow.evaluate(
+        async ([f, n]) => (await window.desktopApi.listFolderImages(f!)).find((image) => image.name === n)!.path,
+        [folder, name],
+      );
+    const oldPath = await pathIn(from, "photo.jpg");
+    await rate(mainWindow, oldPath, 5);
+
+    fs.renameSync(path.join(from, "photo.jpg"), path.join(to, "photo.jpg"));
+    await scan(mainWindow, from);
+    fs.copyFileSync(path.join(PHOTOS, second), path.join(from, "photo.jpg"));
+    await scan(mainWindow, to);
+    await scan(mainWindow, from);
+    await scan(mainWindow, from);
+
+    expect(await readStars(mainWindow, await pathIn(to, "photo.jpg"))).toBe(5);
+    expect((await readStars(mainWindow, oldPath)) ?? 0).toBe(0);
+  } finally {
+    removeTestImageFolder(root);
   }
 });
 

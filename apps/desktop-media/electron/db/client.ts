@@ -798,11 +798,14 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
   },
   {
     // Who made a rating, and the last one seen in the file. See lib/resolve-star-rating.ts.
+    // was_removed: the file was missing, so the next one at this path can be another photo. See removed-photo.ts.
     id: "034_star_rating_origin",
     sql: `
       ALTER TABLE media_items ADD COLUMN star_rating_origin TEXT;
       ALTER TABLE media_items ADD COLUMN file_star_rating INTEGER;
       ALTER TABLE media_items ADD COLUMN star_rating_review TEXT;
+      ALTER TABLE media_items ADD COLUMN was_removed INTEGER NOT NULL DEFAULT 0;
+      UPDATE media_items SET was_removed = 1 WHERE deleted_at IS NOT NULL;
       CREATE INDEX IF NOT EXISTS idx_media_items_star_rating_review
         ON media_items (library_id, source_path) WHERE star_rating_review IS NOT NULL;
     `,

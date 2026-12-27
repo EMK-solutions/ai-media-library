@@ -51,7 +51,7 @@ export function reconcileFolder(
 
   const now = new Date().toISOString();
   const markDeleted = db.prepare(
-    `UPDATE media_items SET deleted_at = ?, updated_at = ? WHERE id = ?`,
+    `UPDATE media_items SET deleted_at = ?, was_removed = 1, updated_at = ? WHERE id = ?`,
   );
   const clearDeleted = db.prepare(
     `UPDATE media_items SET deleted_at = NULL, updated_at = ? WHERE id = ?`,
@@ -145,7 +145,7 @@ export function softDeleteMediaItemForUserRemovedFile(params: {
 
   const now = new Date().toISOString();
   const markDeleted = db.prepare(
-    `UPDATE media_items SET deleted_at = ?, updated_at = ? WHERE id = ?`,
+    `UPDATE media_items SET deleted_at = ?, was_removed = 1, updated_at = ? WHERE id = ?`,
   );
 
   const tx = db.transaction(() => {

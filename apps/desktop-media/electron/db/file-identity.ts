@@ -65,6 +65,7 @@ function getFsObjectPersistence(db: DesktopSqliteDatabase) {
       mtime_ms = excluded.mtime_ms,
       ctime_ms = excluded.ctime_ms,
       quick_fingerprint = excluded.quick_fingerprint,
+      strong_hash = excluded.strong_hash,
       deleted_at = NULL,
       last_seen_at = excluded.last_seen_at,
       updated_at = excluded.updated_at`,

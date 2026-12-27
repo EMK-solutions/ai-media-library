@@ -1,4 +1,4 @@
-import type { RatingReviewItem, RatingReviewList } from "../../src/shared/rating-review-ipc";
+import type { RatingReviewItem, RatingReviewList, RatingReviewReason } from "../../src/shared/rating-review-ipc";
 import { getDesktopDatabase } from "./client";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 import { storeStarRating } from "./media-item-star-rating-update";
@@ -31,13 +31,14 @@ interface ReviewRow {
   ai_metadata: string | null;
   star_rating: number | null;
   file_star_rating: number | null;
-  star_rating_review: string;
+  star_rating_review: RatingReviewReason;
 }
 
-export interface DecidedStarRating {
+export interface ReviewedStarRating {
+  mediaItemId: string;
   sourcePath: string;
   starRating: number;
-  wasWriteFailure: boolean;
+  reason: RatingReviewReason;
 }
 
 /** Skips ids that are not in the list any more. */
@@ -51,39 +52,38 @@ function readSelected(selection: ReviewSelection, libraryId: string): ReviewRow[
   return selection.flatMap((id) => (readOne.get(libraryId, id) as ReviewRow | undefined) ?? []);
 }
 
-function decide(
+/** The current ratings of the app for the selected photos that are still in the list. */
+export function readStarRatingReviews(
   selection: ReviewSelection,
-  libraryId: string,
-  apply: (row: ReviewRow) => number,
-): DecidedStarRating[] {
-  return getDesktopDatabase().transaction(() =>
-    readSelected(selection, libraryId).map((row) => ({
-      sourcePath: row.source_path,
-      starRating: apply(row),
-      wasWriteFailure: row.star_rating_review === "write-failed",
-    })),
-  )();
+  libraryId = DEFAULT_LIBRARY_ID,
+): ReviewedStarRating[] {
+  return readSelected(selection, libraryId).map((row) => ({
+    mediaItemId: row.id,
+    sourcePath: row.source_path,
+    starRating: row.star_rating ?? 0,
+    reason: row.star_rating_review,
+  }));
 }
 
 /** Keeps the ratings of the app and takes the photos off the list. The files are not changed here. */
-export function keepAppStarRatings(selection: ReviewSelection, libraryId = DEFAULT_LIBRARY_ID): DecidedStarRating[] {
-  const clear = getDesktopDatabase().prepare(`UPDATE media_items SET star_rating_review = NULL WHERE id = ?`);
-  return decide(selection, libraryId, (row) => {
-    clear.run(row.id);
-    return row.star_rating ?? 0;
-  });
+export function keepAppStarRatings(selection: ReviewSelection, libraryId = DEFAULT_LIBRARY_ID): void {
+  const db = getDesktopDatabase();
+  const clear = db.prepare(`UPDATE media_items SET star_rating_review = NULL WHERE id = ?`);
+  db.transaction(() => readSelected(selection, libraryId).forEach((row) => clear.run(row.id)))();
 }
 
-/** Replaces the ratings of the app. From then on, these photos follow their files again. */
-export function takeFileStarRatings(selection: ReviewSelection, libraryId = DEFAULT_LIBRARY_ID): DecidedStarRating[] {
-  return decide(selection, libraryId, (row) => {
-    const starRating = row.file_star_rating ?? 0;
-    storeStarRating({ id: row.id, aiMetadata: row.ai_metadata, starRating, origin: "file", libraryId });
-    return starRating;
-  });
+/** Replaces the ratings of the app. From then on, these photos follow their files again. Returns their paths. */
+export function takeFileStarRatings(selection: ReviewSelection, libraryId = DEFAULT_LIBRARY_ID): string[] {
+  return getDesktopDatabase().transaction(() =>
+    readSelected(selection, libraryId).map((row) => {
+      const starRating = row.file_star_rating ?? 0;
+      storeStarRating({ id: row.id, aiMetadata: row.ai_metadata, starRating, origin: "file", libraryId });
+      return row.source_path;
+    }),
+  )();
 }
 
-/** Does nothing when the photo has a newer rating than the one that was being written. */
+/** Does nothing when the photo has a newer rating than the one that was being written, or the file already has it. */
 export function markStarRatingWriteFailed(
   sourcePath: string,
   starRating: number,
@@ -92,7 +92,8 @@ export function markStarRatingWriteFailed(
   getDesktopDatabase()
     .prepare(
       `UPDATE media_items SET star_rating_review = 'write-failed'
-       WHERE library_id = ? AND source_path = ? AND star_rating_origin = 'app' AND star_rating = ?`,
+       WHERE library_id = ? AND source_path = ? AND star_rating_origin = 'app' AND star_rating = ?
+         AND star_rating IS NOT file_star_rating`,
     )
     .run(libraryId, sourcePath, starRating);
 }

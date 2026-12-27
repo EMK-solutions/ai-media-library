@@ -16,6 +16,7 @@ import { shouldInvalidateAiAfterCatalogUpdateForTrustedUpsert } from "./media-ai
 import { invalidateMediaItemAiAfterMetadataRefresh } from "./media-ai-invalidation";
 import type { ObservedFileState } from "./file-identity";
 import { upsertSource } from "./media-item-sources";
+import { isAnotherPhoto, restoreMovedPhoto } from "./removed-photo";
 import { syncFtsForMediaItem } from "./keyword-search";
 import {
   inferCatalogMediaKind,
@@ -25,7 +26,7 @@ import {
   VIDEO_EXTENSIONS,
 } from "../../src/shared/ipc";
 import { extractVideoMetadataWithExifTool } from "../lib/extract-video-metadata-exiftool";
-import { resolveStarRating, type StoredStarRating } from "../lib/resolve-star-rating";
+import { resolveStarRating, resolveWrittenStarRating, type StoredStarRating } from "../lib/resolve-star-rating";
 
 export type { DesktopMediaItemMetadata } from "../../src/shared/ipc";
 
@@ -80,12 +81,27 @@ export interface UpsertMediaItemResult {
   fileCreatedAt?: string | null;
 }
 
+interface ExistingMediaItem {
+  id: string;
+  file_mtime_ms: number | null;
+  byte_size: number | null;
+  metadata_version: string | null;
+  ai_metadata: string | null;
+  content_hash: string | null;
+  width: number | null;
+  height: number | null;
+  orientation: number | null;
+  photo_taken_at: string | null;
+  photo_taken_precision: string | null;
+  was_removed: number;
+}
+
 export async function upsertMediaItemFromFilePath(params: {
   filePath: string;
   observedState?: ObservedFileState;
   libraryId?: string;
-  /** Pass true after the app wrote its rating into the file. A difference then means that the write failed. */
-  isRatingWrittenByApp?: boolean;
+  /** The rating that the app has just written into the file. */
+  writtenStarRating?: number;
   /**
    * When true, skip AI invalidation if width/height/orientation match the prior row (caller attests
    * an embedded-metadata-only file touch). Use only after trusted ExifTool-style writes.
@@ -99,37 +115,20 @@ export async function upsertMediaItemFromFilePath(params: {
   const observedState = params.observedState ?? (await getObservedStateFromFs(filePath));
   const contentHash = observedState?.strongHash ?? null;
 
-  const existingByPath = db
-    .prepare(
-      `SELECT
-         id,
-         file_mtime_ms,
-         byte_size,
-         metadata_version,
-         ai_metadata,
-         content_hash,
-         width,
-         height,
-         orientation,
-         deleted_at
-       FROM media_items
-       WHERE library_id = ? AND source_path = ?
-       LIMIT 1`,
-    )
-    .get(libraryId, filePath) as
-    | {
-        id: string;
-        file_mtime_ms: number | null;
-        byte_size: number | null;
-        metadata_version: string | null;
-        ai_metadata: string | null;
-        content_hash: string | null;
-        width: number | null;
-        height: number | null;
-        orientation: number | null;
-        deleted_at: string | null;
-      }
-    | undefined;
+  const findByPath = db.prepare(
+    `SELECT id, file_mtime_ms, byte_size, metadata_version, ai_metadata, content_hash, width, height, orientation,
+            photo_taken_at, photo_taken_precision, was_removed
+     FROM media_items
+     WHERE library_id = ? AND source_path = ?
+     LIMIT 1`,
+  );
+  const readByPath = (): ExistingMediaItem | undefined =>
+    findByPath.get(libraryId, filePath) as ExistingMediaItem | undefined;
+  let existingByPath = readByPath();
+  if (!existingByPath && contentHash) {
+    const byteSize = observedState?.fileSize ?? null;
+    if (await restoreMovedPhoto({ filePath, contentHash, byteSize, libraryId })) existingByPath = readByPath();
+  }
 
   const existingByHash =
     !existingByPath && contentHash
@@ -158,6 +157,7 @@ export async function upsertMediaItemFromFilePath(params: {
   const requiresRefresh =
     isDuplicateLink ||
     !existing ||
+    !!existingByPath?.was_removed ||
     contentHashChanged ||
     (existingByPath &&
       existingByPath.file_mtime_ms === currentMtime &&
@@ -195,16 +195,25 @@ export async function upsertMediaItemFromFilePath(params: {
     )
     .get(libraryId, filePath) as ({ ai_metadata: string | null } & StoredStarRating) | undefined;
   // The rating of a removed photo must not go to another one that now has its name.
-  const isAnotherPhoto =
-    !!existingByPath?.deleted_at &&
-    (contentHash && existingByPath.content_hash
-      ? contentHash !== existingByPath.content_hash
-      : currentSize !== existingByPath.byte_size);
-  const rating = resolveStarRating(currentRow && !isAnotherPhoto ? currentRow : null, {
-    isReadable: extracted.metadataError === null,
-    starRating: extracted.starRating,
-    isWrittenByApp: params.isRatingWrittenByApp === true,
-  });
+  const hasOtherOwner =
+    !!existingByPath?.was_removed &&
+    isAnotherPhoto(
+      {
+        contentHash: existingByPath.content_hash,
+        byteSize: existingByPath.byte_size,
+        photoTakenAt: existingByPath.photo_taken_at,
+        photoTakenPrecision: existingByPath.photo_taken_precision,
+      },
+      { ...extracted, contentHash, byteSize: currentSize },
+    );
+  const storedRating = currentRow && !hasOtherOwner ? currentRow : null;
+  const rating =
+    storedRating && params.writtenStarRating !== undefined
+      ? resolveWrittenStarRating(storedRating, params.writtenStarRating)
+      : resolveStarRating(storedRating, {
+          isReadable: extracted.metadataError === null,
+          starRating: extracted.starRating,
+        });
   const metadata = { ...extracted, starRating: rating.starRating };
   const nextAiMetadata = buildDesktopAiMetadata(
     currentRow?.ai_metadata ?? existing?.ai_metadata ?? null,
@@ -276,6 +285,7 @@ export async function upsertMediaItemFromFilePath(params: {
         duplicate_group_id = excluded.duplicate_group_id,
         ai_metadata = excluded.ai_metadata,
         deleted_at = NULL,
+        was_removed = 0,
         updated_at = excluded.updated_at`,
     ).run(
       itemId,

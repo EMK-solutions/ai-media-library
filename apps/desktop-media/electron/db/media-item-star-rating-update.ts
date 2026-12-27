@@ -35,12 +35,11 @@ export function storeStarRating(params: {
       },
     }),
   );
-  // Before the first rating in the app, the stored rating is the one of the file.
   getDesktopDatabase()
     .prepare(
       `UPDATE media_items
-       SET star_rating = ?, star_rating_origin = ?, star_rating_review = NULL, ai_metadata = ?, updated_at = ?,
-           file_star_rating = COALESCE(file_star_rating, star_rating, 0)
+       SET star_rating = ?, star_rating_origin = ?, star_rating_review = NULL, was_removed = 0,
+           ai_metadata = ?, updated_at = ?
        WHERE id = ? AND library_id = ?`,
     )
     .run(starRating, origin, JSON.stringify(merged), new Date().toISOString(), id, libraryId);

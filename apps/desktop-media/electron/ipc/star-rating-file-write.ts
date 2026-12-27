@@ -59,7 +59,7 @@ export async function writeStarRatingIntoFile(
     filePath: sourcePath,
     libraryId,
     observedState,
-    isRatingWrittenByApp: true,
+    writtenStarRating: starRating,
     trustedEmbeddedMetadataWrite: observedState?.strongHash == null,
   });
   notifyRendererMetadataRefresh([sourcePath], libraryId);

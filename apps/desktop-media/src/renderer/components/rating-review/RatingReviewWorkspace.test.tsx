@@ -54,6 +54,7 @@ describe("RatingReviewWorkspace", () => {
     fireEvent.click(row.getByRole("button", { name: /^Use the file's 2\s*stars$/ }));
     await waitFor(() => expect(screen.queryByText("beach.jpg")).toBeNull());
     expect(resolve.mock.calls).toEqual([[["1"], "file"]]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save again" })).toHaveFocus());
     expect(screen.getByText("1 file")).toBeVisible();
   });
 

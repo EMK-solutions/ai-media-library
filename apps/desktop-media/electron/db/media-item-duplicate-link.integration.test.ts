@@ -377,7 +377,7 @@ describe.skipIf(!HAS_SQLITE)("upsertMediaItemFromFilePath — duplicate content 
     expect(gone.deleted_at).toBeTruthy();
   });
 
-  it("after one duplicate path is soft-deleted, a new copy path still upserts without id collision", async () => {
+  it("after one duplicate path is soft-deleted, a new copy path takes over its row without id collision", async () => {
     const p1 = path.join(tmpDir, "a.jpg");
     const p2 = path.join(tmpDir, "b.jpg");
     fs.copyFileSync(FIXTURE_FACE, p1);
@@ -387,7 +387,7 @@ describe.skipIf(!HAS_SQLITE)("upsertMediaItemFromFilePath — duplicate content 
       filePath: p1,
       observedState: observedForPath(p1, SHARED_HASH),
     });
-    await dbm.upsertMediaItemFromFilePath({
+    const r2 = await dbm.upsertMediaItemFromFilePath({
       filePath: p2,
       observedState: observedForPath(p2, SHARED_HASH),
     });
@@ -403,8 +403,9 @@ describe.skipIf(!HAS_SQLITE)("upsertMediaItemFromFilePath — duplicate content 
       observedState: observedForPath(p3, SHARED_HASH),
     });
 
-    expect(r3.status).toBe("created");
-    expect(r3.mediaItemId).toBeTruthy();
+    // The missing file has the same content, so this is that photo in a new place.
+    expect(r3.status).toBe("updated");
+    expect(r3.mediaItemId).toBe(r2.mediaItemId);
 
     const db = dbm.getDesktopDatabase();
     const active = db

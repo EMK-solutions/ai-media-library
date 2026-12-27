@@ -13,8 +13,6 @@ export interface StarRatingInFile {
   /** False when the file could not be read. */
   isReadable: boolean;
   starRating: number | null;
-  /** The app wrote its rating into the file just before. */
-  isWrittenByApp: boolean;
 }
 
 /** What to store after a file was read. A rating made in the app is never replaced here. */
@@ -24,25 +22,28 @@ export function resolveStarRating(stored: StoredStarRating | null, file: StarRat
   if (!stored || !isMadeInApp(stored, found)) {
     return { starRating: file.starRating, origin: "file", fileRating: found, review: null };
   }
-  const starRating = stored.starRating ?? 0;
-  return { starRating, origin: "app", fileRating: found, review: reviewReason({ ...stored, starRating }, found, file) };
+  return { starRating: stored.starRating ?? 0, origin: "app", fileRating: found, review: reviewReason(stored, found) };
 }
 
-/** From an older version, a rating that is not in the file can only come from the app, or the file has changed. */
+/** After the app wrote `written` into the file. The reader does not see the rating in every file format. */
+export function resolveWrittenStarRating(stored: StoredStarRating, written: number): StoredStarRating {
+  return { ...stored, fileRating: written, review: null };
+}
+
+/** Versions that do not store who made a rating also leave the stored rating of the file as it was. */
 function isMadeInApp(stored: StoredStarRating, found: number): boolean {
-  if (stored.origin !== null) return stored.origin === "app";
-  return (stored.starRating ?? 0) > 0 && stored.starRating !== found;
+  if (stored.origin === "app") return true;
+  // The app cannot reject a photo, so that comes from a file.
+  if (stored.starRating === null || stored.starRating < 0 || stored.starRating === found) return false;
+  return stored.origin === null || stored.starRating !== stored.fileRating;
 }
 
-function reviewReason(
-  stored: StoredStarRating,
-  found: number,
-  file: StarRatingInFile,
-): RatingReviewReason | null {
+function reviewReason(stored: StoredStarRating, found: number): RatingReviewReason | null {
   if (found === stored.starRating) return null;
-  if (file.isWrittenByApp) return "write-failed";
   if (found === stored.fileRating) return stored.review;
   // Programs often drop the rating when they save a file. That is no decision of the user.
   if (found === 0) return stored.review === "write-failed" ? stored.review : null;
+  // An old photo that was rated again before the file was read: nothing shows that the file has changed.
+  if (stored.origin === "app" && stored.fileRating === null) return stored.review;
   return "file-changed";
 }

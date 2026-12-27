@@ -33,6 +33,7 @@ const PHOTO = path.join(__dirname, "../../test-assets/e2e-photos/face-detect-sam
 let client!: typeof import("./client");
 let identity!: typeof import("./file-identity");
 let metadata!: typeof import("./media-item-metadata");
+let reconciliation!: typeof import("./media-item-reconciliation");
 let rating!: typeof import("./media-item-star-rating-update");
 let review!: typeof import("./star-rating-review");
 
@@ -45,6 +46,7 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
     client = await import("./client");
     identity = await import("./file-identity");
     metadata = await import("./media-item-metadata");
+    reconciliation = await import("./media-item-reconciliation");
     rating = await import("./media-item-star-rating-update");
     review = await import("./star-rating-review");
   });
@@ -65,8 +67,15 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 
+  const observe = (): Promise<unknown> =>
+    identity.observeFiles([photo], path.dirname(photo), undefined, undefined, undefined, undefined, true);
+  /** A scan of its folder that finds the photo missing. */
+  const scanMissing = async (): Promise<void> => {
+    await identity.observeFiles([], path.dirname(photo));
+    reconciliation.reconcileFolder(path.dirname(photo), new Set());
+  };
   const scan = async (): Promise<{ status: string; hasRatingConflict?: boolean }> => {
-    await identity.observeFiles([photo], path.dirname(photo), undefined, undefined, undefined, undefined, true);
+    await observe();
     return metadata.upsertMediaItemFromFilePath({
       filePath: photo,
       observedState: identity.getObservedFileStateByPaths([photo])[photo],
@@ -188,14 +197,58 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
     expect(stars()).toBe(4);
   });
 
-  it("do not go to another photo that later gets the name of a removed one", async () => {
-    await scan();
-    await rate(4);
-    client.getDesktopDatabase().prepare(`UPDATE media_items SET deleted_at = '2026-01-01'`).run();
-    fs.appendFileSync(photo, "another photo");
-    editOutside(null);
-    await scan();
-    expect(stars()).toBeNull();
+  describe("when the file was missing for a while", () => {
+    const putAnotherPhoto = (): void => {
+      fs.copyFileSync(path.join(path.dirname(PHOTO), "20200821_101037.jpg"), photo);
+    };
+    beforeEach(async () => {
+      await scan();
+      await rate(4);
+      fs.rmSync(photo);
+      await scanMissing();
+    });
+
+    it("do not go to another photo with the same name", async () => {
+      putAnotherPhoto();
+      await scan();
+      await scan();
+      expect(stars()).toBeNull();
+    });
+
+    it("do not go to another photo when the entry is active again before the file is read", async () => {
+      putAnotherPhoto();
+      reconciliation.reconcileFolder(path.dirname(photo), new Set([photo]));
+      await scan();
+      expect(stars()).toBeNull();
+    });
+
+    it("stay when the user rates the new photo before it is read", async () => {
+      putAnotherPhoto();
+      reconciliation.reconcileFolder(path.dirname(photo), new Set([photo]));
+      await rate(2);
+      await scan();
+      expect(stars()).toBe(2);
+    });
+
+    it("stay when the same photo comes back, and after later edits", async () => {
+      fs.copyFileSync(PHOTO, photo);
+      await scan();
+      expect(stars()).toBe(4);
+      fs.appendFileSync(photo, "edited");
+      await scan();
+      expect(stars()).toBe(4);
+    });
+
+    it("stay when the photo is found in another folder", async () => {
+      const id = client.getDesktopDatabase().prepare(`SELECT id FROM media_items`).get();
+      fs.mkdirSync(path.join(root, "moved"));
+      photo = path.join(root, "moved", "renamed.jpg");
+      fs.copyFileSync(PHOTO, photo);
+      await scan();
+      expect(stars()).toBe(4);
+      const rows = client.getDesktopDatabase().prepare(`SELECT id, deleted_at FROM media_items`).all();
+      expect(rows).toEqual([{ ...(id as object), deleted_at: null }]);
+    });
   });
 
   it("a rating that was never made in the app follows the file", async () => {
@@ -248,12 +301,24 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
     expect(listed()).toEqual([]);
   });
 
-  it("are listed when the file did not get the rating that the app wrote", async () => {
+  it("are not listed after a write that the reader of the app does not see", async () => {
     await scan();
     await rate(4);
+    review.markStarRatingWriteFailed(photo, 4);
     editOutside(null);
-    await metadata.upsertMediaItemFromFilePath({ filePath: photo, isRatingWrittenByApp: true });
-    expect(listed()).toEqual([["write-failed", 4, 0]]);
+    await metadata.upsertMediaItemFromFilePath({ filePath: photo, writtenStarRating: 4 });
+    expect(listed()).toEqual([]);
+    editOutside(null);
+    await scan();
+    expect(stars()).toBe(4);
+    expect(listed()).toEqual([]);
+  });
+
+  it("are not listed when the file already has the rating that could not be written", async () => {
+    await scan();
+    await rate(0);
+    review.markStarRatingWriteFailed(photo, 0);
+    expect(listed()).toEqual([]);
   });
 
   it("can be decided for single photos", async () => {
