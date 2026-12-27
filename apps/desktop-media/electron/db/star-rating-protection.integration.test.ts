@@ -239,6 +239,35 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
       expect(stars()).toBe(4);
     });
 
+    it("stay when the photo is found after another one took its name", async () => {
+      putAnotherPhoto();
+      await scan();
+      const oldPath = photo;
+      photo = path.join(root, "photos", "found.jpg");
+      fs.copyFileSync(PHOTO, photo);
+      await scan();
+      expect(stars()).toBe(4);
+      photo = oldPath;
+      expect(stars()).toBeNull();
+    });
+
+    it("stay when an older version removed the entry", async () => {
+      client.getDesktopDatabase().prepare(`UPDATE media_items SET was_removed = 0`).run();
+      putAnotherPhoto();
+      await scan();
+      expect(stars()).toBeNull();
+    });
+
+    it("stay when the user rates the new photo while it is read", async () => {
+      putAnotherPhoto();
+      reconciliation.reconcileFolder(path.dirname(photo), new Set([photo]));
+      await observe();
+      const reading = metadata.upsertMediaItemFromFilePath({ filePath: photo });
+      await rate(2);
+      await reading;
+      expect(stars()).toBe(2);
+    });
+
     it("stay when the photo is found in another folder", async () => {
       const id = client.getDesktopDatabase().prepare(`SELECT id FROM media_items`).get();
       fs.mkdirSync(path.join(root, "moved"));
@@ -249,6 +278,30 @@ describe.skipIf(!canOpenSqlite())("ratings made in the app", () => {
       const rows = client.getDesktopDatabase().prepare(`SELECT id, deleted_at FROM media_items`).all();
       expect(rows).toEqual([{ ...(id as object), deleted_at: null }]);
     });
+  });
+
+  it("stay when the photo is found in a new folder before the old one is scanned", async () => {
+    await scan();
+    await rate(4);
+    fs.mkdirSync(path.join(root, "moved"));
+    const moved = path.join(root, "moved", "photo.jpg");
+    fs.copyFileSync(photo, moved);
+    fs.rmSync(photo);
+    photo = moved;
+    await scan();
+    expect(stars()).toBe(4);
+  });
+
+  it("stay with the original when a copy is found", async () => {
+    await scan();
+    await rate(4);
+    const original = photo;
+    photo = path.join(root, "photos", "copy.jpg");
+    fs.copyFileSync(original, photo);
+    await scan();
+    expect(stars()).toBeNull();
+    photo = original;
+    expect(stars()).toBe(4);
   });
 
   it("a rating that was never made in the app follows the file", async () => {

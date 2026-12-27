@@ -26,7 +26,7 @@ vi.mock("../db/media-item-metadata", () => ({
   getMediaItemMetadataByPaths: () => ({}),
   upsertMediaItemFromFilePath: vi.fn(),
 }));
-vi.mock("../db/star-rating-review", () => ({ markStarRatingWriteFailed: mocks.markFailed }));
+vi.mock("../db/star-rating-review", () => ({ isFileStarRatingUnknown: () => false, markStarRatingWriteFailed: mocks.markFailed }));
 vi.mock("../db/folder-analysis-status", () => ({ DEFAULT_LIBRARY_ID: "library" }));
 vi.mock("../db/file-identity", () => ({ refreshObservedStateForPaths: mocks.refreshState }));
 vi.mock("../lib/write-star-rating-exiftool", () => ({ writeStarRatingToMediaFile: mocks.writeFile }));

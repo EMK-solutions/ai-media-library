@@ -1,8 +1,8 @@
 import { BrowserWindow } from "electron";
 import { IPC_CHANNELS } from "../../src/shared/ipc";
 import { refreshObservedStateForPaths } from "../db/file-identity";
-import { getMediaItemMetadataByPaths, upsertMediaItemFromFilePath } from "../db/media-item-metadata";
-import { markStarRatingWriteFailed } from "../db/star-rating-review";
+import { getMediaItemMetadataByPaths, readStarRatingOfFile, upsertMediaItemFromFilePath } from "../db/media-item-metadata";
+import { isFileStarRatingUnknown, markStarRatingWriteFailed, storeFileStarRating } from "../db/star-rating-review";
 import { canonicalPathKeyForEmbeddedWriteQueue } from "../lib/embedded-write-path-key";
 import { writeStarRatingToMediaFile } from "../lib/write-star-rating-exiftool";
 
@@ -50,6 +50,11 @@ export async function writeStarRatingIntoFile(
   try {
     await enqueueEmbeddedStarWrite(sourcePath, starRating);
   } catch (error) {
+    // The review list shows both ratings. For photos from an older version, the one in the file is not known yet.
+    if (isFileStarRatingUnknown(sourcePath, libraryId)) {
+      const found = await readStarRatingOfFile(sourcePath).catch(() => null);
+      if (found !== null) storeFileStarRating(sourcePath, found, libraryId);
+    }
     markStarRatingWriteFailed(sourcePath, starRating, libraryId);
     throw error;
   }

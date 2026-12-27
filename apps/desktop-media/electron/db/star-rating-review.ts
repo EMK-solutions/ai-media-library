@@ -83,6 +83,18 @@ export function takeFileStarRatings(selection: ReviewSelection, libraryId = DEFA
   )();
 }
 
+export function isFileStarRatingUnknown(sourcePath: string, libraryId = DEFAULT_LIBRARY_ID): boolean {
+  return !!getDesktopDatabase()
+    .prepare(`SELECT 1 FROM media_items WHERE library_id = ? AND source_path = ? AND file_star_rating IS NULL`)
+    .get(libraryId, sourcePath);
+}
+
+export function storeFileStarRating(sourcePath: string, starRating: number, libraryId = DEFAULT_LIBRARY_ID): void {
+  getDesktopDatabase()
+    .prepare(`UPDATE media_items SET file_star_rating = ? WHERE library_id = ? AND source_path = ?`)
+    .run(starRating, libraryId, sourcePath);
+}
+
 /** Does nothing when the photo has a newer rating than the one that was being written, or the file already has it. */
 export function markStarRatingWriteFailed(
   sourcePath: string,

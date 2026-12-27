@@ -35,7 +35,8 @@ function isMadeInApp(stored: StoredStarRating, found: number): boolean {
   if (stored.origin === "app") return true;
   // The app cannot reject a photo, so that comes from a file.
   if (stored.starRating === null || stored.starRating < 0 || stored.starRating === found) return false;
-  return stored.origin === null || stored.starRating !== stored.fileRating;
+  // Without an origin, 0 is most likely the "not rated" that many cameras write into their files.
+  return stored.origin === null ? stored.starRating > 0 : stored.starRating !== stored.fileRating;
 }
 
 function reviewReason(stored: StoredStarRating, found: number): RatingReviewReason | null {

@@ -16,7 +16,7 @@ import { shouldInvalidateAiAfterCatalogUpdateForTrustedUpsert } from "./media-ai
 import { invalidateMediaItemAiAfterMetadataRefresh } from "./media-ai-invalidation";
 import type { ObservedFileState } from "./file-identity";
 import { upsertSource } from "./media-item-sources";
-import { isAnotherPhoto, restoreMovedPhoto } from "./removed-photo";
+import { isAnotherPhoto, restoreMovedPhoto, setRemovedPhotoAside, type PhotoIdentity } from "./removed-photo";
 import { syncFtsForMediaItem } from "./keyword-search";
 import {
   inferCatalogMediaKind,
@@ -81,6 +81,12 @@ export interface UpsertMediaItemResult {
   fileCreatedAt?: string | null;
 }
 
+/** The rating in the file, 0 when it has none and `null` when the file cannot be read. */
+export async function readStarRatingOfFile(filePath: string): Promise<number | null> {
+  const { metadataError, starRating } = await extractCatalogFileMetadata(filePath);
+  return metadataError === null ? (starRating ?? 0) : null;
+}
+
 interface ExistingMediaItem {
   id: string;
   file_mtime_ms: number | null;
@@ -94,6 +100,15 @@ interface ExistingMediaItem {
   photo_taken_at: string | null;
   photo_taken_precision: string | null;
   was_removed: number;
+}
+
+function identityOf(item: ExistingMediaItem): PhotoIdentity {
+  return {
+    contentHash: item.content_hash,
+    byteSize: item.byte_size,
+    photoTakenAt: item.photo_taken_at,
+    photoTakenPrecision: item.photo_taken_precision,
+  };
 }
 
 export async function upsertMediaItemFromFilePath(params: {
@@ -117,16 +132,26 @@ export async function upsertMediaItemFromFilePath(params: {
 
   const findByPath = db.prepare(
     `SELECT id, file_mtime_ms, byte_size, metadata_version, ai_metadata, content_hash, width, height, orientation,
-            photo_taken_at, photo_taken_precision, was_removed
+            photo_taken_at, photo_taken_precision, (was_removed = 1 OR deleted_at IS NOT NULL) AS was_removed
      FROM media_items
      WHERE library_id = ? AND source_path = ?
      LIMIT 1`,
   );
   const readByPath = (): ExistingMediaItem | undefined =>
     findByPath.get(libraryId, filePath) as ExistingMediaItem | undefined;
+  const byteSize = observedState?.fileSize ?? null;
   let existingByPath = readByPath();
+  let extractedEarly: ExtractedPhotoMetadata | null = null;
+  if (existingByPath?.was_removed) {
+    extractedEarly = await extractCatalogFileMetadata(filePath, observedState);
+    // Read again: when the user rated the photo in the meantime, the entry belongs to the file that is there now.
+    const removed = readByPath();
+    if (removed?.was_removed && isAnotherPhoto(identityOf(removed), { ...extractedEarly, contentHash, byteSize })) {
+      setRemovedPhotoAside({ id: removed.id, sourcePath: filePath, libraryId });
+    }
+    existingByPath = readByPath();
+  }
   if (!existingByPath && contentHash) {
-    const byteSize = observedState?.fileSize ?? null;
     if (await restoreMovedPhoto({ filePath, contentHash, byteSize, libraryId })) existingByPath = readByPath();
   }
 
@@ -175,7 +200,7 @@ export async function upsertMediaItemFromFilePath(params: {
   }
 
   const now = new Date().toISOString();
-  const extracted = await extractCatalogFileMetadata(filePath, observedState);
+  const extracted = extractedEarly ?? (await extractCatalogFileMetadata(filePath, observedState));
   const catalogMediaKind: MediaKind = inferCatalogMediaKind(filePath, extracted.mimeType);
   const isImageKind = catalogMediaKind === "image";
   const baseName = path.basename(filePath);
@@ -194,23 +219,10 @@ export async function upsertMediaItemFromFilePath(params: {
        FROM media_items WHERE library_id = ? AND source_path = ? LIMIT 1`,
     )
     .get(libraryId, filePath) as ({ ai_metadata: string | null } & StoredStarRating) | undefined;
-  // The rating of a removed photo must not go to another one that now has its name.
-  const hasOtherOwner =
-    !!existingByPath?.was_removed &&
-    isAnotherPhoto(
-      {
-        contentHash: existingByPath.content_hash,
-        byteSize: existingByPath.byte_size,
-        photoTakenAt: existingByPath.photo_taken_at,
-        photoTakenPrecision: existingByPath.photo_taken_precision,
-      },
-      { ...extracted, contentHash, byteSize: currentSize },
-    );
-  const storedRating = currentRow && !hasOtherOwner ? currentRow : null;
   const rating =
-    storedRating && params.writtenStarRating !== undefined
-      ? resolveWrittenStarRating(storedRating, params.writtenStarRating)
-      : resolveStarRating(storedRating, {
+    currentRow && params.writtenStarRating !== undefined
+      ? resolveWrittenStarRating(currentRow, params.writtenStarRating)
+      : resolveStarRating(currentRow ?? null, {
           isReadable: extracted.metadataError === null,
           starRating: extracted.starRating,
         });

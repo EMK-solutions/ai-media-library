@@ -99,8 +99,8 @@ test("ratings follow a moved photo and do not go to another one with its name", 
     fs.renameSync(path.join(from, "photo.jpg"), path.join(to, "photo.jpg"));
     await scan(mainWindow, from);
     fs.copyFileSync(path.join(PHOTOS, second), path.join(from, "photo.jpg"));
-    await scan(mainWindow, to);
     await scan(mainWindow, from);
+    await scan(mainWindow, to);
     await scan(mainWindow, from);
 
     expect(await readStars(mainWindow, await pathIn(to, "photo.jpg"))).toBe(5);

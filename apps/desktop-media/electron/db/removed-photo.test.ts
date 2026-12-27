@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./client", () => ({ getDesktopDatabase: vi.fn() }));
 vi.mock("./apply-catalog-path-moves", () => ({ applyCatalogPathMoves: vi.fn() }));
 
-import { isAnotherPhoto, type PhotoIdentity } from "./removed-photo";
+import { driveOf, isAnotherPhoto, type PhotoIdentity } from "./removed-photo";
 
 const PHOTO: PhotoIdentity = {
   contentHash: "a",
@@ -11,6 +11,19 @@ const PHOTO: PhotoIdentity = {
   photoTakenAt: "2024-05-01T10:00:00",
   photoTakenPrecision: "instant",
 };
+
+describe("driveOf", () => {
+  it.each([
+    ["E:\\Photos\\a.jpg", "E:\\"],
+    ["\\\\nas\\photos\\2024\\a.jpg", "\\\\nas\\photos\\"],
+    ["/Volumes/Backup/Photos/a.jpg", "/Volumes/Backup"],
+    ["/media/anna/USB/a.jpg", "/media/anna/USB"],
+    ["/run/media/anna/USB/a.jpg", "/run/media/anna/USB"],
+    ["/home/anna/a.jpg", "/"],
+  ])("%s", (filePath, drive) => {
+    expect(driveOf(filePath)).toBe(drive);
+  });
+});
 
 describe("isAnotherPhoto", () => {
   it.each([

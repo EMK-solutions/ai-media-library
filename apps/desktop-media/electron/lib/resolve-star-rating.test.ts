@@ -62,7 +62,7 @@ describe("resolveStarRating", () => {
     expect(resolveStarRating(old(4), file(null))).toMatchObject({ starRating: 4, origin: "app", review: null });
     expect(resolveStarRating(old(4), file(2))).toMatchObject({ starRating: 4, origin: "app", review: "file-changed" });
     expect(resolveStarRating(old(null), file(2))).toMatchObject({ starRating: 2, origin: "file" });
-    expect(resolveStarRating(old(0), file(2))).toMatchObject({ starRating: 0, origin: "app", review: "file-changed" });
+    expect(resolveStarRating(old(0), file(2))).toMatchObject({ starRating: 2, origin: "file" });
     expect(resolveStarRating(old(-1), file(2))).toMatchObject({ starRating: 2, origin: "file" });
   });
 });
