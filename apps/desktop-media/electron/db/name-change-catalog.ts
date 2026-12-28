@@ -7,7 +7,7 @@ import { SAME_LARGE_FILE } from "./removed-photo";
 
 const PHOTO_COLUMNS = `id, source_path AS sourcePath, content_hash AS contentHash, byte_size AS byteSize,
   file_mtime_ms AS mtimeMs, photo_taken_at AS photoTakenAt, photo_taken_precision AS photoTakenPrecision,
-  star_rating AS starRating`;
+  star_rating AS starRating, width, height, deleted_at IS NOT NULL AS isRemoved`;
 
 /** The active photos, and the removed ones whose name a file on the disk has now. */
 export function readCatalog(rootFolderPath: string, isOnDisk: (filePath: string) => boolean, libraryId: string): CatalogPhoto[] {
@@ -15,10 +15,10 @@ export function readCatalog(rootFolderPath: string, isOnDisk: (filePath: string)
   const prefix = rootFolderPath.endsWith(separator) ? rootFolderPath : `${rootFolderPath}${separator}`;
   const rows = getDesktopDatabase()
     .prepare(
-      `SELECT ${PHOTO_COLUMNS}, deleted_at IS NOT NULL AS isRemoved FROM media_items
+      `SELECT ${PHOTO_COLUMNS} FROM media_items
        WHERE library_id = ? AND instr(source_path, ?) = 1`,
     )
-    .all(libraryId, prefix) as Array<CatalogPhoto & { isRemoved: number }>;
+    .all(libraryId, prefix) as CatalogPhoto[];
   return rows.filter((row) => !row.isRemoved || isOnDisk(row.sourcePath));
 }
 
@@ -90,27 +90,4 @@ export function listPhotosWithoutName(sinceIso: string, libraryId = DEFAULT_LIBR
 export async function isUnchanged(file: FileOnDisk): Promise<boolean> {
   const stats = await fs.stat(file.path).catch(() => null);
   return !!stats && stats.size === file.byteSize && isSameTime(stats.mtimeMs, file.mtimeMs);
-}
-
-/** What the user did to a photo, except for its rating: an album, a tag or a named person. */
-export function hasUserLinks(mediaItemId: string): boolean {
-  const row = getDesktopDatabase()
-    .prepare(
-      `SELECT EXISTS (SELECT 1 FROM media_album_items WHERE media_item_id = @id)
-           OR EXISTS (SELECT 1 FROM media_item_tags WHERE media_item_id = @id)
-           OR EXISTS (SELECT 1 FROM media_face_instances WHERE media_item_id = @id AND tag_id IS NOT NULL) AS isUsed`,
-    )
-    .get({ id: mediaItemId }) as { isUsed: number };
-  return row.isUsed === 1;
-}
-
-/** Gives an unrated photo the rating of another entry, with the information who made it. */
-export function copyStarRating(fromId: string, toId: string): void {
-  getDesktopDatabase()
-    .prepare(
-      `UPDATE media_items SET (star_rating, star_rating_origin, file_star_rating) =
-         (SELECT star_rating, star_rating_origin, file_star_rating FROM media_items WHERE id = ?)
-       WHERE id = ?`,
-    )
-    .run(fromId, toId);
 }

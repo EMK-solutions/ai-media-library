@@ -6,6 +6,10 @@ export interface CatalogPhoto extends PhotoIdentity {
   sourcePath: string;
   mtimeMs: number | null;
   starRating: number | null;
+  width: number | null;
+  height: number | null;
+  /** 1 or 0, as SQLite stores it. */
+  isRemoved: number;
 }
 
 export interface FileOnDisk {
@@ -53,15 +57,31 @@ function isOtherNumber(first: string, second: string): boolean {
   return a !== b && a.replace(/\d+/g, "#") === b.replace(/\d+/g, "#");
 }
 
-type NamedPhoto = Pick<CatalogPhoto, "sourcePath" | "photoTakenAt" | "photoTakenPrecision">;
+type NamedPhoto = Pick<
+  CatalogPhoto,
+  "sourcePath" | "photoTakenAt" | "photoTakenPrecision" | "width" | "height" | "byteSize"
+>;
+
+/** Correcting the capture time or adding a keyword changes a file by less than this. Two photos rarely are that close. */
+const MAX_METADATA_BYTES = 4096;
+
+/** True when the files seem to differ only in the information about the photo, and not in the picture. */
+function isSamePicture(first: NamedPhoto, second: NamedPhoto): boolean {
+  if (first.width === null || first.byteSize === null || second.byteSize === null) return false;
+  if (first.width !== second.width || first.height !== second.height) return false;
+  return Math.abs(first.byteSize - second.byteSize) <= MAX_METADATA_BYTES;
+}
 
 /**
  * Whether two files with different content are versions of one photo, for example before and after an edit. The
- * capture time decides when both have one. Photos of a burst share it, but only the numbers in their names differ.
+ * capture time decides when both have one, unless it was corrected. Photos of a burst share it, but only the numbers
+ * in their names differ.
  */
 export function isVersionOf(first: NamedPhoto, second: NamedPhoto, whenUnknown: boolean): boolean {
   const areTimesKnown = [first, second].every((photo) => photo.photoTakenAt && photo.photoTakenPrecision === "instant");
-  if (areTimesKnown && first.photoTakenAt !== second.photoTakenAt) return false;
+  if (areTimesKnown && first.photoTakenAt !== second.photoTakenAt) {
+    return isSamePicture(first, second) && !isOtherNumber(first.sourcePath, second.sourcePath);
+  }
   if (isNameVariant(first.sourcePath, second.sourcePath)) return true;
   if (isOtherNumber(first.sourcePath, second.sourcePath)) return false;
   return areTimesKnown || whenUnknown;

@@ -81,7 +81,9 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
     const taken = takenWith === null ? "0000:00:00 00:00" : `2018:09:09 15:${minute}`;
     const photo = PHOTO.toString("latin1").replaceAll("2018:09:09 15:25", taken);
     fs.mkdirSync(path.dirname(at(name)), { recursive: true });
-    fs.writeFileSync(at(name), Buffer.concat([Buffer.from(photo, "latin1"), Buffer.from(content)]));
+    // As with real photos, only versions of the same one have nearly the same size.
+    const padding = Buffer.alloc((takenWith ?? content).charCodeAt(0) * 5000);
+    fs.writeFileSync(at(name), Buffer.concat([Buffer.from(photo, "latin1"), padding, Buffer.from(content)]));
     clock += 60;
     fs.utimesSync(at(name), clock, clock);
   };
@@ -125,14 +127,20 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
     });
     return removed(events);
   };
-  const putInAlbum = (name: string): void => {
+  const correctTime = (name: string): void => {
+    const photo = fs.readFileSync(at(name)).toString("latin1").replaceAll("2018:09:09", "2018:09:10");
+    fs.writeFileSync(at(name), Buffer.from(photo, "latin1"));
+    clock += 60;
+    fs.utimesSync(at(name), clock, clock);
+  };
+  const putInAlbum = (name: string, album = "album"): void => {
     client
       .getDesktopDatabase()
       .prepare(
         `INSERT INTO media_album_items (id, library_id, media_album_id, media_item_id, created_at)
-         SELECT 'in-album', library_id, 'album', id, created_at FROM media_items WHERE source_path = ?`,
+         SELECT ? || id, library_id, ?, id, created_at FROM media_items WHERE source_path = ?`,
       )
-      .run(at(name));
+      .run(album, album, at(name));
   };
   const inAlbum = (): string[] =>
     (
@@ -370,6 +378,81 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
       await scan(scope);
       expect(inAlbum()).toEqual([original]);
       expect(stars()).toEqual({ [original]: 4 });
+    });
+
+    it.each(["backup/x.jpg", "x - Copy.jpg", "old.jpg"])("a photo is copied to %s and its time corrected", async (copy) => {
+      write("x.jpg", "1");
+      await scan();
+      await rate({ "x.jpg": 5 });
+      putInAlbum("x.jpg");
+      fs.mkdirSync(path.dirname(at(copy)), { recursive: true });
+      fs.copyFileSync(at("x.jpg"), at(copy));
+      correctTime("x.jpg");
+      await scan(scope);
+      expect(stars()["x.jpg"]).toBe(5);
+      expect(inAlbum()).toEqual(["x.jpg"]);
+    });
+
+    it("a photo is replaced by an unrated copy with a corrected time", async () => {
+      write("x.jpg", "1");
+      write("export/x.jpg", "2", "1");
+      correctTime("export/x.jpg");
+      await scan();
+      await rate({ "x.jpg": 5 });
+      putInAlbum("x.jpg");
+      fs.rmSync(at("x.jpg"));
+      rename("export/x.jpg", "x.jpg");
+      await scan(scope);
+      expect([stars(), inAlbum()]).toEqual([{ "x.jpg": 5 }, ["x.jpg"]]);
+    });
+
+    it("a rated copy in an album gets the name of a photo that was removed long ago", async () => {
+      write("p.jpg", "1");
+      write("p-edited.jpg", "2", "1");
+      await scan();
+      await rate({ "p.jpg": 1, "p-edited.jpg": 4 });
+      putInAlbum("p.jpg", "one");
+      putInAlbum("p-edited.jpg", "two");
+      fs.rmSync(at("p.jpg"));
+      await scan(scope);
+      rename("p-edited.jpg", "p.jpg");
+      await scan(scope);
+      expect([stars(), inAlbum()]).toEqual([{ "p.jpg": 4 }, ["p.jpg"]]);
+    });
+
+    it.each([false, true])("the albums of a photo and its edited copy are joined, original has a person: %s", async (named) => {
+      write("p.jpg", "1");
+      write("p-edited.jpg", "2", "1");
+      await scan();
+      await rate({ "p-edited.jpg": 4 });
+      const db = client.getDesktopDatabase();
+      db.prepare(`UPDATE media_items SET star_rating = 5, star_rating_origin = 'file' WHERE source_path = ?`).run(at("p.jpg"));
+      if (named) {
+        db.prepare(
+          `INSERT INTO media_face_instances (id, library_id, media_item_id, tag_id, source, created_at, updated_at)
+           SELECT 'face', library_id, id, 'person', 'manual', created_at, created_at FROM media_items WHERE source_path = ?`,
+        ).run(at("p.jpg"));
+      }
+      putInAlbum("p.jpg", "one");
+      putInAlbum("p-edited.jpg", "two");
+      fs.rmSync(at("p.jpg"));
+      rename("p-edited.jpg", "p.jpg");
+      await scan(scope);
+      expect([stars(), inAlbum()]).toEqual([{ "p.jpg": 4 }, ["p.jpg", "p.jpg"]]);
+      const people = db
+        .prepare(`SELECT 1 FROM media_face_instances f JOIN media_items m ON m.id = f.media_item_id WHERE m.deleted_at IS NULL AND f.tag_id IS NOT NULL`)
+        .all();
+      expect(people).toHaveLength(named ? 1 : 0);
+    });
+
+    it("a photo from a subfolder is copied, and only the folder itself is opened", async () => {
+      write("originals/a.jpg", "2");
+      write("b.jpg", "1");
+      await scan();
+      await rate({ "originals/a.jpg": 5 });
+      fs.copyFileSync(at("originals/a.jpg"), at("a.jpg"));
+      await scan("opened");
+      expect(stars()["originals/a.jpg"]).toBe(5);
     });
 
     it("a new photo is put before others whose names get a number", async () => {

@@ -10,6 +10,9 @@ const photo = (sourcePath: string, contentHash: string | null, more: Partial<Cat
   photoTakenAt: "2024-05-01T10:00:00",
   photoTakenPrecision: "instant",
   starRating: null,
+  width: 4000,
+  height: 3000,
+  isRemoved: 0,
   ...more,
 });
 const file = (path: string, contentHash: string | null): FileOnDisk => ({ path, contentHash, byteSize: 10, mtimeMs: 1 });
@@ -60,7 +63,10 @@ describe("isVersionOf", () => {
     ["/p/IMG_1.jpg", "/p/IMG_E1.jpg", {}, true],
     ["/p/002.jpg", "/p/003.jpg", {}, false],
     ["/p/IMG_1.jpg", "/p/IMG_12.jpg", {}, false],
-    ["/p/a.jpg", "/p/a (1).jpg", otherTime, false],
+    ["/p/a.jpg", "/p/a (1).jpg", { ...otherTime, byteSize: 9000 }, false],
+    ["/p/a.jpg", "/p/a (1).jpg", { ...otherTime, width: 3000 }, false],
+    ["/p/a.jpg", "/p/backup.jpg", otherTime, true],
+    ["/p/1.jpg", "/p/2.jpg", otherTime, false],
     ["/p/a.png", "/p/a (1).png", noTime, true],
     ["/p/2.png", "/p/3.png", noTime, false],
   ])("%s, %s", (first, second, more, expected) => {

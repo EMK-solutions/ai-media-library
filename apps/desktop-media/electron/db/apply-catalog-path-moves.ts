@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { getDesktopDatabase } from "./client";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 import { upsertSource, updateSourcePath } from "./media-item-sources";
@@ -129,6 +130,12 @@ function loadCatalog(rootFolderPath: string, libraryId: string): CatalogRestoreC
   }));
 }
 
+/** True when the photo is still under its old name, in a subfolder that this scan does not read. */
+function isCopy(previousPath: string, newPath: string): boolean {
+  const isOtherCase = previousPath.toLowerCase() === newPath.toLowerCase();
+  return !isOtherCase && fs.existsSync(previousPath);
+}
+
 /**
  * Keep pipeline data on renamed files. Quick-scan pairs are applied first.
  * Files the quick scan left unpaired are then matched by content hash and path suffix.
@@ -149,7 +156,7 @@ export function preserveCatalogRowsForRenames(params: {
       contentHash: params.observedByPath[filePath]?.strongHash ?? null,
       byteSize: params.observedByPath[filePath]?.fileSize ?? null,
     })),
-  });
+  }).filter(({ previousPath, newPath }) => !isCopy(previousPath, newPath));
   const movedByHash = applyCatalogPathMoves(hashMoves, libraryId);
   return { movedByQuickScan, movedByHash };
 }
