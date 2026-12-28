@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   writeFile: vi.fn(),
   refreshState: vi.fn(),
   readSettings: vi.fn(),
+  markFailed: vi.fn(),
 }));
 
 vi.mock("electron", () => ({
@@ -25,6 +26,7 @@ vi.mock("../db/media-item-metadata", () => ({
   getMediaItemMetadataByPaths: () => ({}),
   upsertMediaItemFromFilePath: vi.fn(),
 }));
+vi.mock("../db/star-rating-review", () => ({ isFileStarRatingUnknown: () => false, markStarRatingWriteFailed: mocks.markFailed }));
 vi.mock("../db/folder-analysis-status", () => ({ DEFAULT_LIBRARY_ID: "library" }));
 vi.mock("../db/file-identity", () => ({ refreshObservedStateForPaths: mocks.refreshState }));
 vi.mock("../lib/write-star-rating-exiftool", () => ({ writeStarRatingToMediaFile: mocks.writeFile }));
@@ -52,8 +54,9 @@ function setWriteIntoFiles(isEnabled: boolean): void {
 beforeEach(() => {
   vi.stubEnv("EMK_E2E_RUN_PIPELINES_UI", "");
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  mocks.updateDb.mockReset().mockResolvedValue({ ok: true, metadata: { starRating: 4 } });
+  mocks.updateDb.mockReset().mockResolvedValue({ ok: true, metadata: { sourcePath: "/photos/a.jpg", starRating: 4 } });
   mocks.writeFile.mockReset().mockResolvedValue(undefined);
+  mocks.markFailed.mockReset();
   mocks.refreshState.mockReset().mockResolvedValue({});
   setWriteIntoFiles(true);
   registerMediaItemMutationHandlers();
@@ -102,6 +105,16 @@ describe("star rating and file writes", () => {
 
     failRefresh(new Error("disk is gone"));
     await vi.waitFor(async () => expect(await areAllWritesEnded()).toBe(true));
+  });
+
+  it("puts the photo on the review list only when the write itself fails", async () => {
+    await rate();
+    await vi.waitFor(async () => expect(await areAllWritesEnded()).toBe(true));
+    expect(mocks.markFailed).not.toHaveBeenCalled();
+
+    mocks.writeFile.mockRejectedValueOnce(new Error("read-only"));
+    expect(await rate()).toMatchObject({ success: true });
+    await vi.waitFor(() => expect(mocks.markFailed).toHaveBeenCalledWith("/photos/a.jpg", 4, "library"));
   });
 
   it("releases the token at once without a file write", async () => {

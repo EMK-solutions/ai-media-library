@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { toFileId } from "../lib/file-stats";
 
 /** A server that is off can take much longer to answer. */
 const LOOKUP_TIMEOUT_MS = 2000;
@@ -114,8 +115,9 @@ export function findRealPath(folder: string, isUrgent: boolean): Promise<string 
 async function readFolderId(folder: string): Promise<string> {
   // An ordinary number is rounded, and then different folders can look like the same one.
   const { dev, ino } = await fs.stat(folder, { bigint: true });
-  if (ino === BigInt(0)) throw new Error("This drive has no folder identities.");
-  return `${dev}:${ino}`;
+  const id = toFileId(ino);
+  if (id === null) throw new Error("This drive has no folder identities.");
+  return `${dev}:${id}`;
 }
 
 /**

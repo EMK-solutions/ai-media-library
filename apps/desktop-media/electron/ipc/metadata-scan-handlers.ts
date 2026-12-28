@@ -21,12 +21,15 @@ import {
   observeFiles,
   storeUncappedContentHash,
 } from "../db/file-identity";
+import { reconcileEmptiedFolders } from "./reconcile-emptied-folders";
 import {
   reconcileFolder,
   purgeDeletedMediaItems,
   hardPurgeSoftDeletedMediaItemsByIds,
 } from "../db/media-item-reconciliation";
 import { preserveCatalogRowsForRenames } from "../db/apply-catalog-path-moves";
+import { applyNameChanges } from "../db/apply-name-changes";
+import { listPhotosWithoutName } from "../db/name-change-catalog";
 import {
   DEFAULT_LIBRARY_ID,
   markFoldersMetadataScanned,
@@ -280,6 +283,7 @@ export async function runMetadataScanJob(params: {
   });
 
   const scanT0 = Date.now();
+  const startedAt = new Date(scanT0).toISOString();
   const scanTs = () => `${new Date().toISOString()} +${Date.now() - scanT0}ms`;
   console.log(`[metadata-scan][${scanTs()}] job-started jobId=${jobId} total=${scanEntries.length}`);
 
@@ -372,6 +376,7 @@ export async function runMetadataScanJob(params: {
   let filesNeedingAiPipelineFollowUp = 0;
   let geoDataUpdated = 0;
   let filesWithGps = 0;
+  let ratingConflicts = 0;
   const observedFolders = new Set<string>([params.folderPath]);
   const folderTouchMap = new Map<
     string,
@@ -436,13 +441,15 @@ export async function runMetadataScanJob(params: {
         });
         if (passEntries.length === 0) return;
 
-        const observedByPath = getObservedFileStateByPaths(passEntries.map((entry) => entry.path));
-        preserveCatalogRowsForRenames({
-          catalogMoves: params.catalogMoves ?? [],
+        const catalogState = {
           rootFolderPath: params.folderPath,
           diskPaths: params.diskPathsForRename ?? scanEntries.map((entry) => entry.path),
           observedByPath: getObservedFileStateByPaths(scanEntries.map((entry) => entry.path)),
-        });
+        };
+        const listedMoves = new Set(pathMoves.map((move) => move.newPath));
+        pathMoves.push(...(await applyNameChanges(catalogState)).filter((move) => !listedMoves.has(move.newPath)));
+        preserveCatalogRowsForRenames({ ...catalogState, catalogMoves: params.catalogMoves ?? [] });
+        const observedByPath = getObservedFileStateByPaths(passEntries.map((entry) => entry.path));
 
         let passProcessed = 0;
         for (const entry of passEntries) {
@@ -457,6 +464,7 @@ export async function runMetadataScanJob(params: {
           observedState: passObserved,
         });
 
+        if (upsert.hasRatingConflict) ratingConflicts += 1;
         if (upsert.status === "failed") {
           failed += 1;
           filesFailed.push({
@@ -711,6 +719,11 @@ export async function runMetadataScanJob(params: {
       let totalSoftDeleted = 0;
       let totalResurrected = 0;
       if (params.incrementalReconcileObservedByFolder !== undefined) {
+        // Otherwise the file entry of a removed photo keeps its path, and the next photo there gets no hash.
+        finalizeObserveFilesTombstonesForScan(
+          new Map([...params.incrementalReconcileObservedByFolder].map(([folder, paths]) => [folder, [...paths]])),
+          DEFAULT_LIBRARY_ID,
+        );
         for (const [folder, pathsSet] of params.incrementalReconcileObservedByFolder.entries()) {
           const result = reconcileFolder(folder, pathsSet);
           totalSoftDeleted += result.softDeleted;
@@ -737,7 +750,17 @@ export async function runMetadataScanJob(params: {
             filesDeleted.push({ id: row.id, sourcePath: row.sourcePath });
           }
         }
+        if (!params.knownCatalogEntries) {
+          const withoutFiles = scanFolders.filter((folder) => !observedByFolder.has(folder));
+          const emptied = await reconcileEmptiedFolders(withoutFiles, DEFAULT_LIBRARY_ID);
+          totalSoftDeleted += emptied.length;
+          filesDeleted.push(...emptied);
+        }
       }
+      const listedIds = new Set(filesDeleted.map((file) => file.id));
+      const withoutName = listPhotosWithoutName(startedAt).filter((photo) => !listedIds.has(photo.id));
+      totalSoftDeleted += withoutName.length;
+      filesDeleted.push(...withoutName);
       if (totalSoftDeleted > 0 || totalResurrected > 0) {
         console.log(
           `[metadata-scan][${scanTs()}] reconciliation softDeleted=${totalSoftDeleted} resurrected=${totalResurrected}`,
@@ -786,6 +809,7 @@ export async function runMetadataScanJob(params: {
       cancelled,
       gpsGeocodingEnabled,
       geoDataUpdated,
+      ratingConflicts,
       scanCancelled: cancelled > 0,
       filesCreated,
       filesUpdated,

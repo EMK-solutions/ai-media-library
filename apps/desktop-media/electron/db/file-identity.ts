@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { createHash } from "node:crypto";
-import fs from "node:fs/promises";
-import type { Stats } from "node:fs";
 import { createReadStream } from "node:fs";
 import path from "node:path";
+import { readFileStats, type FileStats } from "../lib/file-stats";
 import { getDesktopDatabase } from "./client";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 import { updateSourcePath } from "./media-item-sources";
@@ -13,9 +12,7 @@ const OBSERVED_PATHS_QUERY_CHUNK = 900;
 
 interface ObservedFile {
   absolutePath: string;
-  stats: Stats;
-  volumeId: string;
-  osFileId: string;
+  stats: FileStats;
   quickFingerprint: string;
 }
 
@@ -30,6 +27,11 @@ function getFsObjectPersistence(db: DesktopSqliteDatabase) {
   );
   const findActiveByPath = db.prepare(
     `SELECT id FROM fs_objects WHERE library_id = ? AND current_path = ? AND deleted_at IS NULL LIMIT 1`,
+  );
+  const findActiveByRoundedId = db.prepare(
+    `SELECT id, current_path, strong_hash
+     FROM fs_objects
+     WHERE library_id = ? AND volume_id = ? AND os_file_id = ? AND quick_fingerprint = ? AND deleted_at IS NULL`,
   );
   const findDeletedByQuickFingerprint = db.prepare(
     `SELECT id, strong_hash
@@ -63,6 +65,7 @@ function getFsObjectPersistence(db: DesktopSqliteDatabase) {
       mtime_ms = excluded.mtime_ms,
       ctime_ms = excluded.ctime_ms,
       quick_fingerprint = excluded.quick_fingerprint,
+      strong_hash = excluded.strong_hash,
       deleted_at = NULL,
       last_seen_at = excluded.last_seen_at,
       updated_at = excluded.updated_at`,
@@ -82,13 +85,55 @@ function getFsObjectPersistence(db: DesktopSqliteDatabase) {
          updated_at = ?
      WHERE id = ?`,
   );
+  // Another entry can still hold the path: a deleted one, or one whose file has another name now. Without this, the
+  // update above fails and the file gets no hash. An active entry stays active, so its file is found by its ID.
+  const freePath = db.prepare(
+    `UPDATE fs_objects SET current_path = current_path || '#removed-' || id
+     WHERE library_id = ? AND current_path = ? AND id <> ?`,
+  );
   return {
+    freePath,
     findActiveByOsId,
     findActiveByPath,
+    findActiveByRoundedId,
     findDeletedByQuickFingerprint,
     insertOrUpdateByPath,
     updateExistingById,
   };
+}
+
+/**
+ * A file that was moved after an older version stored its ID rounded (`~` before the number). Many files can
+ * have that number, so its content must be the same too, and its old path must be free.
+ */
+async function findByRoundedId(
+  p: ReturnType<typeof getFsObjectPersistence>,
+  libraryId: string,
+  item: ObservedFile,
+  strongHash: string | null,
+): Promise<{ id: string; current_path: string } | undefined> {
+  const { volumeId, osFileId } = item.stats;
+  if (osFileId === null) return undefined;
+  const rows = p.findActiveByRoundedId.all(
+    libraryId,
+    String(Number(volumeId)),
+    `~${Number(osFileId)}`,
+    item.quickFingerprint,
+  ) as Array<{ id: string; current_path: string; strong_hash: string | null }>;
+  // Large files have no hash here, and the stored one can be out of date. Then the ID, size and time decide.
+  const candidates = rows.filter((row) => !strongHash || !row.strong_hash || row.strong_hash === strongHash);
+  const [found] = candidates;
+  return candidates.length === 1 && (await isOldPathFree(found.current_path, item)) ? found : undefined;
+}
+
+/** On Windows the old path still exists after a rename that only changes upper and lower case. */
+async function isOldPathFree(oldPath: string, item: ObservedFile): Promise<boolean> {
+  try {
+    const { osFileId } = await readFileStats(oldPath);
+    return oldPath.toLowerCase() === item.absolutePath.toLowerCase() && osFileId === item.stats.osFileId;
+  } catch {
+    return true;
+  }
 }
 
 async function persistObservedFileIntoFsObjects(params: {
@@ -102,15 +147,19 @@ async function persistObservedFileIntoFsObjects(params: {
   const now = new Date().toISOString();
   const strongHash = await maybeComputeStrongHash(item.absolutePath, item.stats.size);
 
-  const byOsId = p.findActiveByOsId.get(libraryId, item.volumeId, item.osFileId) as
+  // Without an ID (null) this finds nothing.
+  const byOsId = p.findActiveByOsId.get(libraryId, item.stats.volumeId, item.stats.osFileId) as
     | { id: string; current_path: string }
     | undefined;
-  if (byOsId) {
-    const oldPath = byOsId.current_path;
+  const byPath = p.findActiveByPath.get(libraryId, item.absolutePath) as { id: string } | undefined;
+  const sameFile = byOsId ?? (byPath ? undefined : await findByRoundedId(p, libraryId, item, strongHash));
+  if (sameFile) {
+    const oldPath = sameFile.current_path;
+    p.freePath.run(libraryId, item.absolutePath, sameFile.id);
     p.updateExistingById.run(
       item.absolutePath,
-      item.volumeId,
-      item.osFileId,
+      item.stats.volumeId,
+      item.stats.osFileId,
       item.stats.size,
       Math.trunc(item.stats.mtimeMs),
       Math.trunc(item.stats.ctimeMs),
@@ -118,22 +167,21 @@ async function persistObservedFileIntoFsObjects(params: {
       strongHash,
       now,
       now,
-      byOsId.id,
+      sameFile.id,
     );
 
     if (oldPath !== item.absolutePath) {
-      onPathMove?.(oldPath, item.absolutePath);
+      onPathMove?.(oldPath.replace(/#removed-[0-9a-f-]+$/, ""), item.absolutePath);
       propagatePathChange(oldPath, item.absolutePath, libraryId);
     }
     return strongHash;
   }
 
-  const byPath = p.findActiveByPath.get(libraryId, item.absolutePath) as { id: string } | undefined;
   if (byPath) {
     p.updateExistingById.run(
       item.absolutePath,
-      item.volumeId,
-      item.osFileId,
+      item.stats.volumeId,
+      item.stats.osFileId,
       item.stats.size,
       Math.trunc(item.stats.mtimeMs),
       Math.trunc(item.stats.ctimeMs),
@@ -154,10 +202,11 @@ async function persistObservedFileIntoFsObjects(params: {
 
   const resurrectCandidate = pickResurrectCandidate(deletedCandidates, strongHash);
   if (resurrectCandidate) {
+    p.freePath.run(libraryId, item.absolutePath, resurrectCandidate.id);
     p.updateExistingById.run(
       item.absolutePath,
-      item.volumeId,
-      item.osFileId,
+      item.stats.volumeId,
+      item.stats.osFileId,
       item.stats.size,
       Math.trunc(item.stats.mtimeMs),
       Math.trunc(item.stats.ctimeMs),
@@ -174,8 +223,8 @@ async function persistObservedFileIntoFsObjects(params: {
     randomUUID(),
     libraryId,
     item.absolutePath,
-    item.volumeId,
-    item.osFileId,
+    item.stats.volumeId,
+    item.stats.osFileId,
     item.stats.size,
     Math.trunc(item.stats.mtimeMs),
     Math.trunc(item.stats.ctimeMs),
@@ -211,18 +260,14 @@ export async function refreshObservedStateForPaths(
       continue;
     }
     try {
-      const stats = await fs.stat(trimmed);
-      if (!stats.isFile()) {
+      const stats = await readFileStats(trimmed);
+      if (!stats.isFile) {
         continue;
       }
-      const volumeId = String(stats.dev);
-      const osFileId = String(stats.ino);
       const quickFingerprint = `${stats.size}:${Math.trunc(stats.mtimeMs)}`;
       const item: ObservedFile = {
         absolutePath: trimmed,
         stats,
-        volumeId,
-        osFileId,
         quickFingerprint,
       };
       const strongHash = await persistObservedFileIntoFsObjects({
@@ -303,14 +348,12 @@ export async function observeFiles(
   for (const absolutePath of filePaths) {
     if (isCancelled?.()) break;
     try {
-      const stats = await fs.stat(absolutePath);
-      if (stats.isFile()) {
+      const stats = await readFileStats(absolutePath);
+      if (stats.isFile) {
         sawFile = true;
         const item: ObservedFile = {
           absolutePath,
           stats,
-          volumeId: String(stats.dev),
-          osFileId: String(stats.ino),
           quickFingerprint: `${stats.size}:${Math.trunc(stats.mtimeMs)}`,
         };
         activeSeenPaths.add(absolutePath);
@@ -500,6 +543,14 @@ function propagatePathChange(
   newPath: string,
   libraryId: string,
 ): void {
+  const isInUse = getDesktopDatabase()
+    .prepare(
+      `SELECT 1 FROM media_items WHERE library_id = ? AND source_path = ?
+       UNION ALL SELECT 1 FROM media_item_sources WHERE library_id = ? AND source_path = ?`,
+    )
+    .get(libraryId, newPath, libraryId, newPath);
+  // Another photo had this name. `applyNameChanges` and `restoreMovedPhoto` then decide by the content.
+  if (isInUse) return;
   const result = updateSourcePath({ oldPath, newPath, libraryId });
 
   if (result) {

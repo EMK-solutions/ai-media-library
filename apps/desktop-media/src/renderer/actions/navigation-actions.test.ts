@@ -123,6 +123,12 @@ describe("Documents and Insights pages", () => {
     });
   });
 
+  it("opens the ratings to review at once, also with one library folder", () => {
+    const { actions, getState } = setup({}, { libraryRoots: [ROOT] });
+    actions.openDestination({ id: "ratings-to-review" });
+    expect(getState()).toMatchObject({ insightsSubSection: "ratings-to-review", insightsHubOpen: true });
+  });
+
   it("R12: the page of Duplicate files is active while the scan request is pending", () => {
     enqueue.mockReturnValue(new Promise(() => undefined));
     const { actions, getState } = setup({}, { libraryRoots: [ROOT] });

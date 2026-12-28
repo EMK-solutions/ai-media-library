@@ -20,6 +20,7 @@ interface ProgressDockCardsProps {
   faceEta: FaceEtaState;
   metadataProgress: MetadataProgressState;
   semanticIndexEta: SemanticIndexEtaState;
+  onOpenRatingReview: () => void;
   onCancelMetadataScan: () => void;
   onCancelAnalysis: () => void;
   onCancelFaceDetection: () => void;
@@ -39,6 +40,7 @@ export function ProgressDockCards({
   faceEta,
   metadataProgress,
   semanticIndexEta,
+  onOpenRatingReview,
   onCancelMetadataScan,
   onCancelAnalysis,
   onCancelFaceDetection,
@@ -64,6 +66,7 @@ export function ProgressDockCards({
           metadataPhaseTotal={d.metadataPhaseTotal}
           isMetadataScanning={d.isMetadataScanning}
           metadataJobId={d.metadataJobId}
+          onOpenRatingReview={onOpenRatingReview}
           onCancelMetadataScan={onCancelMetadataScan}
         />
       ) : null}

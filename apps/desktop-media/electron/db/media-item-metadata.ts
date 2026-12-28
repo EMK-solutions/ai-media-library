@@ -16,6 +16,7 @@ import { shouldInvalidateAiAfterCatalogUpdateForTrustedUpsert } from "./media-ai
 import { invalidateMediaItemAiAfterMetadataRefresh } from "./media-ai-invalidation";
 import type { ObservedFileState } from "./file-identity";
 import { upsertSource } from "./media-item-sources";
+import { isAnotherPhoto, restoreMovedPhoto, setRemovedPhotoAside, type PhotoIdentity } from "./removed-photo";
 import { syncFtsForMediaItem } from "./keyword-search";
 import {
   inferCatalogMediaKind,
@@ -25,6 +26,7 @@ import {
   VIDEO_EXTENSIONS,
 } from "../../src/shared/ipc";
 import { extractVideoMetadataWithExifTool } from "../lib/extract-video-metadata-exiftool";
+import { resolveStarRating, resolveWrittenStarRating, type StoredStarRating } from "../lib/resolve-star-rating";
 
 export type { DesktopMediaItemMetadata } from "../../src/shared/ipc";
 
@@ -71,21 +73,65 @@ export interface UpsertMediaItemResult {
    * updates that do not invalidate are false even when status is `updated`.
    */
   needsAiPipelineFollowUp?: boolean;
+  /** True when this read found that the rating of the app and the file now differ and the user should decide. */
+  hasRatingConflict?: boolean;
   /** EXIF-derived fields forwarded for path extraction pipeline. */
   photoTakenAt?: string | null;
   photoTakenPrecision?: string | null;
   fileCreatedAt?: string | null;
 }
 
+/** The rating in the file, 0 when it has none and `null` when the file cannot be read. */
+export async function readStarRatingOfFile(filePath: string): Promise<number | null> {
+  const { metadataError, starRating } = await extractCatalogFileMetadata(filePath);
+  return metadataError === null ? (starRating ?? 0) : null;
+}
+
+interface ExistingMediaItem {
+  id: string;
+  file_mtime_ms: number | null;
+  byte_size: number | null;
+  metadata_version: string | null;
+  ai_metadata: string | null;
+  content_hash: string | null;
+  width: number | null;
+  height: number | null;
+  orientation: number | null;
+  photo_taken_at: string | null;
+  photo_taken_precision: string | null;
+  deleted_at: string | null;
+  was_removed: number;
+}
+
+async function isFileMissing(filePath: string): Promise<boolean> {
+  try {
+    await fs.access(filePath);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT";
+  }
+}
+
+function skippedFileResult(filePath: string, mediaItemId: string | null): UpsertMediaItemResult {
+  const result = { path: filePath, name: path.basename(filePath), mediaItemId, needsAiPipelineFollowUp: false };
+  return mediaItemId ? { ...result, status: "unchanged" } : { ...result, status: "failed", error: "File not found" };
+}
+
+function identityOf(item: ExistingMediaItem): PhotoIdentity {
+  return {
+    contentHash: item.content_hash,
+    byteSize: item.byte_size,
+    photoTakenAt: item.photo_taken_at,
+    photoTakenPrecision: item.photo_taken_precision,
+  };
+}
+
 export async function upsertMediaItemFromFilePath(params: {
   filePath: string;
   observedState?: ObservedFileState;
   libraryId?: string;
-  /**
-   * When set (0–5), use this star rating instead of EXIF/XMP extraction for this upsert.
-   * Use after writing rating to the file so the catalog matches user intent even if ExifReader lags the embed.
-   */
-  overrideStarRating?: number;
+  /** The rating that the app has just written into the file. */
+  writtenStarRating?: number;
   /**
    * When true, skip AI invalidation if width/height/orientation match the prior row (caller attests
    * an embedded-metadata-only file touch). Use only after trusted ExifTool-style writes.
@@ -96,38 +142,47 @@ export async function upsertMediaItemFromFilePath(params: {
   const libraryId = params.libraryId ?? DEFAULT_LIBRARY_ID;
   const db = getDesktopDatabase();
 
-  const observedState = params.observedState ?? (await getObservedStateFromFs(filePath));
-  const contentHash = observedState?.strongHash ?? null;
+  let observedState = params.observedState ?? (await getObservedStateFromFs(filePath));
+  let contentHash = observedState?.strongHash ?? null;
 
-  const existingByPath = db
-    .prepare(
-      `SELECT
-         id,
-         file_mtime_ms,
-         byte_size,
-         metadata_version,
-         ai_metadata,
-         content_hash,
-         width,
-         height,
-         orientation
-       FROM media_items
-       WHERE library_id = ? AND source_path = ?
-       LIMIT 1`,
-    )
-    .get(libraryId, filePath) as
-    | {
-        id: string;
-        file_mtime_ms: number | null;
-        byte_size: number | null;
-        metadata_version: string | null;
-        ai_metadata: string | null;
-        content_hash: string | null;
-        width: number | null;
-        height: number | null;
-        orientation: number | null;
-      }
-    | undefined;
+  const findByPath = db.prepare(
+    `SELECT id, file_mtime_ms, byte_size, metadata_version, ai_metadata, content_hash, width, height, orientation,
+            photo_taken_at, photo_taken_precision, deleted_at, (was_removed = 1 OR deleted_at IS NOT NULL) AS was_removed
+     FROM media_items
+     WHERE library_id = ? AND source_path = ?
+     LIMIT 1`,
+  );
+  const readByPath = (): ExistingMediaItem | undefined =>
+    findByPath.get(libraryId, filePath) as ExistingMediaItem | undefined;
+  let existingByPath = readByPath();
+  if (existingByPath?.was_removed || (contentHash && contentHash !== existingByPath?.content_hash)) {
+    // Below, the content decides which photo this is. Another scan can have read this path before the file changed.
+    const onDisk = await getObservedStateFromFs(filePath);
+    if (!onDisk) return skippedFileResult(filePath, existingByPath?.id ?? null);
+    if (onDisk.quickFingerprint !== `${observedState?.fileSize}:${Math.trunc(observedState?.mtimeMs ?? 0)}`) {
+      if (existingByPath) return skippedFileResult(filePath, existingByPath.id);
+      observedState = onDisk;
+      contentHash = null;
+    }
+  }
+  const byteSize = observedState?.fileSize ?? null;
+  let extractedEarly: ExtractedPhotoMetadata | null = null;
+  if (existingByPath?.was_removed) {
+    extractedEarly = await extractCatalogFileMetadata(filePath, observedState);
+    // Read again: when the user rated the photo in the meantime, the entry belongs to the file that is there now.
+    const removed = readByPath();
+    if (removed?.was_removed && isAnotherPhoto(identityOf(removed), { ...extractedEarly, contentHash, byteSize })) {
+      setRemovedPhotoAside({ id: removed.id, sourcePath: filePath, libraryId });
+      // Active again before this scan: an AI job has used the entry, so its results can be about the new photo.
+      if (!removed.deleted_at) invalidateMediaItemAiAfterMetadataRefresh({ mediaItemId: removed.id, libraryId });
+    }
+    existingByPath = readByPath();
+  }
+  // An AI job or an overlapping scan can have added the photo without its hash, before it was known as a moved one.
+  if (contentHash ? !existingByPath?.content_hash : !existingByPath) {
+    const mtimeMs = observedState?.mtimeMs ?? null;
+    if (await restoreMovedPhoto({ filePath, contentHash, byteSize, mtimeMs, libraryId })) existingByPath = readByPath();
+  }
 
   const existingByHash =
     !existingByPath && contentHash
@@ -156,6 +211,7 @@ export async function upsertMediaItemFromFilePath(params: {
   const requiresRefresh =
     isDuplicateLink ||
     !existing ||
+    !!existingByPath?.was_removed ||
     contentHashChanged ||
     (existingByPath &&
       existingByPath.file_mtime_ms === currentMtime &&
@@ -173,15 +229,10 @@ export async function upsertMediaItemFromFilePath(params: {
   }
 
   const now = new Date().toISOString();
-  const extracted = await extractCatalogFileMetadata(filePath, observedState);
-  const metadata =
-    typeof params.overrideStarRating === "number" &&
-    Number.isInteger(params.overrideStarRating) &&
-    params.overrideStarRating >= 0 &&
-    params.overrideStarRating <= 5
-      ? { ...extracted, starRating: params.overrideStarRating }
-      : extracted;
-  const catalogMediaKind: MediaKind = inferCatalogMediaKind(filePath, metadata.mimeType);
+  const extracted = extractedEarly ?? (await extractCatalogFileMetadata(filePath, observedState));
+  // Moved or deleted since the scan listed it. Storing it would bring back the entry of a removed photo.
+  if (await isFileMissing(filePath)) return skippedFileResult(filePath, existingByPath?.id ?? null);
+  const catalogMediaKind: MediaKind = inferCatalogMediaKind(filePath, extracted.mimeType);
   const isImageKind = catalogMediaKind === "image";
   const baseName = path.basename(filePath);
   /**
@@ -190,11 +241,24 @@ export async function upsertMediaItemFromFilePath(params: {
    * only conflicts on `(library_id, source_path)`). Each path gets its own `media_items` row; we
    * still merge AI metadata from the hash-matched row when present.
    */
-  const itemId = existingByPath?.id ?? randomUUID();
-  // Read again: an AI job can have saved its result for this file while the metadata was read above.
+  // Read again: an AI job or the user can have changed this entry while the metadata was read above.
   const currentRow = db
-    .prepare(`SELECT ai_metadata FROM media_items WHERE library_id = ? AND source_path = ? LIMIT 1`)
-    .get(libraryId, filePath) as { ai_metadata: string | null } | undefined;
+    .prepare(
+      `SELECT id, ai_metadata, star_rating AS starRating, star_rating_origin AS origin,
+              file_star_rating AS fileRating, star_rating_review AS review
+       FROM media_items WHERE library_id = ? AND source_path = ? LIMIT 1`,
+    )
+    .get(libraryId, filePath) as ({ id: string; ai_metadata: string | null } & StoredStarRating) | undefined;
+  // An overlapping scan can have added or moved the entry since the first read. Its source must have the stored ID.
+  const itemId = currentRow?.id ?? randomUUID();
+  const rating =
+    currentRow && params.writtenStarRating !== undefined
+      ? resolveWrittenStarRating(currentRow, params.writtenStarRating)
+      : resolveStarRating(currentRow ?? null, {
+          isReadable: extracted.metadataError === null,
+          starRating: extracted.starRating,
+        });
+  const metadata = { ...extracted, starRating: rating.starRating };
   const nextAiMetadata = buildDesktopAiMetadata(
     currentRow?.ai_metadata ?? existing?.ai_metadata ?? null,
     metadata,
@@ -223,6 +287,9 @@ export async function upsertMediaItemFromFilePath(params: {
         photo_taken_at,
         photo_taken_precision,
         star_rating,
+        star_rating_origin,
+        file_star_rating,
+        star_rating_review,
         latitude,
         longitude,
         media_kind,
@@ -234,7 +301,7 @@ export async function upsertMediaItemFromFilePath(params: {
         ai_metadata,
         created_at,
         updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(library_id, source_path) DO UPDATE SET
         filename = excluded.filename,
         mime_type = excluded.mime_type,
@@ -249,6 +316,9 @@ export async function upsertMediaItemFromFilePath(params: {
         photo_taken_at = excluded.photo_taken_at,
         photo_taken_precision = excluded.photo_taken_precision,
         star_rating = excluded.star_rating,
+        star_rating_origin = excluded.star_rating_origin,
+        file_star_rating = excluded.file_star_rating,
+        star_rating_review = excluded.star_rating_review,
         latitude = excluded.latitude,
         longitude = excluded.longitude,
         media_kind = excluded.media_kind,
@@ -259,6 +329,7 @@ export async function upsertMediaItemFromFilePath(params: {
         duplicate_group_id = excluded.duplicate_group_id,
         ai_metadata = excluded.ai_metadata,
         deleted_at = NULL,
+        was_removed = 0,
         updated_at = excluded.updated_at`,
     ).run(
       itemId,
@@ -277,6 +348,9 @@ export async function upsertMediaItemFromFilePath(params: {
       metadata.photoTakenAt,
       metadata.photoTakenPrecision,
       metadata.starRating,
+      rating.origin,
+      rating.fileRating,
+      rating.review,
       metadata.latitude,
       metadata.longitude,
       catalogMediaKind,
@@ -341,6 +415,7 @@ export async function upsertMediaItemFromFilePath(params: {
       status: existingByPath ? "updated" : "created",
       mediaItemId: itemId,
       needsAiPipelineFollowUp,
+      hasRatingConflict: rating.review === "file-changed" && rating.fileRating !== currentRow?.fileRating,
       photoTakenAt: metadata.photoTakenAt,
       photoTakenPrecision: metadata.photoTakenPrecision,
       fileCreatedAt: metadata.fileCreatedAt,
@@ -557,7 +632,7 @@ export function getMediaItemMetadataByPaths(
   }, {});
 }
 
-async function extractCatalogFileMetadata(
+export async function extractCatalogFileMetadata(
   filePath: string,
   observedState?: ObservedFileState,
 ): Promise<ExtractedPhotoMetadata> {

@@ -18,6 +18,7 @@ const ENTRIES = [
   "Folder analysis status",
   "Wrongly rotated images",
   "Duplicate files",
+  "Ratings to review",
   "Settings",
 ];
 
@@ -48,7 +49,7 @@ test.describe("Sidebar navigation", () => {
     await expect(pageTitle(mainWindow, "Albums")).toBeVisible();
     await open("People");
     await expect(page.getByText("No person tags yet.")).toBeVisible();
-    for (const name of ["Folder analysis status", "Wrongly rotated images", "Duplicate files"]) {
+    for (const name of ["Folder analysis status", "Wrongly rotated images", "Duplicate files", "Ratings to review"]) {
       await open(name);
       await expect(pageTitle(mainWindow, name)).toBeVisible();
     }

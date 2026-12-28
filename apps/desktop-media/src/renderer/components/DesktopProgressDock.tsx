@@ -21,6 +21,7 @@ interface DesktopProgressDockProps {
   faceEta: FaceEtaState;
   metadataProgress: MetadataProgressState;
   semanticIndexEta: SemanticIndexEtaState;
+  onOpenRatingReview: () => void;
   onCancelMetadataScan: () => void;
   onCancelAnalysis: () => void;
   onCancelFaceDetection: () => void;
@@ -43,6 +44,7 @@ export function DesktopProgressDock({
   faceEta,
   metadataProgress,
   semanticIndexEta,
+  onOpenRatingReview,
   onCancelMetadataScan,
   onCancelAnalysis,
   onCancelFaceDetection,
@@ -211,6 +213,7 @@ export function DesktopProgressDock({
             faceEta={faceEta}
             metadataProgress={metadataProgress}
             semanticIndexEta={semanticIndexEta}
+            onOpenRatingReview={onOpenRatingReview}
             onCancelMetadataScan={onCancelMetadataScan}
             onCancelAnalysis={onCancelAnalysis}
             onCancelFaceDetection={onCancelFaceDetection}

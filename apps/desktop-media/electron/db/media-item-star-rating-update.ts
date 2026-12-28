@@ -17,8 +17,42 @@ function parseAiMetadataJson(raw: string | null): unknown {
   }
 }
 
+/** Also updates the copy of the rating in `ai_metadata` and the search index. Ends a pending review. */
+export function storeStarRating(params: {
+  id: string;
+  aiMetadata: string | null;
+  starRating: number;
+  origin: "app" | "file";
+  libraryId: string;
+}): void {
+  const { id, starRating, origin, libraryId } = params;
+  const merged = normalizeMetadata(
+    mergeMetadataV2(parseAiMetadataJson(params.aiMetadata), {
+      file_data: {
+        exif_xmp: {
+          star_rating: starRating,
+        },
+      },
+    }),
+  );
+  getDesktopDatabase()
+    .prepare(
+      `UPDATE media_items
+       SET star_rating = ?, star_rating_origin = ?, star_rating_review = NULL, was_removed = 0,
+           ai_metadata = ?, updated_at = ?
+       WHERE id = ? AND library_id = ?`,
+    )
+    .run(starRating, origin, JSON.stringify(merged), new Date().toISOString(), id, libraryId);
+
+  try {
+    syncFtsForMediaItem(id, libraryId);
+  } catch {
+    // best-effort
+  }
+}
+
 /**
- * Updates `media_items.star_rating`, merges `embedded.star_rating` in `ai_metadata`, refreshes FTS.
+ * Stores a rating that the user made in the app: updates `media_items.star_rating`, merges `embedded.star_rating` in `ai_metadata`, refreshes FTS.
  * Does not touch files on disk.
  */
 export async function updateMediaItemStarRatingInDb(params: {
@@ -56,28 +90,7 @@ export async function updateMediaItemStarRatingInDb(params: {
   }
 
   const canonicalPath = row.sourcePath;
-  const priorAi = parseAiMetadataJson(row.ai_metadata);
-  const merged = normalizeMetadata(
-    mergeMetadataV2(priorAi, {
-      file_data: {
-        exif_xmp: {
-          star_rating: starRating,
-        },
-      },
-    }),
-  );
-  const nextAi = JSON.stringify(merged);
-  const now = new Date().toISOString();
-
-  db.prepare(
-    `UPDATE media_items SET star_rating = ?, ai_metadata = ?, updated_at = ? WHERE id = ? AND library_id = ?`,
-  ).run(starRating, nextAi, now, row.id, libraryId);
-
-  try {
-    syncFtsForMediaItem(row.id, libraryId);
-  } catch {
-    // best-effort
-  }
+  storeStarRating({ id: row.id, aiMetadata: row.ai_metadata, starRating, origin: "app", libraryId });
 
   const byPath = getMediaItemMetadataByPaths([canonicalPath], libraryId);
   const metadata = byPath[canonicalPath];

@@ -9,6 +9,7 @@ import {
 } from "../src/shared/ipc";
 import { FOLDER_RECORDS_IPC_CHANNELS } from "../src/shared/folder-records-ipc";
 import { LIBRARY_PROFILE_IPC_CHANNELS } from "../src/shared/library-profile-ipc";
+import { RATING_REVIEW_IPC_CHANNELS } from "../src/shared/rating-review-ipc";
 import { PIPELINE_IPC_CHANNELS } from "../src/shared/pipeline-ipc";
 import type { PipelineQueueSnapshot } from "../src/shared/pipeline-types";
 
@@ -560,6 +561,10 @@ const api: DesktopApi = {
     /** Only handled in main when `NODE_ENV=test` (see pipeline orchestration IPC). */
     e2ePushQueueSnapshot: (snapshot: PipelineQueueSnapshot) =>
       ipcRenderer.invoke(PIPELINE_IPC_CHANNELS.e2ePushQueueSnapshot, snapshot) as Promise<{ ok: true }>,
+  },
+  ratingReview: {
+    list: () => ipcRenderer.invoke(RATING_REVIEW_IPC_CHANNELS.list),
+    resolve: (mediaItemIds, choice) => ipcRenderer.invoke(RATING_REVIEW_IPC_CHANNELS.resolve, mediaItemIds, choice),
   },
   libraryProfiles: {
     list: () => ipcRenderer.invoke(LIBRARY_PROFILE_IPC_CHANNELS.list),

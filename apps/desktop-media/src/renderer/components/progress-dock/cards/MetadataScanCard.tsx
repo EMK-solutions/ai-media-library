@@ -6,6 +6,7 @@ import { failedClause, formatCount, formatCountRatio, progressClauseSeparator } 
 import type { DesktopStore } from "../../../stores/desktop-store";
 import type { MetadataScanPhase } from "../../../../shared/ipc";
 import { dockCardStatus } from "../../../lib/dock-card-status";
+import { buttonClass } from "../../ui/button-class";
 import { ProgressDockCloseButton } from "../ProgressDockCloseButton";
 import { useProgressEta } from "./use-progress-eta";
 import { ProgressCardBody } from "./ProgressCardBody";
@@ -18,6 +19,7 @@ interface MetadataScanCardProps {
   metadataPhaseTotal: number;
   isMetadataScanning: boolean;
   metadataJobId: string | null;
+  onOpenRatingReview: () => void;
   onCancelMetadataScan: () => void;
 }
 
@@ -29,8 +31,10 @@ export function MetadataScanCard({
   metadataPhaseTotal,
   isMetadataScanning,
   metadataJobId,
+  onOpenRatingReview,
   onCancelMetadataScan,
 }: MetadataScanCardProps): ReactElement {
+  const { ratingConflicts } = metadataProgress;
   const metadataSteps = metadataProgress.metadataUserPhaseCount;
   const metadataStepIndex =
     isMetadataScanning && metadataProgress.metadataPhaseStep > 0 ? metadataProgress.metadataPhaseStep : null;
@@ -148,6 +152,13 @@ export function MetadataScanCard({
       showProgress={isMetadataScanning || metadataProgress.metadataTotal > 0}
       secondaryBarPercent={metadataPhase === "geocoding" ? geocodingProgressPercent : null}
       secondaryBarAriaLabel={UI_TEXT.metadataScanGeocoding}
+      footer={
+        ratingConflicts > 0 ? (
+          <button type="button" onClick={onOpenRatingReview} className={buttonClass({ size: "sm", className: "mt-1.5" })}>
+            {ratingConflicts === 1 ? "Review 1 rating" : `Review ${formatCount(ratingConflicts)} ratings`}
+          </button>
+        ) : null
+      }
     />
   );
 }

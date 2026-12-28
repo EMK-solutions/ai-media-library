@@ -5,7 +5,8 @@ export type PrimarySidebarSectionId = "folders" | "albums" | "people" | "setting
 export type InsightsSidebarSubSection =
   | "folder-analysis-status"
   | "wrongly-rotated-images"
-  | "duplicate-files";
+  | "duplicate-files"
+  | "ratings-to-review";
 
 /** Which Documents inner row is selected (drives main-pane workspace). */
 export type DocumentsSidebarSubSection = "invoices-receipts";

@@ -18,6 +18,7 @@ import { registerParentFolderMediaCountHandlers } from "../ipc/parent-folder-med
 import { registerPathAnalysisHandlers } from "../ipc/path-analysis-handlers";
 import { registerPhotoAnalysisHandlers } from "../ipc/photo-analysis-handlers";
 import { registerPipelineOrchestrationHandlers } from "../ipc/pipeline-orchestration-handlers";
+import { registerRatingReviewHandlers } from "../ipc/rating-review-handlers";
 import { registerRotationReviewHandlers } from "../ipc/rotation-review-handlers";
 import { registerSemanticSearchHandlers } from "../ipc/semantic-search-handlers";
 import { registerSimilarImagesHandlers } from "../ipc/similar-images-handlers";
@@ -42,6 +43,7 @@ export function registerAllIpcHandlers(): void {
   registerPathAnalysisHandlers();
   registerFolderAiSummaryHandlers();
   registerMediaItemMutationHandlers();
+  registerRatingReviewHandlers();
   registerRotationReviewHandlers();
   registerGeocoderHandlers();
   registerSpeechHandlers();

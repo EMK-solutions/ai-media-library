@@ -370,6 +370,8 @@ export function App(): ReactElement {
           isInsightsDuplicateFilesHubOpen={insightsHubOpen && insightsSubSection === "duplicate-files"}
           isInsightsFolderAnalysisHubOpen={insightsHubOpen && insightsSubSection === "folder-analysis-status"}
           isInsightsWronglyRotatedHubOpen={insightsHubOpen && insightsSubSection === "wrongly-rotated-images"}
+          isRatingReviewOpen={insightsHubOpen && insightsSubSection === "ratings-to-review"}
+          onOpenRatingReview={navigationActions.openRatingsToReview}
           libraryRoots={libraryRoots}
           onCheckDuplicateFilesFromInsightsHub={(folderPath) =>
             void mainPane.checkDuplicateFiles({ folderPath, recursive: true, fromInsights: true })

@@ -322,7 +322,8 @@ export function registerFolderAiSummaryHandlers(): void {
                mi.photo_analysis_failed_at AS failed_at,
                mi.photo_analysis_error AS error_text
              FROM media_items mi
-             WHERE mi.photo_analysis_failed_at IS NOT NULL
+             WHERE mi.deleted_at IS NULL
+               AND mi.photo_analysis_failed_at IS NOT NULL
                AND (
                  mi.photo_analysis_processed_at IS NULL
                  OR mi.photo_analysis_failed_at >= mi.photo_analysis_processed_at
@@ -341,7 +342,8 @@ export function registerFolderAiSummaryHandlers(): void {
                mi.face_detection_failed_at AS failed_at,
                mi.face_detection_error AS error_text
              FROM media_items mi
-             WHERE mi.face_detection_failed_at IS NOT NULL
+             WHERE mi.deleted_at IS NULL
+               AND mi.face_detection_failed_at IS NOT NULL
                AND (
                  mi.face_detection_processed_at IS NULL
                  OR mi.face_detection_failed_at >= mi.face_detection_processed_at
@@ -360,7 +362,8 @@ export function registerFolderAiSummaryHandlers(): void {
                mi.speech_analysis_failed_at AS failed_at,
                mi.speech_analysis_error AS error_text
              FROM media_items mi
-             WHERE mi.speech_analysis_failed_at IS NOT NULL
+             WHERE mi.deleted_at IS NULL
+               AND mi.speech_analysis_failed_at IS NOT NULL
                AND (
                  mi.speech_analysis_processed_at IS NULL
                  OR mi.speech_analysis_failed_at >= mi.speech_analysis_processed_at
@@ -380,7 +383,8 @@ export function registerFolderAiSummaryHandlers(): void {
                me.last_error AS error_text
              FROM media_embeddings me
              INNER JOIN media_items mi ON mi.id = me.media_item_id
-             WHERE me.embedding_type = 'image'
+             WHERE mi.deleted_at IS NULL
+               AND me.embedding_type = 'image'
                AND me.model_version = ?
                AND me.embedding_status = 'failed'
                ${whereSql}

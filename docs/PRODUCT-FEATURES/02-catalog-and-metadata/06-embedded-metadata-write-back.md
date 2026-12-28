@@ -116,7 +116,7 @@ only star rating is mirrored today. That is why this feature is **partial**.
 |---|---|
 | Off (default) | No extra UI; rating changes feel instant |
 | On | Same rating control; a brief catalog refresh after the file write completes |
-| Write failed | Rating remains; no blocking error dialog (a warning is logged) |
+| Write failed | Rating remains; the file is listed under **Insights → Ratings to review**, where it can be saved again |
 
 **UX notes** — the setting description is honest that the write happens *after* the catalog save,
 and that off is recommended. The label still mentions Title and Description even though those
@@ -130,7 +130,7 @@ writes are not shipped; that mismatch is recorded as a limitation.
 | BR-2 | When the setting is off, a rating change updates only the catalog. | Makes the default path risk-free. | `apps/desktop-media/electron/ipc/media-item-mutation-handlers.ts` |
 | BR-3 | When the setting is on, the catalog is updated first, then ExifTool writes the file. | The user's action must never wait on a file write, and must never be undone by a write failure. | `apps/desktop-media/electron/ipc/media-item-mutation-handlers.ts` |
 | BR-4 | Star rating written to files is an integer 0–5 (0 means unrated). | Matches the catalog and common XMP/Windows conventions. | `apps/desktop-media/electron/lib/write-star-rating-exiftool.ts` |
-| BR-5 | Writes to the same file are serialised. | Rapid successive clicks must not leave an older rating on disk. | `apps/desktop-media/electron/ipc/media-item-mutation-handlers.ts` |
+| BR-5 | Writes to the same file are serialised. | Rapid successive clicks must not leave an older rating on disk. | `apps/desktop-media/electron/ipc/star-rating-file-write.ts` |
 | BR-6 | After a successful write, the catalog is refreshed as a trusted embedded-metadata edit, so AI results are not discarded. | A rating must not cost the user their face tags or search index. | `apps/desktop-media/electron/db/media-ai-invalidation-guards.ts` |
 
 ## 8. Settings & defaults
@@ -177,7 +177,7 @@ writes are not shipped; that mismatch is recorded as a limitation.
 
 - **Limitation:** the setting label mentions Title and Description, but only star rating is
   written today. Titles and descriptions stay in the catalog only.
-- **Limitation:** write failures are logged, not surfaced as a toast or dialog.
+- **Limitation:** write failures show up under **Insights → Ratings to review**, not as a toast or dialog.
 - **Open question:** whether turning the setting on should offer a one-shot "write current ratings
   to files" pass, or only affect future edits.
 

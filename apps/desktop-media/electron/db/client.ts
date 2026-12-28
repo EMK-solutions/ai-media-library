@@ -784,6 +784,40 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
         ON media_speech_chunks (library_id, media_item_id, model_version);
     `,
   },
+  {
+    // Older versions stored IDs above 2^53 rounded, and such a number can be the exact ID of another file.
+    // With the mark they are only a hint: see `findByRoundedId` in file-identity.ts.
+    id: "033_exact_file_ids",
+    sql: `
+      UPDATE fs_objects
+      SET os_file_id = CASE WHEN os_file_id = '0' THEN NULL ELSE '~' || os_file_id END
+      WHERE os_file_id = '0'
+        OR CAST(os_file_id AS INTEGER) >= 9007199254740992
+        OR CAST(volume_id AS INTEGER) >= 9007199254740992;
+    `,
+  },
+  {
+    // Who made a rating, and the last one seen in the file. See lib/resolve-star-rating.ts.
+    // was_removed: the file was missing, so the next one at this path can be another photo. See removed-photo.ts.
+    id: "034_star_rating_origin",
+    sql: `
+      ALTER TABLE media_items ADD COLUMN star_rating_origin TEXT;
+      ALTER TABLE media_items ADD COLUMN file_star_rating INTEGER;
+      ALTER TABLE media_items ADD COLUMN star_rating_review TEXT;
+      ALTER TABLE media_items ADD COLUMN was_removed INTEGER NOT NULL DEFAULT 0;
+      UPDATE media_items SET was_removed = 1 WHERE deleted_at IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_media_items_star_rating_review
+        ON media_items (library_id, source_path) WHERE star_rating_review IS NOT NULL;
+    `,
+  },
+  {
+    // To find a moved large file without reading the whole table. Only for sizes above the hash limit.
+    id: "035_large_file_size_index",
+    sql: `
+      CREATE INDEX IF NOT EXISTS idx_media_items_large_byte_size
+        ON media_items (library_id, byte_size) WHERE byte_size > 134217728;
+    `,
+  },
 ];
 
 let db: SQLiteDatabase | null = null;

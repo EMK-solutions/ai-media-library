@@ -45,6 +45,7 @@ while a scan or check runs.
 | F-08-01 | Folder AI analysis dashboard | shipped | Folders / Insights → Folder analysis status | [01-folder-ai-analysis-dashboard/README.md](01-folder-ai-analysis-dashboard/README.md) |
 | F-08-02 | Duplicate files | shipped | Insights → Duplicate files; folder row → Check duplicate files | [02-duplicate-files/README.md](02-duplicate-files/README.md) |
 | F-08-03 | Wrongly rotated images review | shipped | Insights → Wrongly rotated images; dashboard **View wrongly rotated images** | [03-wrongly-rotated-images-review.md](03-wrongly-rotated-images-review.md) |
+| F-01-05.9 | Ratings to review | shipped | Insights → Ratings to review; **Review N ratings** after a scan | [Star rating](../01-library-browsing-and-media-viewer/05-star-rating.md) |
 | F-08-04 | Failed files & folder status | shipped | Failed-files list; sidebar folder squares | [04-failed-files-and-folder-status.md](04-failed-files-and-folder-status.md) |
 
 ## 4. Key journeys

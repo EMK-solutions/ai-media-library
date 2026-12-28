@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { getDesktopDatabase } from "./client";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 import { upsertSource, updateSourcePath } from "./media-item-sources";
@@ -51,6 +52,12 @@ export function applyCatalogPathMoves(
   const findSourceOwner = db.prepare(
     `SELECT media_item_id FROM media_item_sources WHERE library_id = ? AND source_path = ? LIMIT 1`,
   );
+  // Overlapping scans of older versions left sources whose entry was never stored. They would block a move forever.
+  const deleteOrphanSource = db.prepare(
+    `DELETE FROM media_item_sources
+     WHERE library_id = ? AND source_path = ?
+       AND NOT EXISTS (SELECT 1 FROM media_items m WHERE m.id = media_item_sources.media_item_id)`,
+  );
   const moveItem = db.prepare(
     `UPDATE media_items
      SET source_path = ?, filename = ?, updated_at = ?
@@ -62,6 +69,7 @@ export function applyCatalogPathMoves(
       if (move.previousPath === move.newPath) continue;
       const atPrev = findItem.get(libraryId, move.previousPath) as { id: string } | undefined;
       if (!atPrev) continue;
+      deleteOrphanSource.run(libraryId, move.newPath);
       const destItem = findItem.get(libraryId, move.newPath) as { id: string } | undefined;
       const destSource = findSourceOwner.get(libraryId, move.newPath) as
         | { media_item_id: string }
@@ -122,6 +130,12 @@ function loadCatalog(rootFolderPath: string, libraryId: string): CatalogRestoreC
   }));
 }
 
+/** True when the photo is still under its old name, in a subfolder that this scan does not read. */
+function isCopy(previousPath: string, newPath: string): boolean {
+  const isOtherCase = previousPath.toLowerCase() === newPath.toLowerCase();
+  return !isOtherCase && fs.existsSync(previousPath);
+}
+
 /**
  * Keep pipeline data on renamed files. Quick-scan pairs are applied first.
  * Files the quick scan left unpaired are then matched by content hash and path suffix.
@@ -142,7 +156,7 @@ export function preserveCatalogRowsForRenames(params: {
       contentHash: params.observedByPath[filePath]?.strongHash ?? null,
       byteSize: params.observedByPath[filePath]?.fileSize ?? null,
     })),
-  });
+  }).filter(({ previousPath, newPath }) => !isCopy(previousPath, newPath));
   const movedByHash = applyCatalogPathMoves(hashMoves, libraryId);
   return { movedByQuickScan, movedByHash };
 }
