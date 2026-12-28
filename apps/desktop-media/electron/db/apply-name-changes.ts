@@ -10,7 +10,6 @@ import {
   isEditedCopy,
   isNameVariant,
   planNameChanges,
-  type CatalogPhoto,
   type FileOnDisk,
   type NameChange,
 } from "./plan-name-changes";
