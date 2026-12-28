@@ -82,7 +82,7 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
     const photo = PHOTO.toString("latin1").replaceAll("2018:09:09 15:25", taken);
     fs.mkdirSync(path.dirname(at(name)), { recursive: true });
     // As with real photos, only versions of the same one have nearly the same size.
-    const padding = Buffer.alloc((takenWith ?? content).charCodeAt(0) * 5000);
+    const padding = Buffer.alloc((takenWith ?? content).charCodeAt(0) * 70_000);
     fs.writeFileSync(at(name), Buffer.concat([Buffer.from(photo, "latin1"), padding, Buffer.from(content)]));
     clock += 60;
     fs.utimesSync(at(name), clock, clock);
@@ -129,7 +129,8 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
   };
   const correctTime = (name: string): void => {
     const photo = fs.readFileSync(at(name)).toString("latin1").replaceAll("2018:09:09", "2018:09:10");
-    fs.writeFileSync(at(name), Buffer.from(photo, "latin1"));
+    // Some programs also drop or rewrite other data, up to 44 KB in real photos.
+    fs.writeFileSync(at(name), Buffer.concat([Buffer.from(photo, "latin1"), Buffer.alloc(44_000)]));
     clock += 60;
     fs.utimesSync(at(name), clock, clock);
   };

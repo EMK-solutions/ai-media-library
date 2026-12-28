@@ -29,7 +29,7 @@ After files are renumbered, or two of them swap names, a name belongs to another
 
 - When only a part of the library is scanned, photos of other folders whose content turned up in it are compared too.
 - Opening a folder scans only its own files. Photos in its subfolders do not count as missing then.
-- `isVersionOf` decides whether new content is an edited version or another photo. The capture time decides when both files have one. Otherwise, and for photos of the same second, the names do. Files with the same width and height and nearly the same size are the same picture with a corrected capture time.
+- `isVersionOf` decides whether new content is an edited version or another photo. The capture time decides when both files have one. Otherwise, and for photos of the same second, the names do. Files with the same width and height and nearly the same size (within 64 KB) are the same picture with a corrected capture time.
 - When a photo was copied and then edited, the entry stays with the edited photo.
 - When an edited copy replaces its original (`a-edited.jpg` renamed to `a.jpg`), one entry gets the albums and tags of both, and the rating made in the app. If both were rated in the app, the original's rating stays.
 - A file above 128 MB has no content hash in its first scan. Its exact size and modification time identify it instead.
@@ -42,7 +42,7 @@ After files are renumbered, or two of them swap names, a name belongs to another
 - A photo that is renamed to a used name and edited before the next scan cannot be told apart from an edit either.
 - When a photo has taken a used name and is rated before a scan reads it, that rating goes to the entry of the photo that had the name before.
 - When an edited copy replaces its original and both have named people, those of the copy have to be named again.
-- When a file was saved again with another capture time and another size, it counts as another photo.
+- When a file was saved again with another capture time and a size that differs by more than 64 KB, it counts as another photo. Two photos with the same width and height and closer sizes can be taken for one.
 - A rated photo that is moved over an identical, unrated file keeps its rating only in the removed entry.
 - Two files with the same size and the same modification time that swap names are only noticed by a full scan.
 - When AI analysis runs on moved photos before a scan has read them, the next scan brings back their old entries. Ratings, albums and people are kept, but the photos are analyzed again if the old entries had no AI results.

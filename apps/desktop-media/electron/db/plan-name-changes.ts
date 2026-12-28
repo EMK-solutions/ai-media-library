@@ -62,8 +62,11 @@ type NamedPhoto = Pick<
   "sourcePath" | "photoTakenAt" | "photoTakenPrecision" | "width" | "height" | "byteSize"
 >;
 
-/** Correcting the capture time or adding a keyword changes a file by less than this. Two photos rarely are that close. */
-const MAX_METADATA_BYTES = 4096;
+/**
+ * Correcting the capture time changes a file by less than this. Windows and ExifTool also drop or rewrite other data,
+ * up to 44 KB in the real photos that were measured.
+ */
+const MAX_METADATA_BYTES = 64 * 1024;
 
 /** True when the files seem to differ only in the information about the photo, and not in the picture. */
 function isSamePicture(first: NamedPhoto, second: NamedPhoto): boolean {
