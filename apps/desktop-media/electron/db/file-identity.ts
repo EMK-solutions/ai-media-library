@@ -171,7 +171,7 @@ async function persistObservedFileIntoFsObjects(params: {
     );
 
     if (oldPath !== item.absolutePath) {
-      onPathMove?.(oldPath, item.absolutePath);
+      onPathMove?.(oldPath.replace(/#removed-[0-9a-f-]+$/, ""), item.absolutePath);
       propagatePathChange(oldPath, item.absolutePath, libraryId);
     }
     return strongHash;

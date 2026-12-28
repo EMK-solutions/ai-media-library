@@ -28,8 +28,10 @@ Adding a folder starts a scan of its own, so two scans can work on the same phot
 After files are renumbered, or two of them swap names, a name belongs to another photo than before. `electron/db/plan-name-changes.ts` compares the stored content of all changed files with the content on the disk before any entry is updated, and `apply-name-changes.ts` gives each entry the new name of its photo in one transaction. This does not need file IDs, so it also works on drives without them. A photo that lost its name and is not found is set aside like a removed one.
 
 - When only a part of the library is scanned, photos of other folders whose content turned up in it are compared too.
-- When a photo was copied and then edited, the entry stays with the edited photo. The capture time and the names show whether it was edited or a new photo was put in its place.
-- When an unrated edited copy replaces its rated original (`a-edited.jpg` renamed to `a.jpg`), the original's entry stays, with its rating.
+- Opening a folder scans only its own files. Photos in its subfolders do not count as missing then.
+- `isVersionOf` decides whether new content is an edited version or another photo. The capture time decides when both files have one. Otherwise, and for photos of the same second, the names do.
+- When a photo was copied and then edited, the entry stays with the edited photo.
+- When an edited copy replaces its original (`a-edited.jpg` renamed to `a.jpg`), the original's entry stays if it has albums, tags or named people, or if only the original is rated. It takes over the rating of the copy when it has none.
 - A file above 128 MB has no content hash in its first scan. Its exact size and modification time identify it instead.
 
 ## Limits
@@ -39,6 +41,7 @@ After files are renumbered, or two of them swap names, a name belongs to another
 - A new photo that is saved over an old one, with content the app has never seen, looks the same as an edited photo. It keeps the old entry and its rating.
 - A photo that is renamed to a used name and edited before the next scan cannot be told apart from an edit either.
 - When a photo has taken a used name and is rated before a scan reads it, that rating goes to the entry of the photo that had the name before.
+- A rated photo that is moved over an identical, unrated file keeps its rating only in the removed entry.
 - Two files with the same size and the same modification time that swap names are only noticed by a full scan.
 - When AI analysis runs on moved photos before a scan has read them, the next scan brings back their old entries. Ratings, albums and people are kept, but the photos are analyzed again if the old entries had no AI results.
 - A file above 128 MB whose modification time changes while it is moved is a new file, unless its file ID stays the same.

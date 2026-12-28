@@ -47,6 +47,8 @@ let incremental!: typeof import("../lib/folder-tree-quick-scan-incremental-metad
 describe.skipIf(!canOpenSqlite())("scans after files took each other's names", () => {
   let photos = "";
   let clock = 1_700_000_000;
+  /** What the last scan reported. */
+  let moves: string[] = [];
 
   beforeAll(async () => {
     client = await import("../db/client");
@@ -74,9 +76,10 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
 
   const at = (name: string): string => path.join(photos, name);
   /** Another photo for each text. `takenWith` has the same capture time: the photo before an edit, or one of a burst. */
-  const write = (name: string, content: string, takenWith = content): void => {
-    const minute = String(takenWith.charCodeAt(0) % 60).padStart(2, "0");
-    const photo = PHOTO.toString("latin1").replaceAll("2018:09:09 15:25", `2018:09:09 15:${minute}`);
+  const write = (name: string, content: string, takenWith: string | null = content): void => {
+    const minute = String((takenWith ?? "").charCodeAt(0) % 60).padStart(2, "0");
+    const taken = takenWith === null ? "0000:00:00 00:00" : `2018:09:09 15:${minute}`;
+    const photo = PHOTO.toString("latin1").replaceAll("2018:09:09 15:25", taken);
     fs.mkdirSync(path.dirname(at(name)), { recursive: true });
     fs.writeFileSync(at(name), Buffer.concat([Buffer.from(photo, "latin1"), Buffer.from(content)]));
     clock += 60;
@@ -94,15 +97,19 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
       await rating.updateMediaItemStarRatingInDb({ sourcePath: at(name), starRating });
     }
   };
-  const removed = (events: MetadataScanProgressEvent[]): string[] =>
-    events
+  const removed = (events: MetadataScanProgressEvent[]): string[] => {
+    moves = events
+      .flatMap((event) => (event.type === "job-completed" ? (event.pathMoves ?? []) : []))
+      .map((move) => `${path.basename(move.previousPath)} > ${path.basename(move.newPath)}`);
+    return events
       .flatMap((event) => (event.type === "job-completed" ? event.filesDeleted : []))
       .map((deleted) => path.basename(deleted.sourcePath));
-  const scan = async (scope: "full" | "changes" = "full", folder = photos): Promise<string[]> => {
+  };
+  const scan = async (scope: "full" | "changes" | "opened" = "full", folder = photos): Promise<string[]> => {
     const events: MetadataScanProgressEvent[] = [];
     const onProgressEvent = (event: MetadataScanProgressEvent): unknown => events.push(event);
-    if (scope === "full") {
-      await handlers.runMetadataScanJob({ folderPath: folder, recursive: true, onProgressEvent });
+    if (scope !== "changes") {
+      await handlers.runMetadataScanJob({ folderPath: folder, recursive: scope === "full", onProgressEvent });
       return removed(events);
     }
     const plan = await incremental.buildIncrementalMetadataScanPlan({ rootFolderPath: folder, movedMatchMode: "name-size" });
@@ -118,6 +125,25 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
     });
     return removed(events);
   };
+  const putInAlbum = (name: string): void => {
+    client
+      .getDesktopDatabase()
+      .prepare(
+        `INSERT INTO media_album_items (id, library_id, media_album_id, media_item_id, created_at)
+         SELECT 'in-album', library_id, 'album', id, created_at FROM media_items WHERE source_path = ?`,
+      )
+      .run(at(name));
+  };
+  const inAlbum = (): string[] =>
+    (
+      client
+        .getDesktopDatabase()
+        .prepare(
+          `SELECT m.source_path AS p FROM media_album_items a JOIN media_items m ON m.id = a.media_item_id
+           WHERE m.deleted_at IS NULL`,
+        )
+        .all() as Array<{ p: string }>
+    ).map(({ p }) => path.basename(p));
   const stars = (): Record<string, number | null> =>
     Object.fromEntries(
       (
@@ -293,6 +319,81 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
       write("1.jpg", "2");
       await scan(scope);
       expect(stars()["2.jpg"]).toBe(2);
+    });
+
+    it("a photo is replaced by a copy from a subfolder, and only the folder itself is opened", async () => {
+      write("a.jpg", "1");
+      write("originals/a.jpg", "2");
+      await scan();
+      await rate({ "a.jpg": 4, "originals/a.jpg": 5 });
+      fs.copyFileSync(at("originals/a.jpg"), at("a.jpg"));
+      await scan("opened");
+      expect(stars()).toEqual({ "a.jpg": 4, "originals/a.jpg": 5 });
+    });
+
+    it.each(["scan-edited.png", "export/scan.png", "scan - Copy.png"])(
+      "a picture without a capture time is replaced by %s",
+      async (copy) => {
+        write("scan.png", "1", null);
+        write(copy, "2", null);
+        await scan();
+        await rate({ "scan.png": 5 });
+        fs.rmSync(at("scan.png"));
+        rename(copy, "scan.png");
+        await scan(scope);
+        expect(stars()).toEqual({ "scan.png": 5 });
+      },
+    );
+
+    it("a picture without a capture time is copied under another name and then edited", async () => {
+      write("scan.png", "1", null);
+      await scan();
+      await rate({ "scan.png": 5 });
+      fs.copyFileSync(at("scan.png"), at("old version.png"));
+      write("scan.png", "edited", null);
+      await scan(scope);
+      expect(stars()["scan.png"]).toBe(5);
+    });
+
+    it.each([
+      ["p.jpg", "p-edited.jpg"],
+      ["p.jpg", "backup.jpg"],
+      ["IMG_1.jpg", "IMG_E1.jpg"],
+    ])("%s in an album is replaced by %s", async (original, copy) => {
+      write(original, "1");
+      write(copy, "2", "1");
+      await scan();
+      putInAlbum(original);
+      await rate({ [copy]: 4 });
+      fs.rmSync(at(original));
+      rename(copy, original);
+      await scan(scope);
+      expect(inAlbum()).toEqual([original]);
+      expect(stars()).toEqual({ [original]: 4 });
+    });
+
+    it("a new photo is put before others whose names get a number", async () => {
+      write("t.jpg", "1");
+      await scan();
+      await rate({ "t.jpg": 5 });
+      rename("t.jpg", "t-1.jpg");
+      write("t.jpg", "2");
+      await scan(scope);
+      expect(stars()).toEqual({ "t.jpg": null, "t-1.jpg": 5 });
+    });
+
+    it("a small and a large video swap names, and the scan reports it", async () => {
+      write("small.mp4", "1");
+      writeLarge("large.mp4");
+      await scan();
+      await rate({ "small.mp4": 1, "large.mp4": 5 });
+      rename("small.mp4", "x");
+      rename("large.mp4", "small.mp4");
+      rename("x", "large.mp4");
+      moves = [];
+      await scan(scope);
+      expect(stars()).toEqual({ "small.mp4": 5, "large.mp4": 1 });
+      expect(moves.sort()).toEqual(["large.mp4 > small.mp4", "small.mp4 > large.mp4"]);
     });
 
     it("large videos swap names, and one that was missing comes back under another name", async () => {

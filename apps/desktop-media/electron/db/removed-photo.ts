@@ -4,6 +4,7 @@ import path from "node:path";
 import { applyCatalogPathMoves } from "./apply-catalog-path-moves";
 import { readFileStats } from "../lib/file-stats";
 import { getDesktopDatabase } from "./client";
+import { computeStrongHashWithinSizeLimit } from "./file-identity";
 
 export interface PhotoIdentity {
   contentHash: string | null;
@@ -119,12 +120,20 @@ async function isSameDrive(folder: string, volumeId: string | null): Promise<boo
   return process.platform === "win32" ? false : null;
 }
 
-async function isGone(candidate: MovedPhotoCandidate, byteSize: number | null): Promise<boolean> {
+async function isGone(
+  candidate: MovedPhotoCandidate,
+  { byteSize, contentHash }: Pick<MovedPhotoSearch, "byteSize" | "contentHash">,
+): Promise<boolean> {
   const { sourcePath, wasRemoved, volumeId } = candidate;
   const size = await sizeOnDisk(sourcePath);
   if (size === null) return false;
   // Another photo can have taken the name, before a scan has read it.
-  if (size !== "missing") return wasRemoved === 1 && byteSize !== null && size !== byteSize;
+  if (size !== "missing") {
+    if (wasRemoved !== 1 || byteSize === null) return false;
+    if (size !== byteSize) return true;
+    const hash = await computeStrongHashWithinSizeLimit(sourcePath, size);
+    return hash !== null && contentHash !== null && hash !== contentHash;
+  }
   // While the drive is not connected, the photo can still be there. A scan has already missed a removed one.
   if (!(await isFolderThere(driveOf(sourcePath)))) return false;
   const folder = await nearestFolder(sourcePath);
@@ -153,7 +162,10 @@ export interface MovedPhotoSearch {
 }
 
 /** Above this size, a file has no content hash in its first scan. Its exact size and time identify it. */
-const MAX_HASH_BYTES = 128 * 1024 * 1024;
+export const MAX_HASH_BYTES = 128 * 1024 * 1024;
+
+/** Needs the time without fractions, and the size. The last condition lets SQLite use the index for large files. */
+export const SAME_LARGE_FILE = `CAST(file_mtime_ms AS INTEGER) = ? AND byte_size = ? AND byte_size > ${MAX_HASH_BYTES}`;
 
 /**
  * A photo that was moved to another folder looks like a new one there, and like a removed one in its old folder.
@@ -172,7 +184,7 @@ export async function findMovedPhoto(params: MovedPhotoSearch): Promise<string |
                WHERE f.library_id = media_items.library_id AND f.current_path = media_items.source_path) AS volumeId
        FROM media_items
        WHERE library_id = ? AND source_path <> ?
-         AND ${isLarge ? `CAST(file_mtime_ms AS INTEGER) = ? AND byte_size = ? AND byte_size > ${MAX_HASH_BYTES}` : "content_hash = ? AND (byte_size IS NULL OR byte_size IS ?)"}
+         AND ${isLarge ? SAME_LARGE_FILE : "content_hash = ? AND (byte_size IS NULL OR byte_size IS ?)"}
        ORDER BY +deleted_at DESC`,
     )
     .all(libraryId, filePath, isLarge ? Math.trunc(mtimeMs ?? 0) : contentHash, byteSize) as MovedPhotoCandidate[];
@@ -182,7 +194,7 @@ export async function findMovedPhoto(params: MovedPhotoSearch): Promise<string |
     .sort((a, b) => b.wasRemoved - a.wasRemoved || likelihood(b) - likelihood(a))
     .slice(0, MAX_CANDIDATES);
   for (const candidate of byLikelihood) {
-    if (await isGone(candidate, byteSize)) return candidate.sourcePath;
+    if (await isGone(candidate, params)) return candidate.sourcePath;
   }
   return null;
 }

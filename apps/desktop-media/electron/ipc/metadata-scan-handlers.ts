@@ -446,7 +446,8 @@ export async function runMetadataScanJob(params: {
           diskPaths: params.diskPathsForRename ?? scanEntries.map((entry) => entry.path),
           observedByPath: getObservedFileStateByPaths(scanEntries.map((entry) => entry.path)),
         };
-        await applyNameChanges(catalogState);
+        const listedMoves = new Set(pathMoves.map((move) => move.newPath));
+        pathMoves.push(...(await applyNameChanges(catalogState)).filter((move) => !listedMoves.has(move.newPath)));
         preserveCatalogRowsForRenames({ ...catalogState, catalogMoves: params.catalogMoves ?? [] });
         const observedByPath = getObservedFileStateByPaths(passEntries.map((entry) => entry.path));
 

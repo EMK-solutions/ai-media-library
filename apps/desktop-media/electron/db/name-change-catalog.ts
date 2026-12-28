@@ -2,7 +2,8 @@ import fs from "node:fs/promises";
 import { getDesktopDatabase } from "./client";
 import { refreshObservedStateForPaths, type ObservedFileState } from "./file-identity";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
-import { contentKey, type CatalogPhoto, type FileOnDisk } from "./plan-name-changes";
+import { contentKey, isLargeFile, type CatalogPhoto, type FileOnDisk } from "./plan-name-changes";
+import { SAME_LARGE_FILE } from "./removed-photo";
 
 const PHOTO_COLUMNS = `id, source_path AS sourcePath, content_hash AS contentHash, byte_size AS byteSize,
   file_mtime_ms AS mtimeMs, photo_taken_at AS photoTakenAt, photo_taken_precision AS photoTakenPrecision,
@@ -44,20 +45,23 @@ export async function readChangedOwners(
   libraryId: string,
 ): Promise<NameState> {
   const found: NameState = { catalog: [], files: [] };
-  if (!file.contentHash || contentKey(file) !== file.contentHash) return found;
+  const isLarge = isLargeFile(file);
+  if (contentKey(file) === null) return found;
   const photos = getDesktopDatabase()
     .prepare(
-      `SELECT ${PHOTO_COLUMNS} FROM media_items WHERE library_id = ? AND content_hash = ? AND +deleted_at IS NULL LIMIT 20`,
+      `SELECT ${PHOTO_COLUMNS} FROM media_items
+       WHERE library_id = ? AND +deleted_at IS NULL AND ${isLarge ? SAME_LARGE_FILE : "content_hash = ?"} LIMIT 20`,
     )
-    .all(libraryId, file.contentHash) as CatalogPhoto[];
+    .all(libraryId, ...(isLarge ? [Math.trunc(file.mtimeMs ?? 0), file.byteSize] : [file.contentHash])) as CatalogPhoto[];
   for (const photo of photos) {
     const stats = await fs.stat(photo.sourcePath).catch(() => null);
     const known = readFiles.get(photo.sourcePath) ?? photo;
     if (!stats?.isFile() || (stats.size === known.byteSize && isSameTime(stats.mtimeMs, known.mtimeMs))) continue;
     const state = (await refreshObservedStateForPaths([photo.sourcePath], libraryId))[photo.sourcePath];
-    if (!state?.strongHash || state.strongHash === photo.contentHash) continue;
+    const changed = state && toFileOnDisk(state);
+    if (!changed || [null, contentKey(photo)].includes(contentKey(changed))) continue;
     found.catalog.push(photo);
-    found.files.push(toFileOnDisk(state));
+    found.files.push(changed);
   }
   return found;
 }
@@ -67,7 +71,7 @@ export function toFileOnDisk(state: ObservedFileState): FileOnDisk {
 }
 
 /** Times are stored without fractions of a millisecond in one table and with them in the other. */
-export function isSameTime(first: number | null, second: number | null): boolean {
+function isSameTime(first: number | null, second: number | null): boolean {
   return first !== null && second !== null && Math.trunc(first) === Math.trunc(second);
 }
 
@@ -80,4 +84,33 @@ export function listPhotosWithoutName(sinceIso: string, libraryId = DEFAULT_LIBR
     )
     .all(libraryId, sinceIso) as Array<{ id: string; sourcePath: string }>;
   return rows.map(({ id, sourcePath }) => ({ id, sourcePath: sourcePath.replace(/#removed-[0-9a-f-]+$/, "") }));
+}
+
+/** False when the file changed after this scan had read it, for example while another scan was running. */
+export async function isUnchanged(file: FileOnDisk): Promise<boolean> {
+  const stats = await fs.stat(file.path).catch(() => null);
+  return !!stats && stats.size === file.byteSize && isSameTime(stats.mtimeMs, file.mtimeMs);
+}
+
+/** What the user did to a photo, except for its rating: an album, a tag or a named person. */
+export function hasUserLinks(mediaItemId: string): boolean {
+  const row = getDesktopDatabase()
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM media_album_items WHERE media_item_id = @id)
+           OR EXISTS (SELECT 1 FROM media_item_tags WHERE media_item_id = @id)
+           OR EXISTS (SELECT 1 FROM media_face_instances WHERE media_item_id = @id AND tag_id IS NOT NULL) AS isUsed`,
+    )
+    .get({ id: mediaItemId }) as { isUsed: number };
+  return row.isUsed === 1;
+}
+
+/** Gives an unrated photo the rating of another entry, with the information who made it. */
+export function copyStarRating(fromId: string, toId: string): void {
+  getDesktopDatabase()
+    .prepare(
+      `UPDATE media_items SET (star_rating, star_rating_origin, file_star_rating) =
+         (SELECT star_rating, star_rating_origin, file_star_rating FROM media_items WHERE id = ?)
+       WHERE id = ?`,
+    )
+    .run(fromId, toId);
 }

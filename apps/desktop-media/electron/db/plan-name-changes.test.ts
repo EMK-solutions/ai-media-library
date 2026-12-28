@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentKey, isEditedCopy, planNameChanges, type CatalogPhoto, type FileOnDisk } from "./plan-name-changes";
+import { contentKey, isVersionOf, planNameChanges, type CatalogPhoto, type FileOnDisk } from "./plan-name-changes";
 
 const photo = (sourcePath: string, contentHash: string | null, more: Partial<CatalogPhoto> = {}): CatalogPhoto => ({
   id: sourcePath,
@@ -49,17 +49,26 @@ describe("contentKey", () => {
   });
 });
 
-describe("isEditedCopy", () => {
+describe("isVersionOf", () => {
+  const otherTime = { photoTakenAt: "2024-05-01T11:00:00" };
+  const noTime = { photoTakenAt: null, photoTakenPrecision: null };
   it.each([
     ["C:\\p\\a.jpg", "C:\\p\\a-edited.jpg", {}, true],
     ["/p/a.jpg", "/edits/a.jpg", {}, true],
+    ["/p/a.jpg", "/p/old_a.jpg", {}, true],
+    ["/p/a.jpg", "/p/backup.jpg", {}, true],
+    ["/p/IMG_1.jpg", "/p/IMG_E1.jpg", {}, true],
     ["/p/002.jpg", "/p/003.jpg", {}, false],
     ["/p/IMG_1.jpg", "/p/IMG_12.jpg", {}, false],
-    ["/p/a.jpg", "/p/old_a.jpg", {}, true],
-    ["/p/2.jpg", "/p/12.jpg", {}, false],
-    ["/p/a.jpg", "/p/a-edited.jpg", { starRating: 3 }, false],
-    ["/p/a.jpg", "/p/a (1).jpg", { photoTakenAt: "2024-05-01T11:00:00" }, false],
-  ])("%s, %s", (original, copy, more, expected) => {
-    expect(isEditedCopy(photo(original, "a", { starRating: 5 }), photo(copy, "b", more))).toBe(expected);
+    ["/p/a.jpg", "/p/a (1).jpg", otherTime, false],
+    ["/p/a.png", "/p/a (1).png", noTime, true],
+    ["/p/2.png", "/p/3.png", noTime, false],
+  ])("%s, %s", (first, second, more, expected) => {
+    expect(isVersionOf(photo(first, "a", more === noTime ? noTime : {}), photo(second, "b", more), false)).toBe(expected);
+  });
+
+  it("uses the given answer when neither the time nor the names tell", () => {
+    expect(isVersionOf(photo("/p/a.png", "a", noTime), photo("/p/b.png", "b", noTime), true)).toBe(true);
+    expect(isVersionOf(photo("/p/a.png", "a", noTime), photo("/p/b.png", "b", noTime), false)).toBe(false);
   });
 });

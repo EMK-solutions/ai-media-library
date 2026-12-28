@@ -1,8 +1,5 @@
 import path from "node:path";
-import { isAnotherPhoto, type PhotoIdentity } from "./removed-photo";
-
-/** Files above this size get no content hash during a scan. */
-const MAX_HASH_BYTES = 128 * 1024 * 1024;
+import { MAX_HASH_BYTES, type PhotoIdentity } from "./removed-photo";
 
 export interface CatalogPhoto extends PhotoIdentity {
   id: string;
@@ -21,12 +18,18 @@ export interface FileOnDisk {
 export interface NameChange {
   photo: CatalogPhoto;
   newPath: string;
+  /** The photo that had this name before. */
+  replaces: CatalogPhoto | undefined;
+}
+
+export function isLargeFile({ byteSize }: { byteSize: number | null }): boolean {
+  return byteSize !== null && byteSize > MAX_HASH_BYTES;
 }
 
 /** The same for two files with the same content. Of a large file, the exact size and time say that. */
 export function contentKey(file: Omit<FileOnDisk, "path">): string | null {
   const { contentHash, byteSize, mtimeMs } = file;
-  if (byteSize === null || byteSize <= MAX_HASH_BYTES) return contentHash?.trim() || null;
+  if (!isLargeFile(file)) return contentHash?.trim() || null;
   return mtimeMs === null ? null : `${byteSize}:${Math.trunc(mtimeMs)}`;
 }
 
@@ -44,13 +47,24 @@ export function isNameVariant(first: string, second: string): boolean {
   return long.endsWith(short) && isApart(long[long.length - short.length - 1]);
 }
 
+/** True for names that differ only in their numbers, like "IMG_2" and "IMG_3". */
+function isOtherNumber(first: string, second: string): boolean {
+  const [a, b] = [stemOf(first), stemOf(second)];
+  return a !== b && a.replace(/\d+/g, "#") === b.replace(/\d+/g, "#");
+}
+
+type NamedPhoto = Pick<CatalogPhoto, "sourcePath" | "photoTakenAt" | "photoTakenPrecision">;
+
 /**
- * True when a rated photo was replaced by an unrated edited copy of it, such as "a-edited.jpg" renamed to "a.jpg".
- * Photos of a burst can have the same capture time too, but their names differ otherwise.
+ * Whether two files with different content are versions of one photo, for example before and after an edit. The
+ * capture time decides when both have one. Photos of a burst share it, but only the numbers in their names differ.
  */
-export function isEditedCopy(original: CatalogPhoto, copy: CatalogPhoto): boolean {
-  if (!original.starRating || copy.starRating) return false;
-  return !isAnotherPhoto(original, copy) && isNameVariant(original.sourcePath, copy.sourcePath);
+export function isVersionOf(first: NamedPhoto, second: NamedPhoto, whenUnknown: boolean): boolean {
+  const areTimesKnown = [first, second].every((photo) => photo.photoTakenAt && photo.photoTakenPrecision === "instant");
+  if (areTimesKnown && first.photoTakenAt !== second.photoTakenAt) return false;
+  if (isNameVariant(first.sourcePath, second.sourcePath)) return true;
+  if (isOtherNumber(first.sourcePath, second.sourcePath)) return false;
+  return areTimesKnown || whenUnknown;
 }
 
 /**
@@ -102,7 +116,7 @@ export function planNameChanges(params: {
       continue;
     }
     const [photo] = candidates.splice(index, 1);
-    if (!replaces || !isEditedCopy(replaces, photo)) changes.push({ photo, newPath: file.path });
+    changes.push({ photo, newPath: file.path, replaces });
   }
   return { changes, unknown, unmatched };
 }
