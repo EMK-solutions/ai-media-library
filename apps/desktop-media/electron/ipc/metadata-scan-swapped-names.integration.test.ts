@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MetadataScanProgressEvent } from "../../src/shared/ipc";
 
-const root = vi.hoisted(() => ({ path: "", hasFileIds: true }));
+const root = vi.hoisted(() => ({ path: "", hasFileIds: true, beforeReading: (_filePath: string): void => undefined }));
 vi.mock("electron", () => ({
   app: { getPath: () => root.path, isPackaged: false },
   BrowserWindow: { getAllWindows: () => [] },
@@ -17,6 +17,7 @@ vi.mock("../lib/file-stats", async (importOriginal) => {
   return {
     ...original,
     readFileStats: async (filePath: string) => {
+      root.beforeReading(filePath);
       const stats = await original.readFileStats(filePath);
       return root.hasFileIds ? stats : { ...stats, osFileId: null };
     },
@@ -59,6 +60,7 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
     client.__closeDesktopDatabaseForTesting();
     root.path = fs.mkdtempSync(path.join(os.tmpdir(), "emk-swap-"));
     root.hasFileIds = true;
+    root.beforeReading = () => undefined;
     photos = path.join(root.path, "photos");
     fs.mkdirSync(photos);
     client.initDesktopDatabase(root.path);
@@ -181,6 +183,24 @@ describe.skipIf(!canOpenSqlite())("scans after files took each other's names", (
       rename("2.jpg", "1.jpg");
       rename("x", "2.jpg");
       expect(await scan(scope)).toEqual([]);
+      expect(stars()).toEqual({ "1.jpg": 2, "2.jpg": 1 });
+    });
+
+    it("two photos swap names while a scan has read only one of them", async () => {
+      ["1", "2"].forEach((n) => write(`${n}.jpg`, n));
+      await scan();
+      await rate({ "1.jpg": 1, "2.jpg": 2 });
+      // So that a scan for changes only reads them too.
+      ["1.jpg", "2.jpg"].forEach((n) => fs.utimesSync(at(n), (clock += 60), clock));
+      root.beforeReading = (filePath) => {
+        if (filePath !== at("2.jpg")) return;
+        root.beforeReading = () => undefined;
+        rename("1.jpg", "x");
+        rename("2.jpg", "1.jpg");
+        rename("x", "2.jpg");
+      };
+      await scan(scope);
+      await scan(scope);
       expect(stars()).toEqual({ "1.jpg": 2, "2.jpg": 1 });
     });
 

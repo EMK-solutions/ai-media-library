@@ -441,7 +441,6 @@ export async function runMetadataScanJob(params: {
         });
         if (passEntries.length === 0) return;
 
-        const observedByPath = getObservedFileStateByPaths(passEntries.map((entry) => entry.path));
         const catalogState = {
           rootFolderPath: params.folderPath,
           diskPaths: params.diskPathsForRename ?? scanEntries.map((entry) => entry.path),
@@ -449,6 +448,7 @@ export async function runMetadataScanJob(params: {
         };
         await applyNameChanges(catalogState);
         preserveCatalogRowsForRenames({ ...catalogState, catalogMoves: params.catalogMoves ?? [] });
+        const observedByPath = getObservedFileStateByPaths(passEntries.map((entry) => entry.path));
 
         let passProcessed = 0;
         for (const entry of passEntries) {

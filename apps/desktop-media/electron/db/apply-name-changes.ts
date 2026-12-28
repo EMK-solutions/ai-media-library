@@ -4,7 +4,7 @@ import { getDesktopDatabase } from "./client";
 import type { ObservedFileState } from "./file-identity";
 import { DEFAULT_LIBRARY_ID } from "./folder-analysis-status";
 import { extractCatalogFileMetadata } from "./media-item-metadata";
-import { readCatalog, readOutsidePhotos, readPhotoAt } from "./name-change-catalog";
+import { isSameTime, readCatalog, readChangedOwners, readPhotoAt, toFileOnDisk } from "./name-change-catalog";
 import {
   contentKey,
   isEditedCopy,
@@ -18,7 +18,7 @@ import { findMovedPhoto, setRemovedPhotoAside } from "./removed-photo";
 /** False when the file changed after this scan had read it, for example while another scan was running. */
 async function isUnchanged(file: FileOnDisk): Promise<boolean> {
   const stats = await fs.stat(file.path).catch(() => null);
-  return !!stats && stats.size === file.byteSize && Math.trunc(stats.mtimeMs) === Math.trunc(file.mtimeMs ?? -1);
+  return !!stats && stats.size === file.byteSize && isSameTime(stats.mtimeMs, file.mtimeMs);
 }
 
 /** Leaves out changes to files that changed again, and then also those that need the name of such a photo. */
@@ -86,32 +86,30 @@ export async function applyNameChanges(params: {
   libraryId?: string;
 }): Promise<number> {
   const { rootFolderPath, observedByPath, libraryId = DEFAULT_LIBRARY_ID } = params;
-  const files = Object.values(observedByPath).flatMap((state): FileOnDisk[] =>
-    state
-      ? [{ path: state.currentPath, contentHash: state.strongHash, byteSize: state.fileSize, mtimeMs: state.mtimeMs }]
-      : [],
+  const files = new Map<string, FileOnDisk>();
+  for (const state of Object.values(observedByPath)) if (state) files.set(state.currentPath, toFileOnDisk(state));
+  const catalog = new Map(
+    readCatalog(rootFolderPath, (filePath) => files.has(filePath), libraryId).map((photo) => [photo.id, photo]),
   );
-  const catalog = readCatalog(rootFolderPath, (filePath) => !!observedByPath[filePath], libraryId);
   const diskPaths = new Set(params.diskPaths);
-  let plan = planNameChanges({ catalog, files, diskPaths });
-  const known = new Set(catalog.map((photo) => photo.sourcePath));
+  const planAll = (): ReturnType<typeof planNameChanges> =>
+    planNameChanges({ catalog: [...catalog.values()], files: [...files.values()], diskPaths });
+  let plan = planAll();
   const searched = new Set<string>();
   for (let hasNew = true; hasNew; ) {
     hasNew = false;
     for (const file of plan.unmatched) {
-      if (searched.has(file.path)) continue;
-      searched.add(file.path);
-      const outside = await readOutsidePhotos(file, known, libraryId);
-      if (outside.catalog.length === 0) continue;
-      hasNew = true;
-      catalog.push(...outside.catalog);
-      files.push(...outside.files);
-      for (const { path } of outside.files) {
-        known.add(path);
-        diskPaths.add(path);
+      if (searched.has(`${file.path}:${file.contentHash}`)) continue;
+      searched.add(`${file.path}:${file.contentHash}`);
+      const owners = await readChangedOwners(file, files, libraryId);
+      for (const photo of owners.catalog) catalog.set(photo.id, photo);
+      for (const owned of owners.files) {
+        files.set(owned.path, owned);
+        diskPaths.add(owned.path);
+        hasNew = true;
       }
     }
-    if (hasNew) plan = planNameChanges({ catalog, files, diskPaths });
+    if (hasNew) plan = planAll();
   }
 
   const changes: NameChange[] = [];
@@ -132,7 +130,7 @@ export async function applyNameChanges(params: {
     if (!withUnknownContent.has(change.photo.id) || !(await isEditedAfterCopy(change))) changes.push(change);
   }
   if (changes.length === 0) return 0;
-  const current = await withCurrentFiles(changes, new Map(files.map((file) => [file.path, file])));
+  const current = await withCurrentFiles(changes, files);
   try {
     return applyChanges(current, libraryId);
   } catch (error) {

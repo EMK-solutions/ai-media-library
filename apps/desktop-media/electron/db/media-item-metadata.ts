@@ -155,7 +155,7 @@ export async function upsertMediaItemFromFilePath(params: {
   const readByPath = (): ExistingMediaItem | undefined =>
     findByPath.get(libraryId, filePath) as ExistingMediaItem | undefined;
   let existingByPath = readByPath();
-  if (existingByPath?.was_removed || (contentHash && !existingByPath?.content_hash)) {
+  if (existingByPath?.was_removed || (contentHash && contentHash !== existingByPath?.content_hash)) {
     // Below, the content decides which photo this is. Another scan can have read this path before the file changed.
     const onDisk = await getObservedStateFromFs(filePath);
     if (!onDisk) return skippedFileResult(filePath, existingByPath?.id ?? null);
