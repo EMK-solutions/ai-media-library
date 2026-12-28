@@ -55,7 +55,7 @@ describe("restoreMovedPhoto", () => {
   /** What the disk answers: a size, or the code of the error. Other paths do not exist. */
   let disk: Record<string, number | string> = {};
   const restore = async (filePath = "/new/a.jpg"): Promise<string | null> => {
-    await restoreMovedPhoto({ filePath, contentHash: "a", byteSize: 100, libraryId: "library" });
+    await restoreMovedPhoto({ filePath, contentHash: "a", byteSize: 100, mtimeMs: 1, libraryId: "library" });
     return (mocks.move.mock.calls[0]?.[0] as Array<{ previousPath: string }> | undefined)?.[0]?.previousPath ?? null;
   };
 

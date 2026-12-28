@@ -28,6 +28,8 @@ import {
   hardPurgeSoftDeletedMediaItemsByIds,
 } from "../db/media-item-reconciliation";
 import { preserveCatalogRowsForRenames } from "../db/apply-catalog-path-moves";
+import { applyNameChanges } from "../db/apply-name-changes";
+import { listPhotosWithoutName } from "../db/name-change-catalog";
 import {
   DEFAULT_LIBRARY_ID,
   markFoldersMetadataScanned,
@@ -281,6 +283,7 @@ export async function runMetadataScanJob(params: {
   });
 
   const scanT0 = Date.now();
+  const startedAt = new Date(scanT0).toISOString();
   const scanTs = () => `${new Date().toISOString()} +${Date.now() - scanT0}ms`;
   console.log(`[metadata-scan][${scanTs()}] job-started jobId=${jobId} total=${scanEntries.length}`);
 
@@ -439,12 +442,13 @@ export async function runMetadataScanJob(params: {
         if (passEntries.length === 0) return;
 
         const observedByPath = getObservedFileStateByPaths(passEntries.map((entry) => entry.path));
-        preserveCatalogRowsForRenames({
-          catalogMoves: params.catalogMoves ?? [],
+        const catalogState = {
           rootFolderPath: params.folderPath,
           diskPaths: params.diskPathsForRename ?? scanEntries.map((entry) => entry.path),
           observedByPath: getObservedFileStateByPaths(scanEntries.map((entry) => entry.path)),
-        });
+        };
+        await applyNameChanges(catalogState);
+        preserveCatalogRowsForRenames({ ...catalogState, catalogMoves: params.catalogMoves ?? [] });
 
         let passProcessed = 0;
         for (const entry of passEntries) {
@@ -752,6 +756,10 @@ export async function runMetadataScanJob(params: {
           filesDeleted.push(...emptied);
         }
       }
+      const listedIds = new Set(filesDeleted.map((file) => file.id));
+      const withoutName = listPhotosWithoutName(startedAt).filter((photo) => !listedIds.has(photo.id));
+      totalSoftDeleted += withoutName.length;
+      filesDeleted.push(...withoutName);
       if (totalSoftDeleted > 0 || totalResurrected > 0) {
         console.log(
           `[metadata-scan][${scanTs()}] reconciliation softDeleted=${totalSoftDeleted} resurrected=${totalResurrected}`,

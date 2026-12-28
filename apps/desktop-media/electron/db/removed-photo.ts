@@ -33,7 +33,7 @@ export function isAnotherPhoto(removed: PhotoIdentity, found: PhotoIdentity): bo
  * Frees the path of a removed photo for another one. The entry stays deleted under a path that cannot exist,
  * with its rating, albums and AI results, so that `restoreMovedPhoto` can still find it.
  */
-export function setRemovedPhotoAside(params: { id: string; sourcePath: string; libraryId: string }): void {
+export function setRemovedPhotoAside(params: { id: string; sourcePath: string; libraryId: string }): string {
   const { id, sourcePath, libraryId } = params;
   const db = getDesktopDatabase();
   const now = new Date().toISOString();
@@ -49,6 +49,7 @@ export function setRemovedPhotoAside(params: { id: string; sourcePath: string; l
        WHERE library_id = ? AND source_path = ? AND media_item_id = ?`,
     ).run(asidePath, now, now, libraryId, sourcePath, id);
   })();
+  return asidePath;
 }
 
 /** Frees a path from an entry without a content hash, unless the user did something with it. */
@@ -143,17 +144,25 @@ function sharedTail(a: string, b: string): number {
   return difference === -1 ? left.length : difference;
 }
 
+export interface MovedPhotoSearch {
+  filePath: string;
+  contentHash: string | null;
+  byteSize: number | null;
+  mtimeMs: number | null;
+  libraryId: string;
+}
+
+/** Above this size, a file has no content hash in its first scan. Its exact size and time identify it. */
+const MAX_HASH_BYTES = 128 * 1024 * 1024;
+
 /**
  * A photo that was moved to another folder looks like a new one there, and like a removed one in its old folder.
- * This gives its entry the new path, with everything the user did to it. Returns false when there is no such entry.
+ * Returns the path of its entry, or `null` when there is none.
  */
-export async function restoreMovedPhoto(params: {
-  filePath: string;
-  contentHash: string;
-  byteSize: number | null;
-  libraryId: string;
-}): Promise<boolean> {
-  const { filePath, contentHash, byteSize, libraryId } = params;
+export async function findMovedPhoto(params: MovedPhotoSearch): Promise<string | null> {
+  const { filePath, contentHash, byteSize, mtimeMs, libraryId } = params;
+  const isLarge = byteSize !== null && byteSize > MAX_HASH_BYTES;
+  if (isLarge ? mtimeMs === null : !contentHash) return null;
   // The "+" keeps SQLite from reading all removed photos through the index on deleted_at.
   const candidates = getDesktopDatabase()
     .prepare(
@@ -162,19 +171,26 @@ export async function restoreMovedPhoto(params: {
               (SELECT CASE WHEN f.os_file_id LIKE '~%' THEN NULL ELSE f.volume_id END FROM fs_objects f
                WHERE f.library_id = media_items.library_id AND f.current_path = media_items.source_path) AS volumeId
        FROM media_items
-       WHERE library_id = ? AND content_hash = ? AND (byte_size IS NULL OR byte_size IS ?)
+       WHERE library_id = ? AND source_path <> ?
+         AND ${isLarge ? `CAST(file_mtime_ms AS INTEGER) = ? AND byte_size = ? AND byte_size > ${MAX_HASH_BYTES}` : "content_hash = ? AND (byte_size IS NULL OR byte_size IS ?)"}
        ORDER BY +deleted_at DESC`,
     )
-    .all(libraryId, contentHash, byteSize) as MovedPhotoCandidate[];
+    .all(libraryId, filePath, isLarge ? Math.trunc(mtimeMs ?? 0) : contentHash, byteSize) as MovedPhotoCandidate[];
   const likelihood = ({ sourcePath, filename }: MovedPhotoCandidate): number =>
     sharedTail(sourcePath.replace(/[^\\/]+$/, filename), filePath);
   const byLikelihood = [...candidates]
     .sort((a, b) => b.wasRemoved - a.wasRemoved || likelihood(b) - likelihood(a))
     .slice(0, MAX_CANDIDATES);
   for (const candidate of byLikelihood) {
-    if (!(await isGone(candidate, byteSize))) continue;
-    setNewEntryAside(filePath, libraryId);
-    if (applyCatalogPathMoves([{ previousPath: candidate.sourcePath, newPath: filePath }], libraryId) > 0) return true;
+    if (await isGone(candidate, byteSize)) return candidate.sourcePath;
   }
-  return false;
+  return null;
+}
+
+/** Gives the entry of a moved photo its new path, with everything the user did to it. False when there is none. */
+export async function restoreMovedPhoto(params: MovedPhotoSearch): Promise<boolean> {
+  const previousPath = await findMovedPhoto(params);
+  if (previousPath === null) return false;
+  setNewEntryAside(params.filePath, params.libraryId);
+  return applyCatalogPathMoves([{ previousPath, newPath: params.filePath }], params.libraryId) > 0;
 }

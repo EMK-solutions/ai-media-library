@@ -85,10 +85,11 @@ function getFsObjectPersistence(db: DesktopSqliteDatabase) {
          updated_at = ?
      WHERE id = ?`,
   );
-  // A deleted entry can still hold the path. Without this, the update above fails and the file gets no hash.
+  // Another entry can still hold the path: a deleted one, or one whose file has another name now. Without this, the
+  // update above fails and the file gets no hash. An active entry stays active, so its file is found by its ID.
   const freePath = db.prepare(
     `UPDATE fs_objects SET current_path = current_path || '#removed-' || id
-     WHERE library_id = ? AND current_path = ? AND id <> ? AND deleted_at IS NOT NULL`,
+     WHERE library_id = ? AND current_path = ? AND id <> ?`,
   );
   return {
     freePath,
@@ -542,6 +543,14 @@ function propagatePathChange(
   newPath: string,
   libraryId: string,
 ): void {
+  const isInUse = getDesktopDatabase()
+    .prepare(
+      `SELECT 1 FROM media_items WHERE library_id = ? AND source_path = ?
+       UNION ALL SELECT 1 FROM media_item_sources WHERE library_id = ? AND source_path = ?`,
+    )
+    .get(libraryId, newPath, libraryId, newPath);
+  // Another photo had this name. `applyNameChanges` and `restoreMovedPhoto` then decide by the content.
+  if (isInUse) return;
   const result = updateSourcePath({ oldPath, newPath, libraryId });
 
   if (result) {

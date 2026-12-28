@@ -179,8 +179,9 @@ export async function upsertMediaItemFromFilePath(params: {
     existingByPath = readByPath();
   }
   // An AI job or an overlapping scan can have added the photo without its hash, before it was known as a moved one.
-  if (contentHash && !existingByPath?.content_hash) {
-    if (await restoreMovedPhoto({ filePath, contentHash, byteSize, libraryId })) existingByPath = readByPath();
+  if (contentHash ? !existingByPath?.content_hash : !existingByPath) {
+    const mtimeMs = observedState?.mtimeMs ?? null;
+    if (await restoreMovedPhoto({ filePath, contentHash, byteSize, mtimeMs, libraryId })) existingByPath = readByPath();
   }
 
   const existingByHash =
@@ -631,7 +632,7 @@ export function getMediaItemMetadataByPaths(
   }, {});
 }
 
-async function extractCatalogFileMetadata(
+export async function extractCatalogFileMetadata(
   filePath: string,
   observedState?: ObservedFileState,
 ): Promise<ExtractedPhotoMetadata> {

@@ -810,6 +810,14 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
         ON media_items (library_id, source_path) WHERE star_rating_review IS NOT NULL;
     `,
   },
+  {
+    // To find a moved large file without reading the whole table. Only for sizes above the hash limit.
+    id: "035_large_file_size_index",
+    sql: `
+      CREATE INDEX IF NOT EXISTS idx_media_items_large_byte_size
+        ON media_items (library_id, byte_size) WHERE byte_size > 134217728;
+    `,
+  },
 ];
 
 let db: SQLiteDatabase | null = null;

@@ -1,0 +1,296 @@
+/** Photos must keep their own entry when files take each other's names. Skipped when better-sqlite3 cannot load. */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MetadataScanProgressEvent } from "../../src/shared/ipc";
+
+const root = vi.hoisted(() => ({ path: "", hasFileIds: true }));
+vi.mock("electron", () => ({
+  app: { getPath: () => root.path, isPackaged: false },
+  BrowserWindow: { getAllWindows: () => [] },
+  ipcMain: { handle: () => undefined },
+  powerSaveBlocker: { start: () => 1, stop: () => undefined, isStarted: () => false },
+}));
+vi.mock("../lib/file-stats", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../lib/file-stats")>();
+  return {
+    ...original,
+    readFileStats: async (filePath: string) => {
+      const stats = await original.readFileStats(filePath);
+      return root.hasFileIds ? stats : { ...stats, osFileId: null };
+    },
+  };
+});
+
+function canOpenSqlite(): boolean {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Database = require("better-sqlite3") as new (path: string) => { close: () => void };
+    new Database(":memory:").close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Only its start, with the capture time, to keep the scans fast. */
+const PHOTO = fs.readFileSync(path.join(__dirname, "../../test-assets/e2e-photos/face-detect-sample-01.jpg")).subarray(0, 100_000);
+const LARGE = 129 * 1024 * 1024;
+
+let client!: typeof import("../db/client");
+let rating!: typeof import("../db/media-item-star-rating-update");
+let handlers!: typeof import("./metadata-scan-handlers");
+let incremental!: typeof import("../lib/folder-tree-quick-scan-incremental-metadata");
+
+describe.skipIf(!canOpenSqlite())("scans after files took each other's names", () => {
+  let photos = "";
+  let clock = 1_700_000_000;
+
+  beforeAll(async () => {
+    client = await import("../db/client");
+    rating = await import("../db/media-item-star-rating-update");
+    handlers = await import("./metadata-scan-handlers");
+    incremental = await import("../lib/folder-tree-quick-scan-incremental-metadata");
+  });
+
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    client.__closeDesktopDatabaseForTesting();
+    root.path = fs.mkdtempSync(path.join(os.tmpdir(), "emk-swap-"));
+    root.hasFileIds = true;
+    photos = path.join(root.path, "photos");
+    fs.mkdirSync(photos);
+    client.initDesktopDatabase(root.path);
+  });
+
+  afterEach(() => {
+    client.__closeDesktopDatabaseForTesting();
+    fs.rmSync(root.path, { recursive: true, force: true });
+    vi.restoreAllMocks();
+  });
+
+  const at = (name: string): string => path.join(photos, name);
+  /** Another photo for each text. `takenWith` has the same capture time: the photo before an edit, or one of a burst. */
+  const write = (name: string, content: string, takenWith = content): void => {
+    const minute = String(takenWith.charCodeAt(0) % 60).padStart(2, "0");
+    const photo = PHOTO.toString("latin1").replaceAll("2018:09:09 15:25", `2018:09:09 15:${minute}`);
+    fs.mkdirSync(path.dirname(at(name)), { recursive: true });
+    fs.writeFileSync(at(name), Buffer.concat([Buffer.from(photo, "latin1"), Buffer.from(content)]));
+    clock += 60;
+    fs.utimesSync(at(name), clock, clock);
+  };
+  const writeLarge = (name: string): void => {
+    fs.writeFileSync(at(name), "");
+    fs.truncateSync(at(name), LARGE);
+    clock += 60;
+    fs.utimesSync(at(name), clock, clock);
+  };
+  const rename = (from: string, to: string): void => fs.renameSync(at(from), at(to));
+  const rate = async (ratings: Record<string, number>): Promise<void> => {
+    for (const [name, starRating] of Object.entries(ratings)) {
+      await rating.updateMediaItemStarRatingInDb({ sourcePath: at(name), starRating });
+    }
+  };
+  const removed = (events: MetadataScanProgressEvent[]): string[] =>
+    events
+      .flatMap((event) => (event.type === "job-completed" ? event.filesDeleted : []))
+      .map((deleted) => path.basename(deleted.sourcePath));
+  const scan = async (scope: "full" | "changes" = "full", folder = photos): Promise<string[]> => {
+    const events: MetadataScanProgressEvent[] = [];
+    const onProgressEvent = (event: MetadataScanProgressEvent): unknown => events.push(event);
+    if (scope === "full") {
+      await handlers.runMetadataScanJob({ folderPath: folder, recursive: true, onProgressEvent });
+      return removed(events);
+    }
+    const plan = await incremental.buildIncrementalMetadataScanPlan({ rootFolderPath: folder, movedMatchMode: "name-size" });
+    await handlers.runMetadataScanJob({
+      onProgressEvent,
+      folderPath: folder,
+      recursive: true,
+      knownCatalogEntries: plan.knownCatalogEntries,
+      incrementalReconcileObservedByFolder: plan.incrementalReconcileObservedByFolder,
+      catalogMoves: plan.catalogMoves,
+      diskPathsForRename: plan.diskPaths,
+      skipFolderSubtreeAnalysisPrune: true,
+    });
+    return removed(events);
+  };
+  const stars = (): Record<string, number | null> =>
+    Object.fromEntries(
+      (
+        client
+          .getDesktopDatabase()
+          .prepare(`SELECT source_path AS p, star_rating AS s FROM media_items WHERE deleted_at IS NULL ORDER BY p`)
+          .all() as Array<{ p: string; s: number | null }>
+      ).map(({ p, s }) => [path.relative(photos, p).split(path.sep).join("/"), s || null]),
+    );
+
+  describe.each([
+    ["full", true],
+    ["changes", true],
+    ["full", false],
+    ["changes", false],
+  ] as const)("%s scan, drive gives file IDs: %s", (scope, hasFileIds) => {
+    beforeEach(() => {
+      root.hasFileIds = hasFileIds;
+    });
+
+    it("a photo gets the name of a deleted one", async () => {
+      ["1", "2", "3", "4"].forEach((n) => write(`${n}.jpg`, n));
+      await scan();
+      await rate({ "2.jpg": 2, "3.jpg": 3, "4.jpg": 4 });
+      fs.rmSync(at("2.jpg"));
+      rename("3.jpg", "2.jpg");
+      rename("4.jpg", "3.jpg");
+      expect(await scan(scope)).toEqual(["2.jpg"]);
+      expect(stars()).toEqual({ "1.jpg": null, "2.jpg": 3, "3.jpg": 4 });
+      await scan(scope);
+      expect(stars()).toEqual({ "1.jpg": null, "2.jpg": 3, "3.jpg": 4 });
+    });
+
+    it("the deleted photo comes back with its rating", async () => {
+      ["1", "2"].forEach((n) => write(`${n}.jpg`, n));
+      await scan();
+      await rate({ "1.jpg": 1, "2.jpg": 2 });
+      fs.renameSync(at("1.jpg"), path.join(root.path, "trash.jpg"));
+      rename("2.jpg", "1.jpg");
+      await scan(scope);
+      expect(stars()).toEqual({ "1.jpg": 2 });
+      fs.renameSync(path.join(root.path, "trash.jpg"), at("9.jpg"));
+      await scan(scope);
+      expect(stars()).toEqual({ "1.jpg": 2, "9.jpg": 1 });
+    });
+
+    it("a photo of the same second gets the name of one that was removed before", async () => {
+      ["1", "2"].forEach((n) => write(`${n}.jpg`, n, "1"));
+      await scan();
+      await rate({ "1.jpg": 1, "2.jpg": 2 });
+      fs.rmSync(at("1.jpg"));
+      await scan(scope);
+      rename("2.jpg", "1.jpg");
+      await scan(scope);
+      expect(stars()).toEqual({ "1.jpg": 2 });
+    });
+
+    it("two photos swap names", async () => {
+      ["1", "2"].forEach((n) => write(`${n}.jpg`, n));
+      await scan();
+      await rate({ "1.jpg": 1, "2.jpg": 2 });
+      rename("1.jpg", "x");
+      rename("2.jpg", "1.jpg");
+      rename("x", "2.jpg");
+      expect(await scan(scope)).toEqual([]);
+      expect(stars()).toEqual({ "1.jpg": 2, "2.jpg": 1 });
+    });
+
+    it("photos move up by one because a new one is put between them", async () => {
+      ["1", "2", "3"].forEach((n) => write(`${n}.jpg`, n));
+      await scan();
+      await rate({ "1.jpg": 1, "2.jpg": 2, "3.jpg": 3 });
+      rename("3.jpg", "4.jpg");
+      rename("2.jpg", "3.jpg");
+      write("2.jpg", "z");
+      await scan(scope);
+      expect(stars()).toEqual({ "1.jpg": 1, "2.jpg": null, "3.jpg": 2, "4.jpg": 3 });
+    });
+
+    it("a photo from another folder replaces one", async () => {
+      write("a/1.jpg", "1");
+      write("b/2.jpg", "2");
+      await scan();
+      await rate({ "a/1.jpg": 1, "b/2.jpg": 2 });
+      fs.rmSync(at("a/1.jpg"));
+      rename("b/2.jpg", "a/1.jpg");
+      await scan(scope, at("a"));
+      expect(stars()["a/1.jpg"]).toBe(2);
+    });
+
+    it("a photo is edited in place", async () => {
+      ["1", "2"].forEach((n) => write(`${n}.jpg`, n));
+      await scan();
+      await rate({ "1.jpg": 1, "2.jpg": 2 });
+      write("1.jpg", "edited", "1");
+      await scan(scope);
+      expect(stars()).toEqual({ "1.jpg": 1, "2.jpg": 2 });
+    });
+
+    it("a photo is copied and then edited", async () => {
+      write("1.jpg", "1");
+      write("2.jpg", "2");
+      await scan();
+      await rate({ "1.jpg": 5, "2.jpg": 2 });
+      fs.copyFileSync(at("1.jpg"), at("1 - Copy.jpg"));
+      fs.copyFileSync(at("2.jpg"), at("untouched.jpg"));
+      write("1.jpg", "edited", "1");
+      write("2.jpg", "edited too", "2");
+      await scan(scope);
+      expect(stars()).toMatchObject({ "1.jpg": 5, "2.jpg": 2 });
+    });
+
+    it("photos of two folders swap names and only one folder is scanned", async () => {
+      ["1", "2", "3"].forEach((n) => write(`${n}/${n}.jpg`, n));
+      await scan();
+      await rate({ "1/1.jpg": 1, "2/2.jpg": 2, "3/3.jpg": 3 });
+      rename("1/1.jpg", "x");
+      rename("2/2.jpg", "1/1.jpg");
+      rename("3/3.jpg", "2/2.jpg");
+      rename("x", "3/3.jpg");
+      await scan(scope, at("1"));
+      expect(stars()).toEqual({ "1/1.jpg": 2, "2/2.jpg": 3, "3/3.jpg": 1 });
+      await scan(scope);
+      expect(stars()).toEqual({ "1/1.jpg": 2, "2/2.jpg": 3, "3/3.jpg": 1 });
+    });
+
+    it("a photo moves into the scanned folder and another one takes its old name", async () => {
+      write("1/1.jpg", "1");
+      write("2/2.jpg", "2");
+      await scan();
+      await rate({ "1/1.jpg": 1, "2/2.jpg": 2 });
+      rename("2/2.jpg", "1/8.jpg");
+      rename("1/1.jpg", "2/2.jpg");
+      await scan(scope, at("1"));
+      expect(stars()["1/8.jpg"]).toBe(2);
+      await scan(scope);
+      expect(stars()).toEqual({ "1/8.jpg": 2, "2/2.jpg": 1 });
+    });
+
+    it("an edited copy replaces the original", async () => {
+      write("1.jpg", "1");
+      write("1-edited.jpg", "2", "1");
+      await scan();
+      await rate({ "1.jpg": 5 });
+      fs.rmSync(at("1.jpg"));
+      rename("1-edited.jpg", "1.jpg");
+      await scan(scope);
+      expect(stars()).toEqual({ "1.jpg": 5 });
+    });
+
+    it("a photo is replaced by a copy of another one that is still there", async () => {
+      ["1", "2"].forEach((n) => write(`${n}.jpg`, n));
+      await scan();
+      await rate({ "1.jpg": 1, "2.jpg": 2 });
+      write("1.jpg", "2");
+      await scan(scope);
+      expect(stars()["2.jpg"]).toBe(2);
+    });
+
+    it("large videos swap names, and one that was missing comes back under another name", async () => {
+      writeLarge("1.mp4");
+      writeLarge("2.mp4");
+      await scan();
+      await rate({ "1.mp4": 1, "2.mp4": 2 });
+      rename("1.mp4", "x");
+      rename("2.mp4", "1.mp4");
+      rename("x", "2.mp4");
+      await scan(scope);
+      expect(stars()).toEqual({ "1.mp4": 2, "2.mp4": 1 });
+      fs.renameSync(at("1.mp4"), path.join(root.path, "trash.mp4"));
+      await scan(scope);
+      expect(stars()).toEqual({ "2.mp4": 1 });
+      fs.renameSync(path.join(root.path, "trash.mp4"), at("9.mp4"));
+      await scan(scope);
+      expect(stars()).toEqual({ "2.mp4": 1, "9.mp4": 2 });
+    }, 60_000);
+  });
+});

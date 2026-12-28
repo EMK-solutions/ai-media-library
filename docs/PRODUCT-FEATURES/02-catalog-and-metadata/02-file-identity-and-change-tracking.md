@@ -107,18 +107,21 @@ without reading a single file's contents.
 
 - The file was moved to a different disk, so its operating-system identity changed → it is matched
   by size and modification time against recently removed files, within a 24-hour window. After that,
-  a file with a content hash is matched by its content, as long as its old entry exists.
+  a file is matched by its content (above 128 MB by its exact size and time), as long as its old
+  entry exists.
 - The operating-system file index did not match the stored identity → the scan still keeps the
   catalog row when the content hash, file name, byte size, and path suffix identify one file.
 - The file was moved *and* edited → it is treated as a new file at the new path, and the old entry
   is marked deleted. AI results do not carry over.
+- Files took each other's names, for example after renumbering or a swap → each entry follows the content
+  of its photo. An entry whose photo is gone is marked deleted.
 - Two files in the tree share a name and byte size → the pairing may attach the wrong entry. See
   the match-mode setting in section 8.
 
 **Failure paths**
 
-- The operating-system identity changed, and the file has no content hash (above 128 MB) or its old
-  drive is not connected → the file is catalogued fresh. Its AI results stay with the old entry, and
+- The operating-system identity changed, and the file is above 128 MB with a changed modification
+  time, or its old drive is not connected → the file is catalogued fresh. Its AI results stay with the old entry, and
   the pipelines have to run again.
 
 ### J-02-02-2 — Check what changed before committing to a scan
